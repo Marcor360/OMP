@@ -32,8 +32,8 @@ jest.mock(
   })
 );
 
-jest.mock('@/src/modules/assignments/services/outgoing-talks.service', () => ({
-  getScheduledOutgoingTalksInRange: async () => [],
+jest.mock('@/src/services/hospitality-microphones/planning-availability', () => ({
+  getPlanningAvailability: async () => ({ history: [], outgoingTalks: [] }),
 }));
 
 jest.mock('@/src/services/users/active-users-service', () => ({
@@ -149,11 +149,13 @@ describe('hospitality-microphones-service repository port', () => {
   let repo: FakeHospitalityScheduleRepository;
 
   beforeEach(() => {
+    jest.useFakeTimers().setSystemTime(new Date(2026, 9, 1));
     repo = new FakeHospitalityScheduleRepository();
     __setHospitalityScheduleRepositoryForTests(repo);
   });
 
   afterEach(() => {
+    jest.useRealTimers();
     __resetHospitalityScheduleRepositoryForTests();
   });
 

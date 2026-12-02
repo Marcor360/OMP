@@ -1,3 +1,5 @@
+import { enforceParticipationLimits } from './planning-schedules/participation-limits.js';
+import { readParticipation } from './shared/participation.js';
 import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { HttpsError, onCall, type CallableRequest } from 'firebase-functions/v2/https';
 
@@ -209,6 +211,10 @@ const resolveSpeaker = async (speakerUserId: string, congregationId: string) => 
     throw new HttpsError('failed-precondition', 'El discursante debe estar activo.');
   }
 
+  const participation = readParticipation(data.participation);
+  if (participation && !participation.roles.includes('speaker')) {
+    throw new HttpsError('failed-precondition', 'El perfil no autoriza salidas a discursar.');
+  }
   if (!isElder && !isMinisterialServant) {
     throw new HttpsError(
       'failed-precondition',
@@ -220,31 +226,6 @@ const resolveSpeaker = async (speakerUserId: string, congregationId: string) => 
     uid: snap.id,
     displayName: normalizeText(data.displayName) ?? normalizeText(data.email) ?? snap.id,
   };
-};
-
-const assertNoDuplicateScheduledTalk = async (params: {
-  congregationId: string;
-  speakerUserId: string;
-  weekStartDate: string;
-  excludeOutgoingTalkId?: string;
-}) => {
-  const snapshot = await adminDb
-    .collection('congregations')
-    .doc(params.congregationId)
-    .collection('outgoingTalks')
-    .where('speakerUserId', '==', params.speakerUserId)
-    .where('status', '==', 'scheduled')
-    .where('weekStartDate', '==', params.weekStartDate)
-    .limit(5)
-    .get();
-
-  const duplicate = snapshot.docs.find((doc) => doc.id !== params.excludeOutgoingTalkId);
-  if (duplicate) {
-    throw new HttpsError(
-      'already-exists',
-      'Este hermano ya tiene una salida activa en esa misma semana.'
-    );
-  }
 };
 
 const isWeekendMeetingData = (data: Record<string, unknown>): boolean => {
@@ -311,12 +292,6 @@ const writeOutgoingTalk = async (params: {
   const week = getWeekRangeForDate(params.payload.talkDate);
 
   if (params.payload.status === 'scheduled') {
-    await assertNoDuplicateScheduledTalk({
-      congregationId: params.payload.congregationId,
-      speakerUserId: params.payload.speakerUserId,
-      weekStartDate: week.weekStartDate,
-      excludeOutgoingTalkId: params.payload.outgoingTalkId,
-    });
     await assertNoWeekendMeetingAssignmentConflict({
       congregationId: params.payload.congregationId,
       speakerUserId: params.payload.speakerUserId,
@@ -334,16 +309,6 @@ const writeOutgoingTalk = async (params: {
     throw new HttpsError('invalid-argument', 'outgoingTalkId es obligatorio.');
   }
   const ref = params.isCreate ? collectionRef.doc() : collectionRef.doc(outgoingTalkId as string);
-
-  if (!params.isCreate) {
-    const current = await ref.get();
-    if (!current.exists) {
-      throw new HttpsError('not-found', 'Salida a discursar no encontrada.');
-    }
-    if (normalizeText(current.data()?.congregationId) !== params.payload.congregationId) {
-      throw new HttpsError('permission-denied', 'No puedes editar salidas de otra congregacion.');
-    }
-  }
 
   const payload = {
     congregationId: params.payload.congregationId,
@@ -366,7 +331,30 @@ const writeOutgoingTalk = async (params: {
       : {}),
   };
 
-  await ref.set(payload, { merge: true });
+  await adminDb.runTransaction(async transaction => {
+    const profileSnap = await transaction.get(adminDb.collection('users').doc(speaker.uid));
+    const profile = readParticipation(profileSnap.get('participation'));
+    const current = params.isCreate ? undefined : await transaction.get(ref);
+    if (current && !current.exists) throw new HttpsError('not-found', 'Salida a discursar no encontrada.');
+    if (current && current.get('congregationId') !== payload.congregationId) {
+      throw new HttpsError('permission-denied', 'No puedes editar salidas de otra congregación.');
+    }
+    if (payload.status === 'scheduled') {
+      const scheduled = await transaction.get(collectionRef.where('speakerUserId', '==', speaker.uid)
+        .where('status', '==', 'scheduled').where('weekStartDate', '==', week.weekStartDate).limit(2));
+      if (scheduled.docs.some(doc => doc.id !== ref.id)) {
+        throw new HttpsError('already-exists', 'Este hermano ya tiene una salida activa en esa misma semana.');
+      }
+    }
+    const keepsAssignment = current?.get('speakerUserId') === speaker.uid && current.get('talkDate') === payload.talkDate
+      && current.get('status') === 'scheduled';
+    if (payload.status === 'scheduled' && profile && !keepsAssignment) {
+      if (!profile.roles.includes('speaker')) throw new HttpsError('failed-precondition', 'El perfil no autoriza salidas a discursar.');
+      await enforceParticipationLimits(transaction, collectionRef.parent!,
+        [{ uid: speaker.uid, date: payload.talkDate, profile }], { talkId: ref.id });
+    }
+    transaction.set(ref, payload, { merge: true });
+  });
 
   if (params.isCreate) {
     await createInternalNotification({

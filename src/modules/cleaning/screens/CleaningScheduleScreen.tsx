@@ -49,6 +49,7 @@ type CleaningPlanningRow = {
   meetingDate: string;
   meetingType: CleaningScheduleMeetingType;
   cleaningGroupId?: string;
+  reservedForCleaning?: boolean;
 };
 
 type DatePickerTarget = 'start' | 'end' | null;
@@ -86,7 +87,7 @@ const buildRowsFromMeetings = (
   items: CleaningScheduleItem[] = []
 ): CleaningPlanningRow[] => {
   const selectedByKey = new Map(
-    items.map((item) => [`${item.meetingDate}-${item.meetingType}`, item.cleaningGroupId])
+    items.filter(item => item.status !== 'cancelled').map((item) => [item.meetingId || `${item.meetingDate}-${item.meetingType}`, item.cleaningGroupId])
   );
 
   return meetings.map((meeting) => {
@@ -98,7 +99,9 @@ const buildRowsFromMeetings = (
       meetingTitle: meeting.title,
       meetingDate,
       meetingType,
-      cleaningGroupId: selectedByKey.get(`${meetingDate}-${meetingType}`),
+      cleaningGroupId: selectedByKey.get(meeting.id) ?? selectedByKey.get(`${meetingDate}-${meetingType}`)
+        ?? (meeting.cleaningGroupIds?.length === 1 ? meeting.cleaningGroupIds[0] : undefined),
+      reservedForCleaning: meeting.cleaningAssignmentMode === 'all' || (meeting.cleaningGroupIds?.length ?? 0) > 1,
     };
   });
 };
@@ -443,6 +446,23 @@ export function CleaningScheduleScreen() {
                 </TouchableOpacity>
               </View>
               <View style={styles.formActions}>
+                {rows.length > 0 && activeGroups.length > 0 && selectedSchedule?.status !== 'published' && (
+                  <TouchableOpacity style={styles.secondaryButton} accessibilityRole="button" disabled={saving || publishing}
+                    onPress={() => setRows(current => {
+                      const counts = new Map(activeGroups.map(group => [group.id, 0]));
+                      for (const row of current) {
+                        if (row.cleaningGroupId) counts.set(row.cleaningGroupId, (counts.get(row.cleaningGroupId) ?? 0) + 1);
+                      }
+                      return current.map(row => {
+                        if (row.cleaningGroupId || row.reservedForCleaning) return row;
+                        const [group] = [...activeGroups].sort((a, b) => counts.get(a.id)! - counts.get(b.id)! || a.id.localeCompare(b.id));
+                        counts.set(group.id, counts.get(group.id)! + 1);
+                        return { ...row, cleaningGroupId: group.id };
+                      });
+                    })}>
+                    <ThemedText style={styles.secondaryButtonText}>{t('hospitality.fillVacancies')}</ThemedText>
+                  </TouchableOpacity>
+                )}
                 <TouchableOpacity
                   style={styles.secondaryButton}
                   onPress={() => void loadRows()}

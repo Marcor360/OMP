@@ -1,3 +1,4 @@
+import type { Participation } from '@/functions/src/shared/participation';
 import type { CongregationPlanUsage } from '@/src/types/congregation-plan';
 import type {
   PermissionAction,
@@ -42,6 +43,7 @@ export type UserFormState = {
   servicePositionDraft: ServiceSelection;
   serviceDepartmentDraft: UserServiceDepartment | '';
   serviceAssignments: UserServiceAssignment[];
+  participation?: Participation;
   privileges: UserPrivileges;
   permissions: UserPermissions;
   planUsage: CongregationPlanUsage | null;
@@ -76,6 +78,7 @@ export type UserFormActions = {
   handleCopyValue: (label: string, value: string) => Promise<void>;
   addServiceAssignment: () => void;
   removeServiceAssignment: (assignment: UserServiceAssignment) => void;
+  setParticipation: (value: Participation) => void;
   togglePrivilege: (key: keyof UserPrivileges) => void;
   togglePermission: (department: PermissionDepartment, action: PermissionAction) => void;
   toggleTerritoryPermission: (action: TerritoryPermissionAction) => void;

@@ -108,3 +108,14 @@ Probar en Android, iOS y Web:
 - Predicacion y territorios.
 - Notificaciones.
 - Estados vacios y errores.
+
+## Prueba del planificador de participación
+
+En el emulador, prepara una reunión con presidente y lector asignados, dos voluntarios autorizados para micrófonos y un hermano con una salida a discursar ese fin de semana. Marca a uno de los voluntarios con **Solo la próxima asignación**.
+
+1. Selecciona manualmente a un voluntario y pulsa **Completar puestos vacíos** dos veces. Comprueba que conserva la selección, que el lector queda fuera de micrófonos y que el discursante queda fuera de los puestos locales.
+2. Guarda el borrador y vuelve a abrirlo. La autorización de una sola participación debe seguir disponible.
+3. Retira del perfil la autorización de un hermano asignado e intenta publicar. La publicación debe bloquearse. Restablece la autorización y publica. Comprueba que la autorización de un solo uso queda consumida.
+4. En limpieza, elige un grupo manualmente y completa las demás reuniones. Comprueba que conserva ese grupo y respeta las reuniones reservadas para toda la congregación.
+
+La prueba de regresión del reparto está en [hospitality-schedule-builder.test.ts](../src/modules/assignments/__tests__/hospitality-schedule-builder.test.ts). La publicación y el consumo de autorizaciones se prueban con Firestore en [hospitality-callables.emulator.test.ts](../functions/src/__tests__/hospitality-callables.emulator.test.ts).

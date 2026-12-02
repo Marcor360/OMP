@@ -1,3 +1,4 @@
+import { readParticipation } from '../shared/participation.js';
 import { HttpsError } from 'firebase-functions/v2/https';
 import { SYSTEM_ACTOR_LABEL } from '../user-protection.js';
 import {
@@ -576,6 +577,7 @@ export const parseCreateUserPayload = (raw: unknown): CreateUserPayload => {
     serviceDepartment: primaryAssignment.department,
     departmentLabel: primaryAssignment.label,
     serviceAssignments,
+    ...(data.participation !== undefined ? { participation: parseParticipation(data.participation) } : {}),
     privileges,
     responsibilities,
     permissions,
@@ -673,6 +675,7 @@ export const parseUpdateUserPayload = (raw: unknown): UpdateUserPayload => {
     privileges,
     responsibilities,
     permissions,
+    ...(nested.participation !== undefined ? { participation: parseParticipation(nested.participation) } : {}),
     privilegesProvided: privilegesProvided || legacyPrivilegesProvided,
     responsibilitiesProvided,
     permissionsProvided,
@@ -711,3 +714,9 @@ export const parseUidFromPayload = (raw: unknown): string => {
 
   return uid;
 };
+
+function parseParticipation(value: unknown) {
+  const result = readParticipation(value);
+  if (!result) throw new HttpsError('invalid-argument', 'Perfil de participación inválido.');
+  return result;
+}

@@ -1,3 +1,4 @@
+import { cleaningParticipationAllowed } from './shared/participation.js';
 import { FieldValue, getFirestore } from 'firebase-admin/firestore';
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
 import {
@@ -241,7 +242,7 @@ export const createCleaningGroupByManager = onCall(
 
           const memberActive = member.isActive === true;
           const eligible =
-            typeof member.cleaningEligible === 'boolean' ? member.cleaningEligible : true;
+            cleaningParticipationAllowed(member);
 
           if (!memberActive || !eligible || memberIds.includes(memberId)) return;
 
@@ -674,9 +675,7 @@ const normalizeCleaningCandidate = (
   currentGroupId: string | null
 ) => {
   const isActive = resolveCleaningMemberActive(data);
-  const cleaningEligible = typeof data.cleaningEligible === 'boolean'
-    ? data.cleaningEligible
-    : true;
+  const cleaningEligible = cleaningParticipationAllowed(data);
   const cleaningGroupId =
     typeof data.cleaningGroupId === 'string' && data.cleaningGroupId.length > 0
       ? data.cleaningGroupId

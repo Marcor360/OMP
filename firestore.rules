@@ -884,6 +884,7 @@ service cloud.firestore {
         'serviceAssignments',
         'serviceAssignmentKeys',
         'department',
+        'participation',
         'privileges',
         'responsibilities',
         'permissions',

@@ -1,6 +1,8 @@
+import { readParticipation } from '@/functions/src/shared/participation';
 import { getActiveUsers } from '@/src/services/users/users-service';
 
 export interface ActiveCongregationUser {
+  participation?: ReturnType<typeof readParticipation>;
   uid: string;
   displayName: string;
   email?: string;
@@ -44,6 +46,7 @@ const isActiveUserRecord = (data: Record<string, unknown>): boolean => {
 
 const toActiveUser = (uid: string, data: Record<string, unknown>): ActiveCongregationUser => ({
   uid,
+  participation: readParticipation(data.participation),
   displayName: computeDisplayName(uid, data),
   email: normalizeText(data.email),
   role: normalizeText(data.role),

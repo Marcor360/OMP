@@ -105,6 +105,7 @@ export {
 } from './cleaning.js';
 
 export {
+  getHospitalityPlanningAvailability,
   archiveHospitalityScheduleByManager,
   assignHospitalityAssignmentByManager,
   ensurePlanningMeetingsByManager,
