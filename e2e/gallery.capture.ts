@@ -75,7 +75,10 @@ async function seedDemo() {
   await environment.withSecurityRulesDisabled(async (context) => {
     const db = context.firestore();
     await setDoc(doc(db, 'congregations', congregationId), {
-      name: 'Congregación Demo', isActive: true,
+      name: 'Congregación Demo', status: 'active',
+      // The current rules evaluate all supported congregation status flags.
+      isActive: true, active: true, enabled: true,
+      disabled: false, deactivated: false, accessDisabled: false,
       activeUsersLimit: 80, plan: { key: 'omp_80', activeUsersLimit: 80 },
       billing: { enabled: false },
     });
