@@ -184,6 +184,8 @@ describeEmulator('hospitality callables with Firestore emulator', () => {
   });
 
   it('saves drafts, publishes and archives through their authorized callables', async () => {
+    const profileRef = db.collection('users').doc(replacementTwoId);
+    await profileRef.update({ participation: { roles: ['microphone'], monthlyLimit: 1, once: true } });
     const publishDraft = await invoke(saveHospitalityScheduleDraftByManager, managerId, {
       congregationId,
       scheduleId: 'draft-publish',
@@ -194,9 +196,16 @@ describeEmulator('hospitality callables with Firestore emulator', () => {
       items: [{ meetingId: 'draft-meeting', meetingDate: draftPublishDate, meetingType: 'weekend', roleKey: 'microphoneOne', userId: replacementTwoId }],
     });
     expect(publishDraft).toMatchObject({ ok: true, scheduleId: 'draft-publish', savedItems: 1 });
+    expect((await profileRef.get()).get('participation.once')).toBe(true);
+    await profileRef.update({ 'participation.roles': ['attendant'] });
+    await expect(invoke(publishHospitalityScheduleByManager, managerId, {
+      congregationId, scheduleId: 'draft-publish', syncMeetings: false,
+    })).rejects.toMatchObject({ code: 'failed-precondition' });
+    await profileRef.update({ 'participation.roles': ['microphone'] });
     const published = await invoke(publishHospitalityScheduleByManager, managerId, {
       congregationId, scheduleId: 'draft-publish', syncMeetings: false,
     });
+    expect((await profileRef.get()).get('participation.exhausted')).toBe(true);
     expect(published).toMatchObject({ ok: true });
     expect((await congregationRef.collection('hospitalitySchedules').doc('draft-publish').get()).get('status'))
       .toBe('published');

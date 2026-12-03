@@ -1,3 +1,4 @@
+import { cleaningParticipationAllowed } from '@/functions/src/shared/participation';
 /**
  * Servicio de grupos de limpieza.
  * Toda operación de membresía usa transacciones Firestore para garantizar integridad.
@@ -164,7 +165,7 @@ const resolveUserMemberStatus = (
 ): CleaningMemberStatus => {
   const isActive = resolveIsUserActive(userData);
   const eligible =
-    typeof userData.cleaningEligible === 'boolean' ? userData.cleaningEligible : true;
+    cleaningParticipationAllowed(userData);
   const assignedGroupId =
     typeof userData.cleaningGroupId === 'string' && userData.cleaningGroupId.length > 0
       ? userData.cleaningGroupId
@@ -536,7 +537,7 @@ export const getCleaningAssignableUsers = async (
       cleaningGroupId: assignedGroupId,
       cleaningGroupName: assignedGroupName,
       cleaningEligible:
-        typeof data.cleaningEligible === 'boolean' ? data.cleaningEligible : true,
+        cleaningParticipationAllowed(data),
       memberStatus: resolveUserMemberStatus(data, currentGroupId),
     } satisfies CleaningAssignableUser;
   });

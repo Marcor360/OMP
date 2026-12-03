@@ -2,6 +2,13 @@
 
 These instructions apply to all AI agents working in this repository.
 
+## Review And Validation Workflows
+
+- [Quality checks and review](.github/skills/omp-quality-checks/SKILL.md)
+- [Expo and React architecture](.github/skills/omp-react-architecture/SKILL.md)
+- [Firebase and billing security review](.github/skills/omp-firebase-security/SKILL.md)
+- [Playwright and accessibility](.github/skills/omp-playwright-qa/SKILL.md)
+
 ## Project Identity
 
 OMP - Organization, Ministry & Programs is a multiplatform app for internal congregation organization. It helps manage users, meetings, assignments, cleaning, hospitality, preaching, territories, notifications, and congregation-level administration.
@@ -330,7 +337,7 @@ Rules:
 
 ## Versioning, Builds, And Android Permissions
 
-Current detected app version is `1.50.0` in `package.json` and `app.json`. Verify the intended release version before release changes.
+Verify the latest Git release branch and the versions in the manifests before choosing the next release number.
 
 Rules:
 
@@ -365,9 +372,9 @@ App (root), 19 moderate:
 
 Review monthly whether Google has published `@google-cloud/storage@8`; if so, re-run the audit and re-evaluate.
 
-`expo-doctor`, unavailable SDK 57 patch targets:
+Expo SDK 57:
 
-- Expo's compatibility catalog references `expo@~57.0.24`, `expo-constants@~57.0.19`, `expo-notifications@~57.0.20`, and `expo-router@~57.0.22`, but those releases are not published in npm. The project uses the latest published compatible versions (`57.0.22`, `57.0.18`, `57.0.18`, and `57.0.21`) and lists only these packages in `expo.install.exclude` so `expo-doctor` and CI validate all other dependencies. Remove each exclusion as soon as its matching published version is available.
+- The formerly excluded Expo SDK 57 packages now have published compatible patches. Keep the Expo dependency validation enabled and update SDK packages against the SDK 57 compatibility catalog.
 
 ## Never Do These Things
 

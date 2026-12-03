@@ -53,9 +53,9 @@ El producto administra información por congregación. Toda operación congregac
 | Dato | Valor |
 | --- | --- |
 | Nombre | OMP Suite |
-| Versión pública | `1.54.0` |
-| Android `versionCode` | `15400` |
-| iOS `buildNumber` | `1.54.0` |
+| Versión en el repositorio | `1.54.8` |
+| Android `versionCode` | `15408` |
+| iOS `buildNumber` | `1.54.8` |
 | Referencia de release EAS | Android `15400` · iOS `1.54.0` |
 | Android package | `com.marcor360.omp` |
 | iOS bundle identifier | `com.marcor360.omp` |
@@ -71,6 +71,10 @@ El producto administra información por congregación. Toda operación congregac
 La versión visible proviene de `app.json → expo.version`. `package.json`, `package-lock.json`, `app.json` y la configuración nativa Android deben actualizarse juntos en cada release. EAS usa números remotos para builds de tienda.
 
 ### Cambios recientes
+
+Desde la versión `1.54.7`, el panel de eventos conserva la última lista cargada si falla una actualización y permite reintentar. Al cambiar de cuenta o congregación, la pantalla descarta la lista anterior.
+
+La versión `1.54.8` incorpora el planificador de participación, probado localmente con el emulador de Firestore. Quedan pendientes el despliegue de la app, Functions y reglas de Firestore, y la comprobación en dispositivos.
 
 ### Novedades de la versión 1.54.0
 
@@ -161,18 +165,21 @@ manifiestos Web, Android e iOS al mismo release público.
 - grupos estándar o familiares;
 - integrantes válidos de la misma congregación;
 - alta, edición, desactivación y eliminación controladas;
-- programa de limpieza por rango de reuniones;
+- programa de limpieza por rango de reuniones con reparto de puestos vacíos entre grupos activos y conservación de las selecciones manuales;
 - borradores, publicación y sincronización;
 - tarjeta de próximas responsabilidades personales;
 - cache local de datos consultados con frecuencia.
 
 ### Hospitalidad, micrófonos y lectores
 
-- planificación por reunión;
-- roles de acomodación, micrófonos, lectores y responsabilidades relacionadas;
-- publicación y sustituciones autorizadas;
-- prevención de duplicados y conflictos;
-- sincronización con reuniones.
+1. En **Usuarios**, un administrador abre el perfil y marca las funciones en **Participación autorizada**. La lectura de La Atalaya y la del estudio bíblico entre semana se autorizan por separado. Para los puestos de hospitalidad y las salidas a discursar también se exige el nombramiento de anciano o siervo ministerial.
+2. El administrador elige un máximo mensual o activa **Solo la próxima asignación**. Guardar un borrador conserva esa oportunidad. Publicar la lista o confirmar una salida a discursar la consume.
+3. En el planificador, el encargado puede elegir hermanos manualmente y pulsar **Completar puestos vacíos**. OMP conserva las selecciones y prioriza a los candidatos autorizados con menos participaciones ese mes. En caso de empate, usa la fecha de participación más antigua del historial consultado.
+4. El encargado revisa las vacantes antes de publicar. Si quedan puestos libres, puede consultar las autorizaciones, los límites y los compromisos de esa reunión. El servidor vuelve a comprobar la elegibilidad al publicar.
+
+Un lector queda excluido de micrófonos. El presidente queda excluido de los demás puestos operativos. Una parte identificada en los primeros diez minutos impide servir de acomodador y permite llevar micrófono si las demás condiciones se cumplen. En **Salidas a discursar**, el encargado también puede solicitar una sugerencia para una fecha de fin de semana.
+
+El máximo mensual cuenta puestos del planificador y salidas a discursar. En limpieza, la rotación se hace por grupo. El cruce de horarios y el cómputo mensual por integrante siguen pendientes.
 
 ### Predicación y territorios
 
@@ -209,13 +216,13 @@ Las versiones siguientes se obtienen de los manifiestos actuales del repositorio
 
 | Tecnología | Versión |
 | --- | --- |
-| Expo | SDK `57` (`~57.0.22`) |
+| Expo | SDK `57` (`~57.0.33`) |
 | React | `19.2.3` |
 | React Native | `0.86.3` |
 | React Native Web | `~0.21.0` |
-| Expo Router | `~57.0.21` |
+| Expo Router | `~57.0.31` |
 | TypeScript | `~6.0.3` |
-| Firebase Web SDK | `^12.19.0` |
+| Firebase Web SDK | `^13.4.0` |
 | NativeWind | `^4.2.6` |
 | Tailwind CSS | `^3.4.17` |
 | React Navigation | `^7.3.18` |
@@ -228,12 +235,12 @@ La aplicación tiene activados `typedRoutes` y React Compiler.
 
 | Tecnología | Versión o uso |
 | --- | --- |
-| Node.js | `22` |
+| Node.js | `24` |
 | Firebase Functions | `^7.3.2` |
 | Firebase Admin | `^14.2.0` |
-| Stripe SDK | `^22.4.0` |
-| Expo Server SDK | `^6.1.0` |
-| TypeScript de Functions | `~5.9.2` |
+| Stripe SDK | `^23.1.0` |
+| Expo Server SDK | `^8.0.0` |
+| TypeScript de Functions | `~6.0.3` |
 
 ### Infraestructura
 
@@ -375,7 +382,7 @@ eas.json                     Perfiles de EAS
 
 ### Requisitos
 
-- Node.js 22;
+- Node.js 24.12 o superior dentro de la rama 24 para la app, Functions y las pruebas de reglas;
 - npm;
 - Java 21 para pruebas del emulador y builds Android;
 - Android Studio/SDK para compilación Android local;
@@ -385,10 +392,14 @@ eas.json                     Perfiles de EAS
 
 ### Dependencias
 
+Con Node 24 activo, instala ambos paquetes:
+
 ```bash
 npm ci
 npm ci --prefix functions
 ```
+
+Consulta [la guía de pruebas](docs/testing.md) para ejecutar las validaciones locales.
 
 ### Desarrollo
 
@@ -548,7 +559,7 @@ Perfiles disponibles:
 - `preview`: distribución interna y APK Android;
 - `production`: build de tienda con incremento remoto automático.
 
-`eas.json` usa `appVersionSource: remote`. La referencia local de la versión 1.54.0 es Android `15400` e iOS `1.54.0`; el perfil `production` incrementa el número de build remoto automáticamente. Antes de publicar, confirma el número que EAS asignará.
+`eas.json` usa `appVersionSource: remote`. La referencia local de la versión 1.54.8 es Android `15408` e iOS `1.54.8`; el perfil `production` incrementa el número de build remoto automáticamente. Antes de publicar, confirma el número que EAS asignará.
 
 ### Web
 
@@ -571,16 +582,16 @@ MAJOR.MINOR.PATCH
 - `MINOR`: funciones nuevas compatibles;
 - `PATCH`: correcciones compatibles.
 
-Estado de la versión `1.54.0`:
+Estado de la versión `1.54.8`:
 
 ```text
-package.json:                    1.54.0
-package-lock.json:               1.54.0
-app.json → expo.version:         1.54.0
-app.json → ios.buildNumber:      1.54.0
-app.json → android.versionCode:  15400
-android versionName:             1.54.0
-android versionCode:             15400
+package.json:                    1.54.8
+package-lock.json:               1.54.8
+app.json → expo.version:         1.54.8
+app.json → ios.buildNumber:      1.54.8
+app.json → android.versionCode:  15408
+android versionName:             1.54.8
+android versionCode:             15408
 ```
 
 Los nombres de lanzamiento son opcionales y no reemplazan la versión técnica. Pueden usarse en notas de release con el formato `OMP 1.54.0 — Nombre`.

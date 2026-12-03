@@ -1,3 +1,4 @@
+import { participationAllows } from '@/functions/src/shared/participation';
 import type { ActiveCongregationUser } from '@/src/services/users/active-users-service';
 import type { HospitalityRoleKey } from '@/src/types/hospitality-microphones';
 
@@ -53,11 +54,11 @@ export const HOSPITALITY_ROLE_ELIGIBILITY: Record<HospitalityRoleKey, Hospitalit
 };
 
 export const isEligibleForHospitalityRole = (
-  user: Pick<ActiveCongregationUser, 'isElder' | 'isMinisterialServant'>,
+  user: Pick<ActiveCongregationUser, 'isElder' | 'isMinisterialServant' | 'participation'>,
   roleKey: HospitalityRoleKey
 ): boolean =>
   HOSPITALITY_ROLE_ELIGIBILITY[roleKey] === 'elderOrServant'
-    ? user.isElder || user.isMinisterialServant
+    ? (user.isElder || user.isMinisterialServant) && (!user.participation || participationAllows(user.participation, roleKey))
     : false;
 
 export const filterEligibleUsers = (

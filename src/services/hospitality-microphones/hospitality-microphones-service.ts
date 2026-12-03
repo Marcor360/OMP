@@ -12,7 +12,7 @@ import {
   validatePlanningWindow,
 } from '@/src/services/planning/operational-planning-service';
 import { validateHospitalityScheduleBeforePublish } from '@/src/services/planning/planning-conflict-service';
-import { getScheduledOutgoingTalksInRange } from '@/src/modules/assignments/services/outgoing-talks.service';
+import { getPlanningAvailability } from './planning-availability';
 import { getActiveCongregationUsers } from '@/src/services/users/active-users-service';
 import type { HospitalitySchedule, HospitalityScheduleItem } from '@/src/types/hospitality-microphones';
 import { formatDateKey, parseDateKey } from '@/src/utils/dates/date-key';
@@ -157,14 +157,14 @@ export const publishHospitalitySchedule = async (params: {
     throw new Error('El rango de la lista no es valido.');
   }
 
-  const [existingSchedules, items, users, outgoingTalks] = await Promise.all([
+  const [existingSchedules, items, users, availability] = await Promise.all([
     hospitalityScheduleRepository.listPublishedSchedules(params.congregationId),
     hospitalityScheduleRepository.listScheduleItems(params.congregationId, params.scheduleId),
     getActiveCongregationUsers(params.congregationId),
-    getScheduledOutgoingTalksInRange(
+    getPlanningAvailability(
       params.congregationId,
       params.startDate,
-      params.endDate
+      params.endDate, params.scheduleId
     ),
   ]);
   const validation = validateHospitalityScheduleBeforePublish({
@@ -174,7 +174,7 @@ export const publishHospitalitySchedule = async (params: {
     scheduleId: params.scheduleId,
     items,
     users,
-    outgoingTalks,
+    outgoingTalks: availability.outgoingTalks,
   });
 
   if (!validation.ok) {

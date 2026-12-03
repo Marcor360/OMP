@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   ScrollView,
@@ -34,7 +34,9 @@ import {
   resolveOutgoingTalkWeekRange,
 } from '@/src/modules/assignments/utils/outgoing-talks';
 import { getAllUsers } from '@/src/services/users/users-service';
-import { assertUserIsFreeForOutgoingTalk } from '@/src/services/meetings/weekend-assignment-conflict-service';
+import { getPlanningAvailability } from '@/src/services/hospitality-microphones/planning-availability';
+import { formatFirestoreError } from '@/src/utils/errors/errors';
+import { assertUserIsFreeForOutgoingTalk, getWeekendAssignedUserIdsForWeek } from '@/src/services/meetings/weekend-assignment-conflict-service';
 import { type AppColors as AppColorSet, useAppColors } from '@/src/styles';
 import { AppUser } from '@/src/types/user';
 import { canManageOutgoingTalks } from '@/src/utils/permissions/permissions';
@@ -82,6 +84,44 @@ export function OutgoingTalksScreen() {
   const [notes, setNotes] = useState('');
   const [status, setStatus] = useState<OutgoingTalkStatus>('scheduled');
   const [errors, setErrors] = useState<FormErrors>({});
+
+  const [suggesting, setSuggesting] = useState(false);
+  const suggestionRequest = useRef(0);
+  useEffect(() => {
+    setSuggesting(false);
+    return () => { suggestionRequest.current += 1; };
+  }, [congregationId, talkDate, editingTalk, speakerUserId]);
+
+  const suggestSpeaker = async () => {
+    if (!congregationId || speakerUserId) return;
+    const request = ++suggestionRequest.current;
+    setSuggesting(true);
+    try {
+      const [availability, busy] = await Promise.all([
+        getPlanningAvailability(congregationId, talkDate, talkDate),
+        getWeekendAssignedUserIdsForWeek({ congregationId, weekDate: talkDate }),
+      ]);
+      if (request !== suggestionRequest.current) return;
+      const week = resolveOutgoingTalkWeekRange(talkDate);
+      const counts = new Map<string, number>();
+      const lastDate = new Map<string, string>();
+      for (const entry of availability.history) {
+        if (entry.weekend && entry.date >= week.weekStartDate && entry.date <= week.weekEndDate) busy.add(entry.uid);
+        if (entry.date.slice(0, 7) === talkDate.slice(0, 7)) counts.set(entry.uid, (counts.get(entry.uid) ?? 0) + 1);
+        if (entry.date > (lastDate.get(entry.uid) ?? '')) lastDate.set(entry.uid, entry.date);
+      }
+      const candidates = eligibleSpeakers.filter(user => user.participation && !busy.has(user.uid)
+        && (counts.get(user.uid) ?? 0) < user.participation.monthlyLimit);
+      candidates.sort((a, b) => (counts.get(a.uid) ?? 0) - (counts.get(b.uid) ?? 0)
+        || (lastDate.get(a.uid) ?? '').localeCompare(lastDate.get(b.uid) ?? '') || a.uid.localeCompare(b.uid));
+      if (candidates.length) setSpeakerUserId(current => current || candidates[0].uid);
+      else showAlert(t('hospitality.noEligibleUsers'), t('hospitality.fillHelp'));
+    } catch (error) {
+      if (request === suggestionRequest.current) showAlert(t('hospitality.noEligibleUsers'), formatFirestoreError(error));
+    } finally {
+      if (request === suggestionRequest.current) setSuggesting(false);
+    }
+  };
 
   const canManage = canManageOutgoingTalks(appUser);
 
@@ -138,9 +178,9 @@ export function OutgoingTalksScreen() {
             user.isMinisterialServant === true ||
             user.privileges?.isMinisterialServant === true,
         };
-        return canBeOutgoingSpeaker(normalizedUser, congregationId ?? '');
+        return canBeOutgoingSpeaker(normalizedUser, congregationId ?? '') && (user.uid === editingTalk?.speakerUserId || !user.participation || !user.participation.exhausted && user.participation.roles.includes('speaker'));
       }),
-    [congregationId, users]
+    [congregationId, editingTalk?.speakerUserId, users]
   );
 
   const filteredEligibleSpeakers = useMemo(() => {
@@ -343,6 +383,12 @@ export function OutgoingTalksScreen() {
               />
             </TouchableOpacity>
 
+            {!speakerUserId && isWeekendDateKey(talkDate) && (
+              <TouchableOpacity accessibilityRole="button" style={styles.chip} disabled={suggesting || saving}
+                onPress={() => void suggestSpeaker()}>
+                <ThemedText>{t('hospitality.fillVacancies')}</ThemedText>
+              </TouchableOpacity>
+            )}
             {speakerExpanded ? (
               <View style={styles.dropdown}>
                 <TextInput

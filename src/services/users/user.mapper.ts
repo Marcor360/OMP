@@ -1,3 +1,4 @@
+import { readParticipation } from '@/functions/src/shared/participation';
 import {
   AppUser,
   USER_SERVICE_DEPARTMENT_LABELS,
@@ -281,6 +282,7 @@ export const normalizeUser = (uid: string, data: Record<string, unknown>): AppUs
     servicePosition,
     serviceDepartment,
     serviceAssignments,
+    participation: readParticipation(data.participation),
     privileges: normalizedPrivilegesForUser,
     responsibilities,
     permissions,

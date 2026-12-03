@@ -6,10 +6,8 @@
       allow get, list: if isActive()
         && resource.data.congregationId == myCongregationId()
         && canAccessCongregationData(resource.data.congregationId);
-      allow create: if validEventCreate();
-      allow update: if validEventUpdate();
-      allow delete: if canManageEvents()
-        && resource.data.congregationId == myCongregationId();
+      // Escrituras exclusivamente por Cloud Functions para validar turnos y alcance.
+      allow create, update, delete: if false;
     }
 
     match /users/{userId} {
@@ -53,8 +51,10 @@
 
       match /pushTokens/{tokenDocId} {
         allow get, list: if isSameUser(userId);
-        allow create, update: if validExpoPushTokenDoc(userId);
-        allow delete: if isSameUser(userId);
+        allow create: if validExpoPushTokenDoc(userId);
+        allow update: if resource.data.get('serverManaged', false) == false
+          && validExpoPushTokenDoc(userId);
+        allow delete: if isSameUser(userId) && resource.data.get('serverManaged', false) == false;
       }
 
       match /viewedAnnouncements/{announcementId} {

@@ -1,3 +1,4 @@
+import type { Participation } from '../shared/participation.js';
 export type Role = 'admin' | 'supervisor' | 'user';
 export type Gender = 'masculino' | 'femenino';
 // Compatibilidad con perfiles existentes: "apoyo" no concede permisos
@@ -129,6 +130,7 @@ export type CreateUserPayload = {
   serviceDepartment?: ServiceDepartment;
   departmentLabel?: string;
   serviceAssignments: StoredServiceAssignment[];
+  participation?: Participation;
   privileges?: UserPrivileges;
   responsibilities?: UserResponsibilities;
   permissions?: UserPermissions;
@@ -150,6 +152,7 @@ export type UpdateUserPayload = {
   serviceAssignmentProvided: boolean;
   serviceAssignmentsRaw?: unknown;
   serviceAssignmentsProvided: boolean;
+  participation?: Participation;
   privileges?: UserPrivileges;
   responsibilities?: UserResponsibilities;
   permissions?: UserPermissions;

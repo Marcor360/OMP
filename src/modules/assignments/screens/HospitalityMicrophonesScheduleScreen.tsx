@@ -101,6 +101,14 @@ export function HospitalityMicrophonesScheduleScreen() {
             onArchiveSchedule={actions.archiveSchedule}
           />
 
+          {builder.rows.length > 0 && !state.isPublishedView && (
+            <View>
+              <TouchableOpacity accessibilityRole="button" disabled={busy} style={styles.eligibilityButton} onPress={actions.fillVacancies}>
+                <ThemedText style={styles.eligibilityButtonText}>{t('hospitality.fillVacancies')}</ThemedText>
+              </TouchableOpacity>
+              <ThemedText>{t('hospitality.fillHelp')}</ThemedText>
+            </View>
+          )}
           {!hasEligibleUsers ? (
             <View style={styles.eligibilityBanner} accessibilityRole="alert">
               <Ionicons name="information-circle-outline" size={22} color={colors.warning} />

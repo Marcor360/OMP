@@ -40,6 +40,29 @@ Prioridad para ampliar pruebas:
 - Navegacion.
 - Visibilidad de modulos.
 
+## Validación con Node 24
+
+Usa Node 24.12 o posterior de la línea 24 para OMP y Cloud Functions. Java 21
+es necesario para Firestore. Instala ambos lockfiles con `npm ci` y
+`npm ci --prefix functions`. Desde la raíz ejecuta:
+
+```bash
+npm run quality:check
+```
+
+Para Playwright, instala Chromium con `npm exec -- playwright install chromium`
+y compila Functions con `npm --prefix functions run build`. Ejecuta:
+
+```bash
+./node_modules/.bin/firebase emulators:exec --only auth,firestore,functions --project demo-omp \
+  './node_modules/.bin/playwright test -c e2e/playwright.config.ts --workers=2'
+```
+
+Si usas un Chromium instalado, configura su ruta en tu configuración local de
+Playwright. El emulador puede solicitar el valor de App Check durante el
+descubrimiento de funciones. Usa exclusivamente configuración de prueba con
+`demo-omp`.
+
 ## Firestore Rules
 
 Comando:
@@ -60,27 +83,14 @@ Cobertura inicial agregada:
 - Congregacion suspendida bloquea acceso a datos de esa congregacion.
 - Push token solo puede escribirse por el usuario dueno.
 
-### Bloqueador actual de Rules permitidas
+### Reglas de horarios de limpieza
 
-Tres pruebas de casos **permitidos** de limpieza permanecen en `skip` porque la evaluación
-de Rules supera el máximo real de 1,000 expresiones. No deben habilitarse hasta
-reducir el coste de las Rules; hacerlas pasar ignorando ese error ocultaría una
-denegación real en producción.
-
-Plan obligatorio antes de retirar los `skip`:
-
-1. Medir cada operación permitida con un fixture mínimo en el emulador.
-2. Simplificar predicados compartidos de acceso y escritura administrativa,
-   evitando reevaluar el mismo documento/permisos en cada validación.
-3. Mantener sin cambios la semántica de aislamiento por `congregationId` y los
-   denies existentes.
-4. Volver a activar una prueba permitida por vez y ejecutar `npm run test:rules`.
-5. Desplegar Rules e índices juntos sólo después de que todas las pruebas de
-   allow y deny estén verdes.
-
-También queda pendiente:
-
-- Crear/editar/eliminar por rol y por módulo.
+La suite cubre creación por cargo de encargado de limpieza, por clave de
+asignación y por permiso explícito. También verifica el aislamiento por
+congregación, los perfiles inactivos, los bloqueos de facturación y
+mantenimiento, y la conservación de los metadatos de creación. Ejecuta
+`npm run test:rules` después de cambiar los predicados de acceso o los
+validadores de horarios.
 
 El dry-run de roles y planes legacy realizado el 23 de septiembre de 2026 no
 encontro documentos que requirieran migracion. Las Rules ya rechazan roles
@@ -98,3 +108,14 @@ Probar en Android, iOS y Web:
 - Predicacion y territorios.
 - Notificaciones.
 - Estados vacios y errores.
+
+## Prueba del planificador de participación
+
+En el emulador, prepara una reunión con presidente y lector asignados, dos voluntarios autorizados para micrófonos y un hermano con una salida a discursar ese fin de semana. Marca a uno de los voluntarios con **Solo la próxima asignación**.
+
+1. Selecciona manualmente a un voluntario y pulsa **Completar puestos vacíos** dos veces. Comprueba que conserva la selección, que el lector queda fuera de micrófonos y que el discursante queda fuera de los puestos locales.
+2. Guarda el borrador y vuelve a abrirlo. La autorización de una sola participación debe seguir disponible.
+3. Retira del perfil la autorización de un hermano asignado e intenta publicar. La publicación debe bloquearse. Restablece la autorización y publica. Comprueba que la autorización de un solo uso queda consumida.
+4. En limpieza, elige un grupo manualmente y completa las demás reuniones. Comprueba que conserva ese grupo y respeta las reuniones reservadas para toda la congregación.
+
+La prueba de regresión del reparto está en [hospitality-schedule-builder.test.ts](../src/modules/assignments/__tests__/hospitality-schedule-builder.test.ts). La publicación y el consumo de autorizaciones se prueban con Firestore en [hospitality-callables.emulator.test.ts](../functions/src/__tests__/hospitality-callables.emulator.test.ts).

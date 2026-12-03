@@ -1,5 +1,7 @@
+import type { ParticipationRole } from "@/functions/src/shared/participation";
 import {
   DEFAULT_OPTIONAL_ROLES,
+  fillHospitalityVacancies,
   buildItemsFromRows,
   buildRowsFromMeetings,
   publishedAssignmentAction,
@@ -18,7 +20,7 @@ jest.mock('@/src/context/user-context', () => ({ useUser: jest.fn() }));
 jest.mock('@/src/i18n', () => ({ useI18n: jest.fn() }));
 jest.mock('@/src/services/hospitality-microphones/hospitality-microphones-service', () => ({}));
 jest.mock('@/src/services/meetings/meetings-service', () => ({}));
-jest.mock('@/src/modules/assignments/services/outgoing-talks.service', () => ({}));
+jest.mock('@/src/services/hospitality-microphones/planning-availability', () => ({}));
 jest.mock('@/src/services/users/active-users-service', () => ({}));
 
 const makeSchedule = (
@@ -108,4 +110,32 @@ describe('hospitality schedule builder helpers', () => {
     expect(canArchiveHospitalitySchedule('published', true, true)).toBe(true);
     expect(canArchiveHospitalitySchedule('archived', true, true)).toBe(false);
   });
+});
+
+it('fills authorized vacancies without changing manual choices or reusing one-time volunteers', () => {
+  const meetings = ['2026-12-06', '2026-12-13', '2027-01-03'].map((meetingDate, index) => ({
+    id: 'm' + index, title: 'Meeting', type: 'weekend', meetingDate, chairmanUserId: 'chair',
+  })) as unknown as Meeting[];
+  const rows = buildRowsFromMeetings(meetings);
+  rows[0].assignments.microphoneOne = 'manual';
+  rows[0].program!.readers.add('reader');
+  rows[0].program!.opening.add('opening');
+  const volunteer = (uid: string, roles: ParticipationRole[], once = false) => ({
+    uid, displayName: uid, congregationId: 'c', isActive: true, isElder: true, isMinisterialServant: false,
+    participation: { roles, monthlyLimit: 1, once },
+  });
+  const users = [
+    volunteer('manual', ['microphone']), volunteer('reader', ['microphone']),
+    volunteer('opening', ['attendant', 'microphone']), volunteer('once', ['attendant'], true),
+    volunteer('away', ['attendant']), volunteer('chair', ['chairman', 'attendant']),
+  ];
+  const away = { '2026-12-06': new Set(['away']) };
+  const filled = fillHospitalityVacancies(rows, users, DEFAULT_OPTIONAL_ROLES, away);
+  expect(filled[0].assignments).toMatchObject({
+    chairman: 'chair', microphoneOne: 'manual', microphoneTwo: 'opening', attendantDoor: 'once',
+  });
+  expect(filled[1].assignments.microphoneOne).toBe('reader');
+  expect(filled.flatMap(row => Object.values(row.assignments)).filter(id => id === 'once')).toHaveLength(1);
+  expect(fillHospitalityVacancies(filled, users, DEFAULT_OPTIONAL_ROLES, away)).toEqual(filled);
+  expect(rows[0].assignments.microphoneTwo).toBeUndefined();
 });

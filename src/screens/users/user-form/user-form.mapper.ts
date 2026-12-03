@@ -1,3 +1,4 @@
+import type { Participation } from '@/functions/src/shared/participation';
 import type { CreateUserByAdminPayload } from '@/src/services/users/admin-users-service';
 import type {
   AppUser,
@@ -154,6 +155,7 @@ type BuildUserPayloadParams = {
   gender: NonNullable<AppUser['gender']>;
   phone: string;
   serviceAssignments: UserServiceAssignment[];
+  participation?: Participation;
   privileges: UserPrivileges;
   responsibilities: UserResponsibilities;
   permissions: AppUser['permissions'];
@@ -201,6 +203,7 @@ export const toCreatePayload = (params: BuildUserPayloadParams): CreateUserByAdm
     servicePosition,
     serviceDepartment,
     serviceAssignments: params.serviceAssignments,
+    ...(params.isAdmin && params.participation ? { participation: params.participation } : {}),
     privileges: params.privileges,
     responsibilities: params.responsibilities,
     permissions: params.role === 'supervisor' ? params.permissions : undefined,
@@ -231,6 +234,7 @@ export const toUpdatePayload = (params: BuildUserPayloadParams): UpdateUserDTO =
     servicePosition,
     serviceDepartment,
     serviceAssignments: params.serviceAssignments,
+    ...(params.isAdmin && params.participation ? { participation: params.participation } : {}),
     privileges: params.privileges,
     responsibilities: params.responsibilities,
     permissions: params.role === 'supervisor' ? params.permissions : undefined,

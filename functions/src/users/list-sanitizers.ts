@@ -19,6 +19,7 @@ export const sanitizeUserForList = (
     'serviceDepartment',
     'serviceAssignments',
     'privileges',
+    'participation',
     'responsibilities',
     'permissions',
     'isElder',

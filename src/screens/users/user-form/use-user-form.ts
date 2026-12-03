@@ -81,6 +81,8 @@ export const useUserForm = (): UserFormController => {
   const [servicePositionDraft, setServicePositionDraft] = useState<ServiceSelection>('none');
   const [serviceDepartmentDraft, setServiceDepartmentDraft] = useState<UserServiceDepartment | ''>('');
   const [serviceAssignments, setServiceAssignments] = useState<UserServiceAssignment[]>([]);
+  const [participationChanged, setParticipationChanged] = useState(false);
+  const [participation, setParticipation] = useState<import('@/functions/src/shared/participation').Participation>();
   const [privileges, setPrivileges] = useState<UserPrivileges>({});
   const [responsibilities, setResponsibilities] = useState<UserResponsibilities>({});
   const [permissions, setPermissions] = useState<UserPermissions>({});
@@ -125,6 +127,8 @@ export const useUserForm = (): UserFormController => {
         setGender(formValues.gender);
         setPhone(formValues.phone);
         setServiceAssignments(formValues.serviceAssignments);
+        setParticipationChanged(false);
+        setParticipation(loadedUser.participation);
         setPrivileges(formValues.privileges);
         setResponsibilities(formValues.responsibilities);
         setPermissions(formValues.permissions);
@@ -516,6 +520,7 @@ export const useUserForm = (): UserFormController => {
             phone,
             serviceAssignments: finalServiceAssignments,
             privileges: finalPrivileges,
+            participation,
             responsibilities,
             permissions,
           })
@@ -550,6 +555,7 @@ export const useUserForm = (): UserFormController => {
           phone,
           serviceAssignments: finalServiceAssignments,
           privileges: finalPrivileges,
+          participation: participationChanged ? participation : undefined,
           responsibilities,
           permissions,
         });
@@ -639,6 +645,7 @@ export const useUserForm = (): UserFormController => {
       servicePositionDraft,
       serviceDepartmentDraft,
       serviceAssignments,
+      participation,
       privileges,
       permissions,
       planUsage,
@@ -672,6 +679,7 @@ export const useUserForm = (): UserFormController => {
       handleCopyValue,
       addServiceAssignment,
       removeServiceAssignment,
+      setParticipation: value => { setParticipation(value); setParticipationChanged(true); },
       togglePrivilege,
       togglePermission,
       toggleTerritoryPermission,

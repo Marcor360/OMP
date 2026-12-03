@@ -142,6 +142,19 @@ service cloud.firestore {
         && isCleaningManagerData(currentUserData());
     }
 
+    function canManageCleaningSchedule(congregationId) {
+      return hasCurrentUserDoc()
+        && cleaningManagerHasScheduleAccess(currentUserData(), congregationId);
+    }
+
+    function cleaningManagerHasScheduleAccess(user, congregationId) {
+      return isCleaningManagerData(user)
+        && user.congregationId == congregationId
+        && !congregationAccessBlocked(congregationId)
+        && !systemMaintenanceBlocked()
+        && administrativeWritesAllowed(congregationId);
+    }
+
     function isCleaningManagerData(user) {
       return isActiveUserData(user)
         && (
@@ -553,19 +566,6 @@ service cloud.firestore {
         && (isAdmin() || hasPermission('usuarios', 'delete') || hasPermission('usuarios', 'manage'));
     }
 
-    function canManageEvents() {
-      return administrativeWritesAllowed(myCongregationId())
-        && (
-          isAdmin()
-          || isGlobalScreenAccess()
-          || hasPermission('avisos', 'manage')
-          || (
-            hasPermission('avisos', 'create')
-            && hasPermission('avisos', 'edit')
-          )
-        );
-    }
-
     function canManagePersons() {
       return administrativeWritesAllowed(myCongregationId())
         && (
@@ -669,8 +669,7 @@ service cloud.firestore {
     // repeated get() expressions, this preserves the short-circuit for a
     // congregation that does not exist.
     function congregationDataAccessBlocked(data) {
-      return !accessBlockExpired(data)
-        && (
+      return (
           data.disabled == true
           || data.deactivated == true
           || data.accessDisabled == true
@@ -687,7 +686,8 @@ service cloud.firestore {
             'maintenance',
             'mantenimiento'
           ]
-        );
+        )
+        && !accessBlockExpired(data);
     }
 
     function billingExemptionActive(data) {
@@ -758,8 +758,7 @@ service cloud.firestore {
     }
 
     function systemMaintenanceDataBlocked(data) {
-      return !accessBlockExpired(data)
-        && (
+      return (
           data.maintenanceMode == true
           || data.systemMaintenance == true
           || data.disableCongregations == true
@@ -767,7 +766,8 @@ service cloud.firestore {
           || data.congregationsDisabled == true
           || data.enabled == false
           || data.isActive == false
-        );
+        )
+        && !accessBlockExpired(data);
     }
 
     function accessBlockExpired(data) {
@@ -884,6 +884,7 @@ service cloud.firestore {
         'serviceAssignments',
         'serviceAssignmentKeys',
         'department',
+        'participation',
         'privileges',
         'responsibilities',
         'permissions',
@@ -1198,86 +1199,6 @@ service cloud.firestore {
       return isSameUser(userId)
         && isActive()
         && sameKeysOnUpdate(['notificationTokens', 'pushTokenUpdatedAt', 'updatedAt', 'uid']);
-    }
-
-    function isValidEventType(type) {
-      return type in [
-        'conmemoracion',
-        'asamblea_circuito',
-        'asamblea_regional',
-        'visita_superintendente',
-        'reunion_especial',
-        'capacitacion',
-        'reunion_anual_precursores',
-        'reunion_precursores_visita_superintendente',
-        'reunion_ancianos_siervos_ministeriales'
-      ];
-    }
-
-    function validEventData(data) {
-      return hasOnlyKeys(data, [
-          'congregationId',
-          'type',
-          'title',
-          'superintendentName',
-          'superintendentWifeName',
-          'startDate',
-          'endDate',
-          'deleteAt',
-          'location',
-          'color',
-          'createdBy',
-          'updatedBy',
-          'createdAt',
-          'updatedAt'
-        ])
-        && data.congregationId == myCongregationId()
-        && isValidEventType(data.type)
-        && data.startDate is timestamp
-        && data.endDate is timestamp
-        && data.deleteAt is timestamp
-        && data.color is string
-        && data.createdBy is string
-        && data.createdAt is timestamp
-        && data.updatedAt is timestamp
-        && (
-          !('updatedBy' in data)
-          || data.updatedBy is string
-        )
-        && (
-          !('location' in data)
-          || data.location is string
-        )
-        && (
-          !('superintendentWifeName' in data)
-          || data.superintendentWifeName is string
-        )
-        && (
-          data.type == 'visita_superintendente'
-          ? (
-            isNonEmptyString(data.superintendentName)
-            && !('title' in data)
-          )
-          : (
-            isNonEmptyString(data.title)
-            && !('superintendentName' in data)
-            && !('superintendentWifeName' in data)
-          )
-        );
-    }
-
-    function validEventCreate() {
-      return canManageEvents()
-        && validEventData(request.resource.data)
-        && request.resource.data.createdBy == currentUid();
-    }
-
-    function validEventUpdate() {
-      return canManageEvents()
-        && resource.data.congregationId == myCongregationId()
-        && validEventData(request.resource.data)
-        && request.resource.data.createdBy == resource.data.createdBy
-        && request.resource.data.createdAt == resource.data.createdAt;
     }
 
     function validExpoPushTokenDoc(userId) {
@@ -2515,10 +2436,8 @@ service cloud.firestore {
       allow get, list: if isActive()
         && resource.data.congregationId == myCongregationId()
         && canAccessCongregationData(resource.data.congregationId);
-      allow create: if validEventCreate();
-      allow update: if validEventUpdate();
-      allow delete: if canManageEvents()
-        && resource.data.congregationId == myCongregationId();
+      // Escrituras exclusivamente por Cloud Functions para validar turnos y alcance.
+      allow create, update, delete: if false;
     }
 
     match /users/{userId} {
@@ -2562,8 +2481,10 @@ service cloud.firestore {
 
       match /pushTokens/{tokenDocId} {
         allow get, list: if isSameUser(userId);
-        allow create, update: if validExpoPushTokenDoc(userId);
-        allow delete: if isSameUser(userId);
+        allow create: if validExpoPushTokenDoc(userId);
+        allow update: if resource.data.get('serverManaged', false) == false
+          && validExpoPushTokenDoc(userId);
+        allow delete: if isSameUser(userId) && resource.data.get('serverManaged', false) == false;
       }
 
       match /viewedAnnouncements/{announcementId} {
@@ -2764,6 +2685,11 @@ service cloud.firestore {
         allow delete: if false;
       }
 
+      match /serviceGroups/{groupId} {
+        allow get, list: if canAccessCongregationData(congregationId);
+        allow create, update, delete: if false;
+      }
+
       // -----------------------------------------------------------------------
       // CLEANING GROUPS
       // -----------------------------------------------------------------------
@@ -2810,14 +2736,12 @@ service cloud.firestore {
       match /cleaningSchedules/{scheduleId} {
         allow get, list: if canAccessCongregationData(congregationId);
 
-        allow create: if canAccessCongregationData(congregationId)
-          && isCleaningManager()
+        allow create: if canManageCleaningSchedule(congregationId)
           && validPlanningScheduleData(request.resource.data, congregationId)
           && request.resource.data.createdBy == currentUid()
           && request.resource.data.updatedBy == currentUid();
 
-        allow update: if canAccessCongregationData(congregationId)
-          && isCleaningManager()
+        allow update: if canManageCleaningSchedule(congregationId)
           && resource.data.congregationId == congregationId
           && validPlanningScheduleData(request.resource.data, congregationId)
           && request.resource.data.createdBy == resource.data.createdBy
@@ -2829,14 +2753,12 @@ service cloud.firestore {
         match /items/{itemId} {
           allow get, list: if canAccessCongregationData(congregationId);
 
-          allow create: if canAccessCongregationData(congregationId)
-            && isCleaningManager()
+          allow create: if canManageCleaningSchedule(congregationId)
             && validCleaningScheduleItemData(request.resource.data, congregationId, scheduleId)
             && request.resource.data.createdBy == currentUid()
             && request.resource.data.updatedBy == currentUid();
 
-          allow update: if canAccessCongregationData(congregationId)
-            && isCleaningManager()
+          allow update: if canManageCleaningSchedule(congregationId)
             && resource.data.congregationId == congregationId
             && validCleaningScheduleItemData(request.resource.data, congregationId, scheduleId)
             && request.resource.data.createdBy == resource.data.createdBy

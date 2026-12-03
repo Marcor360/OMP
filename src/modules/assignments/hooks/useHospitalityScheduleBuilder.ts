@@ -1,8 +1,12 @@
+import { meetingStartMinute, programReservations } from '@/functions/src/shared/participation';
+import { isHospitalityMicrophonesControlledReader } from '../utils/meeting-readers';
+import { isEligibleForHospitalityRole } from '../utils/hospitality-eligibility';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { useUser } from '@/src/context/user-context';
 import { useI18n } from '@/src/i18n';
-import { getScheduledOutgoingTalksInRange } from '@/src/modules/assignments/services/outgoing-talks.service';
+import { getPlanningAvailability } from '@/src/services/hospitality-microphones/planning-availability';
+import type { PlanningAvailability } from '@/functions/src/shared/participation';
 import {
   archiveHospitalitySchedule,
   assignPublishedHospitalityAssignment,
@@ -45,6 +49,7 @@ export type HospitalityPlanningRow = {
   meetingTitle: string;
   meetingDate: string;
   meetingType: HospitalityMeetingType;
+  program?: ReturnType<typeof programReservations>;
   chairmanUserId?: string;
   assignments: Partial<Record<HospitalityRoleKey, string>>;
   // Conserva el doc.id de Firestore; nunca se deriva de la celda renderizada.
@@ -149,7 +154,8 @@ const getMostFrequentMeetingDay = (
 export const buildRowsFromMeetings = (
   meetings: Meeting[],
   items: HospitalityScheduleItem[] = [],
-  optionalRoles: HospitalityOptionalRoles = DEFAULT_OPTIONAL_ROLES
+  optionalRoles: HospitalityOptionalRoles = DEFAULT_OPTIONAL_ROLES,
+  includeProgramSelections = true
 ): HospitalityPlanningRow[] => {
   const selectedByKey = new Map(
     items.filter((item) => item.status === 'scheduled').map((item) => [
@@ -173,7 +179,15 @@ export const buildRowsFromMeetings = (
       assignmentItemIds[roleKey] = selected?.itemId;
     });
 
+    if (includeProgramSelections) assignments.chairman ??= meeting.chairmanUserId;
+    const readerRole = meetingType === 'weekend' ? 'watchtowerReader' : 'midweekBibleStudyReader';
+    for (const section of includeProgramSelections ? meeting.sections ?? [] : []) {
+      if (section.isEnabled === false) continue;
+      const reader = section.assignments.find(isHospitalityMicrophonesControlledReader);
+      assignments[readerRole] ??= reader?.assignees.find(person => person.assigneeUserId)?.assigneeUserId;
+    }
     return {
+      program: programReservations(meeting.sections, meetingStartMinute(meeting.startDate ? toDate(meeting.startDate) : undefined)),
       meetingId: meeting.id,
       meetingTitle: meeting.title,
       meetingDate,
@@ -186,6 +200,61 @@ export const buildRowsFromMeetings = (
     };
   });
 };
+
+function unavailableForRole(row: HospitalityPlanningRow, role: HospitalityRoleKey, uid: string) {
+  if (row.chairmanUserId && (role === 'chairman' ? uid !== row.chairmanUserId : uid === row.chairmanUserId)) return true;
+  if (role.startsWith('microphone')) return row.program?.readers.has(uid);
+  if (role.startsWith('attendant')) return row.program?.opening.has(uid);
+  return false;
+}
+
+export function fillHospitalityVacancies(
+  rows: HospitalityPlanningRow[], users: ActiveCongregationUser[], optional: HospitalityOptionalRoles,
+  outgoing: Record<string, Set<string>>, history: PlanningAvailability['history'] = []
+): HospitalityPlanningRow[] {
+  const counts = new Map<string, number>();
+  const lastDate = new Map<string, string>();
+  function record(uid: string, date: string) {
+    const key = date.slice(0, 7) + uid;
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+    if (date > (lastDate.get(uid) ?? '')) lastDate.set(uid, date);
+  }
+  const ordered = [...rows].sort((a, b) => a.meetingDate.localeCompare(b.meetingDate));
+  for (const entry of history) record(entry.uid, entry.date);
+  const planned = new Set<string>();
+  for (const row of ordered) {
+    for (const role of rolesForMeetingType(row.meetingType, optional)) {
+      const uid = row.assignments[role];
+      if (uid) {
+        record(uid, row.meetingDate);
+        planned.add(uid);
+      }
+    }
+  }
+  const filled = new Map<string, HospitalityPlanningRow>();
+  for (const row of ordered) {
+    const assignments = { ...row.assignments };
+    const count = (uid: string) => counts.get(row.meetingDate.slice(0, 7) + uid) ?? 0;
+    for (const role of rolesForMeetingType(row.meetingType, optional)) {
+      if (assignments[role]) continue;
+      const candidates = users.filter(user => user.isActive && user.participation
+        && (!user.participation.once || !planned.has(user.uid))
+        && count(user.uid) < user.participation.monthlyLimit && isEligibleForHospitalityRole(user, role)
+        && !Object.values(assignments).includes(user.uid) && !unavailableForRole(row, role, user.uid)
+        && !(row.meetingType === 'weekend' && outgoing[row.meetingDate]?.has(user.uid)));
+      candidates.sort((a, b) => count(a.uid) - count(b.uid)
+        || (lastDate.get(a.uid) ?? '').localeCompare(lastDate.get(b.uid) ?? '')
+        || a.uid.localeCompare(b.uid));
+      if (candidates.length) {
+        assignments[role] = candidates[0].uid;
+        planned.add(candidates[0].uid);
+        record(candidates[0].uid, row.meetingDate);
+      }
+    }
+    filled.set(row.meetingId, { ...row, assignments });
+  }
+  return rows.map(row => filled.get(row.meetingId)!);
+}
 
 export const buildItemsFromRows = (params: {
   rows: HospitalityPlanningRow[];
@@ -299,6 +368,7 @@ export function useHospitalityScheduleBuilder() {
   const [optionalRoles, setOptionalRoles] = useState<HospitalityOptionalRoles>(DEFAULT_OPTIONAL_ROLES);
   const [rows, setRows] = useState<HospitalityPlanningRow[]>([]);
   const [pickerTarget, setPickerTarget] = useState<PickerTarget>(null);
+  const [history, setHistory] = useState<PlanningAvailability['history']>([]);
   const [outgoingByDate, setOutgoingByDate] = useState<Record<string, Set<string>>>({});
   const loadedScopeRef = useRef<string | null>(null);
 
@@ -337,7 +407,7 @@ export function useHospitalityScheduleBuilder() {
     setLoading(true);
     setError(null);
     try {
-      const [loadedMeetings, loadedItems, outgoingTalks] = await Promise.all([
+      const [loadedMeetings, loadedItems, availability] = await Promise.all([
         getMeetingsByWeek(congregationId, parsedStart, parsedEnd, {
           includeMidweek: true,
           publicationStatus: 'all',
@@ -347,18 +417,22 @@ export function useHospitalityScheduleBuilder() {
         params?.schedule
           ? getHospitalityScheduleItems({ congregationId, scheduleId: params.schedule.id })
           : Promise.resolve([]),
-        getScheduledOutgoingTalksInRange(congregationId, rangeStart, rangeEnd),
+        getPlanningAvailability(congregationId, rangeStart, rangeEnd, params?.schedule?.id),
       ]);
-      const nextRows = buildRowsFromMeetings(loadedMeetings, loadedItems, effectiveOptionalRoles)
+      const nextRows = buildRowsFromMeetings(loadedMeetings, loadedItems, effectiveOptionalRoles, params?.schedule?.status !== 'published')
         .filter((row) => row.meetingDate >= todayKey());
       const nextOutgoing: Record<string, Set<string>> = {};
       nextRows.filter((row) => row.meetingType === 'weekend').forEach((row) => {
         nextOutgoing[row.meetingDate] = new Set(
-          outgoingTalks
+          availability.outgoingTalks
             .filter((talk) => row.meetingDate >= talk.weekStartDate && row.meetingDate <= talk.weekEndDate)
             .map((talk) => talk.speakerUserId)
         );
       });
+      const visible = new Set(nextRows.map(row => row.meetingId));
+      setHistory([...availability.history, ...loadedItems.filter(item => item.status !== 'cancelled'
+        && (!item.meetingId || !visible.has(item.meetingId)) && item.meetingDate < todayKey())
+        .map(item => ({ uid: item.userId, date: item.meetingDate }))]);
       setRows(nextRows);
       setOutgoingByDate(nextOutgoing);
       setMidweekDay(getMostFrequentMeetingDay(loadedMeetings, 'midweek', 3));
@@ -639,13 +713,23 @@ export function useHospitalityScheduleBuilder() {
         reasons[userId] = t('hospitality.conflictSameMeeting');
       }
     });
+    for (const user of users) {
+      if (unavailableForRole(pickerRow, pickerTarget.roleKey, user.uid)) reasons[user.uid] = t('hospitality.conflictSameMeeting');
+      const month = pickerRow.meetingDate.slice(0, 7);
+      if (user.participation?.once && user.uid !== pickerSelectedUserId && rows.some(row => Object.values(row.assignments).includes(user.uid))) {
+        reasons[user.uid] = t('hospitality.once');
+      }
+      if (user.participation && user.uid !== pickerSelectedUserId && rows.reduce((total, row) =>
+        total + (row.meetingDate.startsWith(month) ? Object.values(row.assignments).filter(uid => uid === user.uid).length : 0), history.filter(entry => entry.uid === user.uid && entry.date.startsWith(month)).length)
+        >= user.participation.monthlyLimit) reasons[user.uid] = t('hospitality.monthlyLimit');
+    }
     if (pickerRow.meetingType === 'weekend') {
       outgoingByDate[pickerRow.meetingDate]?.forEach((userId) => {
         if (userId !== pickerSelectedUserId) reasons[userId] = t('hospitality.substituteOutgoingSpeaker');
       });
     }
     return reasons;
-  }, [outgoingByDate, pickerRow, pickerSelectedUserId, pickerTarget, t]);
+  }, [history, outgoingByDate, pickerRow, pickerSelectedUserId, pickerTarget, rows, users, t]);
 
   const cellConflict = useCallback((row: HospitalityPlanningRow, roleKey: HospitalityRoleKey): string | undefined => {
     const userId = row.assignments[roleKey];
@@ -653,7 +737,7 @@ export function useHospitalityScheduleBuilder() {
     const duplicated = Object.entries(row.assignments).some(([otherRole, otherUserId]) =>
       otherRole !== roleKey && otherUserId === userId
     );
-    if (duplicated) return t('hospitality.conflictSameMeeting');
+    if (duplicated || unavailableForRole(row, roleKey, userId)) return t('hospitality.conflictSameMeeting');
     if (row.meetingType === 'weekend' && outgoingByDate[row.meetingDate]?.has(userId)) {
       return t('hospitality.substituteOutgoingSpeaker');
     }
@@ -706,6 +790,7 @@ export function useHospitalityScheduleBuilder() {
 
   const selectPickerUser = useCallback((user?: ActiveCongregationUser) => {
     if (!pickerRow || !pickerTarget) return;
+    if (user && pickerDisabledReasons[user.uid]) return;
     setPickerTarget(null);
     if (user?.uid === pickerSelectedUserId) return;
     if (isPublishedView) {
@@ -713,7 +798,7 @@ export function useHospitalityScheduleBuilder() {
       return;
     }
     setRoleUser(pickerRow.meetingId, pickerTarget.roleKey, user?.uid);
-  }, [confirmSubstitution, isPublishedView, pickerRow, pickerSelectedUserId, pickerTarget, setRoleUser]);
+  }, [confirmSubstitution, isPublishedView, pickerDisabledReasons, pickerRow, pickerSelectedUserId, pickerTarget, setRoleUser]);
 
   const handleArchiveSchedule = useCallback(async (schedule: HospitalitySchedule) => {
     if (!congregationId) return;
@@ -778,6 +863,9 @@ export function useHospitalityScheduleBuilder() {
       openSchedule,
       save: handleSave,
       publish: () => void requestPublish(),
+      fillVacancies: () => {
+        if (canEdit && !isPublishedView) setRows(current => fillHospitalityVacancies(current, users, optionalRoles, outgoingByDate, history));
+      },
       generateMeetings: handleGenerateMeetings,
       archiveSchedule: (schedule: HospitalitySchedule) => void handleArchiveSchedule(schedule),
     },

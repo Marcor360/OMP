@@ -1,3 +1,4 @@
+import type { Participation } from '@/functions/src/shared/participation';
 import { Timestamp } from 'firebase/firestore';
 
 export type UserRole = 'admin' | 'supervisor' | 'user';
@@ -126,6 +127,7 @@ export interface AppUser {
   servicePosition?: UserServicePosition;
   serviceDepartment?: UserServiceDepartment;
   serviceAssignments?: UserServiceAssignment[];
+  participation?: Participation;
   privileges?: UserPrivileges;
   responsibilities?: UserResponsibilities;
   permissions?: UserPermissions;
@@ -172,6 +174,7 @@ export interface CreateUserDTO {
   servicePosition?: UserServicePosition;
   serviceDepartment?: UserServiceDepartment;
   serviceAssignments?: UserServiceAssignment[];
+  participation?: Participation;
   privileges?: UserPrivileges;
   responsibilities?: UserResponsibilities;
   permissions?: UserPermissions;
@@ -198,6 +201,7 @@ export interface UpdateUserDTO {
   servicePosition?: UserServicePosition;
   serviceDepartment?: UserServiceDepartment;
   serviceAssignments?: UserServiceAssignment[];
+  participation?: Participation;
   privileges?: UserPrivileges;
   responsibilities?: UserResponsibilities;
   permissions?: UserPermissions;
