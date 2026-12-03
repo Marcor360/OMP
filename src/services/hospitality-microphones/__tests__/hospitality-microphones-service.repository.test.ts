@@ -260,9 +260,6 @@ describe('hospitality-microphones-service repository port', () => {
   });
 
   describe('saveHospitalityScheduleDraft', () => {
-    beforeEach(() => { jest.useFakeTimers().setSystemTime(new Date(2026, 9, 1)); });
-    afterEach(() => { jest.useRealTimers(); });
-
     it('persists the complete draft via one repository call', async () => {
       const items: Omit<HospitalityScheduleItem, 'id' | 'createdAt' | 'updatedAt'>[] = [
         {
