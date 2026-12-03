@@ -90,6 +90,7 @@ export const firestoreMeetingRepository: MeetingRepository = {
       maxAgeMs: MEETINGS_RANGE_CACHE_TTL_MS,
       forceServer: options?.forceServer,
       persist: false,
+      requireServerOnCacheMiss: true,
       mapSnapshot: (snapshot) =>
         sortMeetings(
           snapshot.docs.map((docSnapshot) =>

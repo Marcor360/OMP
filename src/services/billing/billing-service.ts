@@ -1,3 +1,4 @@
+import { normalizePlanLimit } from '@/functions/src/shared/plan-limits';
 import { firestoreBillingRepository } from '@/src/services/repositories/firestore/firestore-billing-repository';
 import type { BillingRepository } from '@/src/services/repositories/ports/billing-repository.port';
 import type {
@@ -63,8 +64,8 @@ const normalizeBilling = (value: unknown): CongregationBillingState => {
       data.planKey === 'omp_80' || data.planKey === 'omp_150' || data.planKey === 'omp_250'
         ? data.planKey
         : undefined,
-    activeUsersLimit: typeof data.activeUsersLimit === 'number' ? data.activeUsersLimit : undefined,
-    userLimit: typeof data.userLimit === 'number' ? data.userLimit : undefined,
+    activeUsersLimit: typeof data.activeUsersLimit === 'number' ? normalizePlanLimit(data.activeUsersLimit, 'omp_80') : undefined,
+    userLimit: typeof data.userLimit === 'number' ? normalizePlanLimit(data.userLimit, 'omp_80') : undefined,
     currentPeriodStart: data.currentPeriodStart,
     currentPeriodEnd: data.currentPeriodEnd,
     nextPaymentDate: data.nextPaymentDate,

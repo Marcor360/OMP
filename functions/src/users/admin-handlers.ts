@@ -12,7 +12,7 @@ import {
   getRequesterProfile,
   stripOrgChartManageUnlessAuthorized,
 } from './authorization.js';
-import { assertCongregationHasUserCapacity } from './capacity.js';
+import { writeActiveProfile } from './capacity.js';
 import { resolveCongregationEmailDomain, resolveGeneratedEmail, splitDisplayName } from './email.js';
 import { logCreateUserFailure } from './logging.js';
 import { criticalCallableOptions } from '../shared/callable-security.js';
@@ -81,12 +81,6 @@ export const createUserByAdmin = onCall(
         congregationId: payload.congregationId,
         assignments: payload.serviceAssignments,
         isActive: payload.isActive,
-      });
-
-      step = 'plan-capacity';
-      await assertCongregationHasUserCapacity({
-        congregationId: payload.congregationId,
-        willCreateActiveUser: payload.isActive,
       });
 
       const auth = getAuth();
@@ -163,7 +157,9 @@ export const createUserByAdmin = onCall(
           userDoc.permissions = safePermissions;
         }
 
-        await db.collection('users').doc(userRecord.uid).set(userDoc);
+        const profileRef = db.collection('users').doc(userRecord.uid);
+        if (payload.isActive) await writeActiveProfile(profileRef, payload.congregationId, userDoc, 'create');
+        else await profileRef.create(userDoc);
         const persistedProfile = await db.collection('users').doc(userRecord.uid).get();
         if (!persistedProfile.exists) {
           throw new HttpsError('internal', 'El perfil creado no pudo verificarse en Firestore.');
@@ -427,7 +423,9 @@ export const updateUserByAdmin = onCall(
       uid: payload.uid,
       auth: getAuth(),
       authUpdates,
-      applyFirestore: () => targetRef.update(docUpdates),
+      applyFirestore: () => payload.isActive === true
+        ? writeActiveProfile(targetRef, target.congregationId, docUpdates, 'update')
+        : targetRef.update(docUpdates),
     });
 
     if (

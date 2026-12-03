@@ -1,3 +1,4 @@
+import { useUser } from '@/src/context/user-context';
 import { useMemo, useState } from 'react';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -19,6 +20,11 @@ import { filterEligibleUsers } from '@/src/modules/assignments/utils/hospitality
 import { type AppColors as AppColorSet, useAppColors } from '@/src/styles';
 
 export function HospitalityMicrophonesScheduleScreen() {
+  const { uid, congregationId } = useUser();
+  return <PlannerScreen key={JSON.stringify([uid, congregationId])} />;
+}
+
+function PlannerScreen() {
   const colors = useAppColors();
   const styles = createStyles(colors);
   const router = useRouter();
@@ -101,12 +107,13 @@ export function HospitalityMicrophonesScheduleScreen() {
             onArchiveSchedule={actions.archiveSchedule}
           />
 
+          {state.draftNotice ? <ThemedText accessibilityLiveRegion="polite">{state.draftNotice}</ThemedText> : null}
           {builder.rows.length > 0 && !state.isPublishedView && (
             <View>
-              <TouchableOpacity accessibilityRole="button" disabled={busy} style={styles.eligibilityButton} onPress={actions.fillVacancies}>
-                <ThemedText style={styles.eligibilityButtonText}>{t('hospitality.fillVacancies')}</ThemedText>
+              <TouchableOpacity accessibilityRole="button" disabled={busy || !progress.missingAssignments} style={styles.eligibilityButton} onPress={actions.fillVacancies}>
+                <ThemedText style={styles.eligibilityButtonText}>{t(progress.missingAssignments ? 'hospitality.fillVacancies' : 'hospitality.allFilled')}</ThemedText>
               </TouchableOpacity>
-              <ThemedText>{t('hospitality.fillHelp')}</ThemedText>
+              {progress.missingAssignments > 0 && <ThemedText>{t('hospitality.fillHelp')}</ThemedText>}
             </View>
           )}
           {!hasEligibleUsers ? (
@@ -206,10 +213,7 @@ export function HospitalityMicrophonesScheduleScreen() {
         visible={picker.visible}
         title={picker.roleKey ? roleLabel(picker.roleKey) : t('hospitality.selectUser')}
         subtitle={picker.row ? helpers.compactDate(picker.row.meetingDate) : undefined}
-        users={filterEligibleUsers(builder.users, picker.roleKey, {
-          ...picker.row?.assignments,
-          ...(picker.row?.chairmanUserId ? { chairman: picker.row.chairmanUserId } : {}),
-        })}
+        users={filterEligibleUsers(builder.users, picker.roleKey)}
         selectedUserId={picker.selectedUserId}
         disabledReasons={picker.disabledReasons}
         allowClear={!state.isPublishedView}

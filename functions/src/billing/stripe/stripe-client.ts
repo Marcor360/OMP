@@ -33,11 +33,7 @@ const PLAN_PRICE_SECRETS: Record<BillingPlanKey, typeof STRIPE_PRICE_OMP_80> = {
   omp_250: STRIPE_PRICE_OMP_250,
 };
 
-export const PLAN_LIMITS: Record<BillingPlanKey, number> = {
-  omp_80: 80,
-  omp_150: 150,
-  omp_250: 250,
-};
+export { PLAN_LIMITS } from '../../shared/plan-limits.js';
 
 export const PLAN_PRICES_MXN: Record<BillingPlanKey, number> = {
   omp_80: 70,
