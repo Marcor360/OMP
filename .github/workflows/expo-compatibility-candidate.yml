@@ -40,6 +40,10 @@ jobs:
           echo "::endgroup::"
       - name: Install the candidate lockfile from scratch
         run: npm ci
+      - name: Audit dependency paths (report, not an automatic upgrade)
+        run: |
+          npm audit --json > "${RUNNER_TEMP}/expo-audit.json" || test -s "${RUNNER_TEMP}/expo-audit.json"
+          node -e 'const r=require(process.argv[1]); if(r.error) throw Error(JSON.stringify(r.error)); for(const [name,v] of Object.entries(r.vulnerabilities||{})) if(["high","critical"].includes(v.severity)) console.log(JSON.stringify({name,severity:v.severity,isDirect:v.isDirect,via:v.via,nodes:v.nodes,fixAvailable:v.fixAvailable})); console.log(JSON.stringify(r.metadata?.vulnerabilities))' "${RUNNER_TEMP}/expo-audit.json"
       - name: Verify candidate
         run: |
           ./node_modules/.bin/expo install --check
