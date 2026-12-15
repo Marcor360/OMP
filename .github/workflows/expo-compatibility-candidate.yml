@@ -1,0 +1,50 @@
+name: Expo dependency update candidate
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/expo-compatibility-candidate.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: expo-candidate-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      CI: 'true'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install existing lockfile
+        run: npm ci
+      - name: Generate compatible candidate using Expo and npm
+        run: |
+          npm config get min-release-age
+          test "$(npm config get min-release-age)" = "7"
+          ./node_modules/.bin/expo install --fix --npm
+          git diff --check
+          git diff --stat -- package.json package-lock.json
+          git diff -- package.json package-lock.json > "${RUNNER_TEMP}/expo-dependencies.patch"
+          echo "::group::Candidate patch (package manifests only)"
+          cat "${RUNNER_TEMP}/expo-dependencies.patch"
+          echo "::endgroup::"
+      - name: Install the candidate lockfile from scratch
+        run: npm ci
+      - name: Verify candidate
+        run: |
+          ./node_modules/.bin/expo install --check
+          npm run lint
+          npm run typecheck
+          npm test -- --runInBand
+          npx expo-doctor
+          npm run build:web
