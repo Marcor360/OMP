@@ -5,16 +5,14 @@ OMP usa Expo. Para builds reales se recomienda EAS Build con Firebase configurad
 ## Variables de entorno (obligatorio)
 
 Las `EXPO_PUBLIC_FIREBASE_*` viven en `.env` local, que esta en `.gitignore` y
-por lo tanto **no se sube a EAS Build**. Sin ellas, el cliente cae al proyecto
-por defecto y se registra un warning en consola. Hay que cargarlas una vez por
-entorno:
+por lo tanto **no se sube a EAS Build**. El perfil preview requiere un proyecto Firebase de staging autorizado, distinto del de producción; production exige el ID declarado de producción. Los dos perfiles rechazan variables incompletas y emuladores. El archivo GOOGLE_SERVICES_JSON de Android, cuando se proporciona, debe pertenecer al mismo proyecto (obligatorio en production Android). iOS no requiere ese archivo de Android. Las validaciones se ejecutan durante la evaluación de app.config.ts cuando EAS_BUILD_PROFILE está presente. Hay que cargar valores específicos para cada entorno:
 
 ```bash
-eas env:create --scope project --environment preview --environment production \
+eas env:create --scope project --environment preview \
   --visibility plaintext --name EXPO_PUBLIC_FIREBASE_API_KEY --value "<valor>"
 ```
 
-Repetir para: `EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN`, `EXPO_PUBLIC_FIREBASE_PROJECT_ID`,
+Repetir por separado con los valores autorizados de production y para: `EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN`, `EXPO_PUBLIC_FIREBASE_PROJECT_ID`,
 `EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET`, `EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID`,
 `EXPO_PUBLIC_FIREBASE_APP_ID` y, si aplica web,
 `EXPO_PUBLIC_FIREBASE_APPCHECK_RECAPTCHA_SITE_KEY`.
