@@ -1111,6 +1111,8 @@ export const en = {
     readerBusy: 'Has a reading at this meeting',
     openingBusy: 'Participates in the first ten minutes',
     fillVacancies: 'Fill vacant positions',
+    autoLoadMeetings: 'Load and prepare draft',
+    autoDraftReady: 'Smart draft: {{count}} positions filled. Review assignments before publishing.',
     fillHelp: 'Manual selections are kept. If a position remains open, review profile authorizations and monthly limits.',
     monthlyLimit: 'Monthly participation limit',
     participation: 'Authorized participation',

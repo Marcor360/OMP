@@ -70,17 +70,18 @@ const sortByDisplayName = (items: ActiveCongregationUser[]): ActiveCongregationU
   [...items].sort((left, right) => left.displayName.localeCompare(right.displayName, 'es'));
 
 export const getActiveCongregationUsers = async (
-  congregationId: string
+  congregationId: string,
+  options?: { forceServer?: boolean }
 ): Promise<ActiveCongregationUser[]> => {
   if (!congregationId || typeof congregationId !== 'string') {
     return [];
   }
 
-  const users = await getActiveUsers(congregationId);
+  const users = options ? await getActiveUsers(congregationId, options) : await getActiveUsers(congregationId);
   return sortByDisplayName(
     users
       .map((user) => ({ id: user.uid, data: user as unknown as Record<string, unknown> }))
-      .filter((entry) => isActiveUserRecord(entry.data))
+      .filter((entry) => isActiveUserRecord(entry.data) && entry.data.congregationId === congregationId)
       .map((entry) => toActiveUser(entry.id, entry.data))
   );
 };

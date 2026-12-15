@@ -1,3 +1,4 @@
+import { completePlanningMatch, type PlanningSlot } from '../utils/planning-match';
 import { draftNamespace, latestPlanningDraft, planningDraftKey, readPlanningDraft, restoreSelections, selectionEdits, writePlanningDraft, type DraftLocation } from '../utils/hospitality-local-draft';
 import { meetingStartMinute, programReservations } from '@/functions/src/shared/participation';
 import { isHospitalityMicrophonesControlledReader } from '../utils/meeting-readers';
@@ -220,7 +221,8 @@ export function fillHospitalityVacancies(
     counts.set(key, (counts.get(key) ?? 0) + 1);
     if (date > (lastDate.get(uid) ?? '')) lastDate.set(uid, date);
   }
-  const ordered = [...rows].sort((a, b) => a.meetingDate.localeCompare(b.meetingDate));
+  const ordered = [...rows].sort((a, b) => a.meetingDate.localeCompare(b.meetingDate) || a.meetingId.localeCompare(b.meetingId));
+  const uniqueUsers = [...new Map(users.map(user => [user.uid, user])).values()];
   for (const entry of history) record(entry.uid, entry.date);
   const planned = new Set<string>();
   for (const row of ordered) {
@@ -232,6 +234,30 @@ export function fillHospitalityVacancies(
       }
     }
   }
+  const monthKeys = [...new Set(ordered.map(row => row.meetingDate.slice(0, 7)))];
+  const capacities = uniqueUsers.flatMap(user => {
+    if (!user.isActive || !user.participation || user.participation.exhausted) return [];
+    const monthly = Object.fromEntries(monthKeys.map(month => [
+      month, Math.max(0, user.participation!.monthlyLimit - (counts.get(month + user.uid) ?? 0)),
+    ]));
+    const total = user.participation.once ? (planned.has(user.uid) ? 0 : 1) : Object.values(monthly).reduce((sum, value) => sum + value, 0);
+    return [{ uid: user.uid, monthly, total }];
+  });
+  const slotId = (meeting: string, role: HospitalityRoleKey) => JSON.stringify([meeting, role]);
+  const available = (row: HospitalityPlanningRow, role: HospitalityRoleKey, user: ActiveCongregationUser) =>
+    user.isActive && Boolean(user.participation) && isEligibleForHospitalityRole(user, role)
+    && !Object.values(row.assignments).includes(user.uid) && !unavailableForRole(row, role, user.uid)
+    && !(row.meetingType === 'weekend' && outgoing[row.meetingDate]?.has(user.uid));
+  const slots: PlanningSlot[] = ordered.flatMap(row => rolesForMeetingType(row.meetingType, optional)
+    .filter(role => !row.assignments[role])
+    .map(role => ({
+      id: slotId(row.meetingId, role), meeting: row.meetingId, month: row.meetingDate.slice(0, 7),
+      candidates: uniqueUsers.filter(user => available(row, role, user)).sort((left, right) =>
+        (counts.get(row.meetingDate.slice(0, 7) + left.uid) ?? 0) - (counts.get(row.meetingDate.slice(0, 7) + right.uid) ?? 0)
+        || (lastDate.get(left.uid) ?? '').localeCompare(lastDate.get(right.uid) ?? '') || left.uid.localeCompare(right.uid)
+      ).map(user => user.uid),
+    })));
+  const preferred = new Map<string, string>();
   const filled = new Map<string, HospitalityPlanningRow>();
   for (const row of ordered) {
     const assignments = { ...row.assignments };
@@ -240,7 +266,7 @@ export function fillHospitalityVacancies(
       .filter(role => !assignments[role])
       .map(role => ({
         role,
-        candidates: users.filter(user => user.isActive && user.participation
+        candidates: uniqueUsers.filter(user => user.isActive && user.participation
           && (!user.participation.once || !planned.has(user.uid))
           && count(user.uid) < user.participation.monthlyLimit && isEligibleForHospitalityRole(user, role)
           && !Object.values(assignments).includes(user.uid) && !unavailableForRole(row, role, user.uid)
@@ -255,13 +281,25 @@ export function fillHospitalityVacancies(
         || a.uid.localeCompare(b.uid));
       if (candidates.length) {
         assignments[role] = candidates[0].uid;
+        preferred.set(slotId(row.meetingId, role), candidates[0].uid);
         planned.add(candidates[0].uid);
         record(candidates[0].uid, row.meetingDate);
       }
     }
     filled.set(row.meetingId, { ...row, assignments });
   }
-  return rows.map(row => filled.get(row.meetingId)!);
+  if (preferred.size === slots.length) return rows.map(row => filled.get(row.meetingId)!);
+  const matched = completePlanningMatch(slots, capacities, preferred);
+  return rows.map(row => {
+    const assignments = { ...row.assignments };
+    for (const role of rolesForMeetingType(row.meetingType, optional)) {
+      if (!assignments[role]) {
+        const uid = matched.get(slotId(row.meetingId, role));
+        if (uid) assignments[role] = uid;
+      }
+    }
+    return { ...row, assignments };
+  });
 }
 
 export const buildItemsFromRows = (params: {
@@ -404,8 +442,9 @@ export function useHospitalityScheduleBuilder() {
     rangeEnd?: string;
     schedule?: HospitalitySchedule | null;
     optionalRoles?: HospitalityOptionalRoles;
+    autoFill?: boolean;
   }) => {
-    if (!congregationId || !namespace) return;
+    if (!congregationId || !namespace || !canEdit) return;
     const request = ++loadSequence.current;
     const rangeStart = params?.rangeStart ?? startDate;
     const rangeEnd = params?.rangeEnd ?? endDate;
@@ -423,7 +462,7 @@ export function useHospitalityScheduleBuilder() {
     try {
       const location = { scheduleId: params?.schedule?.id ?? null, start: rangeStart, end: rangeEnd };
       const key = planningDraftKey(namespace, location);
-      const [loadedMeetings, loadedItems, availability, local] = await Promise.all([
+      const [loadedMeetings, loadedItems, availability, local, refreshedUsers] = await Promise.all([
         getMeetingsByWeek(congregationId, parsedStart, parsedEnd, {
           includeMidweek: true,
           publicationStatus: 'all',
@@ -434,7 +473,8 @@ export function useHospitalityScheduleBuilder() {
           ? getHospitalityScheduleItems({ congregationId, scheduleId: params.schedule.id })
           : Promise.resolve([]),
         getPlanningAvailability(congregationId, rangeStart, rangeEnd, params?.schedule?.id),
-        params?.schedule?.status === 'published' ? null : readPlanningDraft(key).catch(() => null),
+        params?.schedule?.status === 'published' ? null : readPlanningDraft(key),
+        params?.autoFill && params?.schedule?.status !== 'published' ? getActiveCongregationUsers(congregationId, { forceServer: true }) : null,
       ]);
       if (request !== loadSequence.current) return;
       const baseTitle = params?.schedule?.title ?? t('hospitality.scheduleTitle');
@@ -454,12 +494,19 @@ export function useHospitalityScheduleBuilder() {
         );
       });
       const visible = new Set(nextRows.map(row => row.meetingId));
-      setHistory([...availability.history, ...loadedItems.filter(item => item.status !== 'cancelled'
+      const nextHistory = [...availability.history, ...loadedItems.filter(item => item.status !== 'cancelled'
         && (!item.meetingId || !visible.has(item.meetingId)) && item.meetingDate < todayKey())
-        .map(item => ({ uid: item.userId, date: item.meetingDate }))]);
+        .map(item => ({ uid: item.userId, date: item.meetingDate }))];
+      setHistory(nextHistory);
+      if (refreshedUsers) setUsers(refreshedUsers);
       loadedDraft.current = params?.schedule?.status === 'published' ? null : { key, location, baseTitle, baseOptions, base: nextRows };
       const restored = restoreSelections(nextRows, local?.edits ?? []);
-      setRows(restored.rows);
+      // An existing local draft (including intentional clears) is restored, never silently regenerated.
+      const autoGenerate = Boolean(params?.autoFill && refreshedUsers && !local && !params?.schedule);
+      const generatedRows = autoGenerate
+        ? fillHospitalityVacancies(restored.rows, refreshedUsers!, effectiveOptionalRoles, nextOutgoing, nextHistory)
+        : restored.rows;
+      setRows(generatedRows);
       if (local) {
         setTitle(keepTitle ? local.title : baseTitle);
         setOptionalRoles(keepOptions ? local.optionalRoles : effectiveOptionalRoles);
@@ -470,6 +517,22 @@ export function useHospitalityScheduleBuilder() {
           return [row?.meetingDate, t(`hospitality.roles.${edit.role}`)].filter(Boolean).join(' · ');
         }).join(', '),
       }) : '');
+      if (autoGenerate) {
+        const savedAt = Date.now();
+        const edits = selectionEdits(nextRows, generatedRows);
+        if (edits.length > 0) {
+          try {
+            await writePlanningDraft(key, { ...location, edits, baseTitle, baseOptions,
+              title: title, optionalRoles: effectiveOptionalRoles, savedAt });
+            if (request === loadSequence.current) setDraftNotice(t('hospitality.autoDraftReady', { count: edits.length }));
+          } catch {
+            if (request === loadSequence.current) setDraftNotice(t('hospitality.localFailed'));
+          }
+        } else {
+          setDraftNotice(t('hospitality.autoDraftReady', { count: 0 }));
+        }
+      }
+      if (request !== loadSequence.current) return;
       setOutgoingByDate(nextOutgoing);
       setMidweekDay(getMostFrequentMeetingDay(loadedMeetings, 'midweek', 3));
       setWeekendDay(getMostFrequentMeetingDay(loadedMeetings, 'weekend', 0));
@@ -478,16 +541,16 @@ export function useHospitalityScheduleBuilder() {
     } finally {
       if (request === loadSequence.current) setLoading(false);
     }
-  }, [congregationId, namespace, locale, endDate, optionalRoles, startDate, t]);
+  }, [canEdit, congregationId, namespace, locale, endDate, optionalRoles, startDate, t, title]);
 
-  const loadCurrentRange = useCallback(async () => {
+  const loadCurrentRange = useCallback(async (autoFill = false) => {
     const scheduleForRange = selectedSchedule
       && selectedSchedule.startDate === startDate
       && selectedSchedule.endDate === endDate
       ? selectedSchedule
       : null;
 
-    if (!scheduleForRange && selectedSchedule?.status === 'published') {
+    if (!scheduleForRange && selectedSchedule) {
       setSelectedSchedule(null);
     }
 
@@ -497,6 +560,7 @@ export function useHospitalityScheduleBuilder() {
       rangeEnd: endDate,
       schedule: scheduleForRange,
       optionalRoles,
+      autoFill,
     });
   }, [endDate, loadRows, optionalRoles, selectedSchedule, startDate]);
 
@@ -659,7 +723,7 @@ export function useHospitalityScheduleBuilder() {
     setGeneratingMeetings(true);
     try {
       const result = await ensurePlanningMeetings({ congregationId, startDate, endDate, midweekDay, weekendDay });
-      await loadCurrentRange();
+      await loadCurrentRange(true);
       showAlert(t('hospitality.scheduleGeneratedTitle'), t('hospitality.scheduleGeneratedMsg', {
         created: result.createdMidweek + result.createdWeekend,
         existing: result.existing,

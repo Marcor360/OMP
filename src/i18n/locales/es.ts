@@ -1111,6 +1111,8 @@ export const es = {
     readerBusy: 'Tiene una lectura en esta reunión',
     openingBusy: 'Participa en los primeros diez minutos',
     fillVacancies: 'Completar puestos vacíos',
+    autoLoadMeetings: 'Cargar y preparar borrador',
+    autoDraftReady: 'Borrador inteligente: {{count}} puestos cubiertos. Revisa las asignaciones antes de publicar.',
     fillHelp: 'Se conservan las selecciones manuales. Si queda un puesto libre, revisa las autorizaciones y el máximo mensual en los perfiles.',
     monthlyLimit: 'Máximo de participaciones por mes',
     participation: 'Participación autorizada',

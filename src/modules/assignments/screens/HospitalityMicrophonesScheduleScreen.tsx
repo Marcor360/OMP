@@ -82,7 +82,7 @@ function PlannerScreen() {
               weekendDay: t('hospitality.scheduleWeekendDay'),
               generate: t('hospitality.scheduleGenerateMeetings'),
               generating: t('hospitality.scheduleGeneratingMeetings'),
-              load: t('hospitality.scheduleLoadMeetings'),
+              load: t('hospitality.autoLoadMeetings'),
               published: t('hospitality.scheduleStatusPublished'),
               draft: t('hospitality.scheduleStatusDraft'),
               archive: t('hospitality.scheduleArchive'),
@@ -102,7 +102,7 @@ function PlannerScreen() {
             onWeekendDayChange={setup.setWeekendDay}
             onOptionalRolesChange={setup.setOptionalRoles}
             onGenerate={actions.generateMeetings}
-            onLoad={() => void actions.loadCurrentRange()}
+            onLoad={() => void actions.loadCurrentRange(true)}
             onOpenSchedule={(schedule) => void actions.openSchedule(schedule)}
             onArchiveSchedule={actions.archiveSchedule}
           />
