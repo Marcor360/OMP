@@ -55,6 +55,17 @@ import type {
 
 const SUBSCRIBE_WINDOW_MONTHS_BACK = 3;
 const SUBSCRIBE_MAX_MEETINGS = 60;
+const MEETING_READ_BATCH_SIZE = 8;
+
+// Keep the existing queries and result order, without issuing up to 120 reads at once.
+const mapMeetingReads = async <T>(meetingIds: readonly string[], read: (meetingId: string) => Promise<T>): Promise<T[]> => {
+  const results: T[] = [];
+  for (let start = 0; start < meetingIds.length; start += MEETING_READ_BATCH_SIZE) {
+    const batch = meetingIds.slice(start, start + MEETING_READ_BATCH_SIZE);
+    results.push(...await Promise.all(batch.map(read)));
+  }
+  return results;
+};
 
 export interface SubscribeToAssignmentsOptions {
   /** Meses hacia atrás incluidos en la ventana (default 3). El futuro entra completo. */
@@ -200,16 +211,15 @@ const getAssignmentsForMeetings = async (
 
   if (meetingIds.length === 0) return [];
 
-  const assignmentGroups = await Promise.all(
-    meetingIds.map((meetingId) =>
-      getCachedAssignmentsForMeeting(
+  const assignmentGroups = await mapMeetingReads(
+    meetingIds,
+    (meetingId) => getCachedAssignmentsForMeeting(
         congregationId,
         meetingId,
         constraintsFactory(meetingId),
         options?.cacheKeyPrefix ?? 'all',
         options?.forceServer
       )
-    )
   );
 
   return sortAssignmentsByDueDate(dedupeAssignments(assignmentGroups.flat()));
@@ -305,9 +315,11 @@ export const firestoreAssignmentRepository: AssignmentRepository = {
         persist: false,
       });
 
+    let checkedHint: string | undefined;
     if (meetingIdHint && meetingIdHint.trim().length > 0) {
       try {
         const directAssignment = await readAssignment(meetingIdHint);
+        checkedHint = meetingIdHint;
 
         if (directAssignment) {
           return directAssignment;
@@ -321,9 +333,14 @@ export const firestoreAssignmentRepository: AssignmentRepository = {
 
     if (meetingIds.length === 0) return null;
 
-    const assignments = await Promise.all(meetingIds.map((meetingId) => readAssignment(meetingId)));
-
-    return assignments.find((assignment): assignment is Assignment => assignment !== null) ?? null;
+    const candidates = meetingIds.filter((meetingId) => meetingId !== checkedHint);
+    for (let start = 0; start < candidates.length; start += MEETING_READ_BATCH_SIZE) {
+      const batch = candidates.slice(start, start + MEETING_READ_BATCH_SIZE);
+      const assignments = await Promise.all(batch.map(readAssignment));
+      const match = assignments.find((assignment): assignment is Assignment => assignment !== null);
+      if (match) return match;
+    }
+    return null;
   },
 
   getAll: async (congregationId: string): Promise<Assignment[]> => {
@@ -359,6 +376,9 @@ export const firestoreAssignmentRepository: AssignmentRepository = {
     endDate: Date,
     options?: AssignmentRangeOptions
   ): Promise<Assignment[]> => {
+    if (isInvalidRange(startDate, endDate)) {
+      throw new RangeError('El rango de fechas de asignaciones no es válido.');
+    }
     const dueStart = Timestamp.fromDate(startDate);
     const dueEnd = Timestamp.fromDate(endDate);
     const maxPerMeeting = options?.perMeetingLimit ?? 40;
@@ -422,9 +442,7 @@ export const firestoreAssignmentRepository: AssignmentRepository = {
       }
     };
 
-    const assignmentGroups = await Promise.all(
-      meetingIds.map((meetingId) => readAssignmentsForMeeting(meetingId))
-    );
+    const assignmentGroups = await mapMeetingReads(meetingIds, readAssignmentsForMeeting);
 
     const merged = assignmentGroups.flatMap((assignments) =>
       assignments.filter((assignment) => {
