@@ -11,15 +11,17 @@ npm run validate
 Usar siempre:
 
 ```bash
-npx -y firebase-tools@latest --version
-npx -y firebase-tools@latest login
-npx -y firebase-tools@latest use
+./node_modules/.bin/firebase --version
+./node_modules/.bin/firebase login
+./node_modules/.bin/firebase projects:list
 ```
 
 ## Firestore
 
+Los despliegues requieren un ID explícito previamente autorizado y CI aprobado. No usar el proyecto por defecto. Consulta [las puertas de salida](release-gates.md) para producción y rollback.
+
 ```bash
-npx -y firebase-tools@latest deploy --only firestore:rules,firestore:indexes
+OMP_DEPLOY_PROJECT="$OMP_STAGING_PROJECT" npm run deploy:rules
 ```
 
 ## Cloud Functions
@@ -28,7 +30,7 @@ npx -y firebase-tools@latest deploy --only firestore:rules,firestore:indexes
 npm --prefix functions run lint
 npm --prefix functions run build
 npm --prefix functions test
-npx -y firebase-tools@latest deploy --only functions
+OMP_DEPLOY_PROJECT="$OMP_STAGING_PROJECT" npm run deploy:functions
 ```
 
 ## Web
