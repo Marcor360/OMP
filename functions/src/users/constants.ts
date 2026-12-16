@@ -1,5 +1,4 @@
 import type {
-  BillingPlanKey,
   PermissionAction,
   PermissionDepartment,
   ServiceDepartment,
@@ -29,11 +28,7 @@ export const SERVICE_DEPARTMENT_LABEL_TO_KEY: Record<string, ServiceDepartment> 
   Object.entries(SERVICE_DEPARTMENT_LABELS).map(([key, value]) => [value, key as ServiceDepartment])
 ) as Record<string, ServiceDepartment>;
 
-export const PLAN_LIMITS: Record<BillingPlanKey, number> = {
-  omp_80: 80,
-  omp_150: 150,
-  omp_250: 250,
-};
+export { PLAN_LIMITS } from '../shared/plan-limits.js';
 
 export const USERS_QUERY_PAGE_SIZE = 200;
 

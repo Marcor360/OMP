@@ -22,21 +22,21 @@ Planes vigentes:
 
 | Plan | Usuarios activos | Precio mensual |
 | --- | ---: | ---: |
-| `omp_80` | 80 | 70 MXN |
-| `omp_150` | 150 | 120 MXN |
-| `omp_250` | 250 | 200 MXN |
+| `omp_80` | 100 | 70 MXN |
+| `omp_150` | 170 | 120 MXN |
+| `omp_250` | 270 | 200 MXN |
 
 ## Compatibilidad
 
 El documento legacy `/congregations/{congregationId}/private/plan` ya no debe ser la fuente principal. El cliente y `createUserByAdmin` lo leen solamente como fallback para datos antiguos.
 
-Valores antiguos que deben migrarse:
+Las claves de Stripe siguen identificando las suscripciones existentes. OMP interpreta los cupos anteriores al leer el documento. Los límites personalizados tienen un mínimo de 100 usuarios activos.
 
 | Legacy | Actual |
 | --- | --- |
-| `basic` / 70 usuarios | `omp_80` |
-| `intermediate` / 120 usuarios | `omp_150` con limite 150 |
-| `complete` / 200 usuarios | `omp_250` con limite 250 |
+| `basic` / 70 u 80 usuarios | `omp_80` |
+| `intermediate` / 120 o 150 usuarios | `omp_150` con limite 170 |
+| `complete` / 200 o 250 usuarios | `omp_250` con limite 270 |
 
 Durante la migracion, mantener `activeUsersLimit` y `userLimit` sincronizados para no romper pantallas antiguas ni validaciones backend.
 

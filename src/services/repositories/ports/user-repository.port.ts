@@ -20,7 +20,7 @@ export interface UserRepository {
     congregationId: string,
     options?: { forceServer?: boolean }
   ): Promise<AppUser[]>;
-  getActiveByCongregation(congregationId: string): Promise<AppUser[]>;
+  getActiveByCongregation(congregationId: string, options?: { forceServer?: boolean }): Promise<AppUser[]>;
   getPageByCongregation(
     congregationId: string,
     options?: { cursor?: string | null; pageSize?: number; activeOnly?: boolean; includeTotal?: boolean }

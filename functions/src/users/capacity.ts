@@ -1,6 +1,7 @@
-import { getFirestore } from 'firebase-admin/firestore';
+import { normalizePlanLimit } from '../shared/plan-limits.js';
+import { FieldValue, getFirestore, type DocumentReference, type Transaction } from 'firebase-admin/firestore';
 import { HttpsError } from 'firebase-functions/v2/https';
-import { PLAN_LIMITS } from './constants.js';
+export { normalizePlanLimit } from '../shared/plan-limits.js';
 import type { BillingPlanKey } from './types.js';
 
 export const isBillingPlanKey = (value: unknown): value is BillingPlanKey =>
@@ -14,20 +15,6 @@ export const normalizePlanKey = (value: unknown): BillingPlanKey => {
   return 'omp_80';
 };
 
-export const normalizePlanLimit = (value: unknown, fallbackPlanKey: BillingPlanKey): number => {
-  if (typeof value !== 'number' || !Number.isFinite(value)) {
-    return PLAN_LIMITS[fallbackPlanKey];
-  }
-
-  const normalized = Math.max(0, Math.floor(value));
-  if (normalized === 70) return PLAN_LIMITS.omp_80;
-  if (normalized === 80) return PLAN_LIMITS.omp_80;
-  if (normalized === 120) return PLAN_LIMITS.omp_150;
-  if (normalized === 150) return PLAN_LIMITS.omp_150;
-  if (normalized === 200) return PLAN_LIMITS.omp_250;
-  if (normalized === 250) return PLAN_LIMITS.omp_250;
-  return normalized;
-};
 
 export const asPlainRecord = (value: unknown): Record<string, unknown> | null =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -47,12 +34,12 @@ export const resolvePlanKeyFromData = (
   );
 };
 
-export const resolveCongregationActiveUsersLimit = async (congregationId: string): Promise<number> => {
+const resolveCongregationActiveUsersLimit = async (transaction: Transaction, congregationId: string): Promise<number> => {
   const db = getFirestore();
   const congregationRef = db.collection('congregations').doc(congregationId);
   const [congregationSnap, privatePlanSnap] = await Promise.all([
-    congregationRef.get(),
-    congregationRef.collection('private').doc('plan').get(),
+    transaction.get(congregationRef),
+    transaction.get(congregationRef.collection('private').doc('plan')),
   ]);
   const congregationData = congregationSnap.exists
     ? congregationSnap.data() as Record<string, unknown>
@@ -72,25 +59,28 @@ export const resolveCongregationActiveUsersLimit = async (congregationId: string
   );
 };
 
-export const assertCongregationHasUserCapacity = async (params: {
-  congregationId: string;
-  willCreateActiveUser: boolean;
-}) => {
-  if (!params.willCreateActiveUser) return;
-
+export async function writeActiveProfile(
+  ref: DocumentReference, congregationId: string, data: Record<string, unknown>, mode: 'create' | 'update'
+) {
   const db = getFirestore();
-  const limitValue = await resolveCongregationActiveUsersLimit(params.congregationId);
-  const activeUsersSnap = await db
-    .collection('users')
-    .where('congregationId', '==', params.congregationId)
-    .where('isActive', '==', true)
-    .limit(Math.max(limitValue + 1, 1))
-    .get();
-
-  if (activeUsersSnap.size >= limitValue) {
-    throw new HttpsError(
-      'resource-exhausted',
-      `La congregacion alcanzo el limite de usuarios activos de su plan (${limitValue}).`
-    );
-  }
-};
+  const lock = db.collection('congregations').doc(congregationId).collection('private').doc('activeUserCapacity');
+  await db.runTransaction(async transaction => {
+    const current = await transaction.get(ref);
+    if (mode === 'update' && current.get('congregationId') !== congregationId) {
+      throw new HttpsError('failed-precondition', 'El usuario ya no pertenece a esta congregación.');
+    }
+    if (current.get('isActive') !== true) {
+      // All admissions contend on one document, including when the active set is empty.
+      await transaction.get(lock);
+      const limit = await resolveCongregationActiveUsersLimit(transaction, congregationId);
+      const active = db.collection('users').where('congregationId', '==', congregationId).where('isActive', '==', true);
+      const total = (await transaction.get(active.count())).data().count;
+      if (total >= limit) {
+        throw new HttpsError('resource-exhausted', `La congregación tiene ${total} usuarios activos y su plan permite ${limit}. No quedan lugares disponibles.`);
+      }
+      transaction.set(lock, { updatedAt: FieldValue.serverTimestamp() });
+    }
+    if (mode === 'create') transaction.create(ref, data);
+    else transaction.update(ref, data);
+  });
+}

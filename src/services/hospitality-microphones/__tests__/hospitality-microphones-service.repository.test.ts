@@ -5,6 +5,7 @@ import {
   archiveHospitalitySchedule,
   ensurePlanningMeetings,
   getCurrentPublishedHospitalitySchedule,
+  getPublishedHospitalityScheduleById,
   getHospitalitySchedules,
   publishHospitalitySchedule,
   saveHospitalityScheduleDraft,
@@ -360,4 +361,20 @@ describe('hospitality-microphones-service repository port', () => {
       expect(repo.substitutePayload).toBeNull();
     });
   });
+});
+
+it('resolves only the exact published deep-linked list in the requested congregation', async () => {
+  const fake = new FakeHospitalityScheduleRepository();
+  fake.publishedSchedules = [
+    makeSchedule({ id: 'future', startDate: '2027-01-01', endDate: '2027-02-01' }),
+    makeSchedule({ id: 'draft', status: 'draft' }),
+    makeSchedule({ id: 'other', congregationId: 'cong-2' }),
+  ];
+  __setHospitalityScheduleRepositoryForTests(fake);
+  try {
+    await expect(getPublishedHospitalityScheduleById('cong-1', 'future')).resolves.toMatchObject({ id: 'future' });
+    await expect(getPublishedHospitalityScheduleById('cong-1', 'draft')).resolves.toBeNull();
+    await expect(getPublishedHospitalityScheduleById('cong-1', 'other')).resolves.toBeNull();
+    await expect(getPublishedHospitalityScheduleById('cong-1', 'missing')).resolves.toBeNull();
+  } finally { __resetHospitalityScheduleRepositoryForTests(); }
 });

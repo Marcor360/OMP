@@ -23,6 +23,11 @@ export const buildNotificationUrl = (input: NotificationRouteInput): string => {
       : DEFAULT_ROUTE;
   }
 
+  if (input.category === 'hospitality' && input.assignmentId?.startsWith('hospitality-schedule/')) {
+    const id = input.assignmentId.slice('hospitality-schedule/'.length);
+    if (id && !id.includes('/')) return `/(protected)/assignments/readers?scheduleId=${encodeURIComponent(id)}`;
+  }
+
   // assignmentId de reunion viene como `${meetingId}:${assignmentKey}`
   const [meetingIdFromAssignment, assignmentKeyFromId] = (input.assignmentId ?? '').split(':');
   const meetingId = input.metadata?.meetingId ?? (assignmentKeyFromId ? meetingIdFromAssignment : null);

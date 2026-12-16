@@ -1,3 +1,4 @@
+import { restoreSelections, selectionEdits } from '../utils/hospitality-local-draft';
 import type { ParticipationRole } from "@/functions/src/shared/participation";
 import {
   DEFAULT_OPTIONAL_ROLES,
@@ -138,4 +139,28 @@ it('fills authorized vacancies without changing manual choices or reusing one-ti
   expect(filled.flatMap(row => Object.values(row.assignments)).filter(id => id === 'once')).toHaveLength(1);
   expect(fillHospitalityVacancies(filled, users, DEFAULT_OPTIONAL_ROLES, away)).toEqual(filled);
   expect(rows[0].assignments.microphoneTwo).toBeUndefined();
+});
+
+it('reserves the only authorized reader before filling a microphone vacancy', () => {
+  const rows = buildRowsFromMeetings([{ id: 'meeting', type: 'weekend', meetingDate: '2027-01-03' }] as unknown as Meeting[]);
+  const user = (uid: string, roles: ParticipationRole[]) => ({
+    uid, displayName: uid, congregationId: 'c', isActive: true, isElder: true, isMinisterialServant: false,
+    participation: { roles, monthlyLimit: 2 },
+  });
+  const users = [user('a', ['microphone', 'watchtowerReader']), user('b', ['microphone'])];
+  const [row] = fillHospitalityVacancies(rows, users, DEFAULT_OPTIONAL_ROLES, {});
+  expect(row.assignments.watchtowerReader).toBe('a');
+  expect(row.assignments.microphoneOne).toBe('b');
+});
+
+it('restores local changes and clears while preserving a conflicting remote assignment', () => {
+  const base = buildRowsFromMeetings([{ id: 'm', type: 'weekend', meetingDate: '2027-01-03' }] as unknown as Meeting[]);
+  base[0].assignments.microphoneTwo = 'original';
+  const edited = [{ ...base[0], assignments: { ...base[0].assignments, microphoneOne: 'local', microphoneTwo: undefined, chairman: 'local-chair' } }];
+  const edits = selectionEdits(base, edited);
+  const current = [{ ...base[0], assignments: { ...base[0].assignments, chairman: 'remote-chair', audioVideo: 'remote-av' } }];
+  const restored = restoreSelections(current, edits);
+  expect(restored.conflicts).toBe(1);
+  expect(restored.rows[0].assignments).toMatchObject({ chairman: 'remote-chair', audioVideo: 'remote-av', microphoneOne: 'local', microphoneTwo: undefined });
+  expect(current[0].assignments.microphoneTwo).toBe('original');
 });

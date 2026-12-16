@@ -53,9 +53,9 @@ El producto administra información por congregación. Toda operación congregac
 | Dato | Valor |
 | --- | --- |
 | Nombre | OMP Suite |
-| Versión en el repositorio | `1.54.8` |
-| Android `versionCode` | `15408` |
-| iOS `buildNumber` | `1.54.8` |
+| Versión en el repositorio | `1.54.9` |
+| Android `versionCode` | `15409` |
+| iOS `buildNumber` | `1.54.9` |
 | Referencia de release EAS | Android `15400` · iOS `1.54.0` |
 | Android package | `com.marcor360.omp` |
 | iOS bundle identifier | `com.marcor360.omp` |
@@ -71,6 +71,8 @@ El producto administra información por congregación. Toda operación congregac
 La versión visible proviene de `app.json → expo.version`. `package.json`, `package-lock.json`, `app.json` y la configuración nativa Android deben actualizarse juntos en cada release. EAS usa números remotos para builds de tienda.
 
 ### Cambios recientes
+
+En la versión `1.54.9`, el plan básico admite 100 usuarios activos, el intermedio 170 y el completo 270. Al crear o reactivar un usuario, Firestore comprueba el cupo dentro de la misma transacción que activa el perfil. El planificador también recupera las selecciones locales al volver a abrir una lista.
 
 Desde la versión `1.54.7`, el panel de eventos conserva la última lista cargada si falla una actualización y permite reintentar. Al cambiar de cuenta o congregación, la pantalla descarta la lista anterior.
 
@@ -176,6 +178,8 @@ manifiestos Web, Android e iOS al mismo release público.
 2. El administrador elige un máximo mensual o activa **Solo la próxima asignación**. Guardar un borrador conserva esa oportunidad. Publicar la lista o confirmar una salida a discursar la consume.
 3. En el planificador, el encargado puede elegir hermanos manualmente y pulsar **Completar puestos vacíos**. OMP conserva las selecciones y prioriza a los candidatos autorizados con menos participaciones ese mes. En caso de empate, usa la fecha de participación más antigua del historial consultado.
 4. El encargado revisa las vacantes antes de publicar. Si quedan puestos libres, puede consultar las autorizaciones, los límites y los compromisos de esa reunión. El servidor vuelve a comprobar la elegibilidad al publicar.
+
+El planificador conserva en el dispositivo las selecciones pendientes de la cuenta y muestra la hora del guardado local. Al volver a abrirlo con conexión, recupera el borrador más reciente de esa congregación. Si otro encargado modificó el mismo puesto, muestra cuál debes revisar y conserva la selección del servidor. **Guardar borrador** envía los cambios al servidor.
 
 Un lector queda excluido de micrófonos. El presidente queda excluido de los demás puestos operativos. Una parte identificada en los primeros diez minutos impide servir de acomodador y permite llevar micrófono si las demás condiciones se cumplen. En **Salidas a discursar**, el encargado también puede solicitar una sugerencia para una fecha de fin de semana.
 
@@ -316,9 +320,9 @@ Los planes limitan usuarios activos, no funciones.
 
 | Plan | Usuarios activos | Precio mensual configurado |
 | --- | ---: | ---: |
-| `OMP 80` (`omp_80`) | 80 | 70 MXN |
-| `OMP 150` (`omp_150`) | 150 | 120 MXN |
-| `OMP 250` (`omp_250`) | 250 | 200 MXN |
+| `OMP 100` (`omp_80`) | 100 | 70 MXN |
+| `OMP 170` (`omp_150`) | 170 | 120 MXN |
+| `OMP 270` (`omp_250`) | 270 | 200 MXN |
 
 La facturación pertenece a la congregación, no al usuario individual. El backend valida capacidad y permisos; Stripe Webhook sincroniza el estado real del pago.
 
@@ -559,7 +563,7 @@ Perfiles disponibles:
 - `preview`: distribución interna y APK Android;
 - `production`: build de tienda con incremento remoto automático.
 
-`eas.json` usa `appVersionSource: remote`. La referencia local de la versión 1.54.8 es Android `15408` e iOS `1.54.8`; el perfil `production` incrementa el número de build remoto automáticamente. Antes de publicar, confirma el número que EAS asignará.
+`eas.json` usa `appVersionSource: remote`. La referencia local de la versión 1.54.9 es Android `15409` e iOS `1.54.9`; el perfil `production` incrementa el número de build remoto automáticamente. Antes de publicar, confirma el número que EAS asignará.
 
 ### Web
 
@@ -582,16 +586,16 @@ MAJOR.MINOR.PATCH
 - `MINOR`: funciones nuevas compatibles;
 - `PATCH`: correcciones compatibles.
 
-Estado de la versión `1.54.8`:
+Estado de la versión `1.54.9`:
 
 ```text
-package.json:                    1.54.8
-package-lock.json:               1.54.8
-app.json → expo.version:         1.54.8
-app.json → ios.buildNumber:      1.54.8
-app.json → android.versionCode:  15408
-android versionName:             1.54.8
-android versionCode:             15408
+package.json:                    1.54.9
+package-lock.json:               1.54.9
+app.json → expo.version:         1.54.9
+app.json → ios.buildNumber:      1.54.9
+app.json → android.versionCode:  15409
+android versionName:             1.54.9
+android versionCode:             15409
 ```
 
 Los nombres de lanzamiento son opcionales y no reemplazan la versión técnica. Pueden usarse en notas de release con el formato `OMP 1.54.0 — Nombre`.

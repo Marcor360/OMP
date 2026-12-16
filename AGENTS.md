@@ -270,9 +270,9 @@ Rules:
 
 Plan limits are based on active users:
 
-- OMP 80: 80 active users.
-- OMP 150: 150 active users.
-- OMP 250: 250 active users.
+- OMP 100: 100 active users.
+- OMP 170: 170 active users.
+- OMP 270: 270 active users.
 
 Rules:
 

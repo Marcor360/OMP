@@ -2,9 +2,9 @@ const { initializeApp, applicationDefault } = require('firebase-admin/app');
 const { getFirestore, FieldValue } = require('firebase-admin/firestore');
 
 const PLAN_LIMITS = {
-  omp_80: 80,
-  omp_150: 150,
-  omp_250: 250,
+  omp_80: 100,
+  omp_150: 170,
+  omp_250: 270,
 };
 
 const normalizeRole = (value) => {
@@ -22,11 +22,11 @@ const normalizePlanKey = (value) => {
 };
 
 const normalizePlanKeyFromLimit = (value) => {
-  if (value === 250) return 'omp_250';
+  if (value === 250 || value === 270) return 'omp_250';
   if (value === 200) return 'omp_250';
-  if (value === 150) return 'omp_150';
+  if (value === 150 || value === 170) return 'omp_150';
   if (value === 120) return 'omp_150';
-  if (value === 80) return 'omp_80';
+  if (value === 80 || value === 100) return 'omp_80';
   if (value === 70) return 'omp_80';
   return null;
 };

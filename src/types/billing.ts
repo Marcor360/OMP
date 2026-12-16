@@ -58,16 +58,12 @@ export type BillingExemption = {
 };
 
 export const BILLING_PLAN_LABELS: Record<BillingPlanKey, string> = {
-  omp_80: 'OMP 80',
-  omp_150: 'OMP 150',
-  omp_250: 'OMP 250',
+  omp_80: 'OMP 100',
+  omp_150: 'OMP 170',
+  omp_250: 'OMP 270',
 };
 
-export const BILLING_PLAN_LIMITS: Record<BillingPlanKey, number> = {
-  omp_80: 80,
-  omp_150: 150,
-  omp_250: 250,
-};
+export { PLAN_LIMITS as BILLING_PLAN_LIMITS } from '@/functions/src/shared/plan-limits';
 
 export const BILLING_PLAN_PRICES_MXN: Record<BillingPlanKey, number> = {
   omp_80: 70,

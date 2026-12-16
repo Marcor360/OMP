@@ -128,9 +128,9 @@ describe('congregations-service repository port', () => {
     expect(usage).toMatchObject({
       congregationId: 'cong-1',
       planId: 'omp_150',
-      activeUsersLimit: 150,
+      activeUsersLimit: 170,
       activeUsersCount: 2,
-      remainingActiveUsers: 148,
+      remainingActiveUsers: 168,
     });
   });
 });
