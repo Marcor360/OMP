@@ -30,6 +30,7 @@ export {
 export {
   sendExpoPushOnNotificationCreated,
 } from './modules/notifications/sendExpoPushOnNotificationCreated.js';
+export { notifyHospitalitySchedulePublished } from './modules/notifications/hospitality-publication.js';
 export { processPendingExpoPushReceipts } from './modules/notifications/processExpoPushReceipts.js';
 export { processPendingExpoPushDispatches } from './modules/notifications/processPendingExpoPushDispatches.js';
 export { bindPushInstallation, revokePushInstallation } from './modules/notifications/push-installation.js';

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useLocalSearchParams } from 'expo-router';
 
 import { EmptyState } from '@/src/components/common/EmptyState';
 import { ErrorState } from '@/src/components/common/ErrorState';
@@ -12,6 +13,7 @@ import { useUser } from '@/src/context/user-context';
 import { useI18n } from '@/src/i18n';
 import {
   getCurrentPublishedHospitalitySchedule,
+  getPublishedHospitalityScheduleById,
   getHospitalityScheduleItems,
 } from '@/src/services/hospitality-microphones/hospitality-microphones-service';
 import { type AppColors as AppColorSet, useAppColors } from '@/src/styles';
@@ -87,6 +89,13 @@ const groupItems = (items: HospitalityScheduleItem[], locale: string): WeekGroup
 };
 
 export function HospitalityMicrophonesReadersScreen() {
+  const { congregationId, uid } = useUser();
+  const params = useLocalSearchParams<{ scheduleId?: string }>();
+  const scheduleId = typeof params.scheduleId === 'string' ? params.scheduleId : undefined;
+  return <PublishedScheduleView key={JSON.stringify([uid, congregationId, scheduleId])} scheduleId={scheduleId} />;
+}
+
+function PublishedScheduleView({ scheduleId }: { scheduleId?: string }) {
   const colors = useAppColors();
   const styles = createStyles(colors);
   const { width } = useWindowDimensions();
@@ -104,14 +113,16 @@ export function HospitalityMicrophonesReadersScreen() {
     setLoading(true);
     setError(null);
     try {
-      const schedule = await getCurrentPublishedHospitalitySchedule(congregationId);
+      const schedule = scheduleId
+        ? await getPublishedHospitalityScheduleById(congregationId, scheduleId)
+        : await getCurrentPublishedHospitalitySchedule(congregationId);
       setItems(schedule ? await getHospitalityScheduleItems({ congregationId, scheduleId: schedule.id }) : []);
     } catch (requestError) {
       setError(formatFirestoreError(requestError));
     } finally {
       setLoading(false);
     }
-  }, [congregationId]);
+  }, [congregationId, scheduleId]);
 
   useEffect(() => { void load(); }, [load]);
 

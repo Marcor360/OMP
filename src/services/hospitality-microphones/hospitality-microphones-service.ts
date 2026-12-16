@@ -72,6 +72,16 @@ export const getCurrentPublishedHospitalitySchedule = async (
     .sort((left, right) => right.startDate.localeCompare(left.startDate))[0] ?? null;
 };
 
+// Resolve a deep-linked list only from published schedules in the active congregation.
+export const getPublishedHospitalityScheduleById = async (
+  congregationId: string, scheduleId: string,
+): Promise<HospitalitySchedule | null> => {
+  if (!congregationId || !scheduleId || scheduleId.includes('/')) return null;
+  const schedules = await hospitalityScheduleRepository.listPublishedSchedules(congregationId);
+  return schedules.find(schedule => schedule.id === scheduleId && schedule.status === 'published'
+    && schedule.congregationId === congregationId) ?? null;
+};
+
 export const getHospitalityScheduleItems = async (params: {
   congregationId: string;
   scheduleId: string;

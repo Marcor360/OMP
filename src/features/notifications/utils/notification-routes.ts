@@ -17,6 +17,11 @@ export const resolveNotificationHref = (notification: AppNotification): string =
       : DEFAULT_ROUTE;
   }
 
+  if (notification.category === 'hospitality' && notification.assignmentId?.startsWith('hospitality-schedule/')) {
+    const id = notification.assignmentId.slice('hospitality-schedule/'.length);
+    if (id && !id.includes('/')) return `/(protected)/assignments/readers?scheduleId=${encodeURIComponent(id)}`;
+  }
+
   // assignmentId de reunion viene como `${meetingId}:${assignmentKey}`
   const [meetingIdFromAssignment, assignmentKeyFromId] = (notification.assignmentId ?? '').split(':');
   const meetingId =
