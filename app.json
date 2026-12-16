@@ -76,7 +76,8 @@
         {
           "faceIDPermission": "Permite que OMP use Face ID para desbloquear tu sesión."
         }
-      ]
+      ],
+      "expo-sharing"
     ],
     "experiments": {
       "typedRoutes": true,
