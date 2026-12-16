@@ -58,12 +58,12 @@ export const getAllUsers = async (
 };
 
 /** Obtiene usuarios activos de una congregacion */
-export const getActiveUsers = async (congregationId: string): Promise<AppUser[]> => {
+export const getActiveUsers = async (congregationId: string, options?: { forceServer?: boolean }): Promise<AppUser[]> => {
   if (!congregationId || typeof congregationId !== 'string') {
     return [];
   }
 
-  return userRepository.getActiveByCongregation(congregationId);
+  return options ? userRepository.getActiveByCongregation(congregationId, options) : userRepository.getActiveByCongregation(congregationId);
 };
 
 export const getUsersPage = async (

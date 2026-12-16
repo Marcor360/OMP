@@ -267,9 +267,10 @@ export const firestoreUserRepository: UserRepository = {
     });
   },
 
-  getActiveByCongregation: async (congregationId: string): Promise<AppUser[]> => {
+  getActiveByCongregation: async (congregationId: string, options?: { forceServer?: boolean }): Promise<AppUser[]> => {
     return getUsersForCurrentCongregationCached(congregationId, {
       activeOnly: true,
+      forceServer: options?.forceServer,
     });
   },
 
