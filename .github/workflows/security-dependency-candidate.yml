@@ -1,0 +1,75 @@
+name: Security dependency remediation candidate
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/security-dependency-candidate.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-candidate-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      CI: 'true'
+      GCLOUD_PROJECT: demo-omp
+      GOOGLE_CLOUD_PROJECT: demo-omp
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            functions/package-lock.json
+      - uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Check dependency age policy
+        run: test "$(npm config get min-release-age)" = "7"
+      - name: Generate candidate without forced major upgrades
+        run: |
+          audit_fix() {
+            local label="$1"
+            shift
+            local status=0
+            npm "$@" audit fix --package-lock-only --ignore-scripts --json > "${RUNNER_TEMP}/audit-fix-$label.json" || status=$?
+            node -e 'const r=require(process.argv[1]); if(r.error || !r.audit?.metadata && !r.metadata) throw Error("npm did not return a valid audit result"); console.log(JSON.stringify({added:r.added,removed:r.removed,changed:r.changed,summary:r.audit?.metadata?.vulnerabilities??r.metadata?.vulnerabilities}))' "${RUNNER_TEMP}/audit-fix-$label.json"
+            if [ "$status" -gt 1 ]; then return "$status"; fi
+          }
+          audit_fix app
+          audit_fix functions --prefix functions
+          git diff --check
+          git diff --stat -- package.json package-lock.json functions/package.json functions/package-lock.json
+          echo "::group::Security candidate patch (package manifests only)"
+          git diff -- package.json package-lock.json functions/package.json functions/package-lock.json
+          echo "::endgroup::"
+      - name: Verify clean installs
+        run: |
+          npm ci
+          npm ci --prefix functions
+      - name: Report unresolved advisories and dependency scope
+        run: |
+          report() {
+            local label="$1"
+            shift
+            local status=0
+            npm "$@" audit --json > "${RUNNER_TEMP}/audit-$label.json" || status=$?
+            node -e 'const r=require(process.argv[1]); if(r.error||!r.metadata) throw Error("Audit failed"); console.log(JSON.stringify({summary:r.metadata.vulnerabilities,important:Object.entries(r.vulnerabilities||{}).filter(([,v])=>["high","critical"].includes(v.severity)).map(([name,v])=>({name,severity:v.severity,isDirect:v.isDirect,via:v.via.map(a=>typeof a==="string"?a:{url:a.url,range:a.range,severity:a.severity}),nodes:v.nodes,fixAvailable:v.fixAvailable}))}))' "${RUNNER_TEMP}/audit-$label.json"
+            if [ "$status" -gt 1 ]; then return "$status"; fi
+          }
+          report app
+          report app-runtime --omit=dev
+          report functions --prefix functions
+          report functions-runtime --prefix functions --omit=dev
+      - name: Validate candidate with emulators
+        run: npm run quality:check
