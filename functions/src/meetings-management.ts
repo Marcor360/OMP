@@ -708,7 +708,11 @@ const assertNoOutgoingTalkAssignmentConflict = async (params: {
   if (resolveMeetingType(params.meetingData) !== 'weekend') return;
 
   const sections = normalizeMeetingSectionsFromDoc(params.meetingData);
-  const assignedUserIds = buildAssignedUserIdsFromSections(sections);
+  const chairmanUserId = normalizeText(params.meetingData.chairmanUserId);
+  const assignedUserIds = Array.from(new Set([
+    ...buildAssignedUserIdsFromSections(sections),
+    ...(chairmanUserId ? [chairmanUserId] : []),
+  ]));
   if (assignedUserIds.length === 0) return;
 
   const meetingDate =
