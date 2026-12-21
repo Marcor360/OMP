@@ -827,6 +827,11 @@ export const en = {
   },
   // Dashboard
   dashboard: {
+    myOutgoingTalks: {
+      title: 'Your outgoing talks',
+      item: '{{date}} at {{time}} in {{congregation}}',
+      loadFailed: 'Could not load your outgoing talks.',
+    },
     planningHealth: {
       title: 'Planning status',
       window: 'Next {{days}} days',

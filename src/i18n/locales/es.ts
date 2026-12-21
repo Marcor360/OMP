@@ -827,6 +827,11 @@ export const es = {
   },
   // Dashboard
   dashboard: {
+    myOutgoingTalks: {
+      title: 'Tus salidas a discursar',
+      item: '{{date}} a las {{time}} en {{congregation}}',
+      loadFailed: 'No se pudieron cargar tus salidas a discursar.',
+    },
     planningHealth: {
       title: 'Estado de la planificación',
       window: 'Próximos {{days}} días',

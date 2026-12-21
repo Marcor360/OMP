@@ -37,6 +37,7 @@ import {
 import { FieldServiceDashboardCard } from '@/src/modules/field-service/components/FieldServiceDashboardCard';
 import { useRefreshOnFocus } from '@/src/hooks/use-refresh-on-focus';
 import { MyCleaningDashboardCard } from '@/src/modules/cleaning/components/MyCleaningDashboardCard';
+import { MyOutgoingTalksCard } from '@/src/modules/assignments/components/MyOutgoingTalksCard';
 import { useMyCleaningDashboard } from '@/src/modules/cleaning/hooks/use-my-cleaning-dashboard';
 import { useEvents } from '@/src/hooks/use-events';
 import { getWorkspaceAreas } from '@/src/utils/permissions/workspace-areas';
@@ -117,7 +118,7 @@ function DashboardContent() {
       conflicts: routeOf('outgoingTalks') ?? fallback,
     };
   }, [workspaceAreas]);
-  const [planningReloadToken, setPlanningReloadToken] = useState(0);
+  const [cardsReloadToken, setCardsReloadToken] = useState(0);
   const hasManagementWorkspace = role === 'admin' || isSupervisor || workspaceAreas.length > 0 || canManageEventsFlag;
   const roleLabel = t(role === 'admin' ? 'role.admin' : isSupervisor ? 'role.supervisor' : 'role.user');
   const {
@@ -202,7 +203,7 @@ function DashboardContent() {
   const handleFocusRefresh = useCallback(() => {
     if (!loadingProfile) {
       void loadData(true);
-      setPlanningReloadToken((token) => token + 1);
+      setCardsReloadToken((token) => token + 1);
       void refreshCleaningSummary();
       void reloadEvents();
     }
@@ -239,7 +240,7 @@ function DashboardContent() {
   const onRefresh = () => {
     setRefreshing(true);
     void loadData(true);
-    setPlanningReloadToken((token) => token + 1);
+    setCardsReloadToken((token) => token + 1);
     void refreshCleaningSummary();
     void refreshEvents();
   };
@@ -337,7 +338,7 @@ function DashboardContent() {
         <PlanningHealthCard
           congregationId={congregationId}
           routes={planningHealthRoutes}
-          reloadToken={planningReloadToken}
+          reloadToken={cardsReloadToken}
         />
       ) : null}
 
@@ -435,6 +436,10 @@ function DashboardContent() {
         congregationId={congregationId}
         onRefresh={refreshEvents}
       />
+
+      {congregationId && user?.uid ? (
+        <MyOutgoingTalksCard congregationId={congregationId} uid={user.uid} reloadToken={cardsReloadToken} />
+      ) : null}
 
       <MyCleaningDashboardCard
         summary={cleaningSummary}
