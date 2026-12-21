@@ -4,7 +4,9 @@ import {
   DocumentReference,
   DocumentSnapshot,
   FieldValue,
+  QueryDocumentSnapshot,
   Timestamp,
+  Transaction,
   WriteBatch,
 } from 'firebase-admin/firestore';
 import { logger } from 'firebase-functions/v2';
@@ -294,21 +296,20 @@ const rangesOverlap = (
   rightEnd: string
 ): boolean => leftStart <= rightEnd && rightStart <= leftEnd;
 
-const assertNoPublishedOverlap = async (params: {
+type ScheduleCollectionName = 'cleaningSchedules' | 'hospitalitySchedules';
+type OverlapParams = {
   congregationId: string;
-  collectionName: 'cleaningSchedules' | 'hospitalitySchedules';
+  collectionName: ScheduleCollectionName;
   scheduleId: string;
   startDate: string;
   endDate: string;
-}): Promise<void> => {
-  const snap = await adminDb
-    .collection('congregations')
-    .doc(params.congregationId)
-    .collection(params.collectionName)
-    .where('status', '==', 'published')
-    .get();
+};
 
-  const conflict = snap.docs.find((doc) => {
+const publishedSchedulesQuery = (congregationId: string, collectionName: ScheduleCollectionName) =>
+  adminDb.collection('congregations').doc(congregationId).collection(collectionName).where('status', '==', 'published');
+
+const throwOnPublishedOverlap = (docs: QueryDocumentSnapshot[], params: OverlapParams): void => {
+  const conflict = docs.find((doc) => {
     if (doc.id === params.scheduleId) return false;
     const data = doc.data() as Record<string, unknown>;
     const startDate = normalizeText(data.startDate);
@@ -319,6 +320,31 @@ const assertNoPublishedOverlap = async (params: {
   if (conflict) {
     throw new HttpsError('already-exists', 'Ya existe una lista publicada que se traslapa con ese rango.');
   }
+};
+
+// Validacion temprana fuera de transaccion: solo para fallar rapido.
+const assertNoPublishedOverlap = async (params: OverlapParams): Promise<void> => {
+  const snap = await publishedSchedulesQuery(params.congregationId, params.collectionName).get();
+  throwOnPublishedOverlap(snap.docs, params);
+};
+
+// Validacion autoritativa: la consulta forma parte del read-set de la transaccion, de modo
+// que dos publicaciones simultaneas con rangos traslapados no pueden confirmarse ambas.
+const assertNoPublishedOverlapInTransaction = async (transaction: Transaction, params: OverlapParams): Promise<void> => {
+  const snap = await transaction.get(publishedSchedulesQuery(params.congregationId, params.collectionName));
+  throwOnPublishedOverlap(snap.docs, params);
+};
+
+const readPublishRange = (data: Record<string, unknown>, congregationId: string): { startDate: string; endDate: string } => {
+  if (normalizeText(data.congregationId) !== congregationId) {
+    throw new HttpsError('permission-denied', 'La lista no pertenece a esta congregacion.');
+  }
+  const startDate = normalizeText(data.startDate);
+  const endDate = normalizeText(data.endDate);
+  if (!startDate || !endDate) {
+    throw new HttpsError('failed-precondition', 'La lista no tiene rango valido.');
+  }
+  return { startDate, endDate };
 };
 
 const getScheduleForPublish = async (params: {
@@ -338,48 +364,35 @@ const getScheduleForPublish = async (params: {
   }
 
   const data = snap.data() as Record<string, unknown>;
-  if (normalizeText(data.congregationId) !== params.congregationId) {
-    throw new HttpsError('permission-denied', 'La lista no pertenece a esta congregacion.');
-  }
-
-  const startDate = normalizeText(data.startDate);
-  const endDate = normalizeText(data.endDate);
-  if (!startDate || !endDate) {
-    throw new HttpsError('failed-precondition', 'La lista no tiene rango valido.');
-  }
-
-  await assertNoPublishedOverlap({
-    congregationId: params.congregationId,
-    collectionName: params.collectionName,
-    scheduleId: params.scheduleId,
-    startDate,
-    endDate,
-  });
+  await assertNoPublishedOverlap({ ...params, ...readPublishRange(data, params.congregationId) });
 
   return data;
 };
 
-const publishSchedule = async (params: {
+// Publicacion idempotente: un reintento sobre una lista ya publicada no reescribe publishedAt.
+const publishCleaningSchedule = async (params: {
   congregationId: string;
-  collectionName: 'cleaningSchedules' | 'hospitalitySchedules';
   scheduleId: string;
   requesterUid: string;
-  scheduleData?: Record<string, unknown>;
-}): Promise<Record<string, unknown>> => {
-  const data = params.scheduleData ?? await getScheduleForPublish(params);
-  await adminDb
-    .collection('congregations')
-    .doc(params.congregationId)
-    .collection(params.collectionName)
-    .doc(params.scheduleId)
-    .update({
+}): Promise<void> => {
+  const collectionName = 'cleaningSchedules';
+  await getScheduleForPublish({ ...params, collectionName });
+  const ref = adminDb.collection('congregations').doc(params.congregationId)
+    .collection(collectionName).doc(params.scheduleId);
+  await adminDb.runTransaction(async (transaction) => {
+    const snap = await transaction.get(ref);
+    if (!snap.exists) throw new HttpsError('not-found', 'Lista no encontrada.');
+    const data = snap.data() as Record<string, unknown>;
+    const range = readPublishRange(data, params.congregationId);
+    await assertNoPublishedOverlapInTransaction(transaction, { ...params, collectionName, ...range });
+    if (data.status === 'published') return;
+    transaction.update(ref, {
       status: 'published',
       updatedBy: params.requesterUid,
       updatedAt: FieldValue.serverTimestamp(),
       publishedAt: FieldValue.serverTimestamp(),
     });
-
-  return data;
+  });
 };
 
 const toMeetingKind = (value: unknown): 'midweek' | 'weekend' =>
@@ -655,6 +668,12 @@ const publishEligibleHospitalitySchedule = async (params: {
     const schedule = await transaction.get(ref);
     if (schedule.get('status') === 'published') return;
     if (schedule.get('status') !== 'draft') throw new HttpsError('failed-precondition', 'La lista no es un borrador.');
+    await assertNoPublishedOverlapInTransaction(transaction, {
+      congregationId: params.congregationId,
+      collectionName: 'hospitalitySchedules',
+      scheduleId: params.scheduleId,
+      ...readPublishRange(schedule.data() as Record<string, unknown>, params.congregationId),
+    });
     const itemsSnap = await transaction.get(ref.collection('items').where('status', '==', 'scheduled'));
     const items = itemsSnap.docs
       .map((itemDoc) => normalizeHospitalityItem(itemDoc.data() as FirestoreRecord))
@@ -1177,9 +1196,8 @@ export const publishCleaningScheduleByManager = onCall(
     await assertAdministrativeBillingAccess(payload.congregationId);
     assertCleaningManager(requester, payload.congregationId);
 
-    await publishSchedule({
+    await publishCleaningSchedule({
       congregationId: payload.congregationId,
-      collectionName: 'cleaningSchedules',
       scheduleId: payload.scheduleId,
       requesterUid: request.auth.uid,
     });
