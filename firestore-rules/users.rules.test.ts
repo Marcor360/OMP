@@ -195,6 +195,18 @@ describe('users rules', () => {
 });
 
 describe('push token rules', () => {
+  it('blocks clients from writing legacy notificationTokens on the profile', async () => {
+    const ownProfile = doc(authedDb('member'), 'users/member');
+
+    await assertFails(setDoc(ownProfile, {
+      uid: 'member',
+      notificationTokens: ['ExponentPushToken[legacy]'],
+      pushTokenUpdatedAt: Timestamp.now(),
+      updatedAt: Timestamp.now(),
+    }, { merge: true }));
+    await assertFails(updateDoc(ownProfile, { notificationTokens: ['ExponentPushToken[legacy]'] }));
+  });
+
   it('keeps managed registrations and installation metadata under server control', async () => {
     const path = 'users/member/pushTokens/managed';
     const data = {

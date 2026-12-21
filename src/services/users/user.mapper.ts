@@ -133,14 +133,6 @@ const normalizeServiceAssignments = (
   return Array.from(byKey.values());
 };
 
-const normalizeStringArray = (value: unknown): string[] => {
-  if (!Array.isArray(value)) return [];
-
-  return value
-    .filter((item): item is string => typeof item === 'string' && item.trim().length > 0)
-    .map((item) => item.trim());
-};
-
 const normalizeBooleanMap = <TKeys extends string>(
   value: unknown,
   keys: readonly TKeys[]
@@ -300,7 +292,6 @@ export const normalizeUser = (uid: string, data: Record<string, unknown>): AppUs
         ? data.cleaningGroupName
         : null,
     // Campos de notificaciones
-    notificationTokens: normalizeStringArray(data.notificationTokens),
     notificationsEnabled: data.notificationsEnabled !== false,
     platformNotifications: data.platformNotifications !== false,
     cleaningNotifications: data.cleaningNotifications !== false,

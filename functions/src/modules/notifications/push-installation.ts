@@ -3,6 +3,7 @@ import { FieldValue } from 'firebase-admin/firestore';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 
 import { adminDb } from '../../config/firebaseAdmin.js';
+import { buildLegacyPushCleanup } from './legacy-push-fields.js';
 
 const hash = (value: string) => createHash('sha256').update(value).digest('hex');
 const validKey = (key: unknown): key is string =>
@@ -55,6 +56,8 @@ export const bindPushInstallation = onCall({ region: 'us-central1' }, async (req
     if (typeof previousHash === 'string' && previousHash !== keyHash) {
       transaction.set(revoked.doc(previousHash), { revokedAt: FieldValue.serverTimestamp() });
     }
+    const legacyCleanup = buildLegacyPushCleanup(profile.data());
+    if (legacyCleanup) transaction.update(user, legacyCleanup);
     transaction.set(installation, { uid, keyHash });
     transaction.set(tokenRef(uid, token), {
       token,

@@ -140,7 +140,6 @@ export interface AppUser {
   cleaningGroupId?: string | null;
   cleaningGroupName?: string | null;
   // Campos de notificaciones
-  notificationTokens?: string[];
   notificationsEnabled?: boolean;
   platformNotifications?: boolean;
   cleaningNotifications?: boolean;
@@ -212,7 +211,6 @@ export interface UpdateUserDTO {
   cleaningGroupId?: string | null;
   cleaningGroupName?: string | null;
   // Campos de notificaciones
-  notificationTokens?: string[];
   notificationsEnabled?: boolean;
   platformNotifications?: boolean;
   cleaningNotifications?: boolean;

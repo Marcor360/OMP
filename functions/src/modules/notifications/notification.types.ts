@@ -32,7 +32,6 @@ export interface UserNotificationSettings {
   uid: string;
   congregationId: string | null;
   isActive: boolean;
-  notificationTokens: string[];
   notificationsEnabled: boolean;
   platformNotifications: boolean;
   cleaningNotifications: boolean;
