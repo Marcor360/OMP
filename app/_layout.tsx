@@ -13,7 +13,6 @@ import { ThemeModeProvider, useAppTheme } from '@/src/context/theme-context';
 import { ToastProvider } from '@/src/context/toast-context';
 import { I18nProvider, useI18n } from '@/src/i18n/index';
 import { getAppColors } from '@/src/styles';
-import { useInitialPermissions } from '@/src/hooks/use-initial-permissions';
 import { useCacheControlCleanup } from '@/src/hooks/use-cache-control-cleanup';
 import { configureGlobalNotificationHandler } from '@/src/services/notifications/push-notifications.service';
 import { reconcilePushInstallationOwner, retryPushInstallationRevocations } from '@/src/services/notifications/push-installation-client';
@@ -91,9 +90,6 @@ function RootLayoutNav() {
   const router = useRouter();
   const [splashHidden, setSplashHidden] = useState(false);
   const appReady = i18nReady && (!hasCompletedLanguageOnboarding || !loading);
-
-  // Request initial permissions once on app mount.
-  useInitialPermissions();
 
   useEffect(() => {
     configureGlobalNotificationHandler();

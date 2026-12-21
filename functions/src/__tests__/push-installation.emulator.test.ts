@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { adminDb } from '../config/firebaseAdmin.js';
 import { bindPushInstallation, revokePushInstallation } from '../modules/notifications/push-installation.js';
-import { invalidateMatchingPushToken, pushPreview } from '../modules/notifications/push-token-version.js';
+import { PUSH_DELIVERY_OPTIONS, invalidateMatchingPushToken, pushPreview } from '../modules/notifications/push-token-version.js';
 
 const describeEmulator = process.env.FIRESTORE_EMULATOR_HOST ? describe : describe.skip;
 const hash = (value: string) => createHash('sha256').update(value).digest('hex');
@@ -72,4 +72,5 @@ describeEmulator('push installation lifecycle', () => {
 it('selects generic push previews by installation language', () => {
   expect(pushPreview('en').body).toBe('You have a new notification.');
   expect(pushPreview('es').body).toBe('Tienes una notificación nueva.');
+  expect(PUSH_DELIVERY_OPTIONS).toEqual({ sound: 'default', channelId: 'default', priority: 'high' });
 });

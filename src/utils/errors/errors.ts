@@ -19,8 +19,3 @@ export class AppError extends Error {
     this.name = 'AppError';
   }
 }
-
-/** Lanza si condicion es falsa */
-export const invariant = (condition: boolean, message: string): void => {
-  if (!condition) throw new AppError(message);
-};

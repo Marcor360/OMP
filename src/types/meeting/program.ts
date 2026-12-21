@@ -19,11 +19,6 @@ export type MeetingAssigneeType =
 export type MeetingSpecialRoleKey = 'circuitOverseer';
 
 export const SPECIAL_CIRCUIT_OVERSEER_KEY: MeetingSpecialRoleKey = 'circuitOverseer';
-
-export const MEETING_SPECIAL_ROLE_LABELS: Record<MeetingSpecialRoleKey, string> = {
-  circuitOverseer: 'Superintendente de circuito',
-};
-
 export type MeetingColorToken =
   | 'blue'
   | 'indigo'
@@ -491,27 +486,6 @@ export const buildMeetingSearchableText = (params: {
     .replace(/\s+/g, ' ')
     .trim();
 };
-
-export const addDynamicSection = (
-  sections: MeetingProgramSection[],
-  title = 'Nueva seccion'
-): MeetingProgramSection[] => {
-  const next: MeetingProgramSection = {
-    sectionKey: localId('dynamic-section'),
-    title,
-    order: sections.length,
-    sectionType: 'dynamic',
-    isRequired: false,
-    isEnabled: true,
-    assignments: [createEmptyMeetingAssignment('dynamic', 0)],
-  };
-
-  return [...sections, next].map((section, index) => ({
-    ...section,
-    order: index,
-  }));
-};
-
 export const moveMeetingSection = (
   sections: MeetingProgramSection[],
   fromIndex: number,

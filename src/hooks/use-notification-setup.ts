@@ -1,20 +1,17 @@
 /**
  * Initializes push notification behavior when user is authenticated.
- * It configures the foreground handler and only registers token if permission was granted.
+ * Registers the token only if permission was granted (the foreground handler lives in app/_layout).
  */
 import { useEffect } from 'react';
 import { AppState } from 'react-native';
 import { useI18n } from '@/src/i18n/index';
 
-import {
-  clearDeliveredNotificationsAndBadge,
-  configureNotificationHandler,
-  syncNativeUnreadNotifications,
-} from '@/src/services/notifications/notifications-service';
 import { subscribeToUnreadNotificationsCount } from '@/src/services/notifications/notificationService';
 import {
+  clearDeliveredNotificationsAndBadge,
   registerExpoPushTokenForUser,
   startExpoPushTokenListener,
+  syncNativeUnreadNotifications,
 } from '@/src/services/notifications/push-notifications.service';
 import { canUseRemotePushNotifications } from '@/src/utils/runtime';
 
@@ -30,9 +27,6 @@ export function useNotificationSetup({
   isAuthenticated,
 }: UseNotificationSetupOptions): void {
   const { language } = useI18n();
-  useEffect(() => {
-    configureNotificationHandler();
-  }, []);
 
   useEffect(() => {
     if (!canUseRemotePushNotifications) {

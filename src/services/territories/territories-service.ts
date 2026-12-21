@@ -322,27 +322,6 @@ export const upsertMonthlyTerritoryAssignment = async (
     input: normalizeMonthlyInput(activeTerritories, input),
   });
 };
-
-export const deleteMonthlyTerritoryAssignment = async (
-  congregationId: string,
-  monthId: string,
-  actorUid: string
-): Promise<void> => {
-  assertCongregationId(congregationId);
-  if (!isValidMonthId(monthId)) {
-    throw new Error('Selecciona un mes valido.');
-  }
-
-  const [territories, groups] = await Promise.all([
-    territoryRepository.getTerritories(congregationId),
-    territoryRepository.getPreachingGroups(congregationId),
-  ]);
-  const activeTerritories = territories.filter((territory) => territory.status === 'active');
-  assertMonthlyInput(activeTerritories, groups, { assignments: [] });
-
-  await territoryRepository.deleteMonthlyAssignment({ congregationId, monthId, actorUid });
-};
-
 export const getActiveCongregationUsersForGroups = async (
   congregationId: string
 ): Promise<AppUser[]> => {

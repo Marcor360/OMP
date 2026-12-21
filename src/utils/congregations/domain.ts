@@ -62,16 +62,3 @@ export const resolveCongregationEmailDomain = (
 
   return `${slugifyDomainLabel(labelSource)}.com`;
 };
-
-export const getEmailDomain = (email: string): string | undefined => {
-  const trimmed = email.trim().toLowerCase();
-  if (!trimmed.includes('@')) return undefined;
-
-  const domain = trimmed.split('@').pop();
-  return domain && domain.length > 0 ? domain : undefined;
-};
-
-export const matchesCongregationDomain = (email: string, requiredDomain: string): boolean => {
-  const emailDomain = getEmailDomain(email);
-  return Boolean(emailDomain && emailDomain === requiredDomain.toLowerCase());
-};

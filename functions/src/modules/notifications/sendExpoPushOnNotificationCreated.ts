@@ -1,4 +1,4 @@
-import { invalidateMatchingPushToken, pushPreview } from './push-token-version.js';
+import { PUSH_DELIVERY_OPTIONS, invalidateMatchingPushToken, pushPreview } from './push-token-version.js';
 import { Expo, ExpoPushMessage, ExpoPushReceipt, ExpoPushTicket } from 'expo-server-sdk';
 import { FieldValue, Timestamp, type DocumentReference } from 'firebase-admin/firestore';
 import { logger } from 'firebase-functions/v2';
@@ -8,7 +8,6 @@ import { adminDb } from '../../config/firebaseAdmin.js';
 import { durableBackoffMs, expoErrorCode, isPermanentExpoResult, isTransientTransportError, sanitizePushError } from './push-dispatch.helpers.js';
 
 const expo = new Expo();
-const DEFAULT_CHANNEL_ID = 'default';
 const MAX_PUSH_ATTEMPTS = 3;
 
 const triggerOptions = {
@@ -185,8 +184,7 @@ export const sendExpoPushOnNotificationCreated = onDocumentCreated(
       (token) => ({
         to: token,
         ...pushPreview(tokenDocsByToken.get(token)?.locale),
-        sound: 'default',
-        channelId: DEFAULT_CHANNEL_ID,
+        ...PUSH_DELIVERY_OPTIONS,
         data: {
           url,
           type,

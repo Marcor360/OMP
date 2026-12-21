@@ -34,17 +34,8 @@ const DEFAULT_CHANNEL_ID = 'default';
 type NotificationsModule = typeof import('expo-notifications');
 
 let notificationsModulePromise: Promise<NotificationsModule | null> | null = null;
-let pushTokenRepository: PushTokenRepository = firestorePushTokenRepository;
-
-export const __setPushTokenRepositoryForTests = (
-  repo: PushTokenRepository
-): void => {
-  pushTokenRepository = repo;
-};
-
-export const __resetPushTokenRepositoryForTests = (): void => {
-  pushTokenRepository = firestorePushTokenRepository;
-};
+let notificationHandlerConfigured = false;
+const pushTokenRepository: PushTokenRepository = firestorePushTokenRepository;
 
 const loadExpoNotifications = async (): Promise<NotificationsModule | null> => {
   if (!canUseRemotePushNotifications) {
@@ -95,10 +86,12 @@ const tokenToDocId = (token: string): string =>
 
 type PushTokenSubscription = { remove: () => void };
 
+/** Muestra banner, sonido y badge también con la app en primer plano. Idempotente. */
 export const configureGlobalNotificationHandler = (): void => {
-  if (!canUseRemotePushNotifications) {
+  if (!canUseRemotePushNotifications || notificationHandlerConfigured) {
     return;
   }
+  notificationHandlerConfigured = true;
 
   void loadExpoNotifications().then((Notifications) => {
     Notifications?.setNotificationHandler({
@@ -112,7 +105,11 @@ export const configureGlobalNotificationHandler = (): void => {
   });
 };
 
-export const ensureDefaultNotificationChannel = async (): Promise<void> => {
+/**
+ * Android 13+ solo muestra el diálogo de POST_NOTIFICATIONS si ya existe un canal,
+ * y FCM entrega en este canal (`channelId: 'default'` en el backend).
+ */
+const ensureDefaultNotificationChannel = async (): Promise<void> => {
   if (Platform.OS !== 'android' || !canUseRemotePushNotifications) {
     return;
   }
@@ -290,4 +287,35 @@ export const startExpoPushTokenListener = (
     disposed = true;
     subscription?.remove();
   };
+};
+
+/** Limpia notificaciones entregadas y el badge (logout o sesión inválida). */
+export const clearDeliveredNotificationsAndBadge = async (): Promise<void> => {
+  const Notifications = await loadExpoNotifications();
+  if (!Notifications) return;
+
+  try {
+    await Promise.all([
+      Notifications.dismissAllNotificationsAsync(),
+      Notifications.setBadgeCountAsync(0),
+    ]);
+  } catch {
+    // Best effort: el SO puede rechazarlo sin permisos.
+  }
+};
+
+/** Refleja el conteo de no leídas en el badge nativo. Firestore sigue siendo la fuente canónica. */
+export const syncNativeUnreadNotifications = async (unreadCount: number): Promise<void> => {
+  const Notifications = await loadExpoNotifications();
+  if (!Notifications) return;
+
+  try {
+    const normalizedCount = Math.max(0, unreadCount);
+    await Notifications.setBadgeCountAsync(normalizedCount);
+    if (normalizedCount === 0) {
+      await Notifications.dismissAllNotificationsAsync();
+    }
+  } catch {
+    // Capa de conveniencia; no bloquea la app.
+  }
 };

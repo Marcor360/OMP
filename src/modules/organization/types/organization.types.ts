@@ -86,25 +86,6 @@ export type BuildOrganizationTreeResult = {
 };
 
 export type OrganizationLayoutMode = 'desktop' | 'tablet' | 'mobile';
-
-export const ORGANIZATION_POSITION_LABELS: Record<OrganizationPosition, string> = {
-  coordinador: 'Coordinador',
-  secretario: 'Secretario',
-  encargado: 'Encargado',
-  auxiliar: 'Auxiliar',
-  apoyo: 'Apoyo',
-};
-
-export const OPERATIONAL_DEPARTMENT_IDS: OrganizationDepartment[] = [
-  'predicacion',
-  'reuniones',
-  'asignaciones',
-  'limpieza',
-  'hospitalidad',
-  'discursos',
-  'tesoreria',
-];
-
 export const DEFAULT_DEPARTMENTS: Pick<
   Department,
   'id' | 'name' | 'order' | 'allowMultipleManagers' | 'allowMultipleAssistants'

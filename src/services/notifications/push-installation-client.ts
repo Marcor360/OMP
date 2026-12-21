@@ -22,6 +22,16 @@ export const getPushRegistrationStatus = (
   uid: string | null, congregationId: string | null,
 ): BindingStatus => registration?.uid === uid && registration?.congregationId === congregationId
   ? registration.status : 'pending';
+// Evita repetir el callable (transacción con 3 lecturas + 2 escrituras) en cada
+// regreso a primer plano cuando la instalación ya quedó vinculada con el mismo token e idioma.
+const REBIND_INTERVAL_MS = 6 * 60 * 60 * 1000;
+type BoundInstallation = { uid: string; congregationId: string; token: string; locale: 'es' | 'en'; at: number };
+let lastBound: BoundInstallation | undefined;
+const isFreshBinding = (candidate: Omit<BoundInstallation, 'at'>): boolean =>
+  !!lastBound && lastBound.uid === candidate.uid && lastBound.congregationId === candidate.congregationId
+  && lastBound.token === candidate.token && lastBound.locale === candidate.locale
+  && Date.now() - lastBound.at < REBIND_INTERVAL_MS
+  && getPushRegistrationStatus(candidate.uid, candidate.congregationId) === 'registered';
 const updateRegistration = (value: typeof registration) => {
   registration = value;
   registrationListeners.forEach((listener) => listener());
@@ -46,6 +56,7 @@ const readBinding = (raw: string | null): Binding | null => {
 };
 
 const scheduleRevocation = async (binding: Binding) => {
+  lastBound = undefined;
   await AsyncStorage.setItem(QUEUE_PREFIX + binding.key, JSON.stringify(binding));
   await AsyncStorage.removeItem(ACTIVE_KEY);
 };
@@ -60,6 +71,8 @@ export const bindCurrentPushInstallation = (params: {
   const scope = { uid: params.uid, congregationId: params.congregationId };
   return serialize(async () => {
     if (auth.currentUser?.uid !== params.uid || suspendedUid === params.uid) throw new Error('Push account changed');
+    const locale = getActiveLocale().startsWith('en') ? 'en' : 'es';
+    if (isFreshBinding({ ...scope, token: params.token, locale })) return;
     try {
       if (getPushRegistrationStatus(params.uid, params.congregationId) !== 'registered') {
         updateRegistration({ ...scope, status: 'registering' });
@@ -79,12 +92,13 @@ export const bindCurrentPushInstallation = (params: {
       const bind = httpsCallable<typeof params & { locale: 'es' | 'en'; key: string; previousKey?: string; issuedAt: number }, { ok: true }>(
         functions, 'bindPushInstallation', { timeout: 5_000 },
       );
-      const locale = getActiveLocale().startsWith('en') ? 'en' : 'es';
       await bind({ ...params, locale, key: binding.key, issuedAt: binding.issuedAt, ...(previousKey ? { previousKey } : {}) });
       if (auth.currentUser?.uid === params.uid && suspendedUid !== params.uid) {
         updateRegistration({ ...scope, status: 'registered' });
+        lastBound = { ...scope, token: params.token, locale, at: Date.now() };
       }
     } catch (error) {
+      lastBound = undefined;
       if (auth.currentUser?.uid === params.uid && suspendedUid !== params.uid) {
         updateRegistration({ ...scope, status: 'pending' });
       }
@@ -124,6 +138,7 @@ export const detachCurrentPushInstallation = async (uid: string, token?: string)
   if (!canUseRemotePushNotifications) return;
   if (!token) suspendedUid = uid;
   if (!token && registration?.uid === uid) updateRegistration(undefined);
+  if (lastBound?.uid === uid && (!token || lastBound.token === token)) lastBound = undefined;
   await serialize(async () => {
     const previous = readBinding(await AsyncStorage.getItem(ACTIVE_KEY));
     if (previous?.uid === uid && (!token || previous.token === token)) await scheduleRevocation(previous);

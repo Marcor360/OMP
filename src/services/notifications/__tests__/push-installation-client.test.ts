@@ -1,4 +1,4 @@
-import { bindCurrentPushInstallation, detachCurrentPushInstallation, getPushRegistrationStatus, retryPushInstallationRevocations } from '../push-installation-client';
+import { bindCurrentPushInstallation, detachCurrentPushInstallation, getPushRegistrationStatus, resumePushInstallation, retryPushInstallationRevocations } from '../push-installation-client';
 
 const mockStorage = new Map<string, string>();
 const mockBind = jest.fn();
@@ -36,4 +36,22 @@ it('keeps the revocation across offline logout and clears it after server confir
   await retryPushInstallationRevocations();
   expect(mockRevoke).toHaveBeenLastCalledWith({ token, key: mockKey });
   expect(mockStorage.size).toBe(0);
+});
+
+it('skips the bind callable when the same installation is already registered', async () => {
+  const token = 'ExpoPushToken[synthetic-dedupe]';
+  resumePushInstallation('a1');
+  mockBind.mockReset().mockResolvedValue({ data: { ok: true } });
+  const params = { uid: 'a1', congregationId: 'test', token, platform: 'android', deviceName: null };
+
+  await bindCurrentPushInstallation(params);
+  await bindCurrentPushInstallation(params);
+  expect(mockBind).toHaveBeenCalledTimes(1);
+
+  await bindCurrentPushInstallation({ ...params, congregationId: 'other' });
+  expect(mockBind).toHaveBeenCalledTimes(2);
+
+  await detachCurrentPushInstallation('a1', token);
+  await bindCurrentPushInstallation({ ...params, congregationId: 'other' });
+  expect(mockBind).toHaveBeenCalledTimes(3);
 });

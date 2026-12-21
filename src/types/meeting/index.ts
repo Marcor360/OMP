@@ -131,16 +131,6 @@ export interface UpdateMeetingDTO {
   updatedBy?: string;
 }
 
-export const resolveMeetingCategory = (meeting: Pick<Meeting, 'meetingCategory' | 'type'>): MeetingCategory => {
-  if (meeting.meetingCategory) return meeting.meetingCategory;
-  if (meeting.type === 'midweek') return 'midweek';
-  if (meeting.type === 'weekend') return 'weekend';
-  return 'general';
-};
-
-export const isMidweekMeeting = (meeting: Pick<Meeting, 'meetingCategory' | 'type'>): boolean =>
-  resolveMeetingCategory(meeting) === 'midweek';
-
 export const MEETING_TYPE_LABELS: Record<MeetingType, string> = {
   internal: 'Fin de semana',
   external: 'Fin de semana',

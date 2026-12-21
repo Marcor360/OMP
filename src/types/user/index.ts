@@ -238,11 +238,6 @@ export const PRIVILEGE_LABELS: Record<keyof UserPrivileges, string> = {
   isRegularPioneer: 'Precursor Regular',
   isAuxiliaryPioneer: 'Precursor Auxiliar',
 };
-
-export const RESPONSIBILITY_LABELS: Record<keyof UserResponsibilities, string> = {
-  isPreachingManager: 'Encargado de predicacion',
-};
-
 export const isPioneer = (user: Pick<AppUser, 'privileges'> | null | undefined): boolean =>
   Boolean(user?.privileges?.isRegularPioneer || user?.privileges?.isAuxiliaryPioneer);
 

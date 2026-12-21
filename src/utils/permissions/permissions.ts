@@ -671,12 +671,6 @@ export const hasTerritoryPermission = (
   if (preachingPermissions?.territories?.manage === true) return true;
   return preachingPermissions?.territories?.[action] === true;
 };
-
-export const canViewTerritories = (
-  user: Pick<AppUser, 'isActive' | 'congregationId'> | null | undefined
-): boolean =>
-  Boolean(user?.isActive === true && typeof user.congregationId === 'string' && user.congregationId.trim().length > 0);
-
 export const canManageTerritoryCatalog = (
   user:
     | Pick<AppUser, 'role' | 'permissions' | 'servicePosition' | 'serviceDepartment' | 'serviceAssignments'>
@@ -751,6 +745,3 @@ export const getVisibleTabs = (
 
   return Array.from(visible);
 };
-
-export const UNAUTHORIZED_MESSAGE =
-  'No tienes permisos para realizar esta accion.';

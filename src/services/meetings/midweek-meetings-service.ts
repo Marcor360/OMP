@@ -74,26 +74,6 @@ export const __resetMidweekMeetingRepositoryForTests = (): void => {
 
 const isInvalidRange = (startDate: Date, endDate: Date): boolean =>
   Number.isNaN(startDate.getTime()) || Number.isNaN(endDate.getTime()) || startDate > endDate;
-
-export const getMidweekMeetingById = async (
-  congregationId: string,
-  meetingId: string
-): Promise<MidweekMeeting | null> => {
-  if (!congregationId || typeof congregationId !== 'string' || !meetingId) {
-    return null;
-  }
-
-  return midweekMeetingRepository.getById(congregationId, meetingId);
-};
-
-export const getMidweekMeetings = async (congregationId: string): Promise<MidweekMeeting[]> => {
-  if (!congregationId || typeof congregationId !== 'string') {
-    return [];
-  }
-
-  return midweekMeetingRepository.getAllByCongregation(congregationId);
-};
-
 export const getMidweekMeetingsByWeek = async (
   congregationId: string,
   startDate: Date,

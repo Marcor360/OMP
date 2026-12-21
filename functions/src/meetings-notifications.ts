@@ -8,7 +8,6 @@ import {
   createInternalNotification,
   getUserNotificationSettings,
 } from './modules/notifications/notification.firestore.js';
-import { sendPushToUser } from './modules/notifications/sendPushToUser.js';
 import {
   MeetingAssignmentTarget,
   getPendingReminderTargets,
@@ -167,17 +166,6 @@ const notifyMeetingTarget = async (params: {
       meetingType: params.meetingType,
       role: params.target.assignmentTitle,
     },
-  });
-
-  await sendPushToUser({
-    uid: params.target.userId,
-    tokens: settings.notificationTokens,
-    title: message.title,
-    body: message.body,
-    assignmentId,
-    category: 'platform',
-    meetingType: params.meetingType,
-    date: params.meetingDateLabel,
   });
 
   return true;

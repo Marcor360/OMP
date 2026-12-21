@@ -1,9 +1,6 @@
 import type { AssignmentCardEditorErrors } from '@/src/components/meetings/midweek/AssignmentCardEditor';
-import type { MidweekMeeting } from '@/src/services/meetings/midweek-meetings-service';
 import {
   type MidweekMeetingSection,
-  createMidweekMeetingTemplate,
-  normalizeSectionOrder,
 } from '@/src/types/midweek-meeting';
 
 export type MidweekMeetingFormState = {
@@ -71,50 +68,3 @@ export const getTimePart = (value: string): string => value.match(/(\d{2}:\d{2})
 export const replaceDatePart = (value: string, date: string, fallbackTime: string): string =>
   `${date} ${getTimePart(value) || fallbackTime}`;
 export const replaceTimePart = (value: string, time: string): string => `${getDatePart(value)} ${time}`;
-
-export const initialMidweekMeetingFormState = (): MidweekMeetingFormState => {
-  const template = createMidweekMeetingTemplate();
-  return {
-    title: template.title,
-    description: template.description ?? '',
-    weekLabel: template.weekLabel,
-    bibleReading: template.bibleReading,
-    startDateInput: toInputDateTime(template.startDate),
-    endDateInput: toInputDateTime(template.endDate),
-    location: template.location ?? '',
-    meetingUrl: template.meetingUrl ?? '',
-    notes: '',
-    openingSong: template.openingSong ?? '',
-    openingPrayer: template.openingPrayer ?? '',
-    openingPrayerUserId: '',
-    middleSong: '',
-    closingSong: template.closingSong ?? '',
-    closingPrayer: template.closingPrayer ?? '',
-    closingPrayerUserId: '',
-    chairmanUserId: '',
-    chairmanName: '',
-    sections: normalizeSectionOrder(template.sections),
-  };
-};
-
-export const mapMidweekMeetingToFormState = (meeting: MidweekMeeting): MidweekMeetingFormState => ({
-  title: meeting.title,
-  description: meeting.description ?? '',
-  weekLabel: meeting.weekLabel,
-  bibleReading: meeting.bibleReading,
-  startDateInput: toInputDateTime(meeting.startDate),
-  endDateInput: toInputDateTime(meeting.endDate),
-  location: meeting.location ?? '',
-  meetingUrl: meeting.meetingUrl ?? '',
-  notes: meeting.notes ?? '',
-  openingSong: meeting.openingSong ?? '',
-  openingPrayer: meeting.openingPrayer ?? '',
-  openingPrayerUserId: '',
-  middleSong: meeting.middleSong ?? '',
-  closingSong: meeting.closingSong ?? '',
-  closingPrayer: meeting.closingPrayer ?? '',
-  closingPrayerUserId: '',
-  chairmanUserId: meeting.chairmanUserId ?? '',
-  chairmanName: meeting.chairman ?? '',
-  sections: normalizeSectionOrder(meeting.midweekSections),
-});

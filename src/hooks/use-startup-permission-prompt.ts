@@ -58,12 +58,11 @@ export function useStartupPermissionPrompt({
         return;
       }
 
-      // Ya concedido: garantizar que el flag y el token estén al día. Idempotente.
+      // Ya concedido: solo sincroniza el flag. useNotificationSetup registra el token.
       if (status === 'granted') {
         if (flag !== 'accepted') {
           await AsyncStorage.setItem(userPromptKey, 'accepted');
         }
-        void registerExpoPushTokenForUser({ userId: uid, congregationId });
         return;
       }
 
