@@ -42,7 +42,21 @@ const getDashboardAssignmentKey = (assignment: Assignment, index: number): strin
   return `${assignment.meetingId ?? 'standalone'}:${assignment.id}:${dueMillis}:${index}`;
 };
 
+// Remount data-bearing content whenever the session or effective dashboard scope changes.
+// In-flight work from the previous scope cannot paint the new user's dashboard.
 export function DashboardScreen() {
+  const { user } = useAuth();
+  const { appUser, congregationId } = useUser();
+  const scope = JSON.stringify([
+    user?.uid ?? null, congregationId, appUser?.role ?? null,
+    appUser?.cleaningGroupId ?? null, canManageUsers(appUser),
+    canManageAssignments(appUser), canManageEvents(appUser),
+    canManageCleaning(appUser), canViewUsers(appUser),
+  ]);
+  return <DashboardContent key={scope} />;
+}
+
+function DashboardContent() {
   const router = useRouter();
   const { width } = useWindowDimensions();
   const { user } = useAuth();
@@ -85,6 +99,10 @@ export function DashboardScreen() {
   const canManageEventsFlag = canManageEvents(appUser);
   const canManageCleaningGroups = canManageCleaning(appUser);
   const canOpenUsers = canViewUsers(appUser);
+  const role = appUser?.role ?? 'user';
+  const isSupervisor = role === 'supervisor';
+  const hasManagementWorkspace = role === 'admin' || isSupervisor || canManage || canManageCleaningGroups || canManageEventsFlag;
+  const roleLabel = t(role === 'admin' ? 'role.admin' : isSupervisor ? 'role.supervisor' : 'role.user');
   const {
     events,
     loading: eventsLoading,
@@ -215,6 +233,10 @@ export function DashboardScreen() {
       <View style={styles.greeting}>
         <View style={styles.greetingMain}>
           <ThemedText style={styles.greetingLabel}>{t('dashboard.welcome')}</ThemedText>
+          <View style={styles.rolePill}>
+            <Ionicons name={role === 'admin' ? 'shield-checkmark-outline' : isSupervisor ? 'people-outline' : 'person-outline'} size={14} color={colors.primary} />
+            <ThemedText style={styles.roleText}>{roleLabel}</ThemedText>
+          </View>
           <ThemedText style={styles.greetingName} numberOfLines={1}>
             {appUser?.displayName?.split(' ')[0] ?? t('dashboard.user')}
           </ThemedText>
@@ -228,6 +250,8 @@ export function DashboardScreen() {
 
         <TouchableOpacity
           style={styles.notificationsButton}
+          accessibilityRole="button"
+          accessibilityLabel={t('settings.admin.notifications')}
           onPress={() => {
             router.push('/(protected)/notifications');
           }}
@@ -239,6 +263,63 @@ export function DashboardScreen() {
       </View>
 
       <OmpWelcomeNotice />
+
+      {hasManagementWorkspace ? (
+        <View style={styles.workspace}>
+          <View style={styles.workspaceHeading}>
+            <Ionicons name="grid-outline" size={20} color={colors.primary} />
+            <ThemedText style={styles.workspaceTitle}>{roleLabel}</ThemedText>
+          </View>
+          <View style={styles.workspaceActions}>
+            <TouchableOpacity accessibilityRole="button" style={styles.workspaceAction} onPress={() => router.push('/(protected)/(tabs)/meetings')}>
+              <Ionicons name="calendar-outline" size={22} color={colors.primary} />
+              <ThemedText style={styles.workspaceActionText}>{t('tabs.meetings')}</ThemedText>
+            </TouchableOpacity>
+            {canManage ? (
+              <TouchableOpacity accessibilityRole="button" style={styles.workspaceAction} onPress={() => router.push('/(protected)/(tabs)/assignments')}>
+                <Ionicons name="checkmark-done-outline" size={22} color={colors.primary} />
+                <ThemedText style={styles.workspaceActionText}>{t('tabs.assignments')}</ThemedText>
+              </TouchableOpacity>
+            ) : null}
+            {canManageCleaningGroups ? (
+              <TouchableOpacity accessibilityRole="button" style={styles.workspaceAction} onPress={() => router.push('/(protected)/(tabs)/cleaning')}>
+                <Ionicons name="sparkles-outline" size={22} color={colors.primary} />
+                <ThemedText style={styles.workspaceActionText}>{t('tabs.cleaning')}</ThemedText>
+              </TouchableOpacity>
+            ) : null}
+            {canOpenUsers ? (
+              <TouchableOpacity accessibilityRole="button" style={styles.workspaceAction} onPress={() => router.push('/(protected)/(tabs)/users')}>
+                <Ionicons name="people-outline" size={22} color={colors.primary} />
+                <ThemedText style={styles.workspaceActionText}>{t('tabs.users')}</ThemedText>
+              </TouchableOpacity>
+            ) : null}
+          </View>
+        </View>
+      ) : (
+        <View style={styles.personalWorkspace}>
+      <View style={styles.section}>
+        <View style={styles.sectionHeader}>
+          <ThemedText style={styles.sectionTitle}>{t('dashboard.pendingAssignments')}</ThemedText>
+          <TouchableOpacity
+            onPress={() => {
+              router.push('/(protected)/(tabs)/assignments');
+            }}
+          >
+            <ThemedText style={styles.seeAll}>{t('dashboard.seeAll')}</ThemedText>
+          </TouchableOpacity>
+        </View>
+        {pendingAssignments.length === 0 ? (
+          <ThemedText style={styles.emptyText}>{t('dashboard.noPendingAssignments')}</ThemedText>
+        ) : (
+          <View style={styles.list}>
+            {pendingAssignments.map((assignment, index) => (
+              <AssignmentCard key={getDashboardAssignmentKey(assignment, index)} assignment={assignment} />
+            ))}
+          </View>
+        )}
+      </View>
+        </View>
+      )}
 
       <View style={styles.statsRow}>
         <StatCard
@@ -364,6 +445,7 @@ export function DashboardScreen() {
         )}
       </View>
 
+      {hasManagementWorkspace ? (
       <View style={styles.section}>
         <View style={styles.sectionHeader}>
           <ThemedText style={styles.sectionTitle}>{t('dashboard.pendingAssignments')}</ThemedText>
@@ -385,6 +467,7 @@ export function DashboardScreen() {
           </View>
         )}
       </View>
+      ) : null}
     </ScreenContainer>
   );
 }
@@ -411,6 +494,67 @@ const createStyles = (colors: AppColorSet, isCompact: boolean, isDesktop: boolea
       fontSize: isCompact ? 22 : isDesktop ? 32 : 26,
       fontWeight: '800',
       color: colors.textPrimary,
+    },
+    rolePill: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      alignSelf: 'flex-start',
+      gap: 6,
+      marginTop: 4,
+    },
+    roleText: {
+      color: colors.primary,
+      fontSize: 13,
+      fontWeight: '700',
+    },
+    workspace: {
+      backgroundColor: colors.surface,
+      borderColor: colors.border,
+      borderWidth: 1,
+      borderRadius: 18,
+      padding: isCompact ? 14 : 20,
+      marginBottom: 16,
+      gap: 12,
+    },
+    workspaceHeading: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+    },
+    workspaceTitle: {
+      color: colors.textPrimary,
+      fontWeight: '800',
+      fontSize: 18,
+    },
+    workspaceActions: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 10,
+    },
+    workspaceAction: {
+      flexGrow: 1,
+      flexBasis: isCompact ? '45%' : '20%',
+      minHeight: 76,
+      padding: 12,
+      gap: 6,
+      borderRadius: 12,
+      backgroundColor: colors.surfaceRaised,
+      borderWidth: 1,
+      borderColor: colors.border,
+      justifyContent: 'center',
+    },
+    workspaceActionText: {
+      color: colors.textPrimary,
+      fontWeight: '600',
+      fontSize: 14,
+    },
+    personalWorkspace: {
+      borderRadius: 18,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.surface,
+      padding: isCompact ? 12 : 18,
+      marginBottom: 16,
     },
     congregationPill: {
       marginTop: 8,
