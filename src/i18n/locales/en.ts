@@ -1114,6 +1114,14 @@ export const en = {
     autoLoadMeetings: 'Load and prepare draft',
     autoDraftReady: 'Smart draft: {{count}} positions filled. Review assignments before publishing.',
     fillHelp: 'Manual selections are kept. If a position remains open, review profile authorizations and monthly limits.',
+    vacancyTitle: 'Uncovered positions and reason',
+    vacancyReasons: {
+      noAuthorized: 'No active person is authorized for this position',
+      participationLimit: 'Authorized people reached their monthly limit or one-time opportunity',
+      meetingConflict: 'Authorized people already have another position or part in this meeting',
+      outgoingTalk: 'Authorized people have an outgoing talk that weekend',
+      capacity: 'Covering it would leave another position empty; assign it manually if you prefer',
+    },
     monthlyLimit: 'Monthly participation limit',
     participation: 'Authorized participation',
     participationRoles: {

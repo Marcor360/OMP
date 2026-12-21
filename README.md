@@ -74,7 +74,7 @@ La versión visible proviene de `app.json → expo.version`. `package.json`, `pa
 
 - Se integró la primera fase de dashboards diferenciados para administración, supervisión y usuarios generales (PR #15), respetando los permisos existentes.
 - La política de Firebase mantiene un único proyecto remoto; las pruebas usan emuladores locales `demo-omp` (PR #16). No se requiere un proyecto staging.
-- El motor determinista de cobertura de asignaciones está en desarrollo (PR #17): sin APIs de IA, tokens, suscripciones ni nuevas dependencias. Todavía no está conectado al planificador ni disponible en producción. Los costos habituales de Firebase siguen sujetos al consumo.
+- El planificador de hospitalidad usa un motor local y determinista de cobertura máxima (`src/modules/assignments/utils/planning-match.ts`, flujo con capacidades por persona, mes y reunión), sin APIs de IA, tokens ni suscripciones. Conserva las selecciones manuales, respeta autorizaciones, disponibilidad y límites mensuales, y explica cada puesto que queda vacío (`vacancy-diagnostics.ts`). El backend revalida todo al publicar. El prototipo de emparejamiento simple del PR #17 se retiró porque duplicaba este motor sin estar conectado. Los costos habituales de Firebase siguen sujetos al consumo.
 
 
 En la versión `1.54.9`, el plan básico admite 100 usuarios activos, el intermedio 170 y el completo 270. Al crear o reactivar un usuario, Firestore comprueba el cupo dentro de la misma transacción que activa el perfil. El planificador también recupera las selecciones locales al volver a abrir una lista.
