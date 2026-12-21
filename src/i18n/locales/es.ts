@@ -816,6 +816,11 @@ export const es = {
   },
   // Dashboard
   dashboard: {
+    myOutgoingTalks: {
+      title: 'Tus salidas a discursar',
+      item: '{{date}} a las {{time}} en {{congregation}}',
+      loadFailed: 'No se pudieron cargar tus salidas a discursar.',
+    },
     workspaceDraftOnly: 'Solo borradores',
     noCongregation: 'Sin congregación',
     noActiveSession: 'No hay una sesión activa.',

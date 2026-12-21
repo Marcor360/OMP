@@ -35,6 +35,7 @@ import {
 import { FieldServiceDashboardCard } from '@/src/modules/field-service/components/FieldServiceDashboardCard';
 import { useRefreshOnFocus } from '@/src/hooks/use-refresh-on-focus';
 import { MyCleaningDashboardCard } from '@/src/modules/cleaning/components/MyCleaningDashboardCard';
+import { MyOutgoingTalksCard } from '@/src/modules/assignments/components/MyOutgoingTalksCard';
 import { useMyCleaningDashboard } from '@/src/modules/cleaning/hooks/use-my-cleaning-dashboard';
 import { useEvents } from '@/src/hooks/use-events';
 import { getWorkspaceAreas } from '@/src/utils/permissions/workspace-areas';
@@ -104,6 +105,7 @@ function DashboardContent() {
   const role = appUser?.role ?? 'user';
   const isSupervisor = role === 'supervisor';
   const workspaceAreas = useMemo(() => getWorkspaceAreas(appUser), [appUser]);
+  const [personalReloadToken, setPersonalReloadToken] = useState(0);
   const hasManagementWorkspace = role === 'admin' || isSupervisor || workspaceAreas.length > 0 || canManageEventsFlag;
   const roleLabel = t(role === 'admin' ? 'role.admin' : isSupervisor ? 'role.supervisor' : 'role.user');
   const {
@@ -188,6 +190,7 @@ function DashboardContent() {
   const handleFocusRefresh = useCallback(() => {
     if (!loadingProfile) {
       void loadData(true);
+      setPersonalReloadToken((token) => token + 1);
       void refreshCleaningSummary();
       void reloadEvents();
     }
@@ -224,6 +227,7 @@ function DashboardContent() {
   const onRefresh = () => {
     setRefreshing(true);
     void loadData(true);
+    setPersonalReloadToken((token) => token + 1);
     void refreshCleaningSummary();
     void refreshEvents();
   };
@@ -411,6 +415,10 @@ function DashboardContent() {
         congregationId={congregationId}
         onRefresh={refreshEvents}
       />
+
+      {congregationId && user?.uid ? (
+        <MyOutgoingTalksCard congregationId={congregationId} uid={user.uid} reloadToken={personalReloadToken} />
+      ) : null}
 
       <MyCleaningDashboardCard
         summary={cleaningSummary}

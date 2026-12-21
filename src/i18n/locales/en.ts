@@ -816,6 +816,11 @@ export const en = {
   },
   // Dashboard
   dashboard: {
+    myOutgoingTalks: {
+      title: 'Your outgoing talks',
+      item: '{{date}} at {{time}} in {{congregation}}',
+      loadFailed: 'Could not load your outgoing talks.',
+    },
     workspaceDraftOnly: 'Drafts only',
     noCongregation: 'No congregation',
     noActiveSession: 'No active session.',

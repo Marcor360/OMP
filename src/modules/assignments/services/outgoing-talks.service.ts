@@ -1,5 +1,6 @@
 import {
   getDocs,
+  limit,
   onSnapshot,
   orderBy,
   query,
@@ -17,6 +18,8 @@ import {
 } from '@/src/modules/assignments/types/outgoing-talks.types';
 import { resolveOutgoingTalkWeekRange } from '@/src/modules/assignments/utils/outgoing-talks';
 import { clearSessionCacheByPrefix } from '@/src/services/repositories/session-cache';
+
+const MY_OUTGOING_TALKS_LIMIT = 10;
 
 const normalizeOutgoingTalkStatus = (value: unknown): OutgoingTalkStatus => {
   if (value === 'cancelled' || value === 'completed') return value;
@@ -102,6 +105,26 @@ export const getScheduledOutgoingTalksForWeek = async (
   const snapshot = await getDocs(q);
   return sortOutgoingTalks(snapshot.docs.map((doc) => normalizeOutgoingTalk(doc.id, doc.data())));
 };
+/** Salidas programadas del propio hermano desde la semana actual; las reglas solo permiten leer las suyas. */
+export const getMyUpcomingOutgoingTalks = async (
+  congregationId: string,
+  speakerUserId: string,
+  today = new Date()
+): Promise<OutgoingTalk[]> => {
+  if (!congregationId || !speakerUserId) return [];
+  const todayKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+  const { weekStartDate } = resolveOutgoingTalkWeekRange(todayKey);
+  const snapshot = await getDocs(query(
+    outgoingTalksCollectionRef(congregationId),
+    where('speakerUserId', '==', speakerUserId),
+    where('status', '==', 'scheduled'),
+    where('weekStartDate', '>=', weekStartDate),
+    limit(MY_OUTGOING_TALKS_LIMIT)
+  ));
+  return sortOutgoingTalks(snapshot.docs.map((doc) => normalizeOutgoingTalk(doc.id, doc.data())))
+    .filter((talk) => talk.talkDate >= todayKey);
+};
+
 export const createOutgoingTalkByManager = (payload: OutgoingTalkFormPayload): Promise<{ outgoingTalkId: string }> =>
   callOutgoingTalkFunction('createOutgoingTalkByManager', payload);
 
