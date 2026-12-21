@@ -816,6 +816,7 @@ export const es = {
   },
   // Dashboard
   dashboard: {
+    workspaceDraftOnly: 'Solo borradores',
     noCongregation: 'Sin congregación',
     noActiveSession: 'No hay una sesión activa.',
     noCongregationFound: 'No se encontró la congregación del usuario actual.',

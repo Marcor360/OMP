@@ -816,6 +816,7 @@ export const en = {
   },
   // Dashboard
   dashboard: {
+    workspaceDraftOnly: 'Drafts only',
     noCongregation: 'No congregation',
     noActiveSession: 'No active session.',
     noCongregationFound: 'Could not find current user\'s congregation.',
