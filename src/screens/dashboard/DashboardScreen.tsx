@@ -24,6 +24,7 @@ import { DashboardMetrics } from '@/src/types/dashboard';
 import { Meeting } from '@/src/types/meeting';
 import { formatFirestoreError } from '@/src/utils/errors/errors';
 import {
+  canEditHospitalityAssignments,
   canManageAssignments,
   canManageCleaning,
   canManageEvents,
@@ -51,7 +52,7 @@ export function DashboardScreen() {
     user?.uid ?? null, congregationId, appUser?.role ?? null,
     appUser?.cleaningGroupId ?? null, canManageUsers(appUser),
     canManageAssignments(appUser), canManageEvents(appUser),
-    canManageCleaning(appUser), canViewUsers(appUser),
+    canManageCleaning(appUser), canViewUsers(appUser), canEditHospitalityAssignments(appUser),
   ]);
   return <DashboardContent key={scope} />;
 }
@@ -101,7 +102,8 @@ function DashboardContent() {
   const canOpenUsers = canViewUsers(appUser);
   const role = appUser?.role ?? 'user';
   const isSupervisor = role === 'supervisor';
-  const hasManagementWorkspace = role === 'admin' || isSupervisor || canManage || canManageCleaningGroups || canManageEventsFlag;
+  const canOpenPlanner = canEditHospitalityAssignments(appUser);
+  const hasManagementWorkspace = role === 'admin' || isSupervisor || canManage || canManageCleaningGroups || canManageEventsFlag || canOpenPlanner;
   const roleLabel = t(role === 'admin' ? 'role.admin' : isSupervisor ? 'role.supervisor' : 'role.user');
   const {
     events,
@@ -279,6 +281,12 @@ function DashboardContent() {
               <TouchableOpacity accessibilityRole="button" style={styles.workspaceAction} onPress={() => router.push('/(protected)/(tabs)/assignments')}>
                 <Ionicons name="checkmark-done-outline" size={22} color={colors.primary} />
                 <ThemedText style={styles.workspaceActionText}>{t('tabs.assignments')}</ThemedText>
+              </TouchableOpacity>
+            ) : null}
+            {canOpenPlanner ? (
+              <TouchableOpacity accessibilityRole="button" style={styles.workspaceAction} onPress={() => router.push('/(protected)/assignments/hospitality-microphones' as never)}>
+                <Ionicons name="sparkles-outline" size={22} color={colors.primary} />
+                <ThemedText style={styles.workspaceActionText}>{t('hospitality.scheduleTitle')}</ThemedText>
               </TouchableOpacity>
             ) : null}
             {canManageCleaningGroups ? (
