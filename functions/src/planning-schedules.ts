@@ -305,8 +305,14 @@ type OverlapParams = {
   endDate: string;
 };
 
-const publishedSchedulesQuery = (congregationId: string, collectionName: ScheduleCollectionName) =>
-  adminDb.collection('congregations').doc(congregationId).collection(collectionName).where('status', '==', 'published');
+// Solo listas publicadas que terminan en o despues del inicio del rango: las pasadas no pueden
+// traslapar. Acota lecturas (y el rango bloqueado en la transaccion) en lugar de leer todo el
+// historial publicado. Indice: (congregationId, status, endDate) en firestore.indexes.json.
+const publishedSchedulesQuery = (congregationId: string, collectionName: ScheduleCollectionName, startDate: string) =>
+  adminDb.collection('congregations').doc(congregationId).collection(collectionName)
+    .where('congregationId', '==', congregationId)
+    .where('status', '==', 'published')
+    .where('endDate', '>=', startDate);
 
 const throwOnPublishedOverlap = (docs: QueryDocumentSnapshot[], params: OverlapParams): void => {
   const conflict = docs.find((doc) => {
@@ -324,14 +330,14 @@ const throwOnPublishedOverlap = (docs: QueryDocumentSnapshot[], params: OverlapP
 
 // Validacion temprana fuera de transaccion: solo para fallar rapido.
 const assertNoPublishedOverlap = async (params: OverlapParams): Promise<void> => {
-  const snap = await publishedSchedulesQuery(params.congregationId, params.collectionName).get();
+  const snap = await publishedSchedulesQuery(params.congregationId, params.collectionName, params.startDate).get();
   throwOnPublishedOverlap(snap.docs, params);
 };
 
 // Validacion autoritativa: la consulta forma parte del read-set de la transaccion, de modo
 // que dos publicaciones simultaneas con rangos traslapados no pueden confirmarse ambas.
 const assertNoPublishedOverlapInTransaction = async (transaction: Transaction, params: OverlapParams): Promise<void> => {
-  const snap = await transaction.get(publishedSchedulesQuery(params.congregationId, params.collectionName));
+  const snap = await transaction.get(publishedSchedulesQuery(params.congregationId, params.collectionName, params.startDate));
   throwOnPublishedOverlap(snap.docs, params);
 };
 
