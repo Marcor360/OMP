@@ -20,9 +20,7 @@ Usar siempre:
 
 Los despliegues requieren un ID explícito previamente autorizado y CI aprobado. No usar el proyecto por defecto. Consulta [las puertas de salida](release-gates.md) para producción y rollback.
 
-```bash
-OMP_DEPLOY_PROJECT="$OMP_STAGING_PROJECT" npm run deploy:rules
-```
+No hay staging remoto. Las pruebas de reglas e índices se ejecutan con `npm run test:rules` y `npm run check:indexes` en el entorno local de pruebas; no requieren despliegue. Para cambios remotos seguir la autorización por alcance en las puertas de salida.
 
 ## Cloud Functions
 
@@ -30,8 +28,9 @@ OMP_DEPLOY_PROJECT="$OMP_STAGING_PROJECT" npm run deploy:rules
 npm --prefix functions run lint
 npm --prefix functions run build
 npm --prefix functions test
-OMP_DEPLOY_PROJECT="$OMP_STAGING_PROJECT" npm run deploy:functions
 ```
+
+La publicación remota de Functions usa el guard del script raíz, también al invocarlo mediante `npm --prefix functions run deploy`. No ejecutar una CLI directa que omita esa protección.
 
 ## Web
 
