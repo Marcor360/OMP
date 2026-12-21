@@ -10,4 +10,4 @@ El workflow `Integration and browser QA` ejecuta las suites de Functions con Fir
 
 Para reproducir localmente, seguir [testing.md](testing.md). Una vez validado el nuevo workflow, agregar ambos checks (CI e Integration and browser QA) como requeridos en la protección de main con aprobación del propietario. No se han modificado reglas de rama ni entornos remotos.
 
-La simulación no sustituye staging, builds nativas ni pruebas físicas de push y App Check.
+La política de OMP no requiere ni permite crear staging de Firebase. La simulación no sustituye las builds nativas ni las pruebas físicas de push y App Check; las verificaciones reales que no puedan ejecutarse con seguridad quedan bloqueadas hasta aprobación específica. Ver [puertas de salida](release-gates.md).
