@@ -3,7 +3,7 @@ import type { User } from 'firebase/auth';
 
 import { auth } from '@/src/config/firebase/firebase';
 import { detachCurrentPushInstallation, resumePushInstallation } from '@/src/services/notifications/push-installation-client';
-import { clearDeliveredNotificationsAndBadge } from '@/src/services/notifications/notifications-service';
+import { clearDeliveredNotificationsAndBadge } from '@/src/services/notifications/push-notifications.service';
 import { LoginCredentials } from '@/src/types/auth.types';
 
 /**

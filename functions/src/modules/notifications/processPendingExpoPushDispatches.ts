@@ -1,4 +1,4 @@
-import { invalidateMatchingPushToken, pushPreview } from './push-token-version.js';
+import { PUSH_DELIVERY_OPTIONS, invalidateMatchingPushToken, pushPreview } from './push-token-version.js';
 import { Expo, type ExpoPushMessage, type ExpoPushTicket } from 'expo-server-sdk';
 import { FieldValue, Timestamp, type QueryDocumentSnapshot } from 'firebase-admin/firestore';
 import { logger } from 'firebase-functions/v2';
@@ -123,7 +123,7 @@ const processDispatch = async (doc: QueryDocumentSnapshot): Promise<void> => {
   const payloadData = notification.data && typeof notification.data === 'object' ? notification.data as Record<string, unknown> : {};
   const message: ExpoPushMessage = {
     to: token, ...pushPreview(tokenData.locale),
-    sound: 'default', channelId: 'default',
+    ...PUSH_DELIVERY_OPTIONS,
     data: {
       ...payloadData,
       congregationId: dispatch.congregationId,

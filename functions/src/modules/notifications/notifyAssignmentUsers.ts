@@ -14,7 +14,6 @@ import {
   getCleaningGroupMemberIds,
   getUserNotificationSettings,
 } from './notification.firestore.js';
-import { sendPushToUser } from './sendPushToUser.js';
 import {
   AssignmentNotificationContext,
   NotificationCategory,
@@ -157,17 +156,6 @@ const notifySingleUser = async (params: {
       meetingType: params.context.meetingType,
       role: params.role,
     },
-  });
-
-  await sendPushToUser({
-    uid: params.uid,
-    tokens: userSettings.notificationTokens,
-    title: params.title,
-    body: params.body,
-    assignmentId: params.context.assignmentId,
-    category: params.context.category,
-    meetingType: params.context.meetingType,
-    date: params.context.meetingDateLabel,
   });
 };
 

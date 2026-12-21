@@ -7,10 +7,10 @@ import { AppState, AppStateStatus, Linking } from 'react-native';
 
 import { useUser } from '@/src/context/user-context';
 import {
-  getNotificationPermissionStatus,
-  requestNotificationPermission,
-} from '@/src/services/notifications/notifications-service';
-import { registerExpoPushTokenForUser } from '@/src/services/notifications/push-notifications.service';
+  getPushNotificationPermissionStatus,
+  registerExpoPushTokenForUser,
+  requestPushNotificationPermission,
+} from '@/src/services/notifications/push-notifications.service';
 import { getPushRegistrationStatus, subscribePushRegistration } from '@/src/services/notifications/push-installation-client';
 import { PermissionState, PermissionStatus } from '@/src/types/permissions.types';
 import { canUseRemotePushNotifications } from '@/src/utils/runtime';
@@ -49,7 +49,7 @@ export function usePermissions(): UsePermissionsResult {
 
     setLoading(true);
     try {
-      const notifications = await getNotificationPermissionStatus();
+      const notifications = await getPushNotificationPermissionStatus();
       setState({ notifications });
     } catch {
       setState({ notifications: 'unavailable' });
@@ -84,7 +84,7 @@ export function usePermissions(): UsePermissionsResult {
       return 'unavailable';
     }
 
-    const result = await requestNotificationPermission();
+    const result = await requestPushNotificationPermission();
     setState((prev) => ({ ...prev, notifications: result }));
 
     if (result === 'granted' && uid && congregationId) {

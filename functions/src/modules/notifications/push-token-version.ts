@@ -1,6 +1,17 @@
 import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { adminDb } from '../../config/firebaseAdmin.js';
 
+/**
+ * Entrega común para todo push: canal Android creado por la app y prioridad alta.
+ * Sin `priority: 'high'` Expo usa prioridad normal en Android (FCM), que el modo
+ * Doze retrasa hasta la siguiente ventana de mantenimiento.
+ */
+export const PUSH_DELIVERY_OPTIONS = {
+  sound: 'default',
+  channelId: 'default',
+  priority: 'high',
+} as const;
+
 export const pushPreview = (locale: unknown) => ({
   title: 'OMP',
   body: locale === 'en' ? 'You have a new notification.' : locale === 'es'
