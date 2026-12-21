@@ -76,7 +76,7 @@ export function MeetingsManagementScreen() {
       setError(null);
 
       try {
-        const docs = await getAllMeetings(congregationId);
+        const docs = await getAllMeetings(congregationId, { forceServer });
         setMeetings(docs);
       } catch (requestError) {
         setMeetings([]);

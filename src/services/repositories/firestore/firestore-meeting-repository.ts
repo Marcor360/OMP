@@ -63,10 +63,23 @@ export const firestoreMeetingRepository: MeetingRepository = {
     });
   },
 
-  getAllByCongregation: async (congregationId: string): Promise<Meeting[]> => {
-    const snap = await getDocs(congregationMeetingsCollectionRef(congregationId));
-    return sortMeetings(snap.docs.map((docSnap) => normalizeMeeting(docSnap.id, docSnap.data())));
-  },
+  getAllByCongregation: async (
+    congregationId: string,
+    options?: { forceServer?: boolean }
+  ): Promise<Meeting[]> =>
+    // Cache de sesion corto: volver a la lista tras abrir una reunion no
+    // relee la coleccion completa. Toda mutacion por estos repositorios
+    // limpia el prefijo query:meetings/{congregationId}/.
+    getQueryCacheFirst<Meeting[]>({
+      cacheKey: `meetings/${congregationId}/all`,
+      query: congregationMeetingsCollectionRef(congregationId),
+      maxAgeMs: MEETINGS_RANGE_CACHE_TTL_MS,
+      forceServer: options?.forceServer,
+      persist: false,
+      requireServerOnCacheMiss: true,
+      mapSnapshot: (snapshot) =>
+        sortMeetings(snapshot.docs.map((docSnap) => normalizeMeeting(docSnap.id, docSnap.data()))),
+    }),
 
   getByRange: async (
     congregationId: string,

@@ -25,10 +25,6 @@ export interface UserRepository {
     congregationId: string,
     options?: { cursor?: string | null; pageSize?: number; activeOnly?: boolean; includeTotal?: boolean }
   ): Promise<UsersPage>;
-  create(uid: string, payload: Record<string, unknown>): Promise<void>;
-  update(uid: string, payload: Record<string, unknown>): Promise<void>;
-  delete(uid: string): Promise<void>;
-  count(congregationId: string): Promise<number>;
   subscribeToUser(
     uid: string,
     callback: (user: AppUser | null) => void,

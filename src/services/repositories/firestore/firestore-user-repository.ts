@@ -1,15 +1,11 @@
 import {
-  deleteDoc,
   documentId,
   getDocs,
   limit,
   onSnapshot,
   orderBy,
   query as firestoreQuery,
-  serverTimestamp,
-  setDoc,
   startAfter,
-  updateDoc,
   where,
   type QueryDocumentSnapshot,
 } from 'firebase/firestore';
@@ -26,12 +22,8 @@ import {
   logFirestoreListenerDestroyed,
 } from '@/src/services/firebase/firestore-debug';
 import type { UserRepository, UsersPage } from '@/src/services/repositories/ports/user-repository.port';
+import { getDocumentCacheFirst } from '@/src/services/repositories/firestore-cache-first';
 import {
-  getDocumentCacheFirst,
-  invalidateCacheEntry,
-} from '@/src/services/repositories/firestore-cache-first';
-import {
-  clearSessionCacheByPrefix,
   getSessionCachedValue,
   runSingleFlight,
   setSessionCachedValue,
@@ -237,11 +229,6 @@ const getUsersForCurrentCongregationCached = async (
   });
 };
 
-const invalidateUsersCache = (uid: string): void => {
-  invalidateCacheEntry(`users/${uid}`);
-  clearSessionCacheByPrefix('query:users/');
-};
-
 export const firestoreUserRepository: UserRepository = {
   getById: async (
     uid: string,
@@ -304,35 +291,6 @@ export const firestoreUserRepository: UserRepository = {
 
       return { users, cursor: null, hasMore: false, total: users.length };
     }
-  },
-
-  create: async (uid: string, payload: Record<string, unknown>): Promise<void> => {
-    await setDoc(userDocRef(uid), {
-      ...payload,
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    });
-
-    invalidateUsersCache(uid);
-  },
-
-  update: async (uid: string, payload: Record<string, unknown>): Promise<void> => {
-    await updateDoc(userDocRef(uid), {
-      ...payload,
-      updatedAt: serverTimestamp(),
-    });
-
-    invalidateUsersCache(uid);
-  },
-
-  delete: async (uid: string): Promise<void> => {
-    await deleteDoc(userDocRef(uid));
-    invalidateUsersCache(uid);
-  },
-
-  count: async (congregationId: string): Promise<number> => {
-    const users = await firestoreUserRepository.getAllByCongregation(congregationId);
-    return users.length;
   },
 
   subscribeToUser: (
