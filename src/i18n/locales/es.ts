@@ -1114,6 +1114,14 @@ export const es = {
     autoLoadMeetings: 'Cargar y preparar borrador',
     autoDraftReady: 'Borrador inteligente: {{count}} puestos cubiertos. Revisa las asignaciones antes de publicar.',
     fillHelp: 'Se conservan las selecciones manuales. Si queda un puesto libre, revisa las autorizaciones y el máximo mensual en los perfiles.',
+    vacancyTitle: 'Puestos sin cubrir y motivo',
+    vacancyReasons: {
+      noAuthorized: 'Nadie activo tiene autorización para este puesto',
+      participationLimit: 'Los autorizados alcanzaron su máximo mensual o su oportunidad única',
+      meetingConflict: 'Los autorizados ya tienen otro puesto o una parte en esta reunión',
+      outgoingTalk: 'Los autorizados tienen discurso fuera ese fin de semana',
+      capacity: 'Cubrirlo dejaría vacío otro puesto; asígnalo manualmente si lo prefieres',
+    },
     monthlyLimit: 'Máximo de participaciones por mes',
     participation: 'Participación autorizada',
     participationRoles: {

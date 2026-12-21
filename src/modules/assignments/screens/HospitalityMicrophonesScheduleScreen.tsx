@@ -114,6 +114,16 @@ function PlannerScreen() {
                 <ThemedText style={styles.eligibilityButtonText}>{t(progress.missingAssignments ? 'hospitality.fillVacancies' : 'hospitality.allFilled')}</ThemedText>
               </TouchableOpacity>
               {progress.missingAssignments > 0 && <ThemedText>{t('hospitality.fillHelp')}</ThemedText>}
+              {progress.vacancies.length > 0 && (
+                <View style={styles.vacancyList} accessibilityLabel={t('hospitality.vacancyTitle')}>
+                  <ThemedText style={styles.eligibilityTitle}>{t('hospitality.vacancyTitle')}</ThemedText>
+                  {progress.vacancies.map((vacancy) => (
+                    <ThemedText key={`${vacancy.meetingId}:${vacancy.roleKey}`} style={styles.eligibilityText}>
+                      {`${helpers.compactDate(vacancy.meetingDate)} · ${roleLabel(vacancy.roleKey)}: ${t(`hospitality.vacancyReasons.${vacancy.reason}`)}`}
+                    </ThemedText>
+                  ))}
+                </View>
+              )}
             </View>
           )}
           {!hasEligibleUsers ? (
@@ -245,6 +255,7 @@ const createStyles = (colors: AppColorSet) => StyleSheet.create({
   eligibilityCopy: { flex: 1, minWidth: 220, gap: 2 },
   eligibilityTitle: { color: colors.textPrimary, fontSize: 13, fontWeight: '800' },
   eligibilityText: { color: colors.textSecondary, fontSize: 11 },
+  vacancyList: { gap: 2, marginTop: 6 },
   eligibilityButton: { minHeight: 36, paddingHorizontal: 12, borderWidth: 1, borderColor: colors.warning, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
   eligibilityButtonText: { color: colors.warning, fontSize: 11, fontWeight: '800' },
 });

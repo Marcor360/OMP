@@ -3,6 +3,7 @@ import { draftNamespace, latestPlanningDraft, planningDraftKey, readPlanningDraf
 import { meetingStartMinute, programReservations } from '@/functions/src/shared/participation';
 import { isHospitalityMicrophonesControlledReader } from '../utils/meeting-readers';
 import { isEligibleForHospitalityRole } from '../utils/hospitality-eligibility';
+import { explainHospitalityVacancies, unavailableForRole } from '../utils/vacancy-diagnostics';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { useUser } from '@/src/context/user-context';
@@ -202,13 +203,6 @@ export const buildRowsFromMeetings = (
     };
   });
 };
-
-function unavailableForRole(row: HospitalityPlanningRow, role: HospitalityRoleKey, uid: string) {
-  if (row.chairmanUserId && (role === 'chairman' ? uid !== row.chairmanUserId : uid === row.chairmanUserId)) return true;
-  if (role.startsWith('microphone')) return row.program?.readers.has(uid);
-  if (role.startsWith('attendant')) return row.program?.opening.has(uid);
-  return false;
-}
 
 export function fillHospitalityVacancies(
   rows: HospitalityPlanningRow[], users: ActiveCongregationUser[], optional: HospitalityOptionalRoles,
@@ -796,6 +790,11 @@ export function useHospitalityScheduleBuilder() {
     () => rows.reduce((total, row) => { const progress = rowProgress(row); return total + progress.total - progress.assigned; }, 0),
     [rowProgress, rows]
   );
+  // Motivo verificable de cada puesto vacio; se recalcula solo cuando cambian sus entradas.
+  const vacancies = useMemo(() => isPublishedView ? [] : explainHospitalityVacancies({
+    rows, users, outgoing: outgoingByDate, history,
+    roleKeysFor: row => rolesForMeetingType(row.meetingType, optionalRoles),
+  }), [history, isPublishedView, optionalRoles, outgoingByDate, rows, users]);
   const windowValidation = useMemo(() => {
     const parsedStart = parseDateKey(startDate);
     const parsedEnd = parseDateKey(endDate);
@@ -979,7 +978,7 @@ export function useHospitalityScheduleBuilder() {
     weekGroups: groupRowsByWeek(rows, locale),
     users,
     usersById,
-    progress: { completeMeetings, totalMeetings: rows.length, missingAssignments, canPublish: canPublishSchedule, windowErrors: windowValidation.errors, rowProgress },
+    progress: { completeMeetings, totalMeetings: rows.length, missingAssignments, vacancies, canPublish: canPublishSchedule, windowErrors: windowValidation.errors, rowProgress },
     picker: {
       visible: Boolean(pickerTarget),
       roleKey: pickerTarget?.roleKey,
