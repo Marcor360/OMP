@@ -1300,6 +1300,8 @@ export const en = {
       labelSystemUser: 'System user',
       placeholderUser: 'Select user',
       emptyActiveUsers: 'No active users available.',
+      searchUser: 'Search by name or email',
+      noSearchResults: 'No one matches the search.',
     }
   },
   // System

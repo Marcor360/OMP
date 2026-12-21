@@ -2,12 +2,14 @@ import React, { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, TextInput, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
+import { SearchField } from '@/src/components/forms/SearchField';
 import { ThemedText } from '@/src/components/themed-text';
 import { OUTGOING_TALK_BLOCK_MESSAGE } from '@/src/modules/assignments/utils/outgoing-talks';
 import { ActiveCongregationUser } from '@/src/services/users/active-users-service';
 import { useAppColors, type AppColors as AppColorSet } from '@/src/styles';
 import { ParticipantAssignment } from '@/src/types/midweek-meeting';
 import { useI18n } from '@/src/i18n';
+import { filterPersonCandidates } from '@/src/utils/search/person-search';
 
 interface ParticipantSelectorFieldProps {
   participant: ParticipantAssignment;
@@ -37,6 +39,7 @@ export function ParticipantSelectorField({
   const colors = useAppColors();
   const styles = createStyles(colors);
   const [expanded, setExpanded] = useState(false);
+  const [search, setSearch] = useState('');
   const { t } = useI18n();
 
   const selectedUser = useMemo(
@@ -70,9 +73,11 @@ export function ParticipantSelectorField({
       roleLabel: undefined,
     });
     setExpanded(false);
+    setSearch('');
   };
 
   const selectedLabel = selectedUser?.displayName ?? participant.displayName;
+  const visibleUsers = useMemo(() => filterPersonCandidates(users, search), [search, users]);
 
   return (
     <View style={styles.container}>
@@ -154,15 +159,25 @@ export function ParticipantSelectorField({
 
           {expanded ? (
             <View style={styles.userListWrap}>
-              {users.length === 0 ? (
-                <ThemedText style={styles.emptyUsers}>{t('meetings.participantSelector.emptyActiveUsers')}</ThemedText>
+              {users.length > 0 ? (
+                <SearchField
+                  value={search}
+                  onChangeText={setSearch}
+                  placeholder={t('meetings.participantSelector.searchUser')}
+                  style={styles.searchField}
+                />
+              ) : null}
+              {users.length === 0 || visibleUsers.length === 0 ? (
+                <ThemedText style={styles.emptyUsers}>
+                  {t(users.length === 0 ? 'meetings.participantSelector.emptyActiveUsers' : 'meetings.participantSelector.noSearchResults')}
+                </ThemedText>
               ) : (
                 <ScrollView
                   style={styles.userList}
                   nestedScrollEnabled
                   keyboardShouldPersistTaps="handled"
                 >
-                  {users.map((user) => {
+                  {visibleUsers.map((user) => {
                     const isSelected = participant.userId === user.uid;
                     const isBlocked = blockedUserIds?.has(user.uid) === true;
 
@@ -269,6 +284,9 @@ const createStyles = (colors: AppColorSet) =>
       gap: 8,
     },
     userSelectText: { flex: 1, fontSize: 14, color: colors.textPrimary },
+    searchField: {
+      margin: 8,
+    },
     userListWrap: {
       borderWidth: 1,
       borderColor: colors.border,

@@ -2,14 +2,15 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
   getItem: jest.fn(), setItem: jest.fn(), removeItem: jest.fn(),
 }));
 
-import { filterPersonCandidates } from '@/src/modules/assignments/components/UserPickerModal';
+import { filterPersonCandidates } from '@/src/utils/search/person-search';
 import { filterEligibleUsers } from '@/src/modules/assignments/utils/hospitality-eligibility';
+import type { ActiveCongregationUser } from '@/src/services/users/active-users-service';
 
 const users = [
   { uid: 'jose', displayName: 'José Martínez', email: 'jose@example.test', isElder: true, isMinisterialServant: false },
   { uid: 'ana', displayName: 'Ana López', email: 'ana@example.test', isElder: false, isMinisterialServant: true },
   { uid: 'blocked', displayName: 'Carlos Bloqueado', email: 'blocked@example.test', isElder: false, isMinisterialServant: false },
-] as never[];
+] as unknown as ActiveCongregationUser[];
 
 describe('UserPickerModal person search', () => {
   it.each(['jos', 'MARTINEZ', '  sé mar  '])('finds name, surname, partial and accent-insensitive matches: %s', (query) => {

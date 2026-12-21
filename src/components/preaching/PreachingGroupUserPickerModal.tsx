@@ -7,15 +7,16 @@ import {
   Platform,
   StyleSheet,
   Text,
-  TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { SearchField } from '@/src/components/forms/SearchField';
 import { useI18n } from '@/src/i18n/index';
 import { type AppColors as AppColorSet, useAppColors } from '@/src/styles';
 import type { PreachingGroup } from '@/src/types/territory';
+import { matchesPersonSearch } from '@/src/utils/search/person-search';
 
 export type PreachingGroupPickerUser = {
   uid: string;
@@ -82,8 +83,6 @@ export function PreachingGroupUserPickerModal({
   );
 
   const rows = useMemo(() => {
-    const query = search.trim().toLocaleLowerCase();
-
     return users
       .map((user) => {
         const otherGroup = activeGroups.find(
@@ -103,13 +102,7 @@ export function PreachingGroupUserPickerModal({
 
         return { user, otherGroup, lockedReason, selected, state };
       })
-      .filter(({ user }) => {
-        if (!query) return true;
-        return (
-          user.displayName.toLocaleLowerCase().includes(query) ||
-          (user.email ?? '').toLocaleLowerCase().includes(query)
-        );
-      })
+      .filter(({ user }) => matchesPersonSearch(user, search))
       .sort((left, right) => {
         const rank: Record<PickerUserState, number> = {
           selected: 0,
@@ -200,18 +193,7 @@ export function PreachingGroupUserPickerModal({
               </TouchableOpacity>
             </View>
 
-            <View style={styles.searchBar}>
-              <Ionicons name="search-outline" size={16} color={colors.textMuted} />
-              <TextInput
-                style={styles.searchInput}
-                value={search}
-                onChangeText={setSearch}
-                placeholder={t('preachingGroups.searchUser')}
-                placeholderTextColor={colors.textDisabled}
-                returnKeyType="search"
-                clearButtonMode="while-editing"
-              />
-            </View>
+            <SearchField value={search} onChangeText={setSearch} placeholder={t('preachingGroups.searchUser')} style={styles.searchBar} />
 
             <FlatList
               data={rows}
@@ -366,22 +348,7 @@ const createStyles = (colors: AppColorSet) =>
       padding: 6,
     },
     searchBar: {
-      minHeight: 44,
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 8,
       margin: 14,
-      paddingHorizontal: 12,
-      borderRadius: 12,
-      borderWidth: 1,
-      borderColor: colors.border,
-      backgroundColor: colors.surfaceRaised,
-    },
-    searchInput: {
-      flex: 1,
-      color: colors.textPrimary,
-      fontSize: 14,
-      paddingVertical: 10,
     },
     userRow: {
       minHeight: 66,

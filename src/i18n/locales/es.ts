@@ -1300,6 +1300,8 @@ export const es = {
       labelSystemUser: 'Usuario del sistema',
       placeholderUser: 'Seleccionar usuario',
       emptyActiveUsers: 'No hay usuarios activos.',
+      searchUser: 'Buscar por nombre o correo',
+      noSearchResults: 'Ninguna persona coincide con la búsqueda.',
     }
   },
   // System
