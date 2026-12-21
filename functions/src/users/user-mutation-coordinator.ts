@@ -8,6 +8,7 @@ type ReversibleAuthUser = {
 type ReversibleAuth = {
   getUser(uid: string): Promise<ReversibleAuthUser>;
   updateUser(uid: string, updates: ReversibleAuthUser): Promise<unknown>;
+  revokeRefreshTokens(uid: string): Promise<unknown>;
 };
 
 export type ReversibleUserMutation = {
@@ -56,5 +57,27 @@ export const runReversibleUserMutation = async ({
       });
     }
     throw firestoreError;
+  }
+
+  if (previous.disabled !== true && authUpdates.disabled === true) {
+    await revokeSessionsBestEffort(auth, uid, operationId);
+  }
+};
+
+/**
+ * Deshabilitar en Auth no invalida el ID token vigente (hasta 1 h). Las
+ * reglas ya exigen isActive, pero los callables que no lo revisen seguirian
+ * aceptandolo. La desactivacion ya quedo aplicada: un fallo aqui solo se
+ * registra, no revierte ni rompe la operacion.
+ */
+const revokeSessionsBestEffort = async (
+  auth: ReversibleAuth,
+  uid: string,
+  operationId: string
+): Promise<void> => {
+  try {
+    await auth.revokeRefreshTokens(uid);
+  } catch (revokeError) {
+    logger.warn('User disabled but session revocation failed', { operationId, uid, revokeError });
   }
 };
