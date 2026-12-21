@@ -1543,6 +1543,7 @@ type SaveHospitalityScheduleDraftPayload = {
   endDate?: unknown;
   optionalRoles?: unknown;
   items?: unknown;
+  expectedRevision?: unknown;
 };
 
 type SaveHospitalityScheduleDraftItemInput = {
@@ -1568,6 +1569,7 @@ type SaveHospitalityScheduleDraftResult = {
   droppedItems: SaveHospitalityScheduleDraftDroppedItem[];
   startDate: string;
   endDate: string;
+  draftRevision: number;
 };
 
 const parseOptionalRoles = (value: unknown): { microphoneThree: boolean; attendantExtra: boolean } => {
@@ -1614,6 +1616,7 @@ const parseSaveHospitalityScheduleDraftPayload = (
   endDateKey: string;
   optionalRoles: { microphoneThree: boolean; attendantExtra: boolean };
   items: SaveHospitalityScheduleDraftItemInput[];
+  expectedRevision: ExpectedDraftRevision;
 } => {
   const data = raw as SaveHospitalityScheduleDraftPayload;
   const congregationId = normalizeText(data?.congregationId);
@@ -1640,7 +1643,39 @@ const parseSaveHospitalityScheduleDraftPayload = (
     endDateKey,
     optionalRoles: parseOptionalRoles(data?.optionalRoles),
     items: parseSaveHospitalityScheduleDraftItems(data?.items),
+    expectedRevision: parseExpectedDraftRevision(data?.expectedRevision),
   };
+};
+
+/**
+ * Control optimista de versiones del borrador:
+ * - `undefined`: cliente antiguo, se guarda sin comprobar.
+ * - `null`: el cliente cree que crea un borrador nuevo para el rango.
+ * - número: revisión del borrador que el cliente cargó.
+ */
+type ExpectedDraftRevision = number | null | undefined;
+
+const parseExpectedDraftRevision = (value: unknown): ExpectedDraftRevision => {
+  if (value === undefined || value === null) return value;
+  if (typeof value === 'number' && Number.isInteger(value) && value >= 0) return value;
+  throw new HttpsError('invalid-argument', 'expectedRevision invalido.');
+};
+
+export const readDraftRevision = (data: FirestoreRecord | undefined): number =>
+  typeof data?.draftRevision === 'number' && Number.isInteger(data.draftRevision) ? data.draftRevision : 0;
+
+export const assertExpectedDraftRevision = (
+  expected: ExpectedDraftRevision,
+  current: FirestoreRecord | undefined
+): void => {
+  if (expected === undefined) return;
+  const stale = current === undefined ? expected !== null : expected !== readDraftRevision(current);
+  if (stale) {
+    throw new HttpsError(
+      'aborted',
+      'Otro encargado guardó esta lista mientras la editabas. Recarga la lista para ver sus cambios antes de guardar.'
+    );
+  }
 };
 
 export const hospitalityScheduleItemDocId = (meetingId: string, roleKey: string): string =>
@@ -1808,11 +1843,15 @@ export const saveHospitalityScheduleDraftByManager = onCall(
     // a comprobar el documento de lista y los ocupantes bajo el lock.
     const itemsRef = scheduleRef.collection('items');
     const totalMeetings = new Set(validItems.map((item) => item.meetingId)).size;
+    let nextDraftRevision = 1;
     await adminDb.runTransaction(async (transaction) => {
       const scheduleSnapshot = created ? null : await transaction.get(scheduleRef);
       if (scheduleSnapshot && (!scheduleSnapshot.exists || scheduleSnapshot.get('status') !== 'draft')) {
         throw new HttpsError('failed-precondition', 'Solo se pueden guardar borradores.');
       }
+      const currentScheduleData = scheduleSnapshot?.data() as FirestoreRecord | undefined;
+      assertExpectedDraftRevision(payload.expectedRevision, currentScheduleData);
+      nextDraftRevision = readDraftRevision(currentScheduleData) + 1;
       const existingItemsSnapshot = created ? null : await transaction.get(itemsRef);
       const currentItems = existingItemsSnapshot?.docs ?? [];
       const [lockSnapshots, meetingSnapshots, occupiedSnapshots, currentUserSnapshots] = await Promise.all([
@@ -1893,6 +1932,7 @@ export const saveHospitalityScheduleDraftByManager = onCall(
         totalMeetings,
         status: 'draft',
         optionalRoles: payload.optionalRoles,
+        draftRevision: nextDraftRevision,
         createdBy: created ? requesterUid : (normalizeText(existingScheduleData?.createdBy) ?? requesterUid),
         createdAt: created ? FieldValue.serverTimestamp() : (existingScheduleData?.createdAt ?? FieldValue.serverTimestamp()),
         updatedBy: requesterUid,
@@ -1908,6 +1948,7 @@ export const saveHospitalityScheduleDraftByManager = onCall(
       droppedItems,
       startDate: payload.startDateKey,
       endDate: payload.endDateKey,
+      draftRevision: nextDraftRevision,
     };
   }
 );

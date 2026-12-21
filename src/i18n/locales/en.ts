@@ -1157,6 +1157,7 @@ export const en = {
     scheduleDroppedMsg: '{{count}} assignments were dropped:\n{{details}}',
     schedulePublishFailed: 'Could not publish',
     scheduleSaveFailed: 'Could not save',
+    scheduleDraftConflict: 'Another manager saved this list while you were editing it. Their changes were reloaded; review them and save again.',
     schedulePublishedTitle: 'List published',
     schedulePublishedMsg: '{{synced}} meetings were synced. Pending without meeting: {{missing}}.',
     schedulePublishedMissingMsg: '{{synced}} meetings were synced. {{missing}} still have no meeting; use "Generate meetings for range" and publish again.',

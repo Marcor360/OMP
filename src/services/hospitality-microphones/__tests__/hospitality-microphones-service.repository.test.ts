@@ -54,6 +54,7 @@ const makeSchedule = (overrides: Partial<HospitalitySchedule> = {}): Hospitality
   updatedBy: 'uid-1',
   createdAt: null as never,
   updatedAt: null as never,
+  draftRevision: 0,
   ...overrides,
 });
 
@@ -104,6 +105,7 @@ class FakeHospitalityScheduleRepository implements HospitalityScheduleRepository
       scheduleId: params.scheduleId ?? 'sch-id',
       created: !params.scheduleId,
       savedItems: params.items.length,
+      draftRevision: (params.expectedRevision ?? 0) + 1,
       droppedItems: [],
     };
   }
@@ -305,6 +307,7 @@ describe('hospitality-microphones-service repository port', () => {
       await saveHospitalityScheduleDraft({
         congregationId: 'cong-1',
         scheduleId: 'sch-1',
+        expectedRevision: 3,
         title: ' Enero ',
         startDate: '2026-10-01',
         endDate: '2026-11-30',
@@ -315,6 +318,7 @@ describe('hospitality-microphones-service repository port', () => {
       expect(repo.saveDraftPayload).toEqual({
         congregationId: 'cong-1',
         scheduleId: 'sch-1',
+        expectedRevision: 3,
         title: 'Enero',
         startDate: '2026-10-01',
         endDate: '2026-11-30',

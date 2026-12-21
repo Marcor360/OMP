@@ -36,6 +36,8 @@ export type SaveHospitalityScheduleDraftParams = {
   endDate: string;
   optionalRoles: HospitalityOptionalRoles;
   items: SaveHospitalityScheduleDraftItem[];
+  /** Revisión del borrador cargado, o null si se crea uno nuevo para el rango. */
+  expectedRevision: number | null;
 };
 
 export type DroppedHospitalityScheduleItem = {
@@ -50,6 +52,7 @@ export type SaveHospitalityScheduleDraftResult = {
   created: boolean;
   savedItems: number;
   droppedItems: DroppedHospitalityScheduleItem[];
+  draftRevision: number;
 };
 
 export type ArchiveHospitalityScheduleResult = {

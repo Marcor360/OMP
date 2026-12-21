@@ -41,6 +41,7 @@ const makeSchedule = (
   updatedBy: 'uid-1',
   createdAt: { toMillis: () => createdAtMillis } as never,
   updatedAt: { toMillis: () => createdAtMillis } as never,
+  draftRevision: 0,
 });
 
 describe('hospitality schedule builder helpers', () => {

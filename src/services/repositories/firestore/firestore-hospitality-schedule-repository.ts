@@ -54,6 +54,7 @@ const normalizeSchedule = (id: string, data: Record<string, unknown>): Hospitali
   updatedAt: data.updatedAt as HospitalitySchedule['updatedAt'],
   publishedAt: data.publishedAt as HospitalitySchedule['publishedAt'],
   optionalRoles: normalizeOptionalRoles(data.optionalRoles),
+  draftRevision: typeof data.draftRevision === 'number' ? data.draftRevision : 0,
 });
 
 const normalizeItem = (id: string, data: Record<string, unknown>): HospitalityScheduleItem => ({
@@ -164,6 +165,7 @@ export const firestoreHospitalityScheduleRepository: HospitalityScheduleReposito
       created: result.data.created,
       savedItems: result.data.savedItems,
       droppedItems: result.data.droppedItems,
+      draftRevision: result.data.draftRevision,
     };
   },
 
