@@ -49,7 +49,9 @@
           && validPersonData(request.resource.data, congregationId)
           && preservesCreatedAt();
 
-        allow delete: if isAdmin();
+        // Aislamiento entre congregaciones: ser admin de otra congregacion no basta.
+        allow delete: if isAdmin()
+          && canAccessCongregationData(congregationId);
       }
 
       // -----------------------------------------------------------------------
@@ -100,7 +102,9 @@
           && canManageAssignments()
           && canAccessCongregationData(congregationId);
 
-        allow delete: if isAdmin();
+        // Aislamiento entre congregaciones: ser admin de otra congregacion no basta.
+        allow delete: if isAdmin()
+          && canAccessCongregationData(congregationId);
       }
 
       // -----------------------------------------------------------------------
