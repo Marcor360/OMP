@@ -8,11 +8,11 @@ Aplicación multiplataforma para la organización interna, administración y coo
 
 `Web` · `Android` · `iOS` · `Expo` · `React Native` · `Firebase` · `Stripe`
 
-**Versión actual:** `1.54.0`
+**Versión actual:** `1.54.9`
 
 **Estado:** beta avanzada en estabilización
 
-**Última actualización:** 27 de septiembre de 2026
+**Última actualización:** 21 de diciembre de 2026
 
 </div>
 
@@ -71,6 +71,11 @@ El producto administra información por congregación. Toda operación congregac
 La versión visible proviene de `app.json → expo.version`. `package.json`, `package-lock.json`, `app.json` y la configuración nativa Android deben actualizarse juntos en cada release. EAS usa números remotos para builds de tienda.
 
 ### Cambios recientes
+
+- Se integró la primera fase de dashboards diferenciados para administración, supervisión y usuarios generales (PR #15), respetando los permisos existentes.
+- La política de Firebase mantiene un único proyecto remoto; las pruebas usan emuladores locales `demo-omp` (PR #16). No se requiere un proyecto staging.
+- El motor determinista de cobertura de asignaciones está en desarrollo (PR #17): sin APIs de IA, tokens, suscripciones ni nuevas dependencias. Todavía no está conectado al planificador ni disponible en producción. Los costos habituales de Firebase siguen sujetos al consumo.
+
 
 En la versión `1.54.9`, el plan básico admite 100 usuarios activos, el intermedio 170 y el completo 270. Al crear o reactivar un usuario, Firestore comprueba el cupo dentro de la misma transacción que activa el perfil. El planificador también recupera las selecciones locales al volver a abrir una lista.
 
