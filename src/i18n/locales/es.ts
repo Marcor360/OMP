@@ -1157,6 +1157,7 @@ export const es = {
     scheduleDroppedMsg: 'Se descartaron {{count}} asignaciones:\n{{details}}',
     schedulePublishFailed: 'No se pudo publicar',
     scheduleSaveFailed: 'No se pudo guardar',
+    scheduleDraftConflict: 'Otro encargado guardó esta lista mientras la editabas. Recargamos sus cambios; revisa y vuelve a guardar.',
     schedulePublishedTitle: 'Lista publicada',
     schedulePublishedMsg: 'Se sincronizaron {{synced}} reuniones. Pendientes sin reunión: {{missing}}.',
     schedulePublishedMissingMsg: 'Se sincronizaron {{synced}} reuniones. Quedaron {{missing}} sin reunión; usa "Generar reuniones del rango" y vuelve a publicar.',

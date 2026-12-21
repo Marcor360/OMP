@@ -37,6 +37,8 @@ export interface HospitalitySchedule {
   updatedAt: Timestamp;
   publishedAt?: Timestamp;
   optionalRoles?: HospitalityOptionalRoles;
+  /** Revisión optimista del borrador; 0 en documentos anteriores al control de versiones. */
+  draftRevision: number;
 }
 
 export interface HospitalityScheduleItem {
