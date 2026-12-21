@@ -142,12 +142,15 @@ export const getMeetingById = async (
 };
 
 /** Obtiene todas las reuniones ordenadas por fecha */
-export const getAllMeetings = async (congregationId: string): Promise<Meeting[]> => {
+export const getAllMeetings = async (
+  congregationId: string,
+  options?: { forceServer?: boolean }
+): Promise<Meeting[]> => {
   if (!congregationId || typeof congregationId !== 'string') {
     return [];
   }
 
-  return meetingRepository.getAllByCongregation(congregationId);
+  return meetingRepository.getAllByCongregation(congregationId, options);
 };
 
 /** Obtiene reuniones del rango visible (semana/rango) con cache-first */
