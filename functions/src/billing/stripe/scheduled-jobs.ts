@@ -3,12 +3,11 @@ import { logger } from 'firebase-functions/v2';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 
 import { getBillingReminderTargets } from './authorization.js';
+import { planBillingReminder } from './billing-reminders.js';
 import {
   isBillingExempt,
   listBillingEnabledCongregationDocs,
   timestampFromMillis,
-  toMillis,
-  type BillingState,
 } from './billing-state.js';
 import {
   BILLING_HISTORY_COLLECTION,
@@ -16,13 +15,6 @@ import {
   REGION,
 } from './stripe-client.js';
 import { createBillingNotificationForSchedule } from './webhook-handlers.js';
-
-const daysUntil = (targetMillis: number, now = new Date()): number => {
-  const todayUtc = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
-  const target = new Date(targetMillis);
-  const targetUtc = Date.UTC(target.getUTCFullYear(), target.getUTCMonth(), target.getUTCDate());
-  return Math.ceil((targetUtc - todayUtc) / 86400000);
-};
 
 export const sendBillingPaymentReminders = onSchedule(
   {
@@ -32,48 +24,33 @@ export const sendBillingPaymentReminders = onSchedule(
   },
   async () => {
     const congregationDocs = await listBillingEnabledCongregationDocs();
+    const nowMs = Date.now();
     let created = 0;
 
     for (const congregationDoc of congregationDocs) {
       const data = congregationDoc.data() as Record<string, unknown>;
       if (isBillingExempt(data)) continue;
 
-      const billing = data.billing as BillingState | undefined;
-      const nextPaymentMillis = toMillis(billing?.nextPaymentDate);
-      if (!nextPaymentMillis) continue;
+      const reminder = planBillingReminder(congregationDoc.id, data, nowMs);
+      if (!reminder) continue;
 
-      const days = daysUntil(nextPaymentMillis);
-      if (days !== 5 && days !== 0) continue;
-
-      const reminderKey = `${congregationDoc.id}:${new Date(nextPaymentMillis).toISOString().slice(0, 10)}:${days}`;
-      const sentKeys = Array.isArray((billing as Record<string, unknown> | undefined)?.reminderKeys)
-        ? ((billing as Record<string, unknown>).reminderKeys as unknown[])
-        : [];
-      if (sentKeys.includes(reminderKey)) continue;
+      const billing = data.billing as Record<string, unknown> | undefined;
+      const sentKeys = Array.isArray(billing?.reminderKeys) ? billing.reminderKeys : [];
+      if (sentKeys.includes(reminder.key)) continue;
 
       const userIds = await getBillingReminderTargets(congregationDoc.id);
       if (userIds.length === 0) continue;
 
-      const title = days === 5 ? 'Pago proximo de OMP' : 'Pago de OMP vence hoy';
-      const body =
-        days === 5
-          ? 'Se aproxima la fecha de cobro de OMP Suite para tu congregacion. El pago mensual se realizara el dia 1.'
-          : 'El pago mensual de OMP Suite vence hoy.';
-
       await createBillingNotificationForSchedule({
         congregationId: congregationDoc.id,
         userIds,
-        title,
-        body,
-        metadata: {
-          billingReminder: true,
-          daysUntilPayment: days,
-          nextPaymentDate: new Date(nextPaymentMillis).toISOString(),
-        },
+        title: reminder.title,
+        body: reminder.body,
+        metadata: { ...reminder.metadata, reminderKind: reminder.kind },
       });
       await congregationDoc.ref.set(
         {
-          'billing.reminderKeys': FieldValue.arrayUnion(reminderKey),
+          'billing.reminderKeys': FieldValue.arrayUnion(reminder.key),
           'billing.updatedAt': FieldValue.serverTimestamp(),
         },
         { merge: true }
