@@ -5,23 +5,15 @@ OMP usa Expo. Para builds reales se recomienda EAS Build con Firebase configurad
 ## Variables de entorno (obligatorio)
 
 Las `EXPO_PUBLIC_FIREBASE_*` viven en `.env` local, que esta en `.gitignore` y
-por lo tanto **no se sube a EAS Build**. El perfil preview requiere un proyecto Firebase de staging autorizado, distinto del de producción; production exige el ID declarado de producción. Los dos perfiles rechazan variables incompletas y emuladores. El archivo GOOGLE_SERVICES_JSON de Android, cuando se proporciona, debe pertenecer al mismo proyecto (obligatorio en production Android). iOS no requiere ese archivo de Android. Las validaciones se ejecutan durante la evaluación de app.config.ts cuando EAS_BUILD_PROFILE está presente. Hay que cargar valores específicos para cada entorno:
+por lo tanto **no se sube a EAS Build**. La política vigente no permite crear un proyecto staging. El perfil preview conserva su protección contra el uso accidental de producción, por lo que no se utiliza mientras no exista un destino independiente expresamente autorizado. No copiar variables de producción a preview ni desactivar este guard para forzar una build.
+
+Para desarrollo y CI, utilizar emuladores locales `demo-omp` con datos sintéticos. El perfil production exige el ID declarado de producción, las seis variables públicas completas y no admite emuladores. El archivo GOOGLE_SERVICES_JSON de Android debe pertenecer al proyecto y es obligatorio para production Android; iOS no requiere ese archivo de Android. No versionar archivos ni credenciales. Consultar las variables ya existentes sin publicar sus valores:
 
 ```bash
-eas env:create --scope project --environment preview \
-  --visibility plaintext --name EXPO_PUBLIC_FIREBASE_API_KEY --value "<valor>"
+eas env:list --environment production
 ```
 
-Repetir por separado con los valores autorizados de production y para: `EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN`, `EXPO_PUBLIC_FIREBASE_PROJECT_ID`,
-`EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET`, `EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID`,
-`EXPO_PUBLIC_FIREBASE_APP_ID` y, si aplica web,
-`EXPO_PUBLIC_FIREBASE_APPCHECK_RECAPTCHA_SITE_KEY`.
-
-Verificar antes de cada build:
-
-```bash
-eas env:list --environment preview
-```
+Una build de producción requiere revisión y aprobación; su distribución y cualquier prueba que escriba en producción se autorizan por separado.
 
 ## Android
 
@@ -48,9 +40,6 @@ eas env:list --environment preview
 
 ## Firebase antes de publicar
 
-```bash
-cd functions && npm run build
-npx -y firebase-tools@latest deploy --only functions,firestore:rules,firestore:indexes
-```
+Consultar primero [las puertas de salida](release-gates.md). Usar Firebase CLI bloqueada por el lockfile y el guard de despliegue del repositorio. No ejecutar despliegues desde este documento ni instalar una versión no fijada de la CLI.
 
-Configurar App Check en Firebase Console para Android/iOS/Web antes de exigir tokens.
+Validar App Check en las tres plataformas antes de exigir tokens. No activar enforcement como parte de una build.
