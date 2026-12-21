@@ -96,6 +96,9 @@ test('login uses the Auth emulator and opens the protected app', async ({ page, 
 });
 
 test('uses English in the login and assignment form', async ({ page, adminScenario }) => {
+  // El login admite 20 s y el formulario 15 s: el limite global de 30 s era menor que la suma
+  // de sus propias esperas y fallaba en arranques en frio del bundle web.
+  test.setTimeout(60_000);
   await login(page, adminScenario, 'en');
   await page.goto('/assignments/create');
   await expect(page.getByText('New assignment', { exact: true })).toBeVisible({ timeout: 15_000 });
