@@ -2,6 +2,11 @@ import { getFirestore } from 'firebase-admin/firestore';
 import { HttpsError } from 'firebase-functions/v2/https';
 import { normalizeRole, parsePermissions } from './parsers.js';
 import { hasPermission } from '../shared/permissions.js';
+import {
+  billingTimestampToMillis,
+  isBillingExemptionActive,
+  resolveBillingRestriction,
+} from '../shared/billing-restriction.js';
 import type {
   CreateUserPayload,
   PermissionAction,
@@ -77,26 +82,7 @@ export async function getRequesterProfile(uid: string): Promise<RequesterProfile
   };
 }
 
-export const billingTimestampToMillis = (value: unknown): number | null => {
-  if (!value || typeof value !== 'object') return null;
-  const candidate = value as { toMillis?: unknown };
-  if (typeof candidate.toMillis !== 'function') return null;
-  const millis = candidate.toMillis() as number;
-  return Number.isFinite(millis) ? millis : null;
-};
-
-export const isBillingExemptionActive = (data: Record<string, unknown>): boolean => {
-  const exemption = data.billingExemption;
-  if (typeof exemption !== 'object' || exemption === null || Array.isArray(exemption)) {
-    return false;
-  }
-
-  const source = exemption as Record<string, unknown>;
-  if (source.exempt !== true) return false;
-
-  const expiresAt = billingTimestampToMillis(source.expiresAt);
-  return expiresAt === null || expiresAt > Date.now();
-};
+export { billingTimestampToMillis, isBillingExemptionActive };
 
 export const assertAdministrativeBillingAccess = async (
   congregationId: string
@@ -105,31 +91,7 @@ export const assertAdministrativeBillingAccess = async (
   if (!snap.exists) return;
 
   const data = snap.data() as Record<string, unknown>;
-  if (isBillingExemptionActive(data)) return;
-
-  const billing = data.billing;
-  if (typeof billing !== 'object' || billing === null || Array.isArray(billing)) {
-    return;
-  }
-
-  const source = billing as Record<string, unknown>;
-  const status = typeof source.status === 'string' ? source.status : '';
-  const graceUntil = billingTimestampToMillis(source.graceUntil);
-  const restricted =
-    source.provider === 'stripe' &&
-    (
-      source.adminRestricted === true ||
-      status === 'unpaid' ||
-      status === 'canceled' ||
-      status === 'incomplete_expired' ||
-      (
-        (status === 'past_due' || status === 'payment_action_required' || status === 'incomplete') &&
-        graceUntil !== null &&
-        graceUntil <= Date.now()
-      )
-    );
-
-  if (restricted) {
+  if (resolveBillingRestriction(data).kind === 'restricted') {
     throw new HttpsError(
       'failed-precondition',
       'La facturacion de la congregacion requiere atencion antes de realizar cambios administrativos.'

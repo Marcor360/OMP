@@ -14,6 +14,7 @@ import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
 import { ThemedText } from '@/src/components/themed-text';
 import { NotificationsBadge } from '@/src/features/notifications/components/NotificationsBadge';
 import { DashboardEventsSection } from '@/src/modules/events/components/DashboardEventsSection';
+import { PlanningHealthCard, type PlanningHealthRoutes } from '@/src/components/dashboard/PlanningHealthCard';
 import { useAuth } from '@/src/context/auth-context';
 import { useUser } from '@/src/context/user-context';
 import { getCongregationDisplayName } from '@/src/services/congregations/congregations-service';
@@ -28,6 +29,7 @@ import {
   canManageAssignments,
   canManageCleaning,
   canManageEvents,
+  canManageMeetings,
   canManageUsers,
   canViewUsers,
 } from '@/src/utils/permissions/permissions';
@@ -105,7 +107,18 @@ function DashboardContent() {
   const role = appUser?.role ?? 'user';
   const isSupervisor = role === 'supervisor';
   const workspaceAreas = useMemo(() => getWorkspaceAreas(appUser), [appUser]);
-  const [personalReloadToken, setPersonalReloadToken] = useState(0);
+  const canSeePlanningHealth = canManageMeetings(appUser) || canManage;
+  const planningHealthRoutes = useMemo((): PlanningHealthRoutes => {
+    const routeOf = (key: string) => workspaceAreas.find((area) => area.key === key)?.route;
+    const fallback = routeOf('meetings') ?? routeOf('assignments') ?? '/(protected)/(tabs)/meetings';
+    return {
+      drafts: fallback,
+      hospitalityDrafts: routeOf('hospitalityPlanner'),
+      emptySlots: fallback,
+      conflicts: routeOf('outgoingTalks') ?? fallback,
+    };
+  }, [workspaceAreas]);
+  const [cardsReloadToken, setCardsReloadToken] = useState(0);
   const hasManagementWorkspace = role === 'admin' || isSupervisor || workspaceAreas.length > 0 || canManageEventsFlag;
   const roleLabel = t(role === 'admin' ? 'role.admin' : isSupervisor ? 'role.supervisor' : 'role.user');
   const {
@@ -190,7 +203,7 @@ function DashboardContent() {
   const handleFocusRefresh = useCallback(() => {
     if (!loadingProfile) {
       void loadData(true);
-      setPersonalReloadToken((token) => token + 1);
+      setCardsReloadToken((token) => token + 1);
       void refreshCleaningSummary();
       void reloadEvents();
     }
@@ -227,7 +240,7 @@ function DashboardContent() {
   const onRefresh = () => {
     setRefreshing(true);
     void loadData(true);
-    setPersonalReloadToken((token) => token + 1);
+    setCardsReloadToken((token) => token + 1);
     void refreshCleaningSummary();
     void refreshEvents();
   };
@@ -320,6 +333,14 @@ function DashboardContent() {
       </View>
         </View>
       )}
+
+      {canSeePlanningHealth && congregationId ? (
+        <PlanningHealthCard
+          congregationId={congregationId}
+          routes={planningHealthRoutes}
+          reloadToken={cardsReloadToken}
+        />
+      ) : null}
 
       <View style={styles.statsRow}>
         <StatCard
@@ -417,7 +438,7 @@ function DashboardContent() {
       />
 
       {congregationId && user?.uid ? (
-        <MyOutgoingTalksCard congregationId={congregationId} uid={user.uid} reloadToken={personalReloadToken} />
+        <MyOutgoingTalksCard congregationId={congregationId} uid={user.uid} reloadToken={cardsReloadToken} />
       ) : null}
 
       <MyCleaningDashboardCard

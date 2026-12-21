@@ -216,7 +216,7 @@ const hasServiceAssignment = (
       assignment.department === department
   ) === true;
 
-const isMeetingsManager = (requester: RequesterProfile): boolean =>
+export const isMeetingsManager = (requester: RequesterProfile): boolean =>
   requester.role === 'admin' ||
   hasPermission(requester, 'reuniones', 'manage') ||
   (
@@ -225,7 +225,7 @@ const isMeetingsManager = (requester: RequesterProfile): boolean =>
   ) ||
   hasServiceAssignment(requester, 'encargado', 'reuniones');
 
-const isAssignmentsManager = (requester: RequesterProfile): boolean =>
+export const isAssignmentsManager = (requester: RequesterProfile): boolean =>
   requester.role === 'admin' ||
   hasPermission(requester, 'asignaciones', 'manage') ||
   (
@@ -447,7 +447,7 @@ const parseAssignmentData = (value: unknown): Record<string, unknown> => {
   return assignmentData;
 };
 
-const getRequesterProfile = async (uid: string): Promise<RequesterProfile> => {
+export const getRequesterProfile = async (uid: string): Promise<RequesterProfile> => {
   const snap = await adminDb.collection('users').doc(uid).get();
 
   if (!snap.exists) {
@@ -598,7 +598,7 @@ const formatShortDate = (value: Timestamp): string =>
 const formatDateKey = (value: Date): string =>
   `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, '0')}-${String(value.getDate()).padStart(2, '0')}`;
 
-const getWeekStartKeyFromTimestamp = (value: Timestamp): string => {
+export const getWeekStartKeyFromTimestamp = (value: Timestamp): string => {
   const date = value.toDate();
   date.setHours(0, 0, 0, 0);
   const day = date.getDay();

@@ -17,6 +17,7 @@ import {
   type InvalidSessionReason,
 } from '@/src/screens/errors/InvalidSessionScreen';
 import { SystemAnnouncementGate } from '@/src/components/announcements/SystemAnnouncementGate';
+import { BillingRestrictionGate } from '@/src/components/billing/BillingRestrictionGate';
 import { InactivityWarningModal } from '@/src/components/session/InactivityWarningModal';
 import { buildPathWithParams } from '@/src/utils/navigation/redirect';
 import { CleaningCacheProvider } from '@/src/modules/cleaning/context/CleaningCacheContext';
@@ -151,6 +152,7 @@ function ProtectedContent() {
     <>
       <ProtectedSessionSetup />
       <SystemAnnouncementGate />
+      <BillingRestrictionGate />
       <InactivityWarningModal
         visible={showInactivityWarning}
         secondsLeft={secondsLeft}
