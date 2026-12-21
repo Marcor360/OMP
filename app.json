@@ -77,7 +77,18 @@
           "faceIDPermission": "Permite que OMP use Face ID para desbloquear tu sesión."
         }
       ],
-      "expo-sharing"
+      "expo-sharing",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "enableMinifyInReleaseBuilds": true,
+            "enableShrinkResourcesInReleaseBuilds": true,
+            "extraProguardRules": "-keep class com.swmansion.worklets.** { *; }"
+          }
+        }
+      ],
+      "./plugins/withAndroidR8Optimization"
     ],
     "experiments": {
       "typedRoutes": true,
