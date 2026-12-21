@@ -80,6 +80,8 @@ beforeEach(async () => {
       setDoc(doc(seed, 'users/userA'), userDoc('userA', 'user', 'A')),
       setDoc(doc(seed, 'users/adminB'), userDoc('adminB', 'admin', 'B')),
       setDoc(doc(seed, 'users/userB'), userDoc('userB', 'user', 'B')),
+      setDoc(doc(seed, 'events/eB'), { congregationId: 'B', title: 'B event' }),
+      setDoc(doc(seed, 'dashboardSummary/B'), { congregationId: 'B', totals: {} }),
       ...TENANT_PATHS.map(path => setDoc(doc(seed, `congregations/B/${path}`), {
         congregationId: 'B', userId: 'userB', userIds: ['userB'], title: 'B data', status: 'published',
       })),
@@ -124,6 +126,11 @@ describe('tenant isolation between congregations', () => {
   it('denies reading and editing user profiles of another congregation', async () => {
     await assertFails(getDoc(doc(db('adminA'), 'users/userB')));
     await assertFails(updateDoc(doc(db('adminA'), 'users/userB'), { role: 'user', isActive: false }));
+  });
+
+  it.each(['adminA', 'userA'])('denies %s reading root events and dashboard summary of B', async (uid) => {
+    await assertFails(getDoc(doc(db(uid), 'events/eB')));
+    await assertFails(getDoc(doc(db(uid), 'dashboardSummary/B')));
   });
 
   it('denies moving oneself into another congregation', async () => {
