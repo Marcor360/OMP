@@ -6,6 +6,9 @@ export default defineConfig({
   fullyParallel: true,
   workers: 2,
   retries: 0,
+  // Metro compila el bundle web en la primera peticion (--clear) y el login ya espera hasta 20 s.
+  // Con el limite por defecto de 30 s, la primera prueba de cada worker fallaba en arranque en frio.
+  timeout: 60_000,
   reporter: 'list',
   use: {
     baseURL: 'http://127.0.0.1:8081',
