@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Platform, View, StyleSheet, TouchableOpacity, useWindowDimensions } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -37,6 +37,7 @@ import { useRefreshOnFocus } from '@/src/hooks/use-refresh-on-focus';
 import { MyCleaningDashboardCard } from '@/src/modules/cleaning/components/MyCleaningDashboardCard';
 import { useMyCleaningDashboard } from '@/src/modules/cleaning/hooks/use-my-cleaning-dashboard';
 import { useEvents } from '@/src/hooks/use-events';
+import { getWorkspaceAreas } from '@/src/utils/permissions/workspace-areas';
 
 const getDashboardAssignmentKey = (assignment: Assignment, index: number): string => {
   const dueMillis = assignment.dueDate?.toMillis?.() ?? index;
@@ -102,8 +103,8 @@ function DashboardContent() {
   const canOpenUsers = canViewUsers(appUser);
   const role = appUser?.role ?? 'user';
   const isSupervisor = role === 'supervisor';
-  const canOpenPlanner = canEditHospitalityAssignments(appUser);
-  const hasManagementWorkspace = role === 'admin' || isSupervisor || canManage || canManageCleaningGroups || canManageEventsFlag || canOpenPlanner;
+  const workspaceAreas = useMemo(() => getWorkspaceAreas(appUser), [appUser]);
+  const hasManagementWorkspace = role === 'admin' || isSupervisor || workspaceAreas.length > 0 || canManageEventsFlag;
   const roleLabel = t(role === 'admin' ? 'role.admin' : isSupervisor ? 'role.supervisor' : 'role.user');
   const {
     events,
@@ -273,34 +274,21 @@ function DashboardContent() {
             <ThemedText style={styles.workspaceTitle}>{roleLabel}</ThemedText>
           </View>
           <View style={styles.workspaceActions}>
-            <TouchableOpacity accessibilityRole="button" style={styles.workspaceAction} onPress={() => router.push('/(protected)/(tabs)/meetings')}>
-              <Ionicons name="calendar-outline" size={22} color={colors.primary} />
-              <ThemedText style={styles.workspaceActionText}>{t('tabs.meetings')}</ThemedText>
-            </TouchableOpacity>
-            {canManage ? (
-              <TouchableOpacity accessibilityRole="button" style={styles.workspaceAction} onPress={() => router.push('/(protected)/(tabs)/assignments')}>
-                <Ionicons name="checkmark-done-outline" size={22} color={colors.primary} />
-                <ThemedText style={styles.workspaceActionText}>{t('tabs.assignments')}</ThemedText>
+            {workspaceAreas.map((area) => (
+              <TouchableOpacity
+                key={area.key}
+                accessibilityRole="button"
+                accessibilityHint={area.access === 'draft' ? t('dashboard.workspaceDraftOnly') : undefined}
+                style={styles.workspaceAction}
+                onPress={() => router.push(area.route)}
+              >
+                <Ionicons name={area.icon} size={22} color={colors.primary} />
+                <ThemedText style={styles.workspaceActionText}>{t(area.labelKey)}</ThemedText>
+                {area.access === 'draft' ? (
+                  <ThemedText style={styles.workspaceActionBadge}>{t('dashboard.workspaceDraftOnly')}</ThemedText>
+                ) : null}
               </TouchableOpacity>
-            ) : null}
-            {canOpenPlanner ? (
-              <TouchableOpacity accessibilityRole="button" style={styles.workspaceAction} onPress={() => router.push('/(protected)/assignments/hospitality-microphones' as never)}>
-                <Ionicons name="sparkles-outline" size={22} color={colors.primary} />
-                <ThemedText style={styles.workspaceActionText}>{t('hospitality.scheduleTitle')}</ThemedText>
-              </TouchableOpacity>
-            ) : null}
-            {canManageCleaningGroups ? (
-              <TouchableOpacity accessibilityRole="button" style={styles.workspaceAction} onPress={() => router.push('/(protected)/(tabs)/cleaning')}>
-                <Ionicons name="sparkles-outline" size={22} color={colors.primary} />
-                <ThemedText style={styles.workspaceActionText}>{t('tabs.cleaning')}</ThemedText>
-              </TouchableOpacity>
-            ) : null}
-            {canOpenUsers ? (
-              <TouchableOpacity accessibilityRole="button" style={styles.workspaceAction} onPress={() => router.push('/(protected)/(tabs)/users')}>
-                <Ionicons name="people-outline" size={22} color={colors.primary} />
-                <ThemedText style={styles.workspaceActionText}>{t('tabs.users')}</ThemedText>
-              </TouchableOpacity>
-            ) : null}
+            ))}
           </View>
         </View>
       ) : (
@@ -555,6 +543,11 @@ const createStyles = (colors: AppColorSet, isCompact: boolean, isDesktop: boolea
       color: colors.textPrimary,
       fontWeight: '600',
       fontSize: 14,
+    },
+    workspaceActionBadge: {
+      color: colors.warning,
+      fontWeight: '700',
+      fontSize: 11,
     },
     personalWorkspace: {
       borderRadius: 18,
