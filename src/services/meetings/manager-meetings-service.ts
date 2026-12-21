@@ -3,6 +3,7 @@ import { httpsCallable } from 'firebase/functions';
 
 import { functions } from '@/src/lib/firebase/app';
 import { isFirebaseErrorCode } from '@/src/lib/firebase/errors';
+import { invalidateMeetingQueries } from '@/src/services/meetings/meeting-cache';
 import { AppError } from '@/src/utils/errors/errors';
 import {
   getScheduledOutgoingSpeakerIdsForWeek,
@@ -191,6 +192,7 @@ export const createMeetingByManager = async (
       throw new AppError('No se pudo confirmar la creacion de la reunion.');
     }
 
+    invalidateMeetingQueries(params.congregationId);
     return meetingId;
   } catch (error) {
     if (isFunctionUnavailable(error)) {
@@ -227,6 +229,7 @@ export const updateMeetingByManager = async (
         },
       } : {}),
     });
+    invalidateMeetingQueries(params.congregationId);
   } catch (error) {
     if (isFunctionUnavailable(error)) {
       throw new AppError(
@@ -265,6 +268,7 @@ export const deleteMeetingByManager = async (
       congregationId: params.congregationId,
       meetingId: params.meetingId,
     });
+    invalidateMeetingQueries(params.congregationId);
   } catch (error) {
     if (isFunctionUnavailable(error)) {
       throw new AppError(
@@ -294,6 +298,7 @@ export const syncMeetingCleaningAssignmentsByManager = async (
       meetingDate: toSerializableTimestamp(params.meetingDate),
       assignedByName: params.assignedByName,
     });
+    invalidateMeetingQueries(params.congregationId);
   } catch (error) {
     if (isFunctionUnavailable(error)) {
       throw new AppError(
@@ -313,4 +318,5 @@ export const retryMeetingCleaningSync = async (
     functions, 'retryMeetingCleaningSync'
   );
   await callable({ congregationId, meetingId });
+  invalidateMeetingQueries(congregationId);
 };

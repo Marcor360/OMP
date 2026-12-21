@@ -2,6 +2,7 @@ import { httpsCallable } from 'firebase/functions';
 
 import { functions } from '@/src/lib/firebase/app';
 import { isFirebaseErrorCode } from '@/src/lib/firebase/errors';
+import { invalidateMeetingQueries } from '@/src/services/meetings/meeting-cache';
 import { MeetingPublicationStatus } from '@/src/types/meeting/program';
 import { AppError } from '@/src/utils/errors/errors';
 
@@ -49,6 +50,7 @@ export const setMeetingPublicationStatus = async (
 
   try {
     const response = await callable(payload);
+    invalidateMeetingQueries(payload.congregationId);
     return response.data;
   } catch (error) {
     if (isPublicationFunctionUnavailable(error)) {
