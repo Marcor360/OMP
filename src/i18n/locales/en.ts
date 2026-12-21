@@ -827,6 +827,15 @@ export const en = {
   },
   // Dashboard
   dashboard: {
+    planningHealth: {
+      title: 'Planning status',
+      window: 'Next {{days}} days',
+      pendingMeetings: 'Unpublished meetings',
+      hospitalityDrafts: 'Hospitality lists in draft',
+      emptySlots: 'Unassigned slots',
+      conflicts: 'Conflicts with outgoing talks',
+      allClear: 'All set: no drafts, empty slots or conflicts.',
+    },
     workspaceDraftOnly: 'Drafts only',
     noCongregation: 'No congregation',
     noActiveSession: 'No active session.',

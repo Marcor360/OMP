@@ -827,6 +827,15 @@ export const es = {
   },
   // Dashboard
   dashboard: {
+    planningHealth: {
+      title: 'Estado de la planificación',
+      window: 'Próximos {{days}} días',
+      pendingMeetings: 'Reuniones sin publicar',
+      hospitalityDrafts: 'Listas de hospitalidad en borrador',
+      emptySlots: 'Puestos sin asignar',
+      conflicts: 'Conflictos con discursos fuera',
+      allClear: 'Todo al día: sin borradores, huecos ni conflictos.',
+    },
     workspaceDraftOnly: 'Solo borradores',
     noCongregation: 'Sin congregación',
     noActiveSession: 'No hay una sesión activa.',

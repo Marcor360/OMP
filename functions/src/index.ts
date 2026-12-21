@@ -49,6 +49,7 @@ export {
   deleteMeetingAssignmentByManager,
 } from './meetings-management.js';
 export { cleanupMeetingSubcollectionsOnDelete } from './meetings-cleanup.js';
+export { getPlanningHealthByManager } from './planning-health.js';
 
 export {
   createOutgoingTalkByManager,
