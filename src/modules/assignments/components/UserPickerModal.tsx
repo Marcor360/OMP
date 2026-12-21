@@ -4,13 +4,14 @@ import {
   Modal,
   Platform,
   StyleSheet,
-  TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
+import { SearchField } from '@/src/components/forms/SearchField';
 import { ThemedText } from '@/src/components/themed-text';
+import { filterPersonCandidates } from '@/src/utils/search/person-search';
 import type { ActiveCongregationUser } from '@/src/services/users/active-users-service';
 import { type AppColors as AppColorSet, useAppColors } from '@/src/styles';
 
@@ -31,19 +32,6 @@ type UserPickerModalProps = {
   noSearchResultsLabel?: string;
   onClose: () => void;
   onSelect: (user?: ActiveCongregationUser) => void;
-};
-
-export const normalizePersonSearch = (value: string): string =>
-  value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('es').trim();
-
-export const filterPersonCandidates = (
-  users: ActiveCongregationUser[],
-  search: string
-): ActiveCongregationUser[] => {
-  const query = normalizePersonSearch(search);
-  return query
-    ? users.filter((user) => normalizePersonSearch(`${user.displayName} ${user.email ?? ''}`).includes(query))
-    : users;
 };
 
 const initials = (name: string): string => name
@@ -108,20 +96,7 @@ export function UserPickerModal({
             </TouchableOpacity>
           </View>
 
-          <View style={styles.searchWrap}>
-            <Ionicons name="search-outline" size={18} color={colors.textMuted} />
-            <TextInput
-              style={styles.searchInput}
-              value={search}
-              onChangeText={setSearch}
-              placeholder={searchPlaceholder}
-              placeholderTextColor={colors.textDisabled}
-              accessibilityLabel={searchPlaceholder}
-              autoFocus
-              autoCorrect={false}
-              autoCapitalize="none"
-            />
-          </View>
+          <SearchField value={search} onChangeText={setSearch} placeholder={searchPlaceholder} autoFocus style={styles.searchWrap} />
 
           {allowClear ? (
             <TouchableOpacity style={styles.clearOption} onPress={() => onSelect(undefined)}>
@@ -201,8 +176,7 @@ const createStyles = (colors: AppColorSet) => StyleSheet.create({
   title: { color: colors.textPrimary, fontSize: 17, fontWeight: '800' },
   subtitle: { color: colors.textMuted, fontSize: 12 },
   closeButton: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center', borderRadius: 20 },
-  searchWrap: { margin: 12, minHeight: 44, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderColor: colors.border, borderRadius: 10, backgroundColor: colors.backgroundLight },
-  searchInput: { flex: 1, color: colors.textPrimary, fontSize: 14, paddingVertical: 10, outlineStyle: 'none' } as never,
+  searchWrap: { margin: 12 },
   clearOption: { minHeight: 44, marginHorizontal: 12, marginBottom: 6, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 10, backgroundColor: colors.backgroundLight },
   clearText: { color: colors.textSecondary, fontSize: 14, fontWeight: '600' },
   listContent: { paddingHorizontal: 12, paddingBottom: 20 },
