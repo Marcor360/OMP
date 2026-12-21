@@ -131,5 +131,3 @@ export const getAssignmentsByCategory = (
   assignments: Assignment[],
   category: AssignmentCategory
 ): Assignment[] => assignments.filter((assignment) => assignment.category === category);
-
-export const toFilterDateKey = (value: string): string => normalizeDateInput(value);

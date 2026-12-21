@@ -106,40 +106,6 @@ export const getAssignmentById = async (
 
   return assignmentRepository.getById(congregationId, assignmentId, meetingIdHint);
 };
-
-/** Obtiene todas las asignaciones de la congregacion */
-export const getAllAssignments = async (congregationId: string): Promise<Assignment[]> => {
-  if (isBlank(congregationId)) {
-    return [];
-  }
-
-  return assignmentRepository.getAll(congregationId);
-};
-
-/** Obtiene asignaciones de un usuario especifico dentro de la congregacion */
-export const getAssignmentsByUser = async (
-  congregationId: string,
-  uid: string
-): Promise<Assignment[]> => {
-  if (isBlank(congregationId) || isBlank(uid)) {
-    return [];
-  }
-
-  return assignmentRepository.getByUser(congregationId, uid);
-};
-
-/** Obtiene asignaciones por estado dentro de la congregacion */
-export const getAssignmentsByStatus = async (
-  congregationId: string,
-  status: AssignmentStatus
-): Promise<Assignment[]> => {
-  if (isBlank(congregationId)) {
-    return [];
-  }
-
-  return assignmentRepository.getByStatus(congregationId, status);
-};
-
 /** Obtiene asignaciones del rango visible (semana/rango) */
 export const getAssignmentsByWeek = async (
   congregationId: string,
@@ -163,19 +129,6 @@ export const getAssignmentsByWeek = async (
 
   return assignmentRepository.getByRange(congregationId, startDate, endDate, options);
 };
-
-/** Obtiene asignaciones de una reunion */
-export const getAssignmentsByMeeting = async (
-  congregationId: string,
-  meetingId: string
-): Promise<Assignment[]> => {
-  if (isBlank(congregationId) || isBlank(meetingId)) {
-    return [];
-  }
-
-  return assignmentRepository.getByMeeting(congregationId, meetingId);
-};
-
 /** Crea una asignacion en la subcoleccion de la reunion */
 export const createAssignment = async (
   congregationId: string,
@@ -234,32 +187,6 @@ export const updateAssignment = async (
 
   await assignmentRepository.update(congregationId, meetingId, assignmentId, data);
 };
-
-/** Elimina una asignacion */
-export const deleteAssignment = async (
-  congregationId: string,
-  meetingId: string,
-  assignmentId: string
-): Promise<void> => {
-  if (isBlank(congregationId) || isBlank(meetingId) || isBlank(assignmentId)) {
-    return;
-  }
-
-  await assignmentRepository.delete(congregationId, meetingId, assignmentId);
-};
-
-/** Cuenta asignaciones por estado */
-export const getAssignmentsCount = async (
-  congregationId: string,
-  status?: AssignmentStatus
-): Promise<number> => {
-  if (isBlank(congregationId)) {
-    return 0;
-  }
-
-  return assignmentRepository.count(congregationId, status);
-};
-
 /**
  * Suscripcion consolidada en tiempo real de asignaciones por congregacion.
  * Escucha reuniones y crea listeners por subcoleccion assignments con limpieza completa.

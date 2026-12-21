@@ -2,7 +2,6 @@ import { Timestamp } from 'firebase/firestore';
 
 import {
   Meeting,
-  MeetingType,
 } from '@/src/types/meeting';
 import {
   MeetingAssignmentAssignee,
@@ -21,11 +20,6 @@ import {
   MidweekMeetingSection,
   ParticipantAssignment,
 } from '@/src/types/midweek-meeting';
-import { ActiveCongregationUser } from '@/src/services/users/active-users-service';
-import {
-  extractWeekendSessionsFromSections,
-  validateWeekendSessionsForPublish,
-} from '@/src/services/meetings/weekend-meeting-adapter';
 
 export interface MeetingPublishValidationResult {
   isValid: boolean;
@@ -270,26 +264,6 @@ export const convertProgramSectionsToLegacyMidweekSections = (
   }));
 };
 
-const getTimestampFromDateLike = (value: unknown): Timestamp | undefined => {
-  if (value instanceof Timestamp) {
-    return value;
-  }
-
-  if (value instanceof Date && !Number.isNaN(value.getTime())) {
-    return Timestamp.fromDate(value);
-  }
-
-  if (
-    typeof value === 'object' &&
-    value !== null &&
-    'toDate' in value &&
-    typeof (value as { toDate?: unknown }).toDate === 'function'
-  ) {
-    return Timestamp.fromDate((value as { toDate: () => Date }).toDate());
-  }
-
-  return undefined;
-};
 
 const normalizeAssigneeForStorage = (
   assignee: MeetingAssignmentAssignee
@@ -399,99 +373,6 @@ export const normalizeMeetingProgramPayload = (params: {
     }),
   };
 };
-
-export const validateMeetingBeforePublish = (params: {
-  meetingType: MeetingType;
-  congregationId?: string | null;
-  meetingDate?: Timestamp;
-  sections: MeetingProgramSection[];
-  activeUsers: ActiveCongregationUser[];
-}): MeetingPublishValidationResult => {
-  const errors: string[] = [];
-  const sections = normalizeSectionsForStorage(params.sections);
-  const usersById = new Map<string, ActiveCongregationUser>(
-    params.activeUsers.map((user) => [user.uid, user])
-  );
-
-  if (!params.meetingType) {
-    errors.push('La reunion debe tener tipo.');
-  }
-
-  if (!params.congregationId) {
-    errors.push('La reunion debe pertenecer a una congregacion valida.');
-  }
-
-  if (!getTimestampFromDateLike(params.meetingDate)) {
-    errors.push('La reunion debe tener una fecha valida.');
-  }
-
-  if (!Array.isArray(sections) || sections.length === 0) {
-    errors.push('La reunion debe incluir al menos una seccion.');
-  }
-
-  sections
-    .filter((section) => section.isEnabled !== false)
-    .forEach((section) => {
-      section.assignments.forEach((assignment) => {
-        if (!normalizeText(assignment.title)) {
-          errors.push(`La asignacion en la seccion "${section.title}" tiene titulo vacio.`);
-        }
-
-        if (assignment.assignmentScope !== 'internal') {
-          return;
-        }
-
-        assignment.assignees.forEach((assignee) => {
-          if (assignee.assigneeType === 'registeredUser') {
-            const userId = normalizeText(assignee.assigneeUserId);
-            if (!userId) {
-              errors.push(`Falta usuario asignado en "${assignment.title}".`);
-              return;
-            }
-
-            if (!usersById.has(userId)) {
-              errors.push(`El usuario asignado en "${assignment.title}" no existe o esta inactivo.`);
-            }
-
-            return;
-          }
-
-          if (assignee.assigneeType === 'specialExternalRole') {
-            if (assignee.specialRoleKey !== SPECIAL_CIRCUIT_OVERSEER_KEY) {
-              errors.push(`La asignacion "${assignment.title}" tiene un rol especial invalido.`);
-            }
-            return;
-          }
-
-          errors.push(
-            `La asignacion interna "${assignment.title}" no permite nombres manuales.`
-          );
-        });
-      });
-    });
-
-  const isWeekendMeeting = params.meetingType !== 'midweek';
-  if (isWeekendMeeting) {
-    const weekendErrors = validateWeekendSessionsForPublish(
-      extractWeekendSessionsFromSections(sections),
-      params.activeUsers
-    );
-    weekendErrors.forEach((error) => {
-      if (!errors.includes(error)) {
-        errors.push(error);
-      }
-    });
-  }
-
-  const uniqueErrors = Array.from(new Set(errors));
-
-  return {
-    isValid: uniqueErrors.length === 0,
-    assignedUserIds: collectAssignedUserIds(sections),
-    errors: uniqueErrors,
-  };
-};
-
 export const buildMeetingProgramFromMeeting = (meeting: Meeting): MeetingProgramSection[] => {
   const meetingType = inferMeetingProgramType(meeting);
 
@@ -544,34 +425,3 @@ export interface MeetingAssignmentNotificationTarget {
   sectionKey: string;
   sectionTitle: string;
 }
-
-export const getInternalAssignmentNotificationTargets = (
-  sections: MeetingProgramSection[]
-): MeetingAssignmentNotificationTarget[] => {
-  const targets: MeetingAssignmentNotificationTarget[] = [];
-
-  sections.forEach((section) => {
-    section.assignments.forEach((assignment) => {
-      if (assignment.assignmentScope !== 'internal') {
-        return;
-      }
-
-      assignment.assignees.forEach((assignee) => {
-        const userId = normalizeText(assignee.assigneeUserId);
-        if (assignee.assigneeType !== 'registeredUser' || !userId) {
-          return;
-        }
-
-        targets.push({
-          userId,
-          assignmentKey: assignment.assignmentKey,
-          assignmentTitle: assignment.title,
-          sectionKey: section.sectionKey,
-          sectionTitle: section.title,
-        });
-      });
-    });
-  });
-
-  return targets;
-};

@@ -1,6 +1,3 @@
-import {
-  preachingReportSubmissionDocRef,
-} from '@/src/lib/firebase/refs';
 import { firestorePreachingReportRepository } from '@/src/services/repositories/firestore/firestore-preaching-report-repository';
 import type { PreachingReportRepository } from '@/src/services/repositories/ports/preaching-report-repository.port';
 import { getActiveUsers } from '@/src/services/users/users-service';
@@ -77,13 +74,6 @@ export const shiftMonthId = (monthId: string, delta: number): string => {
   const date = new Date(year, month - 1 + delta, 1);
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
 };
-
-export const getPreachingReportRef = (
-  congregationId: string,
-  monthId: string,
-  userId: string
-) => preachingReportSubmissionDocRef(congregationId, monthId, userId);
-
 const normalizeSubmission = (
   id: string,
   data: Record<string, unknown>

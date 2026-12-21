@@ -4,8 +4,6 @@ import { Platform } from 'react-native';
 const appOwnership = (Constants.appOwnership ?? null) as string | null;
 
 export const isExpoGo = appOwnership === 'expo';
-export const isDevelopmentBuild =
-  appOwnership === 'guest' || appOwnership === 'development';
 export const canUseRemotePushNotifications =
   Platform.OS !== 'web' && !isExpoGo;
 

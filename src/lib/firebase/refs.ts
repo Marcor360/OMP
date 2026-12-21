@@ -4,17 +4,8 @@ import { db } from '@/src/lib/firebase/app';
 
 export const usersCollectionRef = () => collection(db, 'users');
 export const userDocRef = (uid: string) => doc(db, 'users', uid);
-export const userPushTokensCollectionRef = (uid: string) =>
-  collection(db, 'users', uid, 'pushTokens');
-export const userPushTokenDocRef = (uid: string, tokenDocId: string) =>
-  doc(db, 'users', uid, 'pushTokens', tokenDocId);
-export const notificationsCollectionRef = () => collection(db, 'notifications');
-export const notificationDocRef = (notificationId: string) =>
-  doc(db, 'notifications', notificationId);
 export const eventsCollectionRef = () => collection(db, 'events');
 export const eventDocRef = (eventId: string) => doc(db, 'events', eventId);
-
-export const congregationsCollectionRef = () => collection(db, 'congregations');
 export const congregationDocRef = (congregationId: string) => doc(db, 'congregations', congregationId);
 
 export const congregationPrivatePlanDocRef = (congregationId: string) =>
@@ -22,10 +13,6 @@ export const congregationPrivatePlanDocRef = (congregationId: string) =>
 
 export const congregationPrivateBillingDocRef = (congregationId: string) =>
   doc(db, 'congregations', congregationId, 'private', 'billing');
-
-export const congregationPersonsCollectionRef = (congregationId: string) =>
-  collection(db, 'congregations', congregationId, 'persons');
-
 export const congregationMeetingsCollectionRef = (congregationId: string) =>
   collection(db, 'congregations', congregationId, 'meetings');
 
@@ -51,13 +38,6 @@ export const congregationNotificationDocRef = (
 
 export const outgoingTalksCollectionRef = (congregationId: string) =>
   collection(db, 'congregations', congregationId, 'outgoingTalks');
-
-export const outgoingTalkDocRef = (congregationId: string, outgoingTalkId: string) =>
-  doc(db, 'congregations', congregationId, 'outgoingTalks', outgoingTalkId);
-
-export const congregationChangeLogsCollectionRef = (congregationId: string) =>
-  collection(db, 'congregations', congregationId, 'changeLogs');
-
 export const preachingReportSubmissionsCollectionRef = (
   congregationId: string,
   monthId: string
@@ -92,5 +72,3 @@ export const dashboardSummaryDocRef = (congregationId: string) =>
 export const systemDocRef = (docId: string) => doc(db, 'system', docId);
 
 // Módulo de limpieza
-export const cleaningGroupsCollectionRef = () => collection(db, 'cleaningGroups');
-export const cleaningGroupDocRef = (groupId: string) => doc(db, 'cleaningGroups', groupId);

@@ -1,7 +1,6 @@
 import { Timestamp } from 'firebase/firestore';
 
 import { MeetingColorToken, MeetingSpecialRoleKey } from '@/src/types/meeting/program';
-import { getActiveLocale } from '@/src/i18n/active-locale';
 
 export type MidweekSectionId =
   | 'treasuresOfTheBible'
@@ -234,17 +233,6 @@ export const normalizeSectionOrder = (
       })),
     }))
     .sort((a, b) => a.order - b.order);
-
-export const toMidweekDateLabel = (date: Timestamp | Date): string => {
-  const parsed = date instanceof Timestamp ? date.toDate() : date;
-
-  return parsed.toLocaleDateString(getActiveLocale(), {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  });
-};
-
 export const MIDWEEK_REQUIRED_SECTION_IDS: MidweekSectionId[] = [
   'treasuresOfTheBible',
   'applyYourselfToTheFieldMinistry',
@@ -258,9 +246,6 @@ export const MIDWEEK_KNOWN_SECTION_IDS: MidweekSectionId[] = [
   'zoom',
   'circuitOverseerVisit',
 ];
-
-export const MIDWEEK_SECTION_IDS = MIDWEEK_REQUIRED_SECTION_IDS;
-
 export const MIDWEEK_SECTION_TITLES: Record<string, string> = {
   treasuresOfTheBible: 'Tesoros de la Biblia',
   applyYourselfToTheFieldMinistry: 'Seamos mejores maestros',
@@ -272,31 +257,6 @@ export const MIDWEEK_SECTION_TITLES: Record<string, string> = {
   zoom: 'Zoom',
   circuitOverseerVisit: 'Visita del superintendente de circuito',
 };
-
-export const createMidweekMeetingTemplate = (
-  now: Timestamp = Timestamp.now()
-): MidweekMeetingDraft => {
-  const startDate = now;
-  const endDate = Timestamp.fromMillis(now.toMillis() + 90 * 60 * 1000);
-
-  return {
-    title: 'Reunion de entre semana',
-    description: '',
-    weekLabel: '',
-    bibleReading: '',
-    startDate,
-    endDate,
-    location: '',
-    meetingUrl: '',
-    openingSong: '',
-    openingPrayer: '',
-    closingSong: '',
-    closingPrayer: '',
-    chairman: '',
-    sections: createBaseMidweekSections(),
-  };
-};
-
 export const createEmptyMidweekAssignment = (
   sectionId: MidweekSectionId,
   order: number

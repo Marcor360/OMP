@@ -185,13 +185,6 @@ export const getMeetingsByWeek = async (
     (meeting) => meeting.meetingCategory !== 'midweek' && meeting.type !== 'midweek'
   );
 };
-
-/** Obtiene reuniones donde el usuario es organizador o asistente */
-export const getMeetingsByUser = async (
-  congregationId: string,
-  uid: string
-): Promise<Meeting[]> => meetingRepository.getByUser(congregationId, uid);
-
 /** Crea una reunion */
 export const createMeeting = async (
   congregationId: string,

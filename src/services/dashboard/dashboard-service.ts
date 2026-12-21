@@ -354,35 +354,3 @@ export const getDashboardData = async (params: {
     usedSummary: false,
   };
 };
-
-/** Compatibilidad: obtiene metricas usando la nueva estrategia de dashboard summary */
-export const getDashboardMetrics = async (
-  congregationId: string
-): Promise<DashboardMetrics> => {
-  const data = await getDashboardData({
-    congregationId,
-    uid: '',
-    isAdmin: true,
-    canManageAssignments: true,
-  });
-
-  return {
-    ...getEmptyDashboardMetrics(),
-    ...data.metrics,
-  };
-};
-
-/** Compatibilidad: metricas de usuario regular sin lecturas masivas */
-export const getDashboardMetricsForUser = async (
-  congregationId: string,
-  uid: string
-): Promise<Partial<DashboardMetrics>> => {
-  const data = await getDashboardData({
-    congregationId,
-    uid,
-    isAdmin: false,
-    canManageAssignments: false,
-  });
-
-  return data.metrics;
-};

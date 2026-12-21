@@ -127,24 +127,6 @@ export const updateUser = async (
 export const deleteUser = async (uid: string): Promise<void> => {
   await userRepository.delete(uid);
 };
-
-export const getUsersCount = async (congregationId: string): Promise<number> => {
-  if (!congregationId || typeof congregationId !== 'string') {
-    return 0;
-  }
-
-  return userRepository.count(congregationId);
-};
-
-/** Lee una vez los usuarios de la congregacion desde el servidor. */
-export const getUsersOnce = async (congregationId: string): Promise<AppUser[]> => {
-  if (!congregationId || typeof congregationId !== 'string') {
-    return [];
-  }
-
-  return userRepository.getAllByCongregation(congregationId, { forceServer: true });
-};
-
 /** Suscripcion en tiempo real a un usuario especifico */
 export const subscribeToUser = (
   uid: string,

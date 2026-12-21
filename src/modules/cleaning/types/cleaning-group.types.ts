@@ -17,12 +17,6 @@ export interface CleaningGroup {
 }
 
 export type CleaningGroupType = 'standard' | 'family';
-
-export const CLEANING_GROUP_TYPE_LABELS: Record<CleaningGroupType, string> = {
-  standard: 'Grupo',
-  family: 'Familia',
-};
-
 // ─── DTOs ─────────────────────────────────────────────────────────────────────
 
 export interface CreateCleaningGroupDTO {
