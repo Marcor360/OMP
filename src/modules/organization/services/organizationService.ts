@@ -53,7 +53,6 @@ const normalizeAssignment = (id: string, data: DocumentData): DepartmentAssignme
   departmentName: typeof data.departmentName === 'string' ? data.departmentName : '',
   userId: typeof data.userId === 'string' ? data.userId : '',
   displayName: typeof data.displayName === 'string' ? data.displayName : '',
-  email: typeof data.email === 'string' ? data.email : undefined,
   position: data.position as OrganizationPosition,
   title: typeof data.title === 'string' ? data.title : '',
   parentAssignmentId:

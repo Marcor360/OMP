@@ -12,7 +12,6 @@ const RELEVANT_FIELDS = [
   'serviceDepartment',
   'isActive',
   'displayName',
-  'email',
   'congregationId',
   'role',
 ] as const;
