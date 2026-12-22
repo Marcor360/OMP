@@ -2,9 +2,16 @@ import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import { Platform, StyleSheet, Text, View } from 'react-native';
 
+import { type AppTranslationKey } from '@/src/i18n/index';
+import { translate } from '@/src/i18n/translate';
+
 type FatalConfigurationScreenProps = {
   missingKeys: readonly string[];
 };
+
+// La preferencia guardada aún no se ha leído: se usa el idioma del dispositivo.
+const t = (key: AppTranslationKey, vars?: Record<string, string>): string =>
+  translate(Intl.DateTimeFormat().resolvedOptions().locale.startsWith('es') ? 'es' : 'en', key, vars);
 
 // Pantalla de arranque puro: no puede depender de Firebase, contexto ni
 // navegación porque se monta cuando ninguno de esos sistemas está inicializado.
@@ -18,15 +25,14 @@ export function FatalConfigurationScreen({ missingKeys }: FatalConfigurationScre
 
   return (
     <View style={styles.container} accessibilityRole="alert">
-      <Text style={styles.title}>OMP no pudo iniciar</Text>
+      <Text style={styles.title}>{t('app.boot.configurationTitle')}</Text>
       <Text style={styles.body}>
-        La configuración de esta instalación está incompleta.{'\n'}Contacta al administrador del
-        sistema.
+        {t('app.boot.configurationBody')}
       </Text>
-      <Text style={styles.code}>Código: APP-CFG-001</Text>
+      <Text style={styles.code}>{t('app.boot.errorCode', { code: 'APP-CFG-001' })}</Text>
       {__DEV__ && missingKeys.length > 0 ? (
         <View style={styles.devBox}>
-          <Text style={styles.devTitle}>Variables faltantes (solo dev):</Text>
+          <Text style={styles.devTitle}>{t('app.boot.missingVariables')}</Text>
           {missingKeys.map((key) => (
             <Text key={key} style={styles.devKey}>
               • {key}

@@ -1,15 +1,13 @@
-import React, { useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, TextInput, TouchableOpacity, View } from 'react-native';
+import React, { useMemo } from 'react';
+import { StyleSheet, TextInput, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
-import { SearchField } from '@/src/components/forms/SearchField';
+import { UserSelectField } from '@/src/components/forms/UserSelectField';
 import { ThemedText } from '@/src/components/themed-text';
-import { OUTGOING_TALK_BLOCK_MESSAGE } from '@/src/modules/assignments/utils/outgoing-talks';
 import { ActiveCongregationUser } from '@/src/services/users/active-users-service';
 import { useAppColors, type AppColors as AppColorSet } from '@/src/styles';
 import { ParticipantAssignment } from '@/src/types/midweek-meeting';
 import { useI18n } from '@/src/i18n';
-import { filterPersonCandidates } from '@/src/utils/search/person-search';
 
 interface ParticipantSelectorFieldProps {
   participant: ParticipantAssignment;
@@ -32,14 +30,12 @@ export function ParticipantSelectorField({
   onRemove,
   error,
   allowManual = true,
-  title = 'Participante',
+  title,
   canRemove = true,
   blockedUserIds,
 }: ParticipantSelectorFieldProps) {
   const colors = useAppColors();
   const styles = createStyles(colors);
-  const [expanded, setExpanded] = useState(false);
-  const [search, setSearch] = useState('');
   const { t } = useI18n();
 
   const selectedUser = useMemo(
@@ -62,8 +58,6 @@ export function ParticipantSelectorField({
   };
 
   const selectUser = (user: ActiveCongregationUser) => {
-    if (blockedUserIds?.has(user.uid)) return;
-
     onChange({
       ...participant,
       mode: 'user',
@@ -72,17 +66,12 @@ export function ParticipantSelectorField({
       specialRoleKey: undefined,
       roleLabel: undefined,
     });
-    setExpanded(false);
-    setSearch('');
   };
-
-  const selectedLabel = selectedUser?.displayName ?? participant.displayName;
-  const visibleUsers = useMemo(() => filterPersonCandidates(users, search), [search, users]);
 
   return (
     <View style={styles.container}>
       <View style={styles.rowBetween}>
-        <ThemedText style={styles.title}>{title}</ThemedText>
+        <ThemedText style={styles.title}>{title ?? t('meetings.part.participant')}</ThemedText>
         {canRemove && onRemove ? (
           <TouchableOpacity onPress={onRemove} disabled={disabled} style={styles.removeButton}>
             <Ionicons name="trash-outline" size={16} color={colors.error} />
@@ -141,80 +130,17 @@ export function ParticipantSelectorField({
       ) : (
         <View style={styles.fieldWrap}>
           <ThemedText style={styles.label}>{t('meetings.participantSelector.labelSystemUser')}</ThemedText>
-          <TouchableOpacity
-            style={[styles.userSelectButton, error && styles.inputError]}
-            onPress={() => setExpanded((current) => !current)}
-            activeOpacity={0.8}
+          <UserSelectField
+            title={title ?? t('meetings.part.participant')}
+            users={users}
+            selectedUserId={participant.userId}
+            selectedName={participant.displayName}
+            placeholder={t('meetings.participantSelector.placeholderUser')}
+            blockedUserIds={blockedUserIds}
             disabled={disabled}
-          >
-            <ThemedText style={styles.userSelectText} numberOfLines={1}>
-              {selectedLabel || t('meetings.participantSelector.placeholderUser')}
-            </ThemedText>
-            <Ionicons
-              name={expanded ? 'chevron-up-outline' : 'chevron-down-outline'}
-              size={16}
-              color={colors.textMuted}
-            />
-          </TouchableOpacity>
-
-          {expanded ? (
-            <View style={styles.userListWrap}>
-              {users.length > 0 ? (
-                <SearchField
-                  value={search}
-                  onChangeText={setSearch}
-                  placeholder={t('meetings.participantSelector.searchUser')}
-                  style={styles.searchField}
-                />
-              ) : null}
-              {users.length === 0 || visibleUsers.length === 0 ? (
-                <ThemedText style={styles.emptyUsers}>
-                  {t(users.length === 0 ? 'meetings.participantSelector.emptyActiveUsers' : 'meetings.participantSelector.noSearchResults')}
-                </ThemedText>
-              ) : (
-                <ScrollView
-                  style={styles.userList}
-                  nestedScrollEnabled
-                  keyboardShouldPersistTaps="handled"
-                >
-                  {visibleUsers.map((user) => {
-                    const isSelected = participant.userId === user.uid;
-                    const isBlocked = blockedUserIds?.has(user.uid) === true;
-
-                    return (
-                      <TouchableOpacity
-                        key={user.uid}
-                        style={[
-                          styles.userOption,
-                          isSelected && styles.userOptionSelected,
-                          isBlocked && styles.userOptionDisabled,
-                        ]}
-                        onPress={() => selectUser(user)}
-                        activeOpacity={0.7}
-                        disabled={isBlocked}
-                      >
-                        <ThemedText
-                          style={[
-                            styles.userOptionText,
-                            isSelected && styles.userOptionTextSelected,
-                            isBlocked && styles.userOptionDisabledText,
-                          ]}
-                        >
-                          {user.displayName}
-                        </ThemedText>
-                        {user.email ? <ThemedText style={styles.userOptionEmail}>{user.email}</ThemedText> : null}
-                        {isBlocked ? (
-                          <ThemedText style={styles.userOptionBlocked}>
-                            {OUTGOING_TALK_BLOCK_MESSAGE}
-                          </ThemedText>
-                        ) : null}
-                      </TouchableOpacity>
-                    );
-                  })}
-                </ScrollView>
-              )}
-            </View>
-          ) : null}
+            hasError={Boolean(error)}
+            onSelect={selectUser}
+          />
         </View>
       )}
 
@@ -271,50 +197,5 @@ const createStyles = (colors: AppColorSet) =>
     inputError: {
       borderColor: colors.error,
     },
-    userSelectButton: {
-      borderWidth: 1,
-      borderColor: colors.border,
-      backgroundColor: colors.surface,
-      borderRadius: 10,
-      paddingHorizontal: 12,
-      paddingVertical: 10,
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      gap: 8,
-    },
-    userSelectText: { flex: 1, fontSize: 14, color: colors.textPrimary },
-    searchField: {
-      margin: 8,
-    },
-    userListWrap: {
-      borderWidth: 1,
-      borderColor: colors.border,
-      borderRadius: 10,
-      overflow: 'hidden',
-      backgroundColor: colors.surface,
-    },
-    userList: {
-      maxHeight: 220,
-    },
-    userOption: {
-      paddingHorizontal: 12,
-      paddingVertical: 10,
-      borderBottomWidth: 1,
-      borderBottomColor: colors.border,
-      gap: 2,
-    },
-    userOptionSelected: {
-      backgroundColor: colors.primary + '22',
-    },
-    userOptionDisabled: {
-      opacity: 0.5,
-    },
-    userOptionText: { fontSize: 14, color: colors.textPrimary, fontWeight: '500' },
-    userOptionTextSelected: { color: colors.primary, fontWeight: '700' },
-    userOptionDisabledText: { color: colors.textDisabled },
-    userOptionEmail: { fontSize: 11, color: colors.textMuted },
-    userOptionBlocked: { fontSize: 11, color: colors.warning, fontWeight: '700' },
-    emptyUsers: { paddingHorizontal: 12, paddingVertical: 12, color: colors.textMuted, fontSize: 13 },
     errorText: { color: colors.error, fontSize: 12 },
   });

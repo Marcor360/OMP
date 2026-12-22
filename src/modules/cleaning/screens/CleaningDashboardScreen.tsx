@@ -264,19 +264,19 @@ export function CleaningDashboardScreen() {
                 style={styles.secondaryHeaderBtn}
                 onPress={handleSchedule}
                 accessibilityRole="button"
-                accessibilityLabel="Abrir programa de limpieza"
+                accessibilityLabel={t('cleaning.a11y.openSchedule')}
               >
                 <Ionicons name="calendar-outline" size={16} color={colors.primary} />
-                <Text style={styles.secondaryHeaderBtnText}>Programa</Text>
+                <Text style={styles.secondaryHeaderBtnText}>{t('cleaning.action.schedule')}</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 style={styles.createBtn}
                 onPress={handleCreate}
                 accessibilityRole="button"
-                accessibilityLabel="Crear nuevo grupo de limpieza"
+                accessibilityLabel={t('cleaning.a11y.createGroup')}
               >
                 <Ionicons name="add" size={18} color={colors.onPrimary} />
-                <Text style={styles.headerBtnText}>Nuevo</Text>
+                <Text style={styles.headerBtnText}>{t('cleaning.action.newGroup')}</Text>
               </TouchableOpacity>
             </View>
           ) : null
@@ -315,7 +315,7 @@ export function CleaningDashboardScreen() {
           placeholderTextColor={colors.textDisabled}
           returnKeyType="search"
           clearButtonMode="while-editing"
-          accessibilityLabel="Buscar grupo de limpieza"
+          accessibilityLabel={t('cleaning.a11y.searchGroup')}
         />
       </View>
 

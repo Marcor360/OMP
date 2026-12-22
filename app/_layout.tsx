@@ -12,13 +12,14 @@ import { AuthProvider, useAuth } from '@/src/context/auth-context';
 import { ThemeModeProvider, useAppTheme } from '@/src/context/theme-context';
 import { ToastProvider } from '@/src/context/toast-context';
 import { I18nProvider, useI18n } from '@/src/i18n/index';
+import { translateActive } from '@/src/i18n/translate';
 import { getAppColors } from '@/src/styles';
 import { useCacheControlCleanup } from '@/src/hooks/use-cache-control-cleanup';
 import { configureGlobalNotificationHandler } from '@/src/services/notifications/push-notifications.service';
 import { reconcilePushInstallationOwner, retryPushInstallationRevocations } from '@/src/services/notifications/push-installation-client';
 import { canUseRemotePushNotifications } from '@/src/utils/runtime';
 import { initializePersistentCacheCycle } from '@/src/services/repositories/persistent-cache';
-import { buildPathWithParams, getSafeRedirectPath } from '@/src/utils/navigation/redirect';
+import { buildPathWithParams, DEFAULT_PROTECTED_ROUTE, getSafeRedirectPath } from '@/src/utils/navigation/redirect';
 import { firebaseConfigMissingKeys, isFirebaseConfigValid } from '@/src/lib/firebase/app';
 import { FatalConfigurationScreen } from '@/src/components/system/FatalConfigurationScreen';
 import { getErrorText } from '@/src/utils/errors/error-text';
@@ -59,7 +60,7 @@ export function ErrorBoundary({
         }}
       >
         <Text style={{ fontSize: 18, fontWeight: '600', color: '#111827' }}>
-          No se pudo iniciar OMP
+          {translateActive('app.boot.failedTitle')}
         </Text>
         {__DEV__ ? (
           <Text style={{ fontSize: 13, color: '#6B7280' }}>{error.message}</Text>
@@ -74,7 +75,7 @@ export function ErrorBoundary({
           style={{ backgroundColor: '#2563EB', padding: 12, borderRadius: 8 }}
         >
           <Text style={{ color: '#FFFFFF', textAlign: 'center', fontWeight: '600' }}>
-            Reintentar
+            {translateActive('common.retry')}
           </Text>
         </Pressable>
       </View>
@@ -145,7 +146,7 @@ function RootLayoutNav() {
     }
 
     if (inLanguageSetup) {
-      router.replace(user ? ('/(protected)/(tabs)/' as any) : '/login');
+      router.replace(user ? DEFAULT_PROTECTED_ROUTE : '/login');
       return;
     }
 
@@ -160,10 +161,10 @@ function RootLayoutNav() {
       router.replace('/login');
     } else if (user && inAuthGroup) {
       // Con sesión y en pantalla de auth → ir a tabs
-      router.replace(getSafeRedirectPath(searchParams.redirectTo) as any);
+      router.replace(getSafeRedirectPath(searchParams.redirectTo));
     } else if (user && !inProtectedGroup && !inAuthGroup && !inLanguageSetup) {
       // Con sesión pero en index u otra ruta no protegida (ej: primera carga) → ir a tabs
-      router.replace('/(protected)/(tabs)/' as any);
+      router.replace(DEFAULT_PROTECTED_ROUTE);
     }
   }, [
     appReady,

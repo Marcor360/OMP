@@ -6,10 +6,6 @@ export interface MeetingDateRange {
   endDate: Date;
 }
 
-export interface MeetingTemplateUiConfig {
-  weekHint: string;
-}
-
 export abstract class BaseMeetingTemplate {
   constructor(public readonly meetingType: MeetingProgramType) {}
 
@@ -27,8 +23,6 @@ export abstract class BaseMeetingTemplate {
   }
 
   public abstract getMeetingDateRange(weekStart: Date): MeetingDateRange;
-
-  public abstract getUiConfig(): MeetingTemplateUiConfig;
 }
 
 export class MidweekMeetingTemplate extends BaseMeetingTemplate {
@@ -39,12 +33,6 @@ export class MidweekMeetingTemplate extends BaseMeetingTemplate {
   public getMeetingDateRange(weekStart: Date): MeetingDateRange {
     return this.toWeekRange(weekStart, 0, 4);
   }
-
-  public getUiConfig(): MeetingTemplateUiConfig {
-    return {
-      weekHint: 'Entre semana: lunes a viernes',
-    };
-  }
 }
 
 export class WeekendMeetingTemplate extends BaseMeetingTemplate {
@@ -54,12 +42,6 @@ export class WeekendMeetingTemplate extends BaseMeetingTemplate {
 
   public getMeetingDateRange(weekStart: Date): MeetingDateRange {
     return this.toWeekRange(weekStart, 5, 6);
-  }
-
-  public getUiConfig(): MeetingTemplateUiConfig {
-    return {
-      weekHint: 'Fin de semana: sabado y domingo',
-    };
   }
 }
 

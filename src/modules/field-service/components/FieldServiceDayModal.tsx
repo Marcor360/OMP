@@ -201,7 +201,7 @@ export function FieldServiceDayModal({
             <TouchableOpacity
               onPress={handleClose}
               style={styles.closeBtn}
-              accessibilityLabel="Cerrar"
+              accessibilityLabel={t('common.close')}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             >
               <Ionicons name="close" size={22} color={colors.textMuted} />
@@ -370,7 +370,7 @@ export function FieldServiceDayModal({
                     ]}
                     onPress={handleDelete}
                     accessibilityLabel={
-                      showDeleteConfirm ? 'Confirmar borrado' : 'Borrar este día'
+                      t(showDeleteConfirm ? 'fieldService.a11y.confirmDelete' : 'fieldService.a11y.deleteDay')
                     }
                   >
                     <Ionicons
@@ -392,7 +392,7 @@ export function FieldServiceDayModal({
                 <TouchableOpacity
                   style={[styles.saveBtn, { backgroundColor: colors.primary, flex: 1 }]}
                   onPress={handleSave}
-                  accessibilityLabel="Guardar horas"
+                  accessibilityLabel={t('fieldService.a11y.saveHours')}
                 >
                   <Ionicons name="checkmark" size={18} color={colors.onPrimary} />
                   <Text style={styles.saveBtnText}>

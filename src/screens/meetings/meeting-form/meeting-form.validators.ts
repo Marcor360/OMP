@@ -1,6 +1,16 @@
+import type { AppTranslationKey, I18nContextType } from '@/src/i18n/index';
 import { MeetingProgramSection } from '@/src/types/meeting/program';
 
 import { normalizeText } from './meeting-form.mapper';
+
+type Translate = I18nContextType['t'];
+
+const PUBLISH_MESSAGE_KEYS: Record<string, AppTranslationKey> = {
+  'La reunion debe tener tipo.': 'meetings.editor.publish.type',
+  'La reunion debe pertenecer a una congregacion valida.': 'meetings.editor.publish.congregation',
+  'La reunion debe tener una fecha valida.': 'meetings.editor.publish.date',
+  'La reunion debe incluir al menos una seccion.': 'meetings.editor.publish.section',
+};
 
 export interface MeetingFormErrors {
   title?: string;
@@ -11,38 +21,35 @@ export interface PublishPanelItem {
   message: string;
 }
 
-export const toPanelItems = (messages: string[]): PublishPanelItem[] =>
+export const toPanelItems = (messages: string[], t: Translate): PublishPanelItem[] =>
   Array.from(new Set(messages.filter((item) => normalizeText(item))))
-    .map((message) => message
-      .replace('La reunion debe tener tipo.', 'Elige el tipo de reunion antes de publicar.')
-      .replace('La reunion debe pertenecer a una congregacion valida.', 'No se encontro una congregacion valida para esta reunion.')
-      .replace('La reunion debe tener una fecha valida.', 'Elige una fecha valida para la reunion.')
-      .replace('La reunion debe incluir al menos una seccion.', 'Agrega al menos una seccion al programa.'))
+    .map((message) => (PUBLISH_MESSAGE_KEYS[message] ? t(PUBLISH_MESSAGE_KEYS[message]) : message))
     .map((message, index) => ({ id: `${index}-${message}`, message }));
 
-export const validateMeetingTopLevel = (title: string): MeetingFormErrors => {
+export const validateMeetingTopLevel = (title: string, t: Translate): MeetingFormErrors => {
   const nextErrors: MeetingFormErrors = {};
 
   if (!normalizeText(title)) {
-    nextErrors.title = 'El titulo es obligatorio.';
+    nextErrors.title = t('meetings.editor.titleRequired');
   }
 
   return nextErrors;
 };
 
-export const collectMissingAssignmentLabels = (sections: MeetingProgramSection[]): string[] => {
+export const collectMissingAssignmentLabels = (sections: MeetingProgramSection[], t: Translate): string[] => {
   const missing: string[] = [];
 
   sections
     .filter((section) => section.isEnabled !== false)
     .forEach((section) => {
+      const sectionTitle = section.title || t('meetings.editor.unnamedSection');
       if (section.assignments.length === 0) {
-        missing.push(`${section.title || 'Seccion sin nombre'}: falta agregar al menos una parte.`);
+        missing.push(t('meetings.editor.missingPart', { section: sectionTitle }));
       }
 
       section.assignments.forEach((assignment) => {
         if (!normalizeText(assignment.title)) {
-          missing.push(`${section.title || 'Seccion sin nombre'}: falta el titulo de una parte.`);
+          missing.push(t('meetings.editor.missingPartTitle', { section: sectionTitle }));
         }
 
         if (assignment.assignmentScope !== 'internal') {
@@ -51,7 +58,7 @@ export const collectMissingAssignmentLabels = (sections: MeetingProgramSection[]
 
         assignment.assignees.forEach((assignee) => {
           if (assignee.assigneeType !== 'registeredUser' || !normalizeText(assignee.assigneeUserId ?? '')) {
-            missing.push(`${assignment.title || section.title}: falta seleccionar un usuario.`);
+            missing.push(t('meetings.editor.missingUser', { section: assignment.title || sectionTitle }));
           }
         });
       });

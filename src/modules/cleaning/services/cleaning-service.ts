@@ -512,7 +512,7 @@ export const getCleaningAssignableUsers = async (
   const users = await getAllUsers(congregationId, { forceServer: true });
 
   return users.map((user) => {
-    const data = user as unknown as Record<string, unknown>;
+    const data: Record<string, unknown> = { ...user };
     const uid = user.uid;
     const assignedGroupId =
       typeof data.cleaningGroupId === 'string' && data.cleaningGroupId.length > 0

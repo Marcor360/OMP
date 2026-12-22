@@ -22,6 +22,8 @@ jest.mock('@/src/modules/assignments/utils/meeting-readers', () => ({
   isHospitalityMicrophonesControlledReader: () => false,
 }));
 
+import type { AppTranslationKey } from '@/src/i18n/index';
+import { translate } from '@/src/i18n/translate';
 import {
   collectControlledFieldLabels,
   collectMissingAssignmentLabels,
@@ -29,6 +31,8 @@ import {
   validateMeetingTopLevel,
 } from '../meeting-form.validators';
 import { MeetingProgramSection } from '@/src/types/meeting/program';
+
+const t = (key: AppTranslationKey, vars?: Record<string, string | number>) => translate('es', key, vars);
 
 const buildSection = (overrides: Partial<MeetingProgramSection> = {}): MeetingProgramSection => ({
   sectionKey: 'section-1',
@@ -43,10 +47,10 @@ const buildSection = (overrides: Partial<MeetingProgramSection> = {}): MeetingPr
 
 describe('meeting-form.validators', () => {
   it('keeps the existing top-level title validation behavior', () => {
-    expect(validateMeetingTopLevel('   ')).toEqual({
-      title: 'El titulo es obligatorio.',
+    expect(validateMeetingTopLevel('   ', t)).toEqual({
+      title: 'El título es obligatorio.',
     });
-    expect(validateMeetingTopLevel('Reunion')).toEqual({});
+    expect(validateMeetingTopLevel('Reunion', t)).toEqual({});
   });
 
   it('normalizes publish panel messages and removes duplicates', () => {
@@ -54,14 +58,14 @@ describe('meeting-form.validators', () => {
       'La reunion debe tener tipo.',
       'La reunion debe tener tipo.',
       'La reunion debe incluir al menos una seccion.',
-    ])).toEqual([
+    ], t)).toEqual([
       {
-        id: '0-Elige el tipo de reunion antes de publicar.',
-        message: 'Elige el tipo de reunion antes de publicar.',
+        id: '0-Elige el tipo de reunión antes de publicar.',
+        message: 'Elige el tipo de reunión antes de publicar.',
       },
       {
-        id: '1-Agrega al menos una seccion al programa.',
-        message: 'Agrega al menos una seccion al programa.',
+        id: '1-Agrega al menos una sección al programa.',
+        message: 'Agrega al menos una sección al programa.',
       },
     ]);
   });
@@ -84,9 +88,9 @@ describe('meeting-form.validators', () => {
       }),
     ];
 
-    expect(collectMissingAssignmentLabels(sections)).toEqual([
+    expect(collectMissingAssignmentLabels(sections, t)).toEqual([
       'Seccion: falta agregar al menos una parte.',
-      'Discurso: falta el titulo de una parte.',
+      'Discurso: falta el título de una parte.',
     ]);
   });
 

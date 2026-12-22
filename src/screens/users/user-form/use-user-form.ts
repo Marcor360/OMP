@@ -23,7 +23,6 @@ import type {
   UserServiceDepartment,
   UserServicePosition,
 } from '@/src/types/user';
-import { USER_SERVICE_DEPARTMENT_LABELS } from '@/src/types/user';
 import { copyToClipboard } from '@/src/utils/clipboard/clipboard';
 import { AppError, formatFirestoreError } from '@/src/utils/errors/errors';
 import { showAlert } from '@/src/utils/ui/alerts';
@@ -148,15 +147,15 @@ export const useUserForm = (): UserFormController => {
 
   const handleCopyValue = async (label: string, value: string) => {
     if (!value.trim()) {
-      showAlert('Sin datos', `No hay ${label.toLowerCase()} para copiar.`);
+      showAlert(t('users.form.copy.emptyTitle'), t('users.form.copy.emptyMessage', { label }));
       return;
     }
 
     try {
       await copyToClipboard(value);
-      showAlert('Copiado', `${label} copiado al portapapeles.`);
+      showAlert(t('users.form.copy.doneTitle'), t('users.form.copy.doneMessage', { label }));
     } catch {
-      showAlert('No se pudo copiar', 'Intenta seleccionar el texto manualmente.');
+      showAlert(t('users.form.copy.failedTitle'), t('users.form.copy.failedMessage'));
     }
   };
 
@@ -261,11 +260,11 @@ export const useUserForm = (): UserFormController => {
   const addServiceAssignment = () => {
     if (!isAdmin || !selectedDraftAssignment) return;
     if (serviceAssignments.some((item) => assignmentKey(item) === assignmentKey(selectedDraftAssignment))) {
-      setErrors((current) => ({ ...current, assignment: 'Esta funcion ya esta agregada.' }));
+      setErrors((current) => ({ ...current, assignment: t('users.form.error.positionAdded') }));
       return;
     }
     if (isPositionOccupied(selectedDraftAssignment.position)) {
-      setErrors((current) => ({ ...current, assignment: 'Esta funcion ya esta ocupada.' }));
+      setErrors((current) => ({ ...current, assignment: t('users.form.error.positionTaken') }));
       return;
     }
     if (
@@ -276,7 +275,7 @@ export const useUserForm = (): UserFormController => {
       const department = selectedDraftAssignment.department;
       setErrors((current) => ({
         ...current,
-        assignment: `Ya existe un Encargado de ${USER_SERVICE_DEPARTMENT_LABELS[department]} activo en esta congregacion.`,
+        assignment: t('users.form.error.managerTaken', { department: t(`serviceDepartment.${department}`) }),
       }));
       return;
     }
@@ -292,7 +291,7 @@ export const useUserForm = (): UserFormController => {
     ) {
       setErrors((current) => ({
         ...current,
-        assignment: 'Una misma persona no puede ser Coordinador y Secretario a la vez.',
+        assignment: t('users.form.error.coordinatorSecretary'),
       }));
       return;
     }
@@ -377,8 +376,8 @@ export const useUserForm = (): UserFormController => {
   );
 
   const allowedPermissionLabels = useMemo(
-    () => getAllowedPermissionLabels(effectivePermissions),
-    [effectivePermissions]
+    () => getAllowedPermissionLabels(effectivePermissions, t),
+    [effectivePermissions, t]
   );
 
   const updateRole = (nextRole: UserRole) => {
@@ -431,7 +430,7 @@ export const useUserForm = (): UserFormController => {
       newPassword,
       hasGender: Boolean(gender),
       privileges,
-    });
+    }, t);
 
     setErrors(nextErrors);
     return !hasUserFormErrors(nextErrors);
@@ -463,7 +462,7 @@ export const useUserForm = (): UserFormController => {
     try {
       const selectedGender = gender;
       if (!selectedGender) {
-        setErrors((current) => ({ ...current, gender: 'El genero es requerido.' }));
+        setErrors((current) => ({ ...current, gender: t('users.form.error.gender') }));
         resetSaving();
         return;
       }
@@ -475,7 +474,7 @@ export const useUserForm = (): UserFormController => {
         !finalServiceAssignments.some((item) => assignmentKey(item) === assignmentKey(selectedDraftAssignment))
       ) {
         if (isPositionOccupied(selectedDraftAssignment.position)) {
-          setErrors((current) => ({ ...current, assignment: 'Esta funcion ya esta ocupada.' }));
+          setErrors((current) => ({ ...current, assignment: t('users.form.error.positionTaken') }));
           resetSaving();
           return;
         }
@@ -488,7 +487,7 @@ export const useUserForm = (): UserFormController => {
           const department = selectedDraftAssignment.department;
           setErrors((current) => ({
             ...current,
-            assignment: `Ya existe un Encargado de ${USER_SERVICE_DEPARTMENT_LABELS[department]} activo en esta congregacion.`,
+            assignment: t('users.form.error.managerTaken', { department: t(`serviceDepartment.${department}`) }),
           }));
           resetSaving();
           return;
@@ -573,8 +572,8 @@ export const useUserForm = (): UserFormController => {
             passwordMetadataPending = passwordResult.passwordUpdated && !passwordResult.metadataUpdated;
           } catch (passwordError) {
             showAlert(
-              'Actualizacion parcial',
-              `Los datos del usuario se actualizaron, pero no se pudo cambiar la contrasena. ${formatFirestoreError(passwordError)}`
+              t('users.form.partialTitle'),
+              t('users.form.partialPassword', { error: formatFirestoreError(passwordError) })
             );
             resetSaving();
             return;
@@ -610,8 +609,8 @@ export const useUserForm = (): UserFormController => {
 
         if (passwordMetadataPending) {
           showAlert(
-            'Actualizacion parcial',
-            'Los datos y la contrasena se actualizaron, pero no se pudo registrar la metadata de la contrasena. Se reconciliara posteriormente.'
+            t('users.form.partialTitle'),
+            t('users.form.partialMetadata')
           );
         } else {
           showToast(t('users.toast.updated'));

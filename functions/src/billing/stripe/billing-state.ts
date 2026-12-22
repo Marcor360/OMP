@@ -62,7 +62,7 @@ export type StripeWebhookEvent = {
   type: string;
   created: number;
   data: {
-    object: unknown;
+    object: object;
   };
 };
 
@@ -337,14 +337,13 @@ export const getSubscriptionItems = (
 };
 
 const getSubscriptionPeriod = (subscription: Record<string, unknown>) => {
-  const raw = subscription as unknown as Record<string, unknown>;
   const firstItem = getSubscriptionItems(subscription)[0];
   return {
     start:
-      timestampFromSeconds(raw.current_period_start) ??
+      timestampFromSeconds(subscription.current_period_start) ??
       timestampFromSeconds(firstItem?.current_period_start),
     end:
-      timestampFromSeconds(raw.current_period_end) ??
+      timestampFromSeconds(subscription.current_period_end) ??
       timestampFromSeconds(firstItem?.current_period_end),
   };
 };

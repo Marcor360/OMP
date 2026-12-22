@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  ScrollView,
+  FlatList,
   StyleSheet,
   TextInput,
   TouchableOpacity,
@@ -11,6 +11,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { type I18nContextType, useI18n } from '@/src/i18n/index';
 
 import { ErrorState } from '@/src/components/common/ErrorState';
+import { UserSelectField } from '@/src/components/forms/UserSelectField';
 import { LoadingState } from '@/src/components/common/LoadingState';
 import { PageHeader } from '@/src/components/layout/PageHeader';
 import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
@@ -74,8 +75,6 @@ export function OutgoingTalksScreen() {
   const [usersError, setUsersError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [speakerExpanded, setSpeakerExpanded] = useState(false);
-  const [speakerSearch, setSpeakerSearch] = useState('');
   const [editingTalk, setEditingTalk] = useState<OutgoingTalk | null>(null);
   const [speakerUserId, setSpeakerUserId] = useState('');
   const [destinationCongregationName, setDestinationCongregationName] = useState('');
@@ -84,6 +83,22 @@ export function OutgoingTalksScreen() {
   const [notes, setNotes] = useState('');
   const [status, setStatus] = useState<OutgoingTalkStatus>('scheduled');
   const [errors, setErrors] = useState<FormErrors>({});
+
+  const editingSpeakerId = editingTalk?.speakerUserId;
+  const eligibleSpeakers = useMemo(
+    () =>
+      users.filter((user) => {
+        const normalizedUser = {
+          ...user,
+          isElder: user.isElder === true || user.privileges?.isElder === true,
+          isMinisterialServant:
+            user.isMinisterialServant === true ||
+            user.privileges?.isMinisterialServant === true,
+        };
+        return canBeOutgoingSpeaker(normalizedUser, congregationId ?? '') && (user.uid === editingSpeakerId || !user.participation || !user.participation.exhausted && user.participation.roles.includes('speaker'));
+      }),
+    [congregationId, editingSpeakerId, users]
+  );
 
   const [suggesting, setSuggesting] = useState(false);
   const suggestionRequest = useRef(0);
@@ -168,36 +183,6 @@ export function OutgoingTalksScreen() {
     };
   }, [canManage, congregationId, loadingProfile, t]);
 
-  const eligibleSpeakers = useMemo(
-    () =>
-      users.filter((user) => {
-        const normalizedUser = {
-          ...user,
-          isElder: user.isElder === true || user.privileges?.isElder === true,
-          isMinisterialServant:
-            user.isMinisterialServant === true ||
-            user.privileges?.isMinisterialServant === true,
-        };
-        return canBeOutgoingSpeaker(normalizedUser, congregationId ?? '') && (user.uid === editingTalk?.speakerUserId || !user.participation || !user.participation.exhausted && user.participation.roles.includes('speaker'));
-      }),
-    [congregationId, editingTalk?.speakerUserId, users]
-  );
-
-  const filteredEligibleSpeakers = useMemo(() => {
-    const query = speakerSearch.trim().toLowerCase();
-    if (!query) return eligibleSpeakers;
-
-    return eligibleSpeakers.filter((user) => (
-      user.displayName.toLowerCase().includes(query) ||
-      user.email.toLowerCase().includes(query)
-    ));
-  }, [eligibleSpeakers, speakerSearch]);
-
-  const selectedSpeaker = useMemo(
-    () => eligibleSpeakers.find((user) => user.uid === speakerUserId),
-    [eligibleSpeakers, speakerUserId]
-  );
-
   const resetForm = () => {
     setEditingTalk(null);
     setSpeakerUserId('');
@@ -207,8 +192,6 @@ export function OutgoingTalksScreen() {
     setNotes('');
     setStatus('scheduled');
     setErrors({});
-    setSpeakerExpanded(false);
-    setSpeakerSearch('');
   };
 
   const startEdit = (talk: OutgoingTalk) => {
@@ -220,8 +203,6 @@ export function OutgoingTalksScreen() {
     setNotes(talk.notes ?? '');
     setStatus(talk.status);
     setErrors({});
-    setSpeakerExpanded(false);
-    setSpeakerSearch('');
   };
 
   const validate = (): boolean => {
@@ -345,239 +326,186 @@ export function OutgoingTalksScreen() {
     );
   }
 
+  const renderTalk = ({ item: talk }: { item: OutgoingTalk }) => (
+    <View style={styles.talkCard}>
+      <View style={styles.cardHeader}>
+        <View style={styles.cardText}>
+          <ThemedText style={styles.cardTitle}>{talk.speakerName}</ThemedText>
+          <ThemedText style={styles.cardSubtitle}>
+            {talk.destinationCongregationName} - {talk.talkDate} {talk.talkTime}
+          </ThemedText>
+        </View>
+        <ThemedText style={styles.statusText}>{getStatusLabel(talk.status, t)}</ThemedText>
+      </View>
+      {talk.notes ? <ThemedText style={styles.hintText}>{talk.notes}</ThemedText> : null}
+      <View style={styles.actions}>
+        <TouchableOpacity style={styles.secondaryButton} onPress={() => startEdit(talk)}>
+          <ThemedText style={styles.secondaryText}>{t('assignments.editBtn')}</ThemedText>
+        </TouchableOpacity>
+        {talk.status === 'scheduled' ? (
+          <>
+            <TouchableOpacity
+              style={styles.secondaryButton}
+              onPress={() => void updateStatus(talk, 'cancelled')}
+            >
+              <ThemedText style={styles.secondaryText}>{t('assignments.cancelBtn')}</ThemedText>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.secondaryButton}
+              onPress={() => void updateStatus(talk, 'completed')}
+            >
+              <ThemedText style={styles.secondaryText}>{t('assignments.completeBtn')}</ThemedText>
+            </TouchableOpacity>
+          </>
+        ) : null}
+      </View>
+    </View>
+  );
+
   return (
     <ScreenContainer scrollable={false} padded={false}>
       <PageHeader title={t('assignments.outgoingTalksTitle')} subtitle={t('assignments.assignmentsSubtitle')} showBack />
-      <ScrollView contentContainerStyle={styles.form} keyboardShouldPersistTaps="handled">
-        <View style={styles.section}>
-          <View style={styles.sectionHeader}>
-            <ThemedText style={styles.sectionTitle}>
-              {editingTalk ? t('assignments.editOutgoingTalk') : t('assignments.registerOutgoingTalk')}
-            </ThemedText>
-            {editingTalk ? (
-              <TouchableOpacity style={styles.iconButton} onPress={resetForm}>
-                <Ionicons name="close-outline" size={18} color={colors.textPrimary} />
-              </TouchableOpacity>
-            ) : null}
-          </View>
-
-          <Field label={t('assignments.speakerLabel')} error={errors.speakerUserId}>
-            <TouchableOpacity
-              style={[styles.selectTrigger, errors.speakerUserId && styles.inputError]}
-              onPress={() => {
-                setSpeakerExpanded((current) => !current);
-                setSpeakerSearch('');
-              }}
-              activeOpacity={0.8}
-            >
-              <ThemedText
-                style={selectedSpeaker ? styles.selectText : styles.selectPlaceholder}
-                numberOfLines={1}
-              >
-                {selectedSpeaker?.displayName ?? t('assignments.selectElderMs')}
-              </ThemedText>
-              <Ionicons
-                name={speakerExpanded ? 'chevron-up-outline' : 'chevron-down-outline'}
-                size={16}
-                color={colors.textMuted}
-              />
-            </TouchableOpacity>
-
-            {!speakerUserId && isWeekendDateKey(talkDate) && (
-              <TouchableOpacity accessibilityRole="button" style={styles.chip} disabled={suggesting || saving}
-                onPress={() => void suggestSpeaker()}>
-                <ThemedText>{t('hospitality.fillVacancies')}</ThemedText>
-              </TouchableOpacity>
-            )}
-            {speakerExpanded ? (
-              <View style={styles.dropdown}>
-                <TextInput
-                  style={styles.input}
-                  value={speakerSearch}
-                  onChangeText={setSpeakerSearch}
-                  placeholder={t('assignments.searchNameEmail')}
-                  placeholderTextColor={colors.textDisabled}
-                />
-                <ScrollView
-                  style={styles.dropdownList}
-                  nestedScrollEnabled
-                  keyboardShouldPersistTaps="handled"
-                >
-                  {filteredEligibleSpeakers.map((user) => {
-                    const selected = speakerUserId === user.uid;
-                    return (
-                      <TouchableOpacity
-                        key={user.uid}
-                        style={[styles.userOption, selected && styles.userOptionSelected]}
-                        onPress={() => {
-                          setSpeakerUserId(user.uid);
-                          setSpeakerExpanded(false);
-                          setSpeakerSearch('');
-                          setErrors((current) => ({ ...current, speakerUserId: undefined }));
-                        }}
-                        activeOpacity={0.8}
-                      >
-                        <ThemedText style={[styles.userOptionName, selected && styles.userOptionNameSelected]}>
-                          {user.displayName}
-                        </ThemedText>
-                        {user.email ? <ThemedText style={styles.userOptionEmail}>{user.email}</ThemedText> : null}
-                        <ThemedText style={styles.userOptionMeta}>
-                          {user.isElder || user.privileges?.isElder
-                            ? t('assignments.elder')
-                            : t('assignments.ms')}
-                        </ThemedText>
-                      </TouchableOpacity>
-                    );
-                  })}
-                  {filteredEligibleSpeakers.length === 0 ? (
-                    <ThemedText style={styles.emptyDropdownText}>
-                      {t('assignments.noActiveEldersMs')}
-                    </ThemedText>
-                  ) : null}
-                </ScrollView>
+      <FlatList
+        data={talks}
+        keyExtractor={(talk) => talk.id}
+        renderItem={renderTalk}
+        contentContainerStyle={styles.listContent}
+        keyboardShouldPersistTaps="handled"
+        ListHeaderComponent={
+          <View style={styles.listHeader}>
+            <View style={styles.section}>
+              <View style={styles.sectionHeader}>
+                <ThemedText style={styles.sectionTitle}>
+                  {editingTalk ? t('assignments.editOutgoingTalk') : t('assignments.registerOutgoingTalk')}
+                </ThemedText>
+                {editingTalk ? (
+                  <TouchableOpacity style={styles.iconButton} onPress={resetForm}>
+                    <Ionicons name="close-outline" size={18} color={colors.textPrimary} />
+                  </TouchableOpacity>
+                ) : null}
               </View>
-            ) : null}
 
-            {usersError ? <ThemedText style={styles.errorText}>{usersError}</ThemedText> : null}
-            {eligibleSpeakers.length === 0 && !usersError ? (
-              <ThemedText style={styles.hintText}>
-                {t('assignments.noEldersMsHint')}
-              </ThemedText>
-            ) : null}
-            <ThemedText style={styles.hintText}>
-              {t('assignments.adminRoleHint')}
-            </ThemedText>
-          </Field>
+              <Field label={t('assignments.speakerLabel')} error={errors.speakerUserId}>
+                <UserSelectField
+                  title={t('assignments.speakerLabel')}
+                  users={eligibleSpeakers}
+                  selectedUserId={speakerUserId}
+                  placeholder={t('assignments.selectElderMs')}
+                  emptyLabel={t('assignments.noActiveEldersMs')}
+                  noSearchResultsLabel={t('assignments.noActiveEldersMs')}
+                  hasError={Boolean(errors.speakerUserId)}
+                  describeUser={(user) => [t(user.isElder ? 'assignments.elder' : 'assignments.ms'), user.email].filter(Boolean).join(' · ')}
+                  onSelect={(user) => {
+                    setSpeakerUserId(user.uid);
+                    setErrors((current) => ({ ...current, speakerUserId: undefined }));
+                  }}
+                />
 
-          <Field label={t('assignments.destCongLabel')} error={errors.destinationCongregationName}>
-            <TextInput
-              style={[styles.input, errors.destinationCongregationName && styles.inputError]}
-              value={destinationCongregationName}
-              onChangeText={setDestinationCongregationName}
-              placeholder={t('assignments.destCongPlaceholder')}
-              placeholderTextColor={colors.textDisabled}
-            />
-          </Field>
+                {!speakerUserId && isWeekendDateKey(talkDate) && (
+                  <TouchableOpacity accessibilityRole="button" style={styles.chip} disabled={suggesting || saving}
+                    onPress={() => void suggestSpeaker()}>
+                    <ThemedText>{t('hospitality.fillVacancies')}</ThemedText>
+                  </TouchableOpacity>
+                )}
+                {usersError ? <ThemedText style={styles.errorText}>{usersError}</ThemedText> : null}
+                {eligibleSpeakers.length === 0 && !usersError ? (
+                  <ThemedText style={styles.hintText}>
+                    {t('assignments.noEldersMsHint')}
+                  </ThemedText>
+                ) : null}
+                <ThemedText style={styles.hintText}>
+                  {t('assignments.adminRoleHint')}
+                </ThemedText>
+              </Field>
 
-          <View style={styles.row}>
-            <View style={styles.col}>
-              <Field label={t('assignments.dateLabel')} error={errors.talkDate}>
+              <Field label={t('assignments.destCongLabel')} error={errors.destinationCongregationName}>
                 <TextInput
-                  style={[styles.input, errors.talkDate && styles.inputError]}
-                  value={talkDate}
-                  onChangeText={setTalkDate}
-                  placeholder="2026-05-09"
+                  style={[styles.input, errors.destinationCongregationName && styles.inputError]}
+                  value={destinationCongregationName}
+                  onChangeText={setDestinationCongregationName}
+                  placeholder={t('assignments.destCongPlaceholder')}
                   placeholderTextColor={colors.textDisabled}
                 />
               </Field>
-            </View>
-            <View style={styles.col}>
-              <Field label={t('assignments.timeLabel')} error={errors.talkTime}>
-                <TextInput
-                  style={[styles.input, errors.talkTime && styles.inputError]}
-                  value={talkTime}
-                  onChangeText={setTalkTime}
-                  placeholder="10:00"
-                  placeholderTextColor={colors.textDisabled}
-                />
-              </Field>
-            </View>
-          </View>
 
-          <Field label={t('assignments.notesLabel')}>
-            <TextInput
-              style={[styles.input, styles.textarea]}
-              value={notes}
-              onChangeText={setNotes}
-              multiline
-              placeholder={t('assignments.optional')}
-              placeholderTextColor={colors.textDisabled}
-            />
-          </Field>
-
-          {editingTalk ? (
-            <Field label={t('assignments.statusLabel')}>
-              <View style={styles.chips}>
-                {(['scheduled', 'cancelled', 'completed'] as OutgoingTalkStatus[]).map((option) => {
-                  const selected = status === option;
-                  return (
-                    <TouchableOpacity
-                      key={option}
-                      style={[styles.chip, selected && styles.chipActive]}
-                      onPress={() => setStatus(option)}
-                    >
-                      <ThemedText style={[styles.chipText, selected && styles.chipTextActive]}>
-                        {getStatusLabel(option, t)}
-                      </ThemedText>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
-            </Field>
-          ) : null}
-
-          {errors.duplicate ? <ThemedText style={styles.errorText}>{errors.duplicate}</ThemedText> : null}
-
-          <TouchableOpacity
-            style={[styles.primaryButton, saving && styles.disabled]}
-            onPress={handleSave}
-            disabled={saving}
-          >
-            {saving ? (
-              <ActivityIndicator color={colors.onPrimary} />
-            ) : (
-              <ThemedText style={styles.primaryText}>
-                {editingTalk ? t('assignments.saveChanges') : t('assignments.registerOutgoingTalk')}
-              </ThemedText>
-            )}
-          </TouchableOpacity>
-        </View>
-
-        <View style={styles.section}>
-          <ThemedText style={styles.sectionTitle}>{t('assignments.scheduledTalks')}</ThemedText>
-          {talks.length === 0 ? (
-            <ThemedText style={styles.hintText}>{t('assignments.noTalks')}</ThemedText>
-          ) : (
-            <View style={styles.list}>
-              {talks.map((talk) => (
-                <View key={talk.id} style={styles.talkCard}>
-                  <View style={styles.cardHeader}>
-                    <View style={styles.cardText}>
-                      <ThemedText style={styles.cardTitle}>{talk.speakerName}</ThemedText>
-                      <ThemedText style={styles.cardSubtitle}>
-                        {talk.destinationCongregationName} - {talk.talkDate} {talk.talkTime}
-                      </ThemedText>
-                    </View>
-                    <ThemedText style={styles.statusText}>{getStatusLabel(talk.status, t)}</ThemedText>
-                  </View>
-                  {talk.notes ? <ThemedText style={styles.hintText}>{talk.notes}</ThemedText> : null}
-                  <View style={styles.actions}>
-                    <TouchableOpacity style={styles.secondaryButton} onPress={() => startEdit(talk)}>
-                      <ThemedText style={styles.secondaryText}>{t('assignments.editBtn')}</ThemedText>
-                    </TouchableOpacity>
-                    {talk.status === 'scheduled' ? (
-                      <>
-                        <TouchableOpacity
-                          style={styles.secondaryButton}
-                          onPress={() => void updateStatus(talk, 'cancelled')}
-                        >
-                          <ThemedText style={styles.secondaryText}>{t('assignments.cancelBtn')}</ThemedText>
-                        </TouchableOpacity>
-                        <TouchableOpacity
-                          style={styles.secondaryButton}
-                          onPress={() => void updateStatus(talk, 'completed')}
-                        >
-                          <ThemedText style={styles.secondaryText}>{t('assignments.completeBtn')}</ThemedText>
-                        </TouchableOpacity>
-                      </>
-                    ) : null}
-                  </View>
+              <View style={styles.row}>
+                <View style={styles.col}>
+                  <Field label={t('assignments.dateLabel')} error={errors.talkDate}>
+                    <TextInput
+                      style={[styles.input, errors.talkDate && styles.inputError]}
+                      value={talkDate}
+                      onChangeText={setTalkDate}
+                      placeholder="2026-05-09"
+                      placeholderTextColor={colors.textDisabled}
+                    />
+                  </Field>
                 </View>
-              ))}
+                <View style={styles.col}>
+                  <Field label={t('assignments.timeLabel')} error={errors.talkTime}>
+                    <TextInput
+                      style={[styles.input, errors.talkTime && styles.inputError]}
+                      value={talkTime}
+                      onChangeText={setTalkTime}
+                      placeholder="10:00"
+                      placeholderTextColor={colors.textDisabled}
+                    />
+                  </Field>
+                </View>
+              </View>
+
+              <Field label={t('assignments.notesLabel')}>
+                <TextInput
+                  style={[styles.input, styles.textarea]}
+                  value={notes}
+                  onChangeText={setNotes}
+                  multiline
+                  placeholder={t('assignments.optional')}
+                  placeholderTextColor={colors.textDisabled}
+                />
+              </Field>
+
+              {editingTalk ? (
+                <Field label={t('assignments.statusLabel')}>
+                  <View style={styles.chips}>
+                    {(['scheduled', 'cancelled', 'completed'] as OutgoingTalkStatus[]).map((option) => {
+                      const selected = status === option;
+                      return (
+                        <TouchableOpacity
+                          key={option}
+                          style={[styles.chip, selected && styles.chipActive]}
+                          onPress={() => setStatus(option)}
+                        >
+                          <ThemedText style={[styles.chipText, selected && styles.chipTextActive]}>
+                            {getStatusLabel(option, t)}
+                          </ThemedText>
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </View>
+                </Field>
+              ) : null}
+
+              {errors.duplicate ? <ThemedText style={styles.errorText}>{errors.duplicate}</ThemedText> : null}
+
+              <TouchableOpacity
+                style={[styles.primaryButton, saving && styles.disabled]}
+                onPress={handleSave}
+                disabled={saving}
+              >
+                {saving ? (
+                  <ActivityIndicator color={colors.onPrimary} />
+                ) : (
+                  <ThemedText style={styles.primaryText}>
+                    {editingTalk ? t('assignments.saveChanges') : t('assignments.registerOutgoingTalk')}
+                  </ThemedText>
+                )}
+              </TouchableOpacity>
             </View>
-          )}
-        </View>
-      </ScrollView>
+            <ThemedText style={styles.sectionTitle}>{t('assignments.scheduledTalks')}</ThemedText>
+          </View>
+        }
+        ListEmptyComponent={<ThemedText style={styles.hintText}>{t('assignments.noTalks')}</ThemedText>}
+      />
     </ScreenContainer>
   );
 }
@@ -630,41 +558,6 @@ const createStyles = (colors: AppColorSet) =>
     },
     inputError: { borderColor: colors.error },
     textarea: { minHeight: 84, textAlignVertical: 'top' },
-    selectTrigger: {
-      borderWidth: 1,
-      borderColor: colors.border,
-      backgroundColor: colors.backgroundLight,
-      borderRadius: 9,
-      paddingHorizontal: 10,
-      paddingVertical: 10,
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      gap: 8,
-    },
-    selectText: { flex: 1, color: colors.textPrimary, fontSize: 14, fontWeight: '700' },
-    selectPlaceholder: { flex: 1, color: colors.textDisabled, fontSize: 14 },
-    dropdown: { gap: 8 },
-    dropdownList: {
-      maxHeight: 240,
-      borderWidth: 1,
-      borderColor: colors.border,
-      borderRadius: 10,
-      backgroundColor: colors.backgroundLight,
-    },
-    userOption: {
-      paddingHorizontal: 12,
-      paddingVertical: 10,
-      borderBottomWidth: 1,
-      borderBottomColor: colors.border,
-      gap: 2,
-    },
-    userOptionSelected: { backgroundColor: colors.primary + '20' },
-    userOptionName: { color: colors.textPrimary, fontSize: 14, fontWeight: '700' },
-    userOptionNameSelected: { color: colors.primary },
-    userOptionEmail: { color: colors.textMuted, fontSize: 12 },
-    userOptionMeta: { color: colors.primary, fontSize: 11, fontWeight: '800' },
-    emptyDropdownText: { padding: 12, color: colors.textMuted, fontSize: 12 },
     row: { flexDirection: 'row', gap: 10 },
     col: { flex: 1 },
     chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
@@ -715,8 +608,10 @@ const createStyles = (colors: AppColorSet) =>
       padding: 12,
     },
     noticeText: { color: colors.warning, fontSize: 13, fontWeight: '700' },
-    list: { gap: 10 },
+    listContent: { padding: 16, paddingBottom: 32 },
+    listHeader: { gap: 14, marginBottom: 10 },
     talkCard: {
+      marginBottom: 10,
       borderWidth: 1,
       borderColor: colors.border,
       borderRadius: 10,

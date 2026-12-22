@@ -15,6 +15,7 @@ import { LoadingState } from '@/src/components/common/LoadingState';
 import { DatePickerModal } from '@/src/components/forms/DatePickerModal';
 import { PageHeader } from '@/src/components/layout/PageHeader';
 import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
+import { UserSelectField } from '@/src/components/forms/UserSelectField';
 import { ThemedText } from '@/src/components/themed-text';
 import { useAuth } from '@/src/context/auth-context';
 import { useUser } from '@/src/context/user-context';
@@ -114,8 +115,6 @@ export function AssignmentFormScreen() {
   const [datePickerVisible, setDatePickerVisible] = useState(false);
   const [users, setUsers] = useState<AppUser[]>([]);
   const [outgoingTalks, setOutgoingTalks] = useState<OutgoingTalk[]>([]);
-  const [userSearch, setUserSearch] = useState('');
-  const [isUserDropdownOpen, setIsUserDropdownOpen] = useState(false);
   const [meetingId, setMeetingId] = useState('');
   const [meetings, setMeetings] = useState<Meeting[]>([]);
   const [cleaningGroupId, setCleaningGroupId] = useState('');
@@ -190,11 +189,9 @@ export function AssignmentFormScreen() {
           if (defaultAssignee) {
             setAssignedToUid(defaultAssignee.uid);
             setAssignedToName(defaultAssignee.displayName);
-            setUserSearch(defaultAssignee.displayName);
           } else {
             setAssignedToUid('');
             setAssignedToName(appUser?.displayName ?? '');
-            setUserSearch('');
           }
           return;
         }
@@ -210,7 +207,6 @@ export function AssignmentFormScreen() {
         setPriority(assignmentDoc.priority);
         setAssignedToName(assignmentDoc.assignedToName);
         setAssignedToUid(assignmentDoc.assignedToUid ?? '');
-        setUserSearch(assignmentDoc.assignedToName ?? '');
         if (assignmentDoc.assignedToUid?.startsWith('manual:')) {
           setPersonAssignmentMode('manual');
           setManualAssigneeName(assignmentDoc.assignedToName ?? '');
@@ -416,34 +412,10 @@ export function AssignmentFormScreen() {
     [meetings]
   );
 
-  const filteredUsers = useMemo(() => {
-    const q = userSearch.trim().toLowerCase();
-    if (!q) return users;
-
-    return users.filter((item) => {
-      const name = item.displayName.toLowerCase();
-      const email = item.email.toLowerCase();
-      return name.includes(q) || email.includes(q);
-    });
-  }, [userSearch, users]);
-
-  const selectAssignee = (selectedUser: AppUser) => {
-    if (blockedOutgoingTalkUserIds.has(selectedUser.uid)) return;
+  const selectAssignee = (selectedUser: Pick<AppUser, 'uid' | 'displayName'>) => {
     setAssignedToUid(selectedUser.uid);
     setAssignedToName(selectedUser.displayName);
-    setUserSearch(selectedUser.displayName);
-    setIsUserDropdownOpen(false);
     setErrors((current) => ({ ...current, assignedTo: undefined }));
-  };
-
-  const toggleUserDropdown = () => {
-    setIsUserDropdownOpen((current) => {
-      const next = !current;
-      if (next) {
-        setUserSearch('');
-      }
-      return next;
-    });
   };
 
   if (loading || loadingProfile) return <LoadingState />;
@@ -686,7 +658,6 @@ export function AssignmentFormScreen() {
                 style={[styles.chip, personAssignmentMode === 'manual' && styles.chipActive]}
                 onPress={() => {
                   setPersonAssignmentMode('manual');
-                  setIsUserDropdownOpen(false);
                 }}
                 activeOpacity={0.8}
                 disabled={!canEditForm}
@@ -725,79 +696,18 @@ export function AssignmentFormScreen() {
               </>
             ) : (
               <>
-            <TouchableOpacity
-              style={[styles.selectTrigger, errors.assignedTo && styles.inputError]}
-              onPress={toggleUserDropdown}
-              activeOpacity={0.8}
+            <UserSelectField
+              title={t('forms.assignment.selectUser')}
+              users={users}
+              selectedUserId={assignedToUid}
+              selectedName={assignedToUid ? assignedToName : undefined}
+              placeholder={t('forms.assignment.selectUser')}
+              noSearchResultsLabel={t('forms.assignment.noMatches')}
+              blockedUserIds={blockedOutgoingTalkUserIds}
               disabled={!canEditForm}
-            >
-              <ThemedText style={assignedToUid ? styles.selectTriggerText : styles.selectPlaceholderText}>
-                {assignedToUid ? assignedToName : t('forms.assignment.selectUser')}
-              </ThemedText>
-              <Ionicons
-                name={isUserDropdownOpen ? 'chevron-up' : 'chevron-down'}
-                size={18}
-                color={colors.textMuted}
-              />
-            </TouchableOpacity>
-
-            {isUserDropdownOpen ? (
-              <View style={styles.userDropdownPanel}>
-                <TextInput
-                  style={styles.input}
-                  value={userSearch}
-                  onChangeText={setUserSearch}
-                  placeholder={t('forms.assignment.search')}
-                  placeholderTextColor={colors.textDisabled}
-                  editable={canEditForm}
-                />
-
-                <ScrollView
-                  style={styles.userDropdownList}
-                  nestedScrollEnabled
-                  keyboardShouldPersistTaps="handled"
-                >
-                  {filteredUsers.map((item, index) => {
-                    const selected = assignedToUid === item.uid;
-                    const isLast = index === filteredUsers.length - 1;
-                    const isBlocked = blockedOutgoingTalkUserIds.has(item.uid);
-                    return (
-                      <TouchableOpacity
-                        key={item.uid}
-                        style={[
-                          styles.userItem,
-                          selected && styles.userItemSelected,
-                          isBlocked && styles.userItemDisabled,
-                          isLast && styles.userItemLast,
-                        ]}
-                        onPress={() => selectAssignee(item)}
-                        activeOpacity={0.8}
-                        disabled={!canEditForm || isBlocked}
-                      >
-                        <View style={styles.userInfo}>
-                          <ThemedText style={[styles.userName, isBlocked && styles.userItemDisabledText]}>
-                            {item.displayName}
-                          </ThemedText>
-                          {item.email ? <ThemedText style={styles.userEmail}>{item.email}</ThemedText> : null}
-                          {isBlocked ? (
-                            <ThemedText style={styles.userBlockedText}>
-                              {t('forms.assignment.outgoingTalk')}
-                            </ThemedText>
-                          ) : null}
-                        </View>
-                        {selected ? (
-                          <Ionicons name="checkmark-circle" size={18} color={colors.primary} />
-                        ) : null}
-                      </TouchableOpacity>
-                    );
-                  })}
-                </ScrollView>
-              </View>
-            ) : null}
-
-            {isUserDropdownOpen && users.length > 0 && filteredUsers.length === 0 ? (
-              <ThemedText style={styles.hintText}>{t('forms.assignment.noMatches')}</ThemedText>
-            ) : null}
+              hasError={Boolean(errors.assignedTo)}
+              onSelect={selectAssignee}
+            />
 
             {assignedToUid ? (
               <ThemedText style={styles.hintText}>{t('forms.assignment.selected', { name: assignedToName })}</ThemedText>
@@ -928,14 +838,6 @@ const createStyles = (colors: AppColorSet) =>
       fontSize: 12,
       color: colors.textMuted,
     },
-    userList: {
-      marginTop: 8,
-      borderRadius: 10,
-      borderWidth: 1,
-      borderColor: colors.border,
-      backgroundColor: colors.backgroundLight,
-      overflow: 'hidden',
-    },
     selectTrigger: {
       backgroundColor: colors.surface,
       borderWidth: 1,
@@ -953,61 +855,5 @@ const createStyles = (colors: AppColorSet) =>
       fontSize: 15,
       color: colors.textPrimary,
       fontWeight: '600',
-    },
-    selectPlaceholderText: {
-      flex: 1,
-      fontSize: 15,
-      color: colors.textDisabled,
-    },
-    userDropdownPanel: {
-      marginTop: 8,
-      gap: 8,
-    },
-    userDropdownList: {
-      maxHeight: 220,
-      borderRadius: 10,
-      borderWidth: 1,
-      borderColor: colors.border,
-      backgroundColor: colors.backgroundLight,
-    },
-    userItem: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      gap: 8,
-      paddingHorizontal: 12,
-      paddingVertical: 10,
-      borderBottomWidth: 1,
-      borderBottomColor: colors.border,
-    },
-    userItemLast: {
-      borderBottomWidth: 0,
-    },
-    userItemSelected: {
-      backgroundColor: colors.primary + '14',
-    },
-    userItemDisabled: {
-      opacity: 0.5,
-    },
-    userItemDisabledText: {
-      color: colors.textDisabled,
-    },
-    userBlockedText: {
-      fontSize: 11,
-      color: colors.warning,
-      fontWeight: '700',
-    },
-    userInfo: {
-      flex: 1,
-      gap: 2,
-    },
-    userName: {
-      fontSize: 14,
-      color: colors.textPrimary,
-      fontWeight: '600',
-    },
-    userEmail: {
-      fontSize: 12,
-      color: colors.textMuted,
     },
   });

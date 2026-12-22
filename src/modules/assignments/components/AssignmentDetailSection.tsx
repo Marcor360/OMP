@@ -4,9 +4,6 @@ import { StyleSheet, View } from 'react-native';
 import { ThemedText } from '@/src/components/themed-text';
 import {
   Assignment,
-  ASSIGNMENT_CATEGORY_LABELS,
-  ASSIGNMENT_STATUS_LABELS,
-  ASSIGNMENT_SUBTYPE_LABELS,
 } from '@/src/modules/assignments/types/assignment.types';
 import { type AppColors as AppColorSet, useAppColors } from '@/src/styles';
 import { type I18nContextType, useI18n } from '@/src/i18n';
@@ -41,7 +38,7 @@ export function AssignmentDetailSection({ assignment }: AssignmentDetailSectionP
 
   return (
     <View style={styles.container}>
-      <InfoRow label={t('assignments.detailSection.category')} value={ASSIGNMENT_CATEGORY_LABELS[assignment.category]} />
+      <InfoRow label={t('assignments.detailSection.category')} value={t(`assignments.categories.${assignment.category}`)} />
       <InfoRow
         label={t('assignments.detailSection.date')}
         value={formatAssignmentDate(assignment.date, t, formatDateTime)}
@@ -59,7 +56,7 @@ export function AssignmentDetailSection({ assignment }: AssignmentDetailSectionP
             label={t('assignments.detailSection.subType')}
             value={
               assignment.subType
-                ? ASSIGNMENT_SUBTYPE_LABELS[assignment.subType]
+                ? t(`assignments.subtype.${assignment.subType}`)
                 : t('assignments.detailSection.noSubType')
             }
           />
@@ -71,7 +68,7 @@ export function AssignmentDetailSection({ assignment }: AssignmentDetailSectionP
       ) : null}
 
       {assignment.status ? (
-        <InfoRow label={t('assignments.detailSection.status')} value={ASSIGNMENT_STATUS_LABELS[assignment.status]} />
+        <InfoRow label={t('assignments.detailSection.status')} value={t(`assignments.status.${assignment.status}`)} />
       ) : null}
 
       {assignment.title ? <InfoRow label={t('assignments.detailSection.title')} value={assignment.title} multiline /> : null}

@@ -1,16 +1,14 @@
 import { View } from 'react-native';
 
 import { ThemedText } from '@/src/components/themed-text';
+import { useI18n } from '@/src/i18n/index';
 import type { UserFormActions, UserFormState } from '@/src/screens/users/user-form/user-form.types';
 import { Field, ToggleChip } from '@/src/screens/users/user-form/components/form-controls';
 import { createUserFormStyles } from '@/src/screens/users/user-form/components/user-form.styles';
 import { useAppColors } from '@/src/styles';
 import type { PermissionDepartment } from '@/src/types/user';
 import {
-  ACTION_LABELS,
-  DEPARTMENT_LABELS,
   SUPERVISOR_PERMISSION_TEMPLATE,
-  TERRITORY_ACTION_LABELS,
   TERRITORY_PERMISSION_ACTIONS,
 } from '@/src/utils/permissions/permissions';
 
@@ -23,25 +21,26 @@ export function PermissionsSection({
 }) {
   const colors = useAppColors();
   const styles = createUserFormStyles(colors);
+  const { t } = useI18n();
 
   return (
     <>
       {state.role === 'supervisor' ? (
-        <Field label="Funciones permitidas para este supervisor">
+        <Field label={t('users.form.supervisorPermissions')}>
           <ThemedText style={styles.hintText}>
-            Activa solo las acciones que este supervisor podra realizar. Las asignaciones de servicio tambien pueden sumar permisos.
+            {t('users.form.supervisorPermissionsHint')}
           </ThemedText>
           <View style={styles.permissionGroups}>
             {Object.entries(SUPERVISOR_PERMISSION_TEMPLATE).map(([department, departmentActions]) => (
               <View key={department} style={styles.permissionGroup}>
                 <ThemedText style={styles.permissionGroupTitle}>
-                  {DEPARTMENT_LABELS[department as PermissionDepartment]}
+                  {t(`permissions.department.${department as PermissionDepartment}`)}
                 </ThemedText>
                 <View style={styles.departmentRow}>
                   {departmentActions.map((action) => (
                     <ToggleChip
                       key={`${department}:${action}`}
-                      label={ACTION_LABELS[action]}
+                      label={t(`permissions.action.${action}`)}
                       selected={state.permissions[department as PermissionDepartment]?.[action] === true}
                       disabled={!state.isAdmin}
                       onPress={() => actions.togglePermission(department as PermissionDepartment, action)}
@@ -53,7 +52,7 @@ export function PermissionsSection({
                     {TERRITORY_PERMISSION_ACTIONS.map((action) => (
                       <ToggleChip
                         key={`predicacion:territories:${action}`}
-                        label={TERRITORY_ACTION_LABELS[action]}
+                        label={t(`permissions.territoryAction.${action}`)}
                         selected={state.permissions.predicacion?.territories?.[action] === true}
                         disabled={!state.isAdmin}
                         onPress={() => actions.toggleTerritoryPermission(action)}
@@ -67,7 +66,7 @@ export function PermissionsSection({
         </Field>
       ) : null}
 
-      <Field label="Permisos asignados">
+      <Field label={t('users.form.assignedPermissions')}>
         {state.allowedPermissionLabels.length > 0 ? (
           <View style={styles.permissionSummary}>
             {state.allowedPermissionLabels.map((item) => (
@@ -77,7 +76,7 @@ export function PermissionsSection({
             ))}
           </View>
         ) : (
-          <ThemedText style={styles.hintText}>Sin permisos adicionales registrados.</ThemedText>
+          <ThemedText style={styles.hintText}>{t('users.form.noPermissions')}</ThemedText>
         )}
       </Field>
     </>

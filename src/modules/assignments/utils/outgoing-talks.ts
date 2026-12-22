@@ -2,9 +2,6 @@ import { AppUser } from '@/src/types/user';
 import { formatDateKey, getWeekRangeForDate, parseDateKey } from '@/src/utils/dates/week-range';
 import { OutgoingTalk } from '@/src/modules/assignments/types/outgoing-talks.types';
 
-export const OUTGOING_TALK_BLOCK_MESSAGE =
-  'No disponible: salida a discursar esta semana';
-
 export const canBeOutgoingSpeaker = (
   user: Pick<AppUser, 'isActive' | 'congregationId' | 'isElder' | 'isMinisterialServant'> | null | undefined,
   currentCongregationId: string

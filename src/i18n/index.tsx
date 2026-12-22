@@ -11,14 +11,10 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 
-import { ar } from '@/src/i18n/locales/ar';
 import { en } from '@/src/i18n/locales/en';
 import { es } from '@/src/i18n/locales/es';
-import { fr } from '@/src/i18n/locales/fr';
-import { hi } from '@/src/i18n/locales/hi';
-import { zh } from '@/src/i18n/locales/zh';
 import { getLocaleForLanguage, setActiveLocale } from '@/src/i18n/active-locale';
-import { interpolate } from '@/src/i18n/interpolate';
+import { translate } from '@/src/i18n/translate';
 
 export type SupportedLanguage = 'es' | 'en' | 'fr' | 'ar' | 'hi' | 'zh';
 
@@ -26,29 +22,11 @@ const LANGUAGE_STORAGE_KEY = '@omp/language';
 const LANGUAGE_ONBOARDING_STORAGE_KEY = '@omp/language-onboarding-complete';
 const DEFAULT_LANGUAGE: SupportedLanguage = 'es';
 
-const translations = {
-  es,
-  en,
-  fr,
-  ar,
-  hi,
-  zh,
-} as const;
-
 type Leaves<T> = T extends string
   ? ''
   : { [K in keyof T & string]: T[K] extends string ? K : `${K}.${Leaves<T[K]>}` }[keyof T & string];
 
 export type AppTranslationKey = Leaves<import('@/src/i18n/locales/es').EsTranslations>;
-
-function getNestedValue<T extends object>(obj: T, path: string): unknown {
-  return path.split('.').reduce<unknown>((acc, key) => {
-    if (acc && typeof acc === 'object' && key in acc) {
-      return (acc as Record<string, unknown>)[key];
-    }
-    return undefined;
-  }, obj as unknown);
-}
 
 export interface I18nContextType {
   language: SupportedLanguage;
@@ -141,40 +119,7 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const t = useCallback(
-    (key: AppTranslationKey, vars?: Record<string, string | number>): string => {
-      // Pluralization: if vars.count is provided, try key + '_plural' first when count != 1
-      const resolveKey = (k: string): string | undefined => {
-        let value = (translations[language] as Record<string, unknown>)[k];
-        if (value === undefined) {
-          value = getNestedValue(translations[language], k);
-        }
-        if (typeof value === 'string') return value;
-
-        // Fallback to English
-        if (language !== 'en') {
-          let fallback = (translations.en as Record<string, unknown>)[k];
-          if (fallback === undefined) {
-            fallback = getNestedValue(translations.en, k);
-          }
-          if (typeof fallback === 'string') return fallback;
-        }
-        return undefined;
-      };
-
-      let resolved: string | undefined;
-
-      if (vars && typeof vars.count === 'number' && vars.count !== 1) {
-        resolved = resolveKey(key + '_plural') ?? resolveKey(key);
-      } else {
-        resolved = resolveKey(key);
-      }
-
-      if (resolved === undefined) {
-        return key;
-      }
-
-      return vars ? interpolate(resolved, vars) : resolved;
-    },
+    (key: AppTranslationKey, vars?: Record<string, string | number>): string => translate(language, key, vars),
     [language]
   );
 

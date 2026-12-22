@@ -60,6 +60,7 @@ function ProtectedSessionSetup() {
 }
 
 export default function ProtectedLayout() {
+  const { t } = useI18n();
   const { user, loading } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
@@ -79,7 +80,7 @@ export default function ProtectedLayout() {
   }, [loading, pathname, router, searchParams, user]);
 
   if (loading || !user) {
-    return <LoadingState message="Verificando acceso..." />;
+    return <LoadingState message={t('common.verifyingAccess')} />;
   }
 
   return (
@@ -134,7 +135,7 @@ function ProtectedContent() {
   const { showInactivityWarning, secondsLeft, extendSession, logout } = useAuth();
 
   if (loadingProfile) {
-    return <LoadingState message="Verificando acceso..." />;
+    return <LoadingState message={t('common.verifyingAccess')} />;
   }
 
   if (!isSessionValid) {

@@ -25,7 +25,7 @@ import { useUser } from '@/src/context/user-context';
 import { type I18nContextType, useI18n } from '@/src/i18n/index';
 import { LANGUAGE_DISPLAY_NAME } from '@/src/i18n/language-options';
 import { usePermissions } from '@/src/hooks/use-permissions';
-import { AppUser, ROLE_LABELS } from '@/src/types/user';
+import { AppUser } from '@/src/types/user';
 import { CongregationPlanUsage } from '@/src/types/congregation-plan';
 import { getCongregationPlanUsage } from '@/src/services/congregations/congregations-service';
 import {
@@ -576,7 +576,7 @@ function AccountCard({ appUser, isWide }: { appUser: AppUser | null; isWide: boo
           <Ionicons name="shield-checkmark-outline" size={18} color={colors.primary} />
           <ThemedText style={styles.roleLabel}>{t('settings.account.role')}</ThemedText>
         </View>
-        <StatusChip label={appUser ? ROLE_LABELS[appUser.role] : '--'} tone="info" />
+        <StatusChip label={appUser ? t(`role.${appUser.role}`) : '--'} tone="info" />
       </View>
     </View>
   );

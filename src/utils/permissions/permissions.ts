@@ -60,40 +60,6 @@ const FULL_DEPARTMENT_PERMISSIONS = {
   export: true,
 } satisfies Record<PermissionAction, boolean>;
 
-export const DEPARTMENT_LABELS: Record<PermissionDepartment, string> = {
-  usuarios: 'Usuarios',
-  reuniones: 'Reuniones',
-  limpieza: 'Limpieza',
-  departments: 'Organigrama',
-  organigrama: 'Organigrama congregacional',
-  predicacion: 'Predicacion',
-  tesoreria: 'Tesoreria',
-  pagos: 'Pagos',
-  configuracion: 'Configuracion',
-  avisos: 'Avisos',
-  asignaciones: 'Asignaciones',
-  acomodadores_microfonos: 'Acomodadores y Microfonos',
-};
-
-export const ACTION_LABELS: Record<PermissionAction, string> = {
-  view: 'Ver',
-  create: 'Crear',
-  edit: 'Editar',
-  delete: 'Eliminar',
-  manage: 'Gestionar',
-  approve: 'Aprobar',
-  export: 'Exportar',
-};
-
-export const TERRITORY_ACTION_LABELS: Record<TerritoryPermissionAction, string> = {
-  view: 'Ver predicacion',
-  create: 'Crear territorios de predicacion',
-  edit: 'Editar territorios de predicacion',
-  delete: 'Desactivar territorios de predicacion',
-  assign: 'Asignar territorios de predicacion',
-  manage: 'Administrar predicacion',
-};
-
 export const SUPERVISOR_PERMISSION_TEMPLATE: Partial<Record<PermissionDepartment, PermissionAction[]>> = {
   usuarios: ['view', 'create', 'edit', 'delete'],
   reuniones: ['view', 'create', 'edit', 'delete', 'manage'],

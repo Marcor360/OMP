@@ -3,11 +3,11 @@ import { Ionicons } from '@expo/vector-icons';
 import { StyleSheet, TouchableOpacity, View } from 'react-native';
 
 import { ThemedText } from '@/src/components/themed-text';
+import { useI18n } from '@/src/i18n/index';
 import {
   AssignmentCategory,
   AssignmentTab,
   AssignmentSummary,
-  ASSIGNMENT_CATEGORY_LABELS,
 } from '@/src/modules/assignments/types/assignment.types';
 import { type AppColors as AppColorSet, useAppColors } from '@/src/styles';
 
@@ -56,6 +56,7 @@ export function AssignmentSummaryCards({
 }: AssignmentSummaryCardsProps) {
   const colors = useAppColors();
   const styles = createStyles(colors);
+  const { t } = useI18n();
 
   return (
     <View style={styles.container}>
@@ -79,7 +80,7 @@ export function AssignmentSummaryCards({
             </View>
 
             <View style={styles.textWrap}>
-              <ThemedText style={styles.label}>{ASSIGNMENT_CATEGORY_LABELS[category]}</ThemedText>
+              <ThemedText style={styles.label}>{t(`assignments.categories.${category}`)}</ThemedText>
               <ThemedText style={[styles.count, { color: accent }]}>
                 {summary[category]}
               </ThemedText>

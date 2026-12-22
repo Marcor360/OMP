@@ -64,7 +64,7 @@ export function DashboardEventsSection({
       });
       onRefresh();
     } catch (requestError) {
-      showAlert('Error', formatFirestoreError(requestError));
+      showAlert(t('common.error'), formatFirestoreError(requestError));
     }
   };
 

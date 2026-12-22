@@ -265,9 +265,9 @@ export function formatMonthHeader(year: number, month: number): string {
 }
 
 /**
- * Etiquetas de encabezado del calendario (lun-sáb en español abreviado).
+ * Días del encabezado del calendario (lunes a sábado).
  */
-export const WEEK_HEADER_LABELS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+export const WEEK_HEADER_DAYS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'] as const;
 
 /**
  * Navega entre meses: devuelve { year, month } del mes anterior o siguiente.

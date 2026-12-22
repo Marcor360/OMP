@@ -6,9 +6,9 @@ import { Ionicons } from '@expo/vector-icons';
 import { ThemedText } from '@/src/components/themed-text';
 import { StatusBadge, useStatusColors } from '@/src/components/common/StatusBadge';
 import { type AppColors as AppColorSet, useAppColors } from '@/src/styles';
-import { Assignment, ASSIGNMENT_PRIORITY_LABELS, ASSIGNMENT_STATUS_LABELS } from '@/src/types/assignment';
+import { Assignment } from '@/src/types/assignment';
 import { formatDate, isOverdue } from '@/src/utils/dates/dates';
-import { useOptionalI18n } from '@/src/i18n/index';
+import { useI18n } from '@/src/i18n/index';
 
 interface AssignmentCardProps {
   assignment: Assignment;
@@ -43,7 +43,7 @@ export function AssignmentCard({ assignment, onPress }: AssignmentCardProps) {
   const colors = useAppColors();
   const { assignmentStatusColor, priorityColor } = useStatusColors();
   const styles = createStyles(colors);
-  const i18n = useOptionalI18n();
+  const { t } = useI18n();
   const dateOverdue = isOverdue(getOverdueDate(assignment));
   const effectiveStatus =
     assignment.status === 'overdue' && !dateOverdue ? 'pending' : assignment.status;
@@ -75,10 +75,10 @@ export function AssignmentCard({ assignment, onPress }: AssignmentCardProps) {
               color={priorityColor[assignment.priority]}
             />
           </View>
-          <ThemedText style={styles.priority}>{ASSIGNMENT_PRIORITY_LABELS[assignment.priority]}</ThemedText>
+          <ThemedText style={styles.priority}>{t(`assignments.priority.${assignment.priority}`)}</ThemedText>
           <View style={styles.spacer} />
           <StatusBadge
-            label={ASSIGNMENT_STATUS_LABELS[effectiveStatus]}
+            label={t(`assignments.status.${effectiveStatus}`)}
             color={assignmentStatusColor[effectiveStatus]}
             size="sm"
           />
@@ -102,7 +102,7 @@ export function AssignmentCard({ assignment, onPress }: AssignmentCardProps) {
               color={overdue ? colors.error : colors.textMuted}
             />
             <ThemedText style={[styles.meta, overdue && { color: colors.error }]}>
-              {overdue ? `${i18n?.t('components.cards.assignmentOverdue') ?? 'Vencida:'} ` : ''}
+              {overdue ? `${t('components.cards.assignmentOverdue')} ` : ''}
               {formatDate(assignment.dueDate)}
             </ThemedText>
           </View>

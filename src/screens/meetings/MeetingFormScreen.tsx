@@ -23,6 +23,7 @@ import { useAuth } from '@/src/context/auth-context';
 import { useUser } from '@/src/context/user-context';
 import { useMeetingsManagementPermission } from '@/src/hooks/use-meetings-management-permission';
 import { useI18n } from '@/src/i18n/index';
+import { translateActive } from '@/src/i18n/translate';
 import { isFirebaseErrorCode } from '@/src/lib/firebase/errors';
 import { meetingDocRef } from '@/src/lib/firebase/refs';
 import { normalizeMeeting } from '@/src/services/meetings/meeting.mapper';
@@ -36,7 +37,6 @@ import {
   extractWeekendSessionsFromSections,
 } from '@/src/services/meetings/weekend-meeting-adapter';
 import {
-  OUTGOING_TALK_BLOCK_MESSAGE,
   getBlockedOutgoingTalkUserIds,
 } from '@/src/modules/assignments/utils/outgoing-talks';
 import { getScheduledOutgoingTalksForWeek } from '@/src/modules/assignments/services/outgoing-talks.service';
@@ -49,8 +49,6 @@ import {
 } from '@/src/services/users/active-users-service';
 import { type AppColors as AppColorSet, useAppColors } from '@/src/styles';
 import {
-  MEETING_PUBLICATION_STATUS_LABELS,
-  MEETING_TYPE_LABELS,
 } from '@/src/types/meeting';
 import {
   MeetingProgramSection,
@@ -70,12 +68,10 @@ import {
   DEFAULT_TITLE_BY_TYPE,
   FORM_STEPS,
   FormStepKey,
-  MIDWEEK_MEETING_DAY_LABELS,
   MIDWEEK_MEETING_DAY_OPTIONS,
   MeetingConflictNotice,
   Mode,
   TYPE_OPTIONS,
-  WEEKEND_MEETING_DAY_LABELS,
   WeekendMeetingDay,
   MidweekMeetingDay,
   editorSectionToProgramSection,
@@ -259,7 +255,7 @@ export function MeetingFormScreen() {
         }
       } catch (requestError) {
         if (!cancelled) {
-          showAlert('Error', formatFirestoreError(requestError));
+          showAlert(translateActive('common.error'), formatFirestoreError(requestError));
           router.back();
         }
       } finally {
@@ -516,7 +512,11 @@ export function MeetingFormScreen() {
             title: t('meetings.form.programTitle'),
             subtitle: t('meetings.form.assignmentsSubtitle'),
           }]
-        : FORM_STEPS,
+        : FORM_STEPS.map((key) => ({
+            key,
+            title: t(`meetings.editor.step.${key}.title`),
+            subtitle: t(`meetings.editor.step.${key}.subtitle`),
+          })),
     [isAssignmentEditor, t]
   );
 
@@ -565,7 +565,7 @@ export function MeetingFormScreen() {
   };
 
   const showPanelErrors = (messages: string[]) => {
-    setPublishErrors(toPanelItems(messages));
+    setPublishErrors(toPanelItems(messages, t));
     requestAnimationFrame(() => {
       scrollRef.current?.scrollTo({ y: 0, animated: true });
     });
@@ -744,7 +744,6 @@ export function MeetingFormScreen() {
             mode={mode}
             meetingType={meetingType}
             selectedWeekLabel={selectedWeekLabel}
-            activeWeekHint={activeMeetingTemplate.getUiConfig().weekHint}
             resolvedMeetingDateRange={resolvedMeetingDateRange}
             weekendMeetingDay={weekendMeetingDay}
             midweekMeetingDay={midweekMeetingDay}
@@ -959,7 +958,6 @@ function MeetingDateStep({
   mode,
   meetingType,
   selectedWeekLabel,
-  activeWeekHint,
   resolvedMeetingDateRange,
   weekendMeetingDay,
   midweekMeetingDay,
@@ -978,7 +976,6 @@ function MeetingDateStep({
   mode: Mode;
   meetingType: MeetingProgramType;
   selectedWeekLabel: string;
-  activeWeekHint: string;
   resolvedMeetingDateRange: { startDate: Date; endDate: Date };
   weekendMeetingDay: WeekendMeetingDay;
   midweekMeetingDay: MidweekMeetingDay;
@@ -1015,7 +1012,7 @@ function MeetingDateStep({
               disabled={!canManage || mode === 'edit'}
             >
               <ThemedText style={[styles.chipText, meetingType === option && styles.chipTextActive]}>
-                {MEETING_TYPE_LABELS[option]}
+                {t(`meeting.type.${option}`)}
               </ThemedText>
             </TouchableOpacity>
           ))}
@@ -1048,14 +1045,17 @@ function MeetingDateStep({
           </TouchableOpacity>
         </View>
         <ThemedText style={styles.weekHint}>
-          {activeWeekHint} {mode === 'create' ? 'Las semanas pasadas quedan deshabilitadas.' : ''}
+          {t(`meetings.editor.weekHint.${meetingType}`)} {mode === 'create' ? t('meetings.editor.pastWeeksDisabled') : ''}
         </ThemedText>
       </Field>
 
       <Field label={t('meetings.editor.dateRange')}>
         <View style={styles.autoRangeBox}>
           <ThemedText style={styles.autoRangeText}>
-            {formatDateInput(resolvedMeetingDateRange.startDate)} al {formatDateInput(resolvedMeetingDateRange.endDate)}
+            {t('meetings.editor.rangeValue', {
+              start: formatDateInput(resolvedMeetingDateRange.startDate),
+              end: formatDateInput(resolvedMeetingDateRange.endDate),
+            })}
           </ThemedText>
         </View>
       </Field>
@@ -1077,14 +1077,14 @@ function MeetingDateStep({
                   disabled={!canManage}
                 >
                   <ThemedText style={[styles.chipText, weekendMeetingDay === dayOption && styles.chipTextActive]}>
-                    {WEEKEND_MEETING_DAY_LABELS[dayOption]} {formatDateInput(optionDate)}
+                    {t(`meetings.editor.day.${dayOption}`)} {formatDateInput(optionDate)}
                   </ThemedText>
                 </TouchableOpacity>
               );
             })}
           </View>
           <SelectedDateBanner
-            text={`${WEEKEND_MEETING_DAY_LABELS[weekendMeetingDay]} ${formatHumanDate(selectedWeekendMeetingDate)}`}
+            text={`${t(`meetings.editor.day.${weekendMeetingDay}`)} ${formatHumanDate(selectedWeekendMeetingDate)}`}
           />
         </Field>
       ) : (
@@ -1102,14 +1102,14 @@ function MeetingDateStep({
                   disabled={!canManage}
                 >
                   <ThemedText style={[styles.chipText, midweekMeetingDay === dayOption.value && styles.chipTextActive]}>
-                    {MIDWEEK_MEETING_DAY_LABELS[dayOption.value]} {formatDateInput(optionDate)}
+                    {t(`meetings.editor.day.${dayOption.value}`)} {formatDateInput(optionDate)}
                   </ThemedText>
                 </TouchableOpacity>
               );
             })}
           </View>
           <SelectedDateBanner
-            text={`${MIDWEEK_MEETING_DAY_LABELS[midweekMeetingDay]} ${formatHumanDate(selectedMidweekMeetingDate)}`}
+            text={`${t(`meetings.editor.day.${midweekMeetingDay}`)} ${formatHumanDate(selectedMidweekMeetingDate)}`}
           />
         </Field>
       )}
@@ -1122,7 +1122,7 @@ function MeetingDateStep({
         <View style={styles.warningBox}>
           <Ionicons name="information-circle-outline" size={18} color={colors.warningDark} />
           <ThemedText style={styles.warningText}>
-            Ya existe una reunion de este tipo para el rango seleccionado: {duplicateMeetingHint.title} ({duplicateMeetingHint.dateLabel}).
+            {t('meetings.editor.duplicateInRange', { title: duplicateMeetingHint.title, date: duplicateMeetingHint.dateLabel })}
           </ThemedText>
         </View>
       ) : null}
@@ -1207,7 +1207,7 @@ function MeetingBasicInfoStep({
       <Field label={t('meetings.editor.publication')}>
         <View style={styles.autoRangeBox}>
           <ThemedText style={styles.autoRangeText}>
-            {MEETING_PUBLICATION_STATUS_LABELS[publicationStatus]}
+            {t(`meeting.publication.${publicationStatus}`)}
           </ThemedText>
         </View>
       </Field>
@@ -1278,7 +1278,7 @@ function MeetingProgramStep({
         </>
       ) : (
         <>
-          <ModuleHelp text="Los lectores controlados por Acomodadores y microfonos se muestran bloqueados aqui." />
+          <ModuleHelp text={t('meetings.editor.readersHelp')} />
           <View style={styles.sectionHeaderRow}>
             <TouchableOpacity style={styles.addButton} onPress={() => {
               const key = `dynamic-${Date.now().toString(36)}`;
@@ -1423,7 +1423,7 @@ function MeetingCleaningStep({
               disabled={!canManage}
             >
               <ThemedText style={[styles.chipText, cleaningSelectionMode === option && styles.chipTextActive]}>
-                {option === 'none' ? 'Sin limpieza' : option === 'all' ? 'Limpieza general' : 'Elegir grupos'}
+                {t(`meetings.editor.cleaningMode.${option}`)}
               </ThemedText>
             </TouchableOpacity>
           ))}
@@ -1431,7 +1431,7 @@ function MeetingCleaningStep({
 
         {cleaningGroups.length === 0 ? (
           <ThemedText style={styles.weekHint}>
-            Crea grupos activos desde la pestana de Limpieza para poder asignarlos.
+            {t('meetings.editor.noCleaningGroups')}
           </ThemedText>
         ) : null}
 
@@ -1463,7 +1463,7 @@ function MeetingCleaningStep({
 
         {cleaningSelectionMode === 'all' && cleaningGroups.length > 0 ? (
           <ThemedText style={styles.weekHint}>
-            Se avisara a todos los grupos activos de limpieza.
+            {t('meetings.editor.allGroupsNotified')}
           </ThemedText>
         ) : null}
       </Field>
@@ -1502,7 +1502,7 @@ function MeetingReviewStep({
   const styles = createStyles(useAppColors());
   const enabledSections = effectiveSections.filter((section) => section.isEnabled !== false);
   const completeSections = enabledSections.filter((section) =>
-    !collectMissingAssignmentLabels([section]).length
+    !collectMissingAssignmentLabels([section], t).length
   );
   const cleaningLabel =
     cleaningSelectionMode === 'none'
@@ -1519,7 +1519,7 @@ function MeetingReviewStep({
       />
 
       <View style={styles.reviewGrid}>
-        <ReviewItem label={t('meetings.editor.reviewType')} value={MEETING_TYPE_LABELS[meetingType]} />
+        <ReviewItem label={t('meetings.editor.reviewType')} value={t(`meeting.type.${meetingType}`)} />
         <ReviewItem label={t('meetings.editor.reviewWeek')} value={selectedWeekLabel} />
         <ReviewItem label={t('meetings.editor.reviewDate')} value={formatHumanDate(selectedMeetingDate)} />
         <ReviewItem label={t('meetings.editor.location')} value={normalizeText(location) ?? t('meetings.editor.noLocation')} />
@@ -1530,7 +1530,7 @@ function MeetingReviewStep({
       {duplicateMeetingHint ? (
         <ReviewList
           title={t('meetings.editor.duplicate')}
-          items={[`Ya existe ${duplicateMeetingHint.title} para ${duplicateMeetingHint.dateLabel}.`]}
+          items={[t('meetings.editor.duplicateItem', { title: duplicateMeetingHint.title, date: duplicateMeetingHint.dateLabel })]}
           tone="warning"
         />
       ) : null}
@@ -1538,27 +1538,27 @@ function MeetingReviewStep({
       <ReviewList
         title={t('meetings.editor.completeSections')}
         items={completeSections.map((section) => section.title)}
-        emptyText="Todavia no hay secciones completas."
+        emptyText={t('meetings.editor.noCompleteSections')}
       />
 
       <ReviewList
         title={t('meetings.editor.missingAssignments')}
         items={missingAssignmentLabels}
-        emptyText="No se detectan asignaciones faltantes."
+        emptyText={t('meetings.editor.noMissingAssignments')}
         tone={missingAssignmentLabels.length > 0 ? 'warning' : 'success'}
       />
 
       <ReviewList
         title={t('meetings.editor.outgoing')}
-        items={blockedAssignedUserNames.map((name) => `${name}: ${OUTGOING_TALK_BLOCK_MESSAGE}.`)}
-        emptyText="No hay usuarios bloqueados en esta reunion."
+        items={blockedAssignedUserNames.map((name) => `${name}: ${t('assignments.outgoingTalkBlocked')}.`)}
+        emptyText={t('meetings.editor.noBlockedUsers')}
         tone={blockedAssignedUserNames.length > 0 ? 'warning' : 'success'}
       />
 
       <ReviewList
         title={t('meetings.editor.controlled')}
         items={controlledFieldLabels}
-        emptyText="No hay campos bloqueados por este modulo."
+        emptyText={t('meetings.editor.noControlledFields')}
       />
     </View>
   );
@@ -1586,12 +1586,13 @@ function ModuleHelp({ text }: { text: string }) {
 }
 
 function SelectedDateBanner({ text }: { text: string }) {
+  const { t } = useI18n();
   const colors = useAppColors();
   const styles = createStyles(colors);
   return (
     <View style={styles.selectedDateBanner}>
       <Ionicons name="calendar-clear-outline" size={15} color={colors.primary} />
-      <ThemedText style={styles.selectedDateText}>Fecha elegida: {text}</ThemedText>
+      <ThemedText style={styles.selectedDateText}>{t('meetings.editor.chosenDate', { date: text })}</ThemedText>
     </View>
   );
 }
@@ -1618,7 +1619,8 @@ function ReviewList({
   tone?: 'neutral' | 'success' | 'warning';
 }) {
   const styles = createStyles(useAppColors());
-  const content = items.length > 0 ? items : [emptyText ?? 'Sin elementos.'];
+  const { t } = useI18n();
+  const content = items.length > 0 ? items : [emptyText ?? t('meetings.editor.noItems')];
 
   return (
     <View style={[styles.reviewList, tone === 'warning' && styles.reviewListWarning, tone === 'success' && styles.reviewListSuccess]}>

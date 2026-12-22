@@ -3,6 +3,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useState } from 'react';
 
 import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
+import { getServiceAssignmentLabel } from '@/src/utils/users/user-labels';
 import { StatusBadge, useStatusColors } from '@/src/components/common/StatusBadge';
 import { ThemedText } from '@/src/components/themed-text';
 import { useUser } from '@/src/context/user-context';
@@ -100,7 +101,7 @@ export function ProfileScreen() {
     : '?';
 
   const serviceAssignmentsLabel = appUser?.serviceAssignments?.length
-    ? appUser.serviceAssignments.map((assignment) => assignment.label).join(', ')
+    ? appUser.serviceAssignments.map((assignment) => getServiceAssignmentLabel(assignment, t)).join(', ')
     : appUser?.department ?? '--';
   const privilegesLabel = appUser
     ? joinLabels([

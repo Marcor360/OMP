@@ -4,6 +4,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 
 import { ErrorState } from '@/src/components/common/ErrorState';
+import { getPrivilegeLabels } from '@/src/utils/users/user-labels';
 import { LoadingState } from '@/src/components/common/LoadingState';
 import { StatusBadge, useStatusColors } from '@/src/components/common/StatusBadge';
 import { PageHeader } from '@/src/components/layout/PageHeader';
@@ -21,9 +22,6 @@ import { subscribeToUser } from '@/src/services/users/users-service';
 import { type AppColors as AppColorSet, useAppColors } from '@/src/styles';
 import {
   AppUser,
-  PRIVILEGE_LABELS,
-  ROLE_LABELS,
-  STATUS_LABELS,
   UserStatus,
   UserGender,
 } from '@/src/types/user';
@@ -195,7 +193,7 @@ export function UserDetailScreen() {
       );
       showToast(t('users.toast.updated'));
     } catch (requestError) {
-      showAlert('Error', formatFirestoreError(requestError));
+      showAlert(t('common.error'), formatFirestoreError(requestError));
     } finally {
       togglingRef.current = false;
       setToggling(false);
@@ -246,7 +244,7 @@ export function UserDetailScreen() {
       showToast(t('users.toast.deleted'));
       router.replace('/(protected)/(tabs)/users');
     } catch (requestError) {
-      showAlert('Error', formatFirestoreError(requestError));
+      showAlert(t('common.error'), formatFirestoreError(requestError));
     } finally {
       deletingRef.current = false;
       setDeleting(false);
@@ -271,12 +269,7 @@ export function UserDetailScreen() {
     hasPermission(appUser, 'usuarios', 'delete') || hasPermission(appUser, 'usuarios', 'manage');
   const canManageThisUser = canEditThisUser || canDeleteThisUser;
 
-  const privilegesLabel = [
-    user.privileges?.isElder ? PRIVILEGE_LABELS.isElder : null,
-    user.privileges?.isMinisterialServant ? PRIVILEGE_LABELS.isMinisterialServant : null,
-    user.privileges?.isRegularPioneer ? PRIVILEGE_LABELS.isRegularPioneer : null,
-    user.privileges?.isAuxiliaryPioneer ? PRIVILEGE_LABELS.isAuxiliaryPioneer : null,
-  ].filter(Boolean).join(', ');
+  const privilegesLabel = getPrivilegeLabels(user.privileges, t).join(', ');
   const createdByLabel = user.createdByName ?? user.createdByEmail ?? user.createdBy ?? '--';
   const updatedByLabel = user.updatedByName ?? user.updatedByEmail ?? user.updatedBy ?? createdByLabel;
   const genderLabels: Record<UserGender, string> = {
@@ -311,8 +304,8 @@ export function UserDetailScreen() {
           <ThemedText style={styles.name}>{user.displayName}</ThemedText>
           <ThemedText style={styles.email}>{user.email}</ThemedText>
           <View style={styles.badges}>
-            <StatusBadge label={ROLE_LABELS[user.role]} color={roleColor[user.role]} />
-            <StatusBadge label={STATUS_LABELS[user.status]} color={userStatusColor[user.status]} />
+            <StatusBadge label={t(`role.${user.role}`)} color={roleColor[user.role]} />
+            <StatusBadge label={t(`userStatus.${user.status}`)} color={userStatusColor[user.status]} />
           </View>
         </View>
 

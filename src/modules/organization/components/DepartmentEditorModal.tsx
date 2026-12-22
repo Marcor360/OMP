@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 
 import { ThemedText } from '@/src/components/themed-text';
+import { useI18n } from '@/src/i18n/index';
 import type { Department } from '@/src/modules/organization/types/organization.types';
 import { type AppColors as AppColorSet, useAppColors } from '@/src/styles';
 
@@ -32,6 +33,7 @@ export function DepartmentEditorModal({
 }: DepartmentEditorModalProps) {
   const colors = useAppColors();
   const styles = createStyles(colors);
+  const { t } = useI18n();
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [order, setOrder] = useState('1');
@@ -68,7 +70,7 @@ export function DepartmentEditorModal({
         <View style={styles.modal}>
           <View style={styles.header}>
             <ThemedText style={styles.title}>
-              {department ? 'Editar departamento' : 'Nuevo departamento'}
+              {t(department ? 'departmentEditor.editTitle' : 'departmentEditor.newTitle')}
             </ThemedText>
             <TouchableOpacity style={styles.iconButton} onPress={onClose}>
               <Ionicons name="close-outline" size={22} color={colors.textPrimary} />
@@ -76,10 +78,10 @@ export function DepartmentEditorModal({
           </View>
 
           <View style={styles.content}>
-            <Field label="Nombre">
+            <Field label={t('departmentEditor.name')}>
               <TextInput value={name} onChangeText={setName} style={styles.input} placeholderTextColor={colors.textDisabled} />
             </Field>
-            <Field label="Descripcion">
+            <Field label={t('departmentEditor.description')}>
               <TextInput
                 value={description}
                 onChangeText={setDescription}
@@ -88,21 +90,21 @@ export function DepartmentEditorModal({
                 placeholderTextColor={colors.textDisabled}
               />
             </Field>
-            <Field label="Orden">
+            <Field label={t('departmentEditor.order')}>
               <TextInput value={order} onChangeText={setOrder} keyboardType="numeric" style={styles.input} />
             </Field>
 
-            <ToggleRow label="Activo" value={isActive} onValueChange={setIsActive} />
-            <ToggleRow label="Permitir varios encargados" value={allowMultipleManagers} onValueChange={setAllowMultipleManagers} />
-            <ToggleRow label="Permitir varios auxiliares" value={allowMultipleAssistants} onValueChange={setAllowMultipleAssistants} />
+            <ToggleRow label={t('departmentEditor.active')} value={isActive} onValueChange={setIsActive} />
+            <ToggleRow label={t('departmentEditor.allowManagers')} value={allowMultipleManagers} onValueChange={setAllowMultipleManagers} />
+            <ToggleRow label={t('departmentEditor.allowAssistants')} value={allowMultipleAssistants} onValueChange={setAllowMultipleAssistants} />
           </View>
 
           <View style={styles.actions}>
             <TouchableOpacity style={[styles.button, styles.cancelButton]} onPress={onClose} disabled={saving}>
-              <ThemedText style={styles.cancelText}>Cancelar</ThemedText>
+              <ThemedText style={styles.cancelText}>{t('common.cancel')}</ThemedText>
             </TouchableOpacity>
             <TouchableOpacity style={[styles.button, styles.saveButton]} onPress={save} disabled={saving}>
-              <ThemedText style={styles.saveText}>{saving ? 'Guardando...' : 'Guardar'}</ThemedText>
+              <ThemedText style={styles.saveText}>{t(saving ? 'common.saving' : 'common.save')}</ThemedText>
             </TouchableOpacity>
           </View>
         </View>

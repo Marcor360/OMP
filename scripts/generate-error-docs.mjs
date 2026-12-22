@@ -64,7 +64,8 @@ const renderArea = ([area, errors]) => {
 const content = [INTRO, ...Object.entries(byArea).map(renderArea)].join('\n');
 
 if (process.argv.includes('--check')) {
-  if (readFileSync(OUTPUT, 'utf8') !== content) {
+  // En Windows, Git puede descargar el archivo con saltos CRLF.
+  if (readFileSync(OUTPUT, 'utf8').replace(/\r\n/g, '\n') !== content) {
     console.error('docs/errores.md no está al día. Ejecuta: npm run docs:errors');
     process.exit(1);
   }

@@ -131,19 +131,4 @@ export interface UpdateMeetingDTO {
   updatedBy?: string;
 }
 
-export const MEETING_TYPE_LABELS: Record<MeetingType, string> = {
-  internal: 'Fin de semana',
-  external: 'Fin de semana',
-  review: 'Fin de semana',
-  training: 'Fin de semana',
-  midweek: 'Entre semana',
-  weekend: 'Fin de semana',
-};
-
-export const MEETING_PUBLICATION_STATUS_LABELS: Record<MeetingPublicationStatus, string> = {
-  draft: 'Borrador',
-  awaiting_assignments: 'En espera de asignaciones',
-  published: 'Publicada',
-};
-
 export * from '@/src/types/meeting/display-state';

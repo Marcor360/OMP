@@ -79,9 +79,11 @@ export type BuildOrganizationTreeInput = {
   assignments: DepartmentAssignment[];
 };
 
+export type OrganizationTreeWarning = 'missingCoordinator' | 'missingSecretary';
+
 export type BuildOrganizationTreeResult = {
   roots: OrganizationTreeNode[];
-  warnings: string[];
+  warnings: OrganizationTreeWarning[];
   isComplete: boolean;
 };
 

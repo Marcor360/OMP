@@ -279,7 +279,7 @@ export function FieldServiceScreen() {
             style={[styles.selectedDayCard, { borderColor: colors.primary + '44', backgroundColor: colors.primary + '08' }]}
             onPress={() => setModalVisible(true)}
             activeOpacity={0.8}
-            accessibilityLabel="Editar horas del día seleccionado"
+            accessibilityLabel={t('fieldService.a11y.editSelectedDay')}
           >
             <View style={styles.selectedDayRow}>
               <Ionicons

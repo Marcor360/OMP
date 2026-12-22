@@ -9,6 +9,7 @@ import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 
 import { MidweekMeetingCard } from '@/src/components/cards/MidweekMeetingCard';
+import { useI18n } from '@/src/i18n/index';
 import { EmptyState } from '@/src/components/common/EmptyState';
 import { ErrorState } from '@/src/components/common/ErrorState';
 import { LoadingState } from '@/src/components/common/LoadingState';
@@ -22,7 +23,6 @@ import {
 } from '@/src/services/meetings/midweek-meetings-service';
 import { type AppColors as AppColorSet, useAppColors } from '@/src/styles';
 import {
-  MEETING_DISPLAY_STATE_LABELS,
   MeetingDisplayState,
   resolveMeetingDisplayState,
 } from '@/src/types/meeting';
@@ -30,20 +30,19 @@ import { formatFirestoreError } from '@/src/utils/errors/errors';
 import { formatWeekLabel, getWeekEnd, getWeekStart, moveWeek } from '@/src/utils/dates/week-range';
 import { getErrorText } from '@/src/utils/errors/error-text';
 
-const STATE_FILTERS: { label: string; value: MeetingDisplayState | 'all' }[] = [
-  { label: 'Todas', value: 'all' },
-  { label: 'En progreso', value: 'in_progress' },
-  { label: 'Programadas', value: 'scheduled' },
-];
+type StateFilter = MeetingDisplayState | 'all';
+
+const STATE_FILTERS: StateFilter[] = ['all', 'in_progress', 'scheduled'];
 
 export function MidweekMeetingsListScreen() {
   const router = useRouter();
   const { congregationId, loading: permLoading, canManage } = useMeetingsManagementPermission(false);
   const colors = useAppColors();
   const styles = createStyles(colors);
+  const { t } = useI18n();
 
   const [meetings, setMeetings] = useState<MidweekMeeting[]>([]);
-  const [filter, setFilter] = useState<MeetingDisplayState | 'all'>('all');
+  const [filter, setFilter] = useState<StateFilter>('all');
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -113,7 +112,7 @@ export function MidweekMeetingsListScreen() {
   };
 
   if (loading || permLoading) {
-    return <LoadingState message="Cargando reuniones entre semana..." />;
+    return <LoadingState message={t('meetings.midweekList.loading')} />;
   }
 
   if (error) {
@@ -122,11 +121,11 @@ export function MidweekMeetingsListScreen() {
 
   const listHeader = (
     <>
-      <PageHeader title="Reuniones VyMC" subtitle="Entre semana" showBack />
+      <PageHeader title={t('meetings.midweekList.title')} subtitle={t('meeting.type.midweek')} showBack />
 
       <View style={styles.toolbar}>
         <ThemedText style={styles.count}>
-          {filteredMeetings.length} reunion{filteredMeetings.length === 1 ? '' : 'es'}
+          {t('meetings.midweekList.count', { count: filteredMeetings.length })}
         </ThemedText>
 
         {canManage ? (
@@ -137,7 +136,7 @@ export function MidweekMeetingsListScreen() {
               activeOpacity={0.8}
             >
               <Ionicons name="add" size={18} color={colors.onPrimary} />
-              <ThemedText style={styles.addButtonText}>Nueva VyMC</ThemedText>
+              <ThemedText style={styles.addButtonText}>{t('meetings.management.action.newMidweek')}</ThemedText>
             </TouchableOpacity>
           </View>
         ) : null}
@@ -146,7 +145,7 @@ export function MidweekMeetingsListScreen() {
       <View style={styles.weekNavRow}>
         <TouchableOpacity style={styles.weekNavButton} onPress={goToPreviousWeek} activeOpacity={0.8}>
           <Ionicons name="chevron-back-outline" size={16} color={colors.textMuted} />
-          <ThemedText style={styles.weekNavButtonText}>Anterior</ThemedText>
+          <ThemedText style={styles.weekNavButtonText}>{t('meetings.midweekList.previous')}</ThemedText>
         </TouchableOpacity>
 
         <TouchableOpacity style={styles.weekCurrentButton} onPress={goToCurrentWeek} activeOpacity={0.8}>
@@ -154,7 +153,7 @@ export function MidweekMeetingsListScreen() {
         </TouchableOpacity>
 
         <TouchableOpacity style={styles.weekNavButton} onPress={goToNextWeek} activeOpacity={0.8}>
-          <ThemedText style={styles.weekNavButtonText}>Siguiente</ThemedText>
+          <ThemedText style={styles.weekNavButtonText}>{t('meetings.midweekList.next')}</ThemedText>
           <Ionicons name="chevron-forward-outline" size={16} color={colors.textMuted} />
         </TouchableOpacity>
       </View>
@@ -162,13 +161,13 @@ export function MidweekMeetingsListScreen() {
       <View style={styles.filterRow}>
         {STATE_FILTERS.map((item) => (
           <TouchableOpacity
-            key={item.value}
-            style={[styles.filterChip, filter === item.value && styles.filterChipActive]}
-            onPress={() => setFilter(item.value)}
+            key={item}
+            style={[styles.filterChip, filter === item && styles.filterChipActive]}
+            onPress={() => setFilter(item)}
             activeOpacity={0.8}
           >
-            <ThemedText style={[styles.filterText, filter === item.value && styles.filterTextActive]}>
-              {item.label}
+            <ThemedText style={[styles.filterText, filter === item && styles.filterTextActive]}>
+              {t(`meetings.midweekList.filter.${item}`)}
             </ThemedText>
           </TouchableOpacity>
         ))}
@@ -192,13 +191,9 @@ export function MidweekMeetingsListScreen() {
           <View style={styles.emptyWrap}>
             <EmptyState
               icon="book-outline"
-              title="Sin reuniones entre semana"
-              description={
-                filter === 'all'
-                  ? 'Aun no hay reuniones VyMC registradas.'
-                  : `No hay reuniones ${MEETING_DISPLAY_STATE_LABELS[filter as MeetingDisplayState].toLowerCase()}.`
-              }
-              actionLabel={canManage ? 'Crear reunion VyMC' : undefined}
+              title={t('meetings.midweekList.emptyTitle')}
+              description={t(`meetings.midweekList.empty.${filter}`)}
+              actionLabel={canManage ? t('forms.midweekMeeting.createAction') : undefined}
               onAction={
                 canManage ? () => router.push('/(protected)/meetings/create?type=midweek' as never) : undefined
               }

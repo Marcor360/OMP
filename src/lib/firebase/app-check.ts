@@ -39,7 +39,7 @@ export const startAppCheck = (app: FirebaseApp): void => {
 
   try {
     if (__DEV__ && Platform.OS === 'web') {
-      (self as unknown as { FIREBASE_APPCHECK_DEBUG_TOKEN?: boolean }).FIREBASE_APPCHECK_DEBUG_TOKEN = true;
+      Object.assign(globalThis, { FIREBASE_APPCHECK_DEBUG_TOKEN: true });
     }
     initializeAppCheck(app, { provider: createProvider(setup), isTokenAutoRefreshEnabled: true });
   } catch (error) {

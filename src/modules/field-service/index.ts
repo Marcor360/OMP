@@ -56,7 +56,7 @@ export {
   navigateMonth,
   getDayName,
   validateTimeInput,
-  WEEK_HEADER_LABELS,
+  WEEK_HEADER_DAYS,
 } from './utils/field-service-dates';
 
 // ─── Context ──────────────────────────────────────────────────────────────────
