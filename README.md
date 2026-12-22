@@ -8,7 +8,7 @@ Aplicación multiplataforma para la organización interna, administración y coo
 
 `Web` · `Android` · `iOS` · `Expo` · `React Native` · `Firebase` · `Stripe`
 
-**Versión actual:** `1.54.9`
+**Versión actual:** `1.55.0`
 
 **Estado:** beta avanzada en estabilización
 
@@ -53,9 +53,9 @@ El producto administra información por congregación. Toda operación congregac
 | Dato | Valor |
 | --- | --- |
 | Nombre | OMP Suite |
-| Versión en el repositorio | `1.54.9` |
-| Android `versionCode` | `15409` |
-| iOS `buildNumber` | `1.54.9` |
+| Versión en el repositorio | `1.55.0` |
+| Android `versionCode` | `15500` |
+| iOS `buildNumber` | `1.55.0` |
 | Referencia de release EAS | Android `15400` · iOS `1.54.0` |
 | Android package | `com.marcor360.omp` |
 | iOS bundle identifier | `com.marcor360.omp` |
@@ -95,7 +95,7 @@ Todo lo siguiente está fusionado en `main` con CI verde. **Nada se ha desplegad
 - Firebase Web SDK 13.5.0 (corrige avisos altos de `@grpc/grpc-js`) y `semver` de Functions (#23, #25). Detalle en [dependency-audit-2026-12-21.md](docs/dependency-audit-2026-12-21.md).
 - Pushes con prioridad alta y limpieza de código muerto (#24).
 
-En la versión `1.54.9`, el plan básico admite 100 usuarios activos, el intermedio 170 y el completo 270. Al crear o reactivar un usuario, Firestore comprueba el cupo dentro de la misma transacción que activa el perfil. El planificador también recupera las selecciones locales al volver a abrir una lista.
+Desde la versión `1.54.9`, el plan básico admite 100 usuarios activos, el intermedio 170 y el completo 270. Al crear o reactivar un usuario, Firestore comprueba el cupo dentro de la misma transacción que activa el perfil. El planificador también recupera las selecciones locales al volver a abrir una lista.
 
 Desde la versión `1.54.7`, el panel de eventos conserva la última lista cargada si falla una actualización y permite reintentar. Al cambiar de cuenta o congregación, la pantalla descarta la lista anterior.
 
@@ -605,10 +605,10 @@ npx eas-cli@latest submit --platform android --latest --profile production
 Perfiles disponibles:
 
 - `development`: development client, distribución interna;
-- `preview`: distribución interna y APK Android;
+- `preview`: APK interno; bloqueado mientras no exista un proyecto Firebase aparte de producción (usa la prueba interna de Play);
 - `production`: build de tienda con incremento remoto automático.
 
-`eas.json` usa `appVersionSource: remote`. La referencia local de la versión 1.54.9 es Android `15409` e iOS `1.54.9`; el perfil `production` incrementa el número de build remoto automáticamente. Antes de publicar, confirma el número que EAS asignará.
+`eas.json` usa `appVersionSource: remote`. La referencia local de la versión 1.55.0 es Android `15500` e iOS `1.55.0`; el perfil `production` incrementa el número de build remoto automáticamente. Antes de publicar, confirma el número que EAS asignará.
 
 ### Web
 
@@ -631,16 +631,16 @@ MAJOR.MINOR.PATCH
 - `MINOR`: funciones nuevas compatibles;
 - `PATCH`: correcciones compatibles.
 
-Estado de la versión `1.54.9`:
+Estado de la versión `1.55.0`:
 
 ```text
-package.json:                    1.54.9
-package-lock.json:               1.54.9
-app.json → expo.version:         1.54.9
-app.json → ios.buildNumber:      1.54.9
-app.json → android.versionCode:  15409
-android versionName:             1.54.9
-android versionCode:             15409
+package.json:                    1.55.0
+package-lock.json:               1.55.0
+app.json → expo.version:         1.55.0
+app.json → ios.buildNumber:      1.55.0
+app.json → android.versionCode:  15500
+android versionName:             1.55.0
+android versionCode:             15500
 ```
 
 Los nombres de lanzamiento son opcionales y no reemplazan la versión técnica. Pueden usarse en notas de release con el formato `OMP 1.54.0 — Nombre`.
