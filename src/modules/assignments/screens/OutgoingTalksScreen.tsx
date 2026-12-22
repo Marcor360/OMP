@@ -420,7 +420,7 @@ export function OutgoingTalksScreen() {
                         <ThemedText style={[styles.userOptionName, selected && styles.userOptionNameSelected]}>
                           {user.displayName}
                         </ThemedText>
-                        <ThemedText style={styles.userOptionEmail}>{user.email}</ThemedText>
+                        {user.email ? <ThemedText style={styles.userOptionEmail}>{user.email}</ThemedText> : null}
                         <ThemedText style={styles.userOptionMeta}>
                           {user.isElder || user.privileges?.isElder
                             ? t('assignments.elder')

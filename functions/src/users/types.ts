@@ -83,6 +83,8 @@ export type RequesterProfile = {
   displayName?: string;
   email?: string;
   servicePosition?: ServicePosition;
+  serviceDepartment?: ServiceDepartment;
+  serviceAssignments?: ServiceAssignment[];
   protectedFromDeletion?: boolean;
   isSystemUser?: boolean;
   isPrimaryAdmin?: boolean;

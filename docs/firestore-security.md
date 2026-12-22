@@ -45,6 +45,18 @@ No se deben desplegar Functions que dependan de índices mientras alguno siga co
 
 Las escrituras administrativas de `/users/{uid}` se realizan mediante Cloud Functions. El cliente solo conserva actualizaciones del perfil propio, tokens push y campos operativos expresamente limitados. Los indicadores `protectedFromDeletion`, `isSystemUser`, `isPrimaryAdmin`, `isRootAdmin` y `systemProtected` son autoridad backend; nombres, correos y campos `createdBy*` nunca identifican usuarios protegidos.
 
+### Lectura de personas
+
+| Quién | Qué recibe | Vía |
+|---|---|---|
+| Admin, coordinador/secretario, `usuarios.view` o `usuarios.manage` | Perfil completo | Rules y Functions |
+| Quien gestiona reuniones, asignaciones, limpieza, acomodadores/micrófonos o predicación | Directorio mínimo: nombre, estado, privilegios, participación y grupo de limpieza | `listUsersForCurrentCongregation` |
+| Los demás, incluido un `supervisor` sin módulo | Solo su propio perfil | Rules |
+
+El rol `supervisor` por sí solo no da acceso a perfiles ajenos. Los campos del directorio están en una lista cerrada, `PEOPLE_DIRECTORY_FIELDS` (`functions/src/shared/people-directory.ts`): correo, teléfono, permisos y cargos no salen.
+
+Orden de despliegue de este cambio: Functions, después la app y al final Rules. Las versiones instaladas anteriores leen `/users` directamente al armar grupos de predicación; si Rules va primero, ese selector falla para los supervisores hasta que actualicen. `deploy:all` publica Rules primero, así que no debe usarse aquí.
+
 `administrador` y `usuario` siguen aceptándose únicamente al leer documentos legacy en Rules y normalizadores. Las Functions de creación escriben exclusivamente `admin`, `supervisor` o `user`. Antes de retirar la compatibilidad se debe migrar cada documento existente, confirmar que no quedan roles legacy y ejecutar las pruebas de Rules para usuario propio, misma/otra congregación, usuarios inactivos y todos los roles.
 
 La estructura completa de `serviceAssignments`, sus combinaciones, duplicados y unicidad congregacional se valida en `createUserByAdmin` y `updateUserByAdmin`. Rules bloquea su modificación directa: esta validación es deliberadamente backend porque Firestore Rules no puede comprobar de forma segura unicidad entre documentos ni listas complejas arbitrarias.

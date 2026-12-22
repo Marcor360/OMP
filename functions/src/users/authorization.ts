@@ -1,6 +1,7 @@
 import { getFirestore } from 'firebase-admin/firestore';
 import { HttpsError } from 'firebase-functions/v2/https';
 import { normalizeRole, parsePermissions } from './parsers.js';
+import { canUsePeopleDirectory } from '../shared/people-directory.js';
 import { hasPermission } from '../shared/permissions.js';
 import {
   billingTimestampToMillis,
@@ -125,15 +126,22 @@ export const requesterHasGlobalScreenAccess = (profile: RequesterProfile): boole
   profile.isRootAdmin === true ||
   profile.systemProtected === true;
 
-export function assertCanListUsers(profile: RequesterProfile) {
-  const canList =
-    profile.role === 'admin' ||
-    requesterHasGlobalScreenAccess(profile) ||
-    requesterHasPermission(profile, 'departments', 'manage') ||
-    requesterHasPermission(profile, 'usuarios', 'view') ||
-    requesterHasPermission(profile, 'usuarios', 'manage');
+// Perfil completo: correo, telefono, permisos, cargos y auditoria. El rol
+// 'supervisor' por si solo no lo concede. Espejo de canViewUsers() (frontend) y
+// canReadUsers() (rules_src/06-user-permissions.rules).
+export const canViewFullUserProfiles = (profile: RequesterProfile): boolean =>
+  requesterHasGlobalScreenAccess(profile) ||
+  requesterHasPermission(profile, 'departments', 'manage') ||
+  requesterHasPermission(profile, 'usuarios', 'view');
 
-  if (!canList) {
+export function assertCanListUsers(profile: RequesterProfile) {
+  if (!canViewFullUserProfiles(profile)) {
+    throw new HttpsError('permission-denied', 'No tienes permisos para ver usuarios.');
+  }
+}
+
+export function assertCanUsePeopleDirectory(profile: RequesterProfile) {
+  if (!canViewFullUserProfiles(profile) && !canUsePeopleDirectory(profile)) {
     throw new HttpsError('permission-denied', 'No tienes permisos para ver usuarios.');
   }
 }

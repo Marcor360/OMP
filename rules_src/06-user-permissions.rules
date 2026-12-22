@@ -1,6 +1,8 @@
+    // Perfil completo de otra persona. El rol 'supervisor' por si solo no basta:
+    // los selectores usan el directorio minimo de listUsersForCurrentCongregation.
+    // Espejo de canViewFullUserProfiles() en functions/src/users/authorization.ts.
     function canReadUsers() {
       return isAdmin()
-        || isSupervisor()
         || hasPermission('usuarios', 'view')
         || hasPermission('usuarios', 'manage')
         || isGlobalScreenAccess()

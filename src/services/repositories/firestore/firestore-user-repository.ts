@@ -191,6 +191,21 @@ const listUsersForCongregationFromFirestore = async (
   );
 };
 
+// Las reglas solo permiten la lectura directa a quien ve perfiles completos. Para
+// el resto el respaldo no aplica: se conserva el fallo original (p. ej.
+// 'unavailable') en vez de taparlo con un 'permission-denied' enganoso.
+const listUsersFallback = async (
+  congregationId: string,
+  originalError: unknown,
+  options?: { activeOnly?: boolean }
+): Promise<AppUser[]> => {
+  try {
+    return await listUsersForCongregationFromFirestore(congregationId, options);
+  } catch (fallbackError) {
+    throw isFirebaseErrorCode(fallbackError, 'permission-denied') ? originalError : fallbackError;
+  }
+};
+
 const getUsersForCurrentCongregationCached = async (
   congregationId: string,
   options?: { forceServer?: boolean; activeOnly?: boolean }
@@ -219,7 +234,7 @@ const getUsersForCurrentCongregationCached = async (
       }
 
       log.warn('listUsersForCurrentCongregation failed; falling back to Firestore query.', error);
-      users = await listUsersForCongregationFromFirestore(congregationId, {
+      users = await listUsersFallback(congregationId, error, {
         activeOnly: options?.activeOnly,
       });
     }
@@ -285,7 +300,7 @@ export const firestoreUserRepository: UserRepository = {
         'listUsersPageForCurrentCongregation failed; falling back to Firestore query.',
         error
       );
-      const users = await listUsersForCongregationFromFirestore(congregationId, {
+      const users = await listUsersFallback(congregationId, error, {
         activeOnly: options?.activeOnly,
       });
 
