@@ -1,4 +1,6 @@
 // Shared by the planner and the user administration callables.
+import type { UserUnavailablePeriod } from './unavailability';
+
 export const participationRoles = [
   'chairman', 'microphone', 'attendant', 'audioVideo', 'watchtowerReader', 'midweekBibleStudyReader',
   'speaker', 'cleaning',
@@ -64,6 +66,8 @@ export function meetingStartMinute(date?: Date) {
 export interface PlanningAvailability {
   history: { uid: string; date: string; weekend?: boolean }[];
   outgoingTalks: { speakerUserId: string; weekStartDate: string; weekEndDate: string; status: 'scheduled' }[];
+  /** Ausente si las Functions desplegadas son anteriores a las fechas no disponibles. */
+  unavailable?: UserUnavailablePeriod[];
 }
 
 export function cleaningParticipationAllowed(user: { participation?: unknown; cleaningEligible?: unknown }) {

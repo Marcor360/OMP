@@ -2,6 +2,7 @@ import { getAuth } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
 import { logger } from 'firebase-functions/v2';
 import { onDocumentDeleted } from 'firebase-functions/v2/firestore';
+import { unavailabilityRef } from './planning-schedules/unavailability.js';
 import { isSystemPrincipalUser } from './user-protection.js';
 
 const isAuthUserNotFound = (error: unknown): boolean => {
@@ -27,6 +28,11 @@ export const deleteAuthUserOnProfileDelete = onDocumentDeleted(
           restoredAfterProtectedDeleteAt: new Date().toISOString(),
         });
         return;
+      }
+
+      const congregationId = deletedProfile?.congregationId;
+      if (typeof congregationId === 'string' && congregationId) {
+        await unavailabilityRef(getFirestore().collection('congregations').doc(congregationId), uid).delete();
       }
 
       await getAuth().deleteUser(uid);

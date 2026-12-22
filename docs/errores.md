@@ -141,6 +141,10 @@ Busca aquí el código que reporte el usuario. El texto sale en español o en in
 | `PLA-013` | La lista tiene datos vacíos o no válidos. | Se envió una lista sin asignaciones, con una incompleta o con un título demasiado largo. | Agrega al menos una asignación completa y usa un título de hasta 120 caracteres. |
 | `PLA-014` | Faltan datos para archivar la lista o sustituir la asignación. | La pantalla perdió la selección antes de enviar la acción. | Vuelve a abrir la lista y repite la acción. |
 | `PLA-015` | Una persona está asignada más de una vez en la reunión del {date}: {roles}. | La misma persona se seleccionó en dos o más puestos de la misma reunión. | Deja a esa persona en un solo puesto y elige a otra para los demás. |
+| `PLA-016` | {name} no está disponible el {date}. | La persona o un encargado registró un viaje o ausencia que incluye ese día. | Elige a otra persona o corrige su ausencia en Fechas no disponibles. |
+| `PLA-017` | Las fechas de la ausencia no son válidas. | El rango está invertido, ya terminó o queda demasiado lejos. | Elige una fecha final igual o posterior a la inicial, que no haya pasado y dentro de los próximos dos años. |
+| `PLA-018` | Esa persona ya tiene 20 ausencias registradas. | Se limita a 20 ausencias vigentes por persona. | Elimina una que ya no haga falta o une fechas cercanas. |
+| `PLA-019` | No puedes cambiar las ausencias de esa persona. | Solo administradores y encargados de reuniones, asignaciones o acomodadores pueden marcar ausencias ajenas, y solo en su congregación. | Pide a un administrador o a un encargado de asignaciones que lo haga. |
 
 ## Salidas a discursar (DIS)
 

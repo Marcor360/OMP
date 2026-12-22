@@ -1,7 +1,7 @@
 import type { ActiveCongregationUser } from '@/src/services/users/active-users-service';
 import type { HospitalityRoleKey } from '@/src/types/hospitality-microphones';
 
-import { explainHospitalityVacancies, type VacancyRow } from '../vacancy-diagnostics';
+import { explainHospitalityVacancies, unavailableForRole, type VacancyRow } from '../vacancy-diagnostics';
 
 const user = (uid: string, overrides: Partial<ActiveCongregationUser> = {}): ActiveCongregationUser => ({
   uid,
@@ -46,6 +46,12 @@ describe('explainHospitalityVacancies', () => {
     expect(explain([row({ assignments: { microphoneOne: 'a' } })], [user('a')], ['microphoneOne', 'attendantDoor']))
       .toEqual(['meetingConflict']);
     expect(explain([row()], [user('a')], undefined, { '2027-01-09': new Set(['a']) })).toEqual(['outgoingTalk']);
+  });
+
+  it('reports registered absences and never offers an absent person', () => {
+    const absent = row({ unavailable: new Set(['a']) });
+    expect(explain([absent], [user('a')])).toEqual(['unavailable']);
+    expect(unavailableForRole(absent, 'attendantDoor', 'a')).toBe(true);
   });
 
   it('reports capacity when valid candidates exist but coverage was not possible', () => {

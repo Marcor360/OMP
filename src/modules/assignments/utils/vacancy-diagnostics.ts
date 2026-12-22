@@ -11,6 +11,8 @@ export type VacancyRow = {
   meetingType: 'midweek' | 'weekend';
   program?: { readers: ReadonlySet<string>; opening: ReadonlySet<string> };
   chairmanUserId?: string;
+  /** Personas con una ausencia registrada ese día. */
+  unavailable?: ReadonlySet<string>;
   assignments: Partial<Record<HospitalityRoleKey, string>>;
 };
 
@@ -19,11 +21,12 @@ export type VacancyRow = {
  * restriccion dura. Nunca incluye datos personales: solo el codigo.
  * - noAuthorized: nadie activo tiene autorizacion para el puesto.
  * - participationLimit: los autorizados agotaron su frecuencia mensual o su oportunidad unica.
+ * - unavailable: los restantes marcaron que no están disponibles ese dia.
  * - meetingConflict: los restantes ya ocupan otro puesto, presiden o tienen parte incompatible.
  * - outgoingTalk: los restantes tienen discurso fuera ese fin de semana.
  * - capacity: hay candidatos validos, pero cubrir este puesto dejaria otro vacio.
  */
-export type VacancyReason = 'noAuthorized' | 'participationLimit' | 'meetingConflict' | 'outgoingTalk' | 'capacity';
+export type VacancyReason = 'noAuthorized' | 'participationLimit' | 'unavailable' | 'meetingConflict' | 'outgoingTalk' | 'capacity';
 
 export type VacancyDiagnostic = {
   meetingId: string;
@@ -32,8 +35,9 @@ export type VacancyDiagnostic = {
   reason: VacancyReason;
 };
 
-/** Conflicto propio de la reunion: presidencia y partes del programa simultaneas. */
+/** Conflicto propio de la reunion: ausencias, presidencia y partes del programa simultaneas. */
 export function unavailableForRole(row: VacancyRow, role: HospitalityRoleKey, uid: string): boolean {
+  if (row.unavailable?.has(uid)) return true;
   if (row.chairmanUserId && (role === 'chairman' ? uid !== row.chairmanUserId : uid === row.chairmanUserId)) return true;
   if (role.startsWith('microphone')) return Boolean(row.program?.readers.has(uid));
   if (role.startsWith('attendant')) return Boolean(row.program?.opening.has(uid));
@@ -76,6 +80,8 @@ export function explainHospitalityVacancies(params: {
           && (monthlyCount.get(month + user.uid) ?? 0) < profile.monthlyLimit;
       });
       if (!pool.length) return { role, reason: 'participationLimit' as const };
+      pool = pool.filter(user => !row.unavailable?.has(user.uid));
+      if (!pool.length) return { role, reason: 'unavailable' as const };
       const assigned = new Set(Object.values(row.assignments));
       pool = pool.filter(user => !assigned.has(user.uid) && !unavailableForRole(row, role, user.uid));
       if (!pool.length) return { role, reason: 'meetingConflict' as const };

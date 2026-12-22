@@ -457,3 +457,30 @@ test('saves a service group with two leaders and makes it selectable for an even
   await group.click();
   await expect(group).toHaveAttribute('aria-pressed', 'true');
 });
+
+test('a member registers and deletes an absence from the profile', async ({ page, environment }) => {
+  const member = await seedActor(environment, 'user');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await login(page, member);
+  await page.goto('/profile');
+  await page.getByRole('button', { name: /Fechas no disponibles/ }).click();
+  await expect(page.getByText('Sin ausencias registradas')).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText('Persona', { exact: true })).toHaveCount(0);
+
+  const dialogs: string[] = [];
+  page.on('dialog', (dialog) => {
+    dialogs.push(dialog.message());
+    void dialog.accept();
+  });
+  await page.getByText('Guardar ausencia', { exact: true }).click();
+  const deleteButton = page.getByRole('button', { name: /^Eliminar ausencia de E2E Member/ });
+  await expect(deleteButton).toBeVisible({ timeout: 15_000 });
+  expect(dialogs[0]).toContain('La ausencia quedó registrada');
+  await environment.withSecurityRulesDisabled(async (context) => {
+    const stored = await getDoc(doc(context.firestore(), `congregations/${member.congregationId}/unavailability/${member.uid}`));
+    expect(stored.data()).toMatchObject({ userId: member.uid, congregationId: member.congregationId });
+  });
+
+  await deleteButton.click();
+  await expect(page.getByText('Sin ausencias registradas')).toBeVisible({ timeout: 15_000 });
+});

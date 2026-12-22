@@ -104,6 +104,15 @@ export function AssignmentsScreen() {
         showBack
         actions={
           <View style={styles.actionsRow}>
+            <TouchableOpacity
+              style={styles.createButton}
+              onPress={() => router.push('/(protected)/assignments/unavailability' as never)}
+              activeOpacity={0.8}
+              accessibilityRole="button"
+            >
+              <Ionicons name="airplane-outline" size={16} color={colors.primary} />
+              <ThemedText style={styles.createButtonText}>{t('unavailability.title')}</ThemedText>
+            </TouchableOpacity>
             {showOutgoingTalks ? (
               <TouchableOpacity
                 style={styles.createButton}

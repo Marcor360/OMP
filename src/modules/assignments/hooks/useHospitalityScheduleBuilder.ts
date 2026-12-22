@@ -1,6 +1,7 @@
 import { completePlanningMatch, type PlanningSlot } from '../utils/planning-match';
 import { draftNamespace, latestPlanningDraft, planningDraftKey, readPlanningDraft, restoreSelections, selectionEdits, writePlanningDraft, type DraftLocation } from '../utils/hospitality-local-draft';
 import { meetingStartMinute, programReservations } from '@/functions/src/shared/participation';
+import { unavailableUserIdsOn } from '@/functions/src/shared/unavailability';
 import { isHospitalityMicrophonesControlledReader } from '../utils/meeting-readers';
 import { isEligibleForHospitalityRole } from '../utils/hospitality-eligibility';
 import { explainHospitalityVacancies, unavailableForRole } from '../utils/vacancy-diagnostics';
@@ -55,6 +56,8 @@ export type HospitalityPlanningRow = {
   meetingDate: string;
   meetingType: HospitalityMeetingType;
   program?: ReturnType<typeof programReservations>;
+  /** Personas con una ausencia registrada ese día. */
+  unavailable?: ReadonlySet<string>;
   chairmanUserId?: string;
   assignments: Partial<Record<HospitalityRoleKey, string>>;
   // Conserva el doc.id de Firestore; nunca se deriva de la celda renderizada.
@@ -465,7 +468,8 @@ export function useHospitalityScheduleBuilder() {
       const keepOptions = local && (!params?.schedule || sameOptions(baseOptions, local.baseOptions));
       const keepTitle = local && (!params?.schedule || baseTitle === local.baseTitle);
       const nextRows = buildRowsFromMeetings(loadedMeetings, loadedItems, keepOptions ? local.optionalRoles : effectiveOptionalRoles, params?.schedule?.status !== 'published')
-        .filter((row) => row.meetingDate >= todayKey());
+        .filter((row) => row.meetingDate >= todayKey())
+        .map((row) => ({ ...row, unavailable: unavailableUserIdsOn(availability.unavailable, row.meetingDate) }));
       const nextOutgoing: Record<string, Set<string>> = {};
       nextRows.filter((row) => row.meetingType === 'weekend').forEach((row) => {
         nextOutgoing[row.meetingDate] = new Set(
@@ -868,12 +872,14 @@ export function useHospitalityScheduleBuilder() {
         if (userId !== pickerSelectedUserId) reasons[userId] = t('hospitality.substituteOutgoingSpeaker');
       });
     }
+    pickerRow.unavailable?.forEach((userId) => { reasons[userId] = t('unavailability.conflict'); });
     return reasons;
   }, [history, outgoingByDate, pickerRow, pickerSelectedUserId, pickerTarget, rows, users, t]);
 
   const cellConflict = useCallback((row: HospitalityPlanningRow, roleKey: HospitalityRoleKey): string | undefined => {
     const userId = row.assignments[roleKey];
     if (!userId) return undefined;
+    if (row.unavailable?.has(userId)) return t('unavailability.conflict');
     const duplicated = Object.entries(row.assignments).some(([otherRole, otherUserId]) =>
       otherRole !== roleKey && otherUserId === userId
     );
