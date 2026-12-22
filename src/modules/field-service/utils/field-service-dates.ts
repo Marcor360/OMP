@@ -18,6 +18,7 @@ import type {
 } from '@/src/modules/field-service/types/field-service.types';
 import { toLocalDateString } from '@/src/modules/field-service/services/field-service-storage';
 import { getActiveLocale } from '@/src/i18n/active-locale';
+import { getErrorText } from '@/src/utils/errors/error-text';
 
 // ─── Fecha local ──────────────────────────────────────────────────────────────
 
@@ -303,11 +304,8 @@ export function getDayName(dateStr: string): string {
  * Retorna null si es válido, o un mensaje de error si no.
  */
 export function validateTimeInput(hours: number, minutes: number): string | null {
-  if (isNaN(hours) || !isFinite(hours)) return 'Horas inválidas';
-  if (isNaN(minutes) || !isFinite(minutes)) return 'Minutos inválidos';
-  if (hours < 0 || minutes < 0) return 'No se permiten valores negativos';
-  if (minutes >= 60) return 'Los minutos deben ser entre 0 y 59';
-  if (hours > 24) return 'El máximo es 24 horas por día';
-  if (hours === 24 && minutes > 0) return 'El máximo es 24 horas por día';
-  return null;
+  const isValid =
+    Number.isFinite(hours) && Number.isFinite(minutes) &&
+    hours >= 0 && minutes >= 0 && minutes < 60 && hours * 60 + minutes <= 24 * 60;
+  return isValid ? null : getErrorText('INF-007');
 }

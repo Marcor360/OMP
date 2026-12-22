@@ -28,6 +28,7 @@ import { formatDate } from '@/src/utils/dates/dates';
 import { formatFirestoreError } from '@/src/utils/errors/errors';
 import { canManageMeetings } from '@/src/utils/permissions/permissions';
 import { confirmAlert, showAlert } from '@/src/utils/ui/alerts';
+import { getErrorText } from '@/src/utils/errors/error-text';
 
 const SECTION_COLOR_MAP: Record<MeetingColorToken, string> = {
   blue: '#3E7FA3',
@@ -73,12 +74,12 @@ export function MeetingDetailScreen() {
       .then((doc) => {
         if (!active) return;
         if (!doc) {
-          setMeetingState({ requestKey, meeting: null, error: 'Reunion no encontrada.' });
+          setMeetingState({ requestKey, meeting: null, error: getErrorText('REU-001') });
           return;
         }
 
         if (!canManage && doc.publicationStatus !== 'published') {
-          setMeetingState({ requestKey, meeting: null, error: 'No tienes acceso a esta reunion.' });
+          setMeetingState({ requestKey, meeting: null, error: getErrorText('PER-007') });
           return;
         }
 
@@ -97,7 +98,7 @@ export function MeetingDetailScreen() {
   const loading = loadingProfile || Boolean(requestKey && !hasCurrentMeeting);
   const meeting = hasCurrentMeeting ? meetingState.meeting : null;
   const error = !requestKey && !loadingProfile
-    ? profileError ?? 'No se encontro la congregacion del usuario actual.'
+    ? profileError ?? getErrorText('SES-004')
     : hasCurrentMeeting ? meetingState.error : null;
 
   const sections = useMemo(() => (meeting ? buildMeetingProgramFromMeeting(meeting) : []), [meeting]);
@@ -179,7 +180,7 @@ export function MeetingDetailScreen() {
   };
 
   if (loading || loadingProfile) return <LoadingState message="Cargando reunion..." />;
-  if (error || !meeting) return <ErrorState message={error ?? 'Reunion no encontrada.'} />;
+  if (error || !meeting) return <ErrorState message={error ?? getErrorText('REU-001')} />;
 
   return (
     <ScreenContainer scrollable={false} padded={false}>

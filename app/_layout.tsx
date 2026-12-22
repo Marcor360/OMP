@@ -21,6 +21,7 @@ import { initializePersistentCacheCycle } from '@/src/services/repositories/pers
 import { buildPathWithParams, getSafeRedirectPath } from '@/src/utils/navigation/redirect';
 import { firebaseConfigMissingKeys, isFirebaseConfigValid } from '@/src/lib/firebase/app';
 import { FatalConfigurationScreen } from '@/src/components/system/FatalConfigurationScreen';
+import { getErrorText } from '@/src/utils/errors/error-text';
 
 // Prevenir que el splash se oculte automáticamente
 if (Platform.OS !== 'web') {
@@ -64,7 +65,7 @@ export function ErrorBoundary({
           <Text style={{ fontSize: 13, color: '#6B7280' }}>{error.message}</Text>
         ) : (
           <Text style={{ fontSize: 13, color: '#6B7280' }}>
-            Ocurrió un error inesperado al iniciar la aplicación.{'\n'}Código: APP-BOOT-104
+            {getErrorText('APP-BOOT-104')}
           </Text>
         )}
         <Pressable

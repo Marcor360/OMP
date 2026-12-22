@@ -20,9 +20,10 @@ import { CleaningGroupForm, CleaningGroupFormValues, validateCleaningGroupForm }
 import { AddMembersToCleaningGroupModal } from '@/src/modules/cleaning/screens/AddMembersToCleaningGroupModal';
 import { createCleaningGroup } from '@/src/modules/cleaning/services/cleaning-service';
 import { useCleaningCache } from '@/src/modules/cleaning/context/CleaningCacheContext';
-import { CleaningServiceError } from '@/src/modules/cleaning/types/cleaning-group.types';
+
 import { LoadingState } from '@/src/components/common/LoadingState';
 import { PageHeader } from '@/src/components/layout/PageHeader';
+import { formatFirestoreError } from '@/src/utils/errors/errors';
 
 const DEFAULT_FORM: CleaningGroupFormValues = {
   name: '',
@@ -80,11 +81,7 @@ export function CreateCleaningGroupScreen() {
       await refreshAll(congregationId).catch(() => undefined);
       router.replace(`/(protected)/cleaning/${groupId}`);
     } catch (err) {
-      if (err instanceof CleaningServiceError) {
-        setGlobalError(err.message);
-      } else {
-        setGlobalError(t('cleaning.errorCreate'));
-      }
+      setGlobalError(formatFirestoreError(err));
     } finally {
       setSubmitting(false);
     }
