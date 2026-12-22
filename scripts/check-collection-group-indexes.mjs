@@ -20,11 +20,14 @@ const REQUIRED_FIELDS = {
   items: ['congregationId', 'meetingId', 'status'],
 };
 // Scoped compound queries that cannot be covered by single-field indexes alone.
+// Fields are ascending unless declared as 'field:DESCENDING'.
 const REQUIRED_COLLECTION_COMPOSITES = [
   ['meetings', ['endDate', 'startDate']],
   ['assignments', ['assignedToUid', 'dueDate']],
   ['assignments', ['status', 'dueDate']],
   ['assignments', ['assignedToUid', 'status', 'dueDate']],
+  // Queried only by the admin panel (repo-admin-omp, GET /api/congregations/:id/activity).
+  ['adminAuditLogs', ['target', 'createdAt:DESCENDING']],
 ];
 const DYNAMIC_ALLOWLIST = new Map([
   ['functions/src/maintenance/scheduled-data-cleanup.ts::params.collectionId',
@@ -82,9 +85,12 @@ const audit = ({files, indexes}) => {
       index.queryScope === 'COLLECTION' &&
       index.collectionGroup === collection &&
       index.fields.length === fields.length &&
-      index.fields.every((field, i) => field.fieldPath === fields[i] && field.order === 'ASCENDING')
+      index.fields.every((field, i) => {
+        const [fieldPath, order = 'ASCENDING'] = fields[i].split(':');
+        return field.fieldPath === fieldPath && field.order === order;
+      })
     );
-    if (!present) failures.push(`Missing COLLECTION index: ${collection} [${fields.join(', ')}] ASC`);
+    if (!present) failures.push(`Missing COLLECTION index: ${collection} [${fields.join(', ')}]`);
   }
   const covered = coverage(indexes);
   for (const group of used) {
