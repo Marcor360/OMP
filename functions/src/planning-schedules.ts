@@ -1416,7 +1416,7 @@ export const substituteHospitalityAssignmentByManager = onCall(
       if (profile) await enforceParticipationLimits(transaction, scheduleRef.parent.parent!,
         [{ uid: payload.newUserId, date: item.meetingDate, profile }], { itemPath: itemRef.path });
       transaction.update(itemRef, {
-        userId: payload.newUserId, userNameSnapshot: newUserName,
+        userId: payload.newUserId, userNameSnapshot: newUserName, automatic: FieldValue.delete(),
         updatedBy: request.auth!.uid, updatedAt: FieldValue.serverTimestamp(),
       });
       transaction.set(lockRef, {
@@ -1560,6 +1560,7 @@ type SaveHospitalityScheduleDraftItemInput = {
   meetingType: HospitalityMeetingType;
   roleKey: HospitalityRoleKey;
   userId: string;
+  automatic?: true;
 };
 
 type SaveHospitalityScheduleDraftDroppedItem = {
@@ -1610,7 +1611,10 @@ const parseSaveHospitalityScheduleDraftItems = (
       throw new HttpsError('invalid-argument', `items[${index}] tiene datos invalidos.`);
     }
 
-    return { meetingId, meetingDate, meetingType, roleKey, userId };
+    return {
+      meetingId, meetingDate, meetingType, roleKey, userId,
+      ...(record?.automatic === true ? { automatic: true as const } : {}),
+    };
   });
 };
 
@@ -1918,6 +1922,7 @@ export const saveHospitalityScheduleDraftByManager = onCall(
           roleLabel: HOSPITALITY_ROLE_LABELS[item.roleKey],
           userId: item.userId,
           userNameSnapshot: item.userNameSnapshot,
+          ...(item.automatic ? { automatic: true } : {}),
           status: 'scheduled',
           createdBy: normalizeText(existingItem?.createdBy) ?? requesterUid,
           updatedBy: requesterUid,

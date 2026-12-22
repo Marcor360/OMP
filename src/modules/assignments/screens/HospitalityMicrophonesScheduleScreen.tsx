@@ -114,6 +114,11 @@ function PlannerScreen() {
                 <ThemedText style={styles.eligibilityButtonText}>{t(progress.missingAssignments ? 'hospitality.fillVacancies' : 'hospitality.allFilled')}</ThemedText>
               </TouchableOpacity>
               {progress.missingAssignments > 0 && <ThemedText>{t('hospitality.fillHelp')}</ThemedText>}
+              {progress.automaticCount > 0 && (
+                <TouchableOpacity accessibilityRole="button" disabled={busy} style={[styles.eligibilityButton, styles.redoButton]} onPress={actions.redoAutomatic}>
+                  <ThemedText style={styles.eligibilityButtonText}>{t('hospitality.redoAutomatic', { count: progress.automaticCount })}</ThemedText>
+                </TouchableOpacity>
+              )}
               {progress.vacancies.length > 0 && (
                 <View style={styles.vacancyList} accessibilityLabel={t('hospitality.vacancyTitle')}>
                   <ThemedText style={styles.eligibilityTitle}>{t('hospitality.vacancyTitle')}</ThemedText>
@@ -257,5 +262,6 @@ const createStyles = (colors: AppColorSet) => StyleSheet.create({
   eligibilityText: { color: colors.textSecondary, fontSize: 11 },
   vacancyList: { gap: 2, marginTop: 6 },
   eligibilityButton: { minHeight: 36, paddingHorizontal: 12, borderWidth: 1, borderColor: colors.warning, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
+  redoButton: { marginTop: 8 },
   eligibilityButtonText: { color: colors.warning, fontSize: 11, fontWeight: '800' },
 });

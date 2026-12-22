@@ -1,10 +1,15 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+import { assignRole } from './automatic-assignments';
 import type { HospitalityPlanningRow } from '../hooks/useHospitalityScheduleBuilder';
 import type { HospitalityOptionalRoles, HospitalityRoleKey } from '@/src/types/hospitality-microphones';
 
 export type DraftLocation = { scheduleId: string | null; start: string; end: string };
-type Edit = { meeting: string; role: HospitalityRoleKey; before: string | null; after: string | null };
+type Edit = {
+  meeting: string; role: HospitalityRoleKey; before: string | null; after: string | null;
+  /** El planificador puso a `after`. Sin esta marca, la selección es manual. */
+  automatic?: true;
+};
 export type LocalPlanningDraft = DraftLocation & {
   baseTitle: string; baseOptions: HospitalityOptionalRoles;
   title: string; optionalRoles: HospitalityOptionalRoles; edits: Edit[]; savedAt: number;
@@ -18,33 +23,35 @@ export function planningDraftKey(namespace: string, location: DraftLocation) {
 }
 
 export function selectionEdits(base: HospitalityPlanningRow[], rows: HospitalityPlanningRow[]): Edit[] {
-  const originals = new Map(base.map(row => [row.meetingId, row.assignments]));
+  const originals = new Map(base.map(row => [row.meetingId, row]));
   return rows.flatMap(row => {
     const original = originals.get(row.meetingId);
     if (!original) return [];
     return (Object.keys(row.assignments) as HospitalityRoleKey[]).flatMap(role => {
-      const before = original[role] ?? null;
+      const before = original.assignments[role] ?? null;
       const after = row.assignments[role] ?? null;
-      return before === after ? [] : [{ meeting: row.meetingId, role, before, after }];
+      const automatic = row.automatic?.[role];
+      if (before === after && automatic === original.automatic?.[role]) return [];
+      return [{ meeting: row.meetingId, role, before, after, ...(automatic ? { automatic } : {}) }];
     });
   });
 }
 
 export function restoreSelections(rows: HospitalityPlanningRow[], edits: Edit[]) {
-  const byId = new Map(rows.map(row => [row.meetingId, { ...row, assignments: { ...row.assignments } }]));
+  const originals = new Map(rows.map(row => [row.meetingId, row]));
+  const byId = new Map(originals);
   const conflictingEdits: Edit[] = [];
   const applied = new Set<Edit>();
   for (const edit of edits) {
     const row = byId.get(edit.meeting);
     if (!row || !(edit.role in row.assignments)) { conflictingEdits.push(edit); continue; }
     const current = row.assignments[edit.role] ?? null;
-    if (current === edit.after) continue;
-    if (current !== edit.before) {
+    if (current !== edit.after && current !== edit.before) {
       conflictingEdits.push(edit);
       continue;
     }
-    row.assignments[edit.role] = edit.after ?? undefined;
-    applied.add(edit);
+    byId.set(edit.meeting, assignRole(row, edit.role, edit.after ?? undefined, edit.automatic));
+    if (current !== edit.after) applied.add(edit);
   }
   // Validate after applying all edits so that a deliberate swap remains valid.
   // Restoring an original occupant can itself invalidate another local move.
@@ -54,7 +61,7 @@ export function restoreSelections(rows: HospitalityPlanningRow[], edits: Edit[])
     for (const edit of applied) {
       const row = byId.get(edit.meeting)!;
       if (edit.after && Object.entries(row.assignments).some(([role, uid]) => role !== edit.role && uid === edit.after)) {
-        row.assignments[edit.role] = edit.before ?? undefined;
+        byId.set(edit.meeting, assignRole(row, edit.role, edit.before ?? undefined, originals.get(edit.meeting)?.automatic?.[edit.role]));
         applied.delete(edit);
         conflictingEdits.push(edit);
         reverted = true;

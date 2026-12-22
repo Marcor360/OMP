@@ -174,10 +174,14 @@ describeEmulator('hospitality callables with Firestore emulator', () => {
     let meeting = await congregationRef.collection('meetings').doc('assign-meeting').get();
     expect(getAssignedIdsFromMeeting(meeting.get('sections'))).toContain(replacementTwoId);
 
+    const assignedItem = congregationRef.collection('hospitalitySchedules').doc('assign-sync')
+      .collection('items').doc('assign-meeting-microphoneOne');
+    await assignedItem.update({ automatic: true });
     await invoke(substituteHospitalityAssignmentByManager, managerId, {
       congregationId, scheduleId: 'assign-sync', itemId: 'assign-meeting-microphoneOne',
       newUserId: replacementId,
     });
+    expect((await assignedItem.get()).data()).not.toHaveProperty('automatic');
     meeting = await congregationRef.collection('meetings').doc('assign-meeting').get();
     expect(getAssignedIdsFromMeeting(meeting.get('sections'))).toContain(replacementId);
     expect(getAssignedIdsFromMeeting(meeting.get('sections'))).not.toContain(replacementTwoId);

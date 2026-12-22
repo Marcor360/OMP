@@ -1186,6 +1186,11 @@ export const es = {
     autoLoadMeetings: 'Cargar y preparar borrador',
     autoDraftReady: 'Borrador inteligente: {{count}} puestos cubiertos. Revisa las asignaciones antes de publicar.',
     fillHelp: 'Se conservan las selecciones manuales. Si queda un puesto libre, revisa las autorizaciones y el máximo mensual en los perfiles.',
+    redoAutomatic: 'Rehacer solo lo automático ({{count}})',
+    redoAutomaticConfirmTitle: 'Rehacer lo automático',
+    redoAutomaticConfirmMsg: 'Se volverán a repartir {{count}} puestos que llenó el planificador y se completarán los vacíos, con las ausencias y autorizaciones actuales. Lo que elegiste a mano no cambia.',
+    redoAutomaticConfirmAction: 'Rehacer',
+    redoAutomaticReady: 'Se rehízo lo automático: {{count}} puestos asignados por el planificador. Tus elecciones manuales siguen igual.',
     vacancyTitle: 'Puestos sin cubrir y motivo',
     vacancyReasons: {
       noAuthorized: 'Nadie activo tiene autorización para este puesto',

@@ -1186,6 +1186,11 @@ export const en = {
     autoLoadMeetings: 'Load and prepare draft',
     autoDraftReady: 'Smart draft: {{count}} positions filled. Review assignments before publishing.',
     fillHelp: 'Manual selections are kept. If a position remains open, review profile authorizations and monthly limits.',
+    redoAutomatic: 'Redo automatic picks only ({{count}})',
+    redoAutomaticConfirmTitle: 'Redo automatic picks',
+    redoAutomaticConfirmMsg: 'The {{count}} positions filled by the planner will be assigned again and vacant ones filled, using current absences and authorizations. Your manual picks will not change.',
+    redoAutomaticConfirmAction: 'Redo',
+    redoAutomaticReady: 'Automatic picks redone: {{count}} positions assigned by the planner. Your manual picks are unchanged.',
     vacancyTitle: 'Uncovered positions and reason',
     vacancyReasons: {
       noAuthorized: 'No active person is authorized for this position',

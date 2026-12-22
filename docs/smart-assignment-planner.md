@@ -8,6 +8,16 @@ Al pulsar Cargar y preparar borrador en un rango nuevo, o cargar/generar reunion
 
 Cada puesto que queda vacío muestra un motivo verificable, sin datos personales, evaluado en orden de restricción dura: sin autorización activa, límite de participación, ausencia registrada, conflicto en la misma reunión, discurso fuera, o capacidad (cubrirlo dejaría otro puesto vacío). Ver `src/modules/assignments/utils/vacancy-diagnostics.ts`.
 
+## Rehacer solo lo automático
+
+El planificador recuerda qué puestos llenó él. **Rehacer solo lo automático** pide confirmación, vuelve a consultar reuniones, perfiles, ausencias y salidas, libera esos puestos y los reparte de nuevo junto con los vacíos. Lo elegido a mano no cambia, aunque tenga un conflicto: ese conflicto se sigue mostrando en el puesto.
+
+- **Qué cuenta como manual:** todo lo que no tenga la marca, incluidos presidente y lector que vienen de la reunión. Elegir a mano a la misma persona que propuso el planificador la deja fija.
+- **Puestos vacíos:** se completan siempre, aunque alguien los haya vaciado a mano.
+- **Datos:** `automatic: true` en `/congregations/{congregationId}/hospitalitySchedules/{scheduleId}/items/{itemId}` y en el borrador local. Sustituir a la persona en una lista publicada quita la marca. Una lista publicada no se rehace.
+- **Listas anteriores:** no tienen la marca, así que todo se trata como manual.
+- **Despliegue:** primero Functions y después la app. Con las Functions anteriores nada falla, pero la marca se pierde al guardar el borrador y esos puestos pasan a contar como manuales.
+
 ## Fechas no disponibles
 
 Cada persona registra sus viajes y ausencias en **Perfil o Asignaciones → Fechas no disponibles**. Un administrador o quien edita reuniones, asignaciones o acomodadores puede hacerlo por otra persona de su congregación.
