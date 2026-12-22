@@ -817,6 +817,19 @@ export const es = {
     scheduleUnassigned: 'Sin asignar',
     scheduleEmptyTitle: 'Sin reuniones en el rango',
     scheduleEmptyDesc: 'Ajusta las fechas y carga las reuniones para generar el programa.',
+    rotation: {
+      title: 'Rotación por turno',
+      description: 'Reparte los grupos en orden, una reunión a la vez, y continúa desde el último programa publicado.',
+      reviewHint: 'Revisa el reparto en la lista. No se guarda hasta que pulses Guardar o Publicar.',
+      groupTurns: '{{group}}: {{count}}',
+      assign: 'Repartir por turno',
+      assigning: 'Repartiendo...',
+      redo: 'Volver a repartir',
+      undo: 'Deshacer reparto',
+      redoTitle: 'Volver a repartir los grupos',
+      redoMsg: 'Se reemplazarán los grupos de las reuniones de hoy en adelante, incluidos los que elegiste a mano.',
+      failed: 'No se pudo repartir',
+    },
   },
   // Dashboard
   dashboard: {
