@@ -1,7 +1,7 @@
-import { type UnknownOutputParams } from 'expo-router';
+import type { Href, UnknownOutputParams } from 'expo-router';
 
 const AUTH_PATHS = new Set(['/login', '/(auth)/login']);
-const DEFAULT_PROTECTED_ROUTE = '/(protected)/(tabs)/';
+export const DEFAULT_PROTECTED_ROUTE = '/(protected)/(tabs)' satisfies Href;
 const PROTECTED_ROUTE_ROOTS = new Set([
   'assignments',
   'billing',
@@ -61,7 +61,8 @@ export function buildPathWithParams(
   return query ? `${pathname}?${query}` : pathname;
 }
 
-export function getSafeRedirectPath(redirectTo: unknown): string {
+/** Solo devuelve rutas internas protegidas: por eso el texto recibido se puede tratar como `Href`. */
+export function getSafeRedirectPath(redirectTo: unknown): Href {
   const value = Array.isArray(redirectTo) ? redirectTo[0] : redirectTo;
 
   if (typeof value !== 'string') {
@@ -93,7 +94,7 @@ export function getSafeRedirectPath(redirectTo: unknown): string {
     return DEFAULT_PROTECTED_ROUTE;
   }
 
-  return trimmed;
+  return trimmed as Href;
 }
 
 export function getSafeNotificationHref(url: unknown): string {

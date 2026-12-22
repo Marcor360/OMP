@@ -85,6 +85,22 @@ export function OutgoingTalksScreen() {
   const [status, setStatus] = useState<OutgoingTalkStatus>('scheduled');
   const [errors, setErrors] = useState<FormErrors>({});
 
+  const editingSpeakerId = editingTalk?.speakerUserId;
+  const eligibleSpeakers = useMemo(
+    () =>
+      users.filter((user) => {
+        const normalizedUser = {
+          ...user,
+          isElder: user.isElder === true || user.privileges?.isElder === true,
+          isMinisterialServant:
+            user.isMinisterialServant === true ||
+            user.privileges?.isMinisterialServant === true,
+        };
+        return canBeOutgoingSpeaker(normalizedUser, congregationId ?? '') && (user.uid === editingSpeakerId || !user.participation || !user.participation.exhausted && user.participation.roles.includes('speaker'));
+      }),
+    [congregationId, editingSpeakerId, users]
+  );
+
   const [suggesting, setSuggesting] = useState(false);
   const suggestionRequest = useRef(0);
   useEffect(() => {
@@ -167,21 +183,6 @@ export function OutgoingTalksScreen() {
       unsubscribe();
     };
   }, [canManage, congregationId, loadingProfile, t]);
-
-  const eligibleSpeakers = useMemo(
-    () =>
-      users.filter((user) => {
-        const normalizedUser = {
-          ...user,
-          isElder: user.isElder === true || user.privileges?.isElder === true,
-          isMinisterialServant:
-            user.isMinisterialServant === true ||
-            user.privileges?.isMinisterialServant === true,
-        };
-        return canBeOutgoingSpeaker(normalizedUser, congregationId ?? '') && (user.uid === editingTalk?.speakerUserId || !user.participation || !user.participation.exhausted && user.participation.roles.includes('speaker'));
-      }),
-    [congregationId, editingTalk?.speakerUserId, users]
-  );
 
   const filteredEligibleSpeakers = useMemo(() => {
     const query = speakerSearch.trim().toLowerCase();

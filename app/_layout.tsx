@@ -19,7 +19,7 @@ import { configureGlobalNotificationHandler } from '@/src/services/notifications
 import { reconcilePushInstallationOwner, retryPushInstallationRevocations } from '@/src/services/notifications/push-installation-client';
 import { canUseRemotePushNotifications } from '@/src/utils/runtime';
 import { initializePersistentCacheCycle } from '@/src/services/repositories/persistent-cache';
-import { buildPathWithParams, getSafeRedirectPath } from '@/src/utils/navigation/redirect';
+import { buildPathWithParams, DEFAULT_PROTECTED_ROUTE, getSafeRedirectPath } from '@/src/utils/navigation/redirect';
 import { firebaseConfigMissingKeys, isFirebaseConfigValid } from '@/src/lib/firebase/app';
 import { FatalConfigurationScreen } from '@/src/components/system/FatalConfigurationScreen';
 import { getErrorText } from '@/src/utils/errors/error-text';
@@ -146,7 +146,7 @@ function RootLayoutNav() {
     }
 
     if (inLanguageSetup) {
-      router.replace(user ? ('/(protected)/(tabs)/' as any) : '/login');
+      router.replace(user ? DEFAULT_PROTECTED_ROUTE : '/login');
       return;
     }
 
@@ -161,10 +161,10 @@ function RootLayoutNav() {
       router.replace('/login');
     } else if (user && inAuthGroup) {
       // Con sesión y en pantalla de auth → ir a tabs
-      router.replace(getSafeRedirectPath(searchParams.redirectTo) as any);
+      router.replace(getSafeRedirectPath(searchParams.redirectTo));
     } else if (user && !inProtectedGroup && !inAuthGroup && !inLanguageSetup) {
       // Con sesión pero en index u otra ruta no protegida (ej: primera carga) → ir a tabs
-      router.replace('/(protected)/(tabs)/' as any);
+      router.replace(DEFAULT_PROTECTED_ROUTE);
     }
   }, [
     appReady,

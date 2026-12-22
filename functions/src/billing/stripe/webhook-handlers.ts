@@ -65,7 +65,7 @@ const handleCheckoutCompleted = async (
     expand: ['items.data.price'],
   });
   return updateCongregationFromSubscription(
-    subscription as unknown as Record<string, unknown>,
+    { ...subscription },
     {
       congregationId,
       planKey: isBillingPlanKey(metadata.planKey) ? metadata.planKey : undefined,
@@ -330,7 +330,7 @@ export const stripeWebhook = onRequest(
 
     try {
       let congregationId: string | null = null;
-      const eventObject = event.data.object as unknown as Record<string, unknown>;
+      const eventObject: Record<string, unknown> = { ...event.data.object };
 
       if (event.type === 'checkout.session.completed') {
         congregationId = await handleCheckoutCompleted(stripe, eventObject, event);

@@ -80,7 +80,7 @@ export const getActiveCongregationUsers = async (
   const users = options ? await getActiveUsers(congregationId, options) : await getActiveUsers(congregationId);
   return sortByDisplayName(
     users
-      .map((user) => ({ id: user.uid, data: user as unknown as Record<string, unknown> }))
+      .map((user): { id: string; data: Record<string, unknown> } => ({ id: user.uid, data: { ...user } }))
       .filter((entry) => isActiveUserRecord(entry.data) && entry.data.congregationId === congregationId)
       .map((entry) => toActiveUser(entry.id, entry.data))
   );
