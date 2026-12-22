@@ -23,13 +23,15 @@ type UserPickerModalProps = {
   selectedUserId?: string;
   disabledReasons?: Record<string, string>;
   allowClear?: boolean;
-  clearLabel: string;
+  clearLabel?: string;
   searchPlaceholder: string;
   closeLabel: string;
   availableLabel: string;
   selectedLabel: string;
   emptyLabel?: string;
   noSearchResultsLabel?: string;
+  /** Texto bajo el nombre; por defecto, el correo. */
+  describeUser?: (user: ActiveCongregationUser) => string;
   onClose: () => void;
   onSelect: (user?: ActiveCongregationUser) => void;
 };
@@ -56,6 +58,7 @@ export function UserPickerModal({
   selectedLabel,
   emptyLabel,
   noSearchResultsLabel,
+  describeUser,
   onClose,
   onSelect,
 }: UserPickerModalProps) {
@@ -133,7 +136,7 @@ export function UserPickerModal({
                   <View style={styles.userText}>
                     <ThemedText style={styles.userName}>{item.displayName}</ThemedText>
                     <ThemedText style={[styles.userMeta, disabledReason && styles.warning]} numberOfLines={1}>
-                      {disabledReason ?? item.email ?? (selected ? selectedLabel : availableLabel)}
+                      {disabledReason ?? describeUser?.(item) ?? item.email ?? (selected ? selectedLabel : availableLabel)}
                     </ThemedText>
                   </View>
                   <Ionicons

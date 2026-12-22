@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, SectionList, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
 import { EmptyState } from '@/src/components/common/EmptyState';
@@ -21,6 +21,12 @@ interface PreachingManagerPanelProps {
   congregationId: string | null;
   enabled: boolean;
 }
+
+type ReportItem =
+  | { kind: 'submitted'; submission: PreachingReportSubmission }
+  | { kind: 'missing'; user: MissingPreachingReportUser };
+
+type ReportSection = { key: string; title: string; data: ReportItem[]; empty: React.ReactElement };
 
 export function PreachingManagerPanel({ congregationId, enabled }: PreachingManagerPanelProps) {
   const colors = useAppColors();
@@ -97,117 +103,132 @@ export function PreachingManagerPanel({ congregationId, enabled }: PreachingMana
     }
   };
 
-  return (
-    <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-      <View style={styles.monthBar}>
-        <TouchableOpacity
-          style={styles.monthButton}
-          onPress={() => setMonthId(shiftMonthId(monthId, -1))}
-          accessibilityRole="button"
-          accessibilityLabel={t('reportExport.previousMonth')}
-          activeOpacity={0.8}
-        >
-          <Ionicons name="chevron-back" size={18} color={colors.textPrimary} />
-        </TouchableOpacity>
-        <View style={styles.monthTitleWrap}>
-          <ThemedText style={styles.monthLabel}>{t('fieldService.managerPanel.selectedMonth')}</ThemedText>
-          <ThemedText style={styles.monthTitle}>{monthlyName}</ThemedText>
-        </View>
-        <TouchableOpacity
-          style={styles.monthButton}
-          onPress={() => setMonthId(shiftMonthId(monthId, 1))}
-          disabled={monthId >= getCurrentMonthId()}
-          accessibilityRole="button"
-          accessibilityLabel={t('reportExport.nextMonth')}
-          activeOpacity={0.8}
-        >
-          <Ionicons name="chevron-forward" size={18} color={colors.textPrimary} />
-        </TouchableOpacity>
-      </View>
-
-      {error ? <ErrorState message={error} onRetry={refresh} /> : null}
-      {ready ? (
-        <View style={[styles.statsGrid, { flexWrap: 'wrap' }]}>
-          {(['summary', 'detail', 'refresh'] as const).map((action) => (
-            <TouchableOpacity key={action} accessibilityRole="button"
-              disabled={exporting} style={styles.exportButton}
-              onPress={() => { if (action === 'refresh') void refresh(); else void exportCsv(action); }}
-            >
-              <ThemedText>{t(`reportExport.${action}`)}</ThemedText>
-            </TouchableOpacity>
-          ))}
-        </View>
-      ) : null}
-      {exportError ? <ThemedText accessibilityRole="alert">{t('reportExport.error')}</ThemedText> : null}
-      {loading ? (
-        <View style={styles.loadingBox}>
-          <ActivityIndicator color={colors.primary} />
-          <ThemedText style={styles.loadingText}>{t('fieldService.managerPanel.loadingReports')}</ThemedText>
-        </View>
-      ) : null}
-
-      {ready ? <>
-      <View style={styles.statsGrid}>
-        <StatCard title={t('fieldService.managerPanel.publishers')} value={summary.totalActivePublishers} icon="people-outline" color={colors.primary} />
-        <StatCard title={t('fieldService.managerPanel.submitted')} value={summary.totalSubmitted} icon="checkmark-circle-outline" color={colors.success} />
-      </View>
-      <View style={styles.statsGrid}>
-        <StatCard title={t('fieldService.managerPanel.missing')} value={summary.totalMissing} icon="alert-circle-outline" color={colors.warning} />
-        <StatCard title={t('fieldService.managerPanel.hours')} value={summary.totalPioneerHours} icon="time-outline" color={colors.accent} />
-      </View>
-      <View style={styles.statsGrid}>
-        <StatCard title={t('fieldService.managerPanel.studies')} value={summary.totalBibleStudies} icon="book-outline" color={colors.secondary} />
-        <StatCard title={t('fieldService.managerPanel.courses')} value={summary.totalReturnVisits} icon="return-down-forward-outline" color={colors.info} />
-      </View>
-
-      <SectionTitle title={t('fieldService.managerPanel.submittedReports')} count={submissions.length} />
-      {submissions.length === 0 ? (
+  const sections: ReportSection[] = !ready ? [] : [
+    {
+      key: 'submitted',
+      title: t('fieldService.managerPanel.submittedReports'),
+      data: submissions.map((submission) => ({ kind: 'submitted', submission })),
+      empty: (
         <EmptyState
           icon="document-text-outline"
           title={t('fieldService.managerPanel.noReports')}
           description={t('fieldService.managerPanel.noReportsDesc')}
         />
-      ) : (
-        <View style={styles.list}>
-          {submissions.map((submission) => (
-            <View key={submission.userId} style={styles.card}>
-              <View style={styles.cardHeader}>
-                <ThemedText style={styles.cardTitle}>{submission.userName}</ThemedText>
-                <ThemedText style={styles.statusPill}>
-                  {submission.participated ? t('fieldService.managerPanel.participated') : t('fieldService.managerPanel.notParticipated')}
-                </ThemedText>
-              </View>
-              <InfoLine label={t('fieldService.managerPanel.studies')} value={String(submission.bibleStudies)} />
-              <InfoLine label={t('fieldService.managerPanel.courses')} value={String(submission.returnVisits)} />
-              <InfoLine label={t('fieldService.managerPanel.pioneerType')} value={formatPioneerType(submission)} />
-              {submission.isPioneer ? (
-                <InfoLine label={t('fieldService.managerPanel.hours')} value={String(submission.hours ?? 0)} />
-              ) : null}
-              {submission.comments ? (
-                <InfoLine label={t('fieldService.managerPanel.comments')} value={submission.comments} />
-              ) : null}
-              <InfoLine label={t('fieldService.managerPanel.submissionDate')} value={formatDateTime(submission.updatedAt)} />
-            </View>
-          ))}
-        </View>
-      )}
-
-      <SectionTitle title={t('fieldService.managerPanel.missing')} count={missingUsers.length} />
-      {missingUsers.length === 0 ? (
+      ),
+    },
+    {
+      key: 'missing',
+      title: t('fieldService.managerPanel.missing'),
+      data: missingUsers.map((user) => ({ kind: 'missing', user })),
+      empty: (
         <EmptyState
           icon="checkmark-done-outline"
           title={t('fieldService.managerPanel.allSubmittedTitle')}
           description={t('fieldService.managerPanel.allSubmittedDesc')}
         />
-      ) : (
-        <View style={styles.list}>
-          {missingUsers.map((user) => (
-            <MissingUserCard key={user.uid} user={user} privilegeLabelsFn={privilegeLabels} />
-          ))}
+      ),
+    },
+  ];
+
+  const renderSubmission = (submission: PreachingReportSubmission) => (
+    <View style={styles.card}>
+      <View style={styles.cardHeader}>
+        <ThemedText style={styles.cardTitle}>{submission.userName}</ThemedText>
+        <ThemedText style={styles.statusPill}>
+          {submission.participated ? t('fieldService.managerPanel.participated') : t('fieldService.managerPanel.notParticipated')}
+        </ThemedText>
+      </View>
+      <InfoLine label={t('fieldService.managerPanel.studies')} value={String(submission.bibleStudies)} />
+      <InfoLine label={t('fieldService.managerPanel.courses')} value={String(submission.returnVisits)} />
+      <InfoLine label={t('fieldService.managerPanel.pioneerType')} value={formatPioneerType(submission)} />
+      {submission.isPioneer ? (
+        <InfoLine label={t('fieldService.managerPanel.hours')} value={String(submission.hours ?? 0)} />
+      ) : null}
+      {submission.comments ? (
+        <InfoLine label={t('fieldService.managerPanel.comments')} value={submission.comments} />
+      ) : null}
+      <InfoLine label={t('fieldService.managerPanel.submissionDate')} value={formatDateTime(submission.updatedAt)} />
+    </View>
+  );
+
+  return (
+    <SectionList
+      sections={sections}
+      keyExtractor={(item) => (item.kind === 'submitted' ? item.submission.userId : item.user.uid)}
+      renderItem={({ item }) => item.kind === 'submitted'
+        ? renderSubmission(item.submission)
+        : <MissingUserCard user={item.user} privilegeLabelsFn={privilegeLabels} />}
+      renderSectionHeader={({ section }) => <SectionTitle title={section.title} count={section.data.length} />}
+      renderSectionFooter={({ section }) => (section.data.length === 0 ? section.empty : null)}
+      stickySectionHeadersEnabled={false}
+      contentContainerStyle={styles.content}
+      showsVerticalScrollIndicator={false}
+      ListHeaderComponent={
+        <View style={styles.header}>
+          <View style={styles.monthBar}>
+            <TouchableOpacity
+              style={styles.monthButton}
+              onPress={() => setMonthId(shiftMonthId(monthId, -1))}
+              accessibilityRole="button"
+              accessibilityLabel={t('reportExport.previousMonth')}
+              activeOpacity={0.8}
+            >
+              <Ionicons name="chevron-back" size={18} color={colors.textPrimary} />
+            </TouchableOpacity>
+            <View style={styles.monthTitleWrap}>
+              <ThemedText style={styles.monthLabel}>{t('fieldService.managerPanel.selectedMonth')}</ThemedText>
+              <ThemedText style={styles.monthTitle}>{monthlyName}</ThemedText>
+            </View>
+            <TouchableOpacity
+              style={styles.monthButton}
+              onPress={() => setMonthId(shiftMonthId(monthId, 1))}
+              disabled={monthId >= getCurrentMonthId()}
+              accessibilityRole="button"
+              accessibilityLabel={t('reportExport.nextMonth')}
+              activeOpacity={0.8}
+            >
+              <Ionicons name="chevron-forward" size={18} color={colors.textPrimary} />
+            </TouchableOpacity>
+          </View>
+
+          {error ? <ErrorState message={error} onRetry={refresh} /> : null}
+          {ready ? (
+            <View style={[styles.statsGrid, { flexWrap: 'wrap' }]}>
+              {(['summary', 'detail', 'refresh'] as const).map((action) => (
+                <TouchableOpacity key={action} accessibilityRole="button"
+                  disabled={exporting} style={styles.exportButton}
+                  onPress={() => { if (action === 'refresh') void refresh(); else void exportCsv(action); }}
+                >
+                  <ThemedText>{t(`reportExport.${action}`)}</ThemedText>
+                </TouchableOpacity>
+              ))}
+            </View>
+          ) : null}
+          {exportError ? <ThemedText accessibilityRole="alert">{t('reportExport.error')}</ThemedText> : null}
+          {loading ? (
+            <View style={styles.loadingBox}>
+              <ActivityIndicator color={colors.primary} />
+              <ThemedText style={styles.loadingText}>{t('fieldService.managerPanel.loadingReports')}</ThemedText>
+            </View>
+          ) : null}
+
+          {ready ? <>
+          <View style={styles.statsGrid}>
+            <StatCard title={t('fieldService.managerPanel.publishers')} value={summary.totalActivePublishers} icon="people-outline" color={colors.primary} />
+            <StatCard title={t('fieldService.managerPanel.submitted')} value={summary.totalSubmitted} icon="checkmark-circle-outline" color={colors.success} />
+          </View>
+          <View style={styles.statsGrid}>
+            <StatCard title={t('fieldService.managerPanel.missing')} value={summary.totalMissing} icon="alert-circle-outline" color={colors.warning} />
+            <StatCard title={t('fieldService.managerPanel.hours')} value={summary.totalPioneerHours} icon="time-outline" color={colors.accent} />
+          </View>
+          <View style={styles.statsGrid}>
+            <StatCard title={t('fieldService.managerPanel.studies')} value={summary.totalBibleStudies} icon="book-outline" color={colors.secondary} />
+            <StatCard title={t('fieldService.managerPanel.courses')} value={summary.totalReturnVisits} icon="return-down-forward-outline" color={colors.info} />
+          </View>
+          </> : null}
         </View>
-      )}
-      </> : null}
-    </ScrollView>
+      }
+    />
   );
 }
 
@@ -255,8 +276,10 @@ const createStyles = (colors: AppColorSet) =>
   StyleSheet.create({
     content: {
       padding: 16,
-      gap: 14,
       paddingBottom: 32,
+    },
+    header: {
+      gap: 14,
     },
     exportButton: {
       flexGrow: 1,
@@ -322,7 +345,8 @@ const createStyles = (colors: AppColorSet) =>
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
-      marginTop: 8,
+      marginTop: 22,
+      marginBottom: 14,
     },
     sectionTitle: {
       fontSize: 16,
@@ -338,10 +362,8 @@ const createStyles = (colors: AppColorSet) =>
       paddingVertical: 4,
       borderRadius: 999,
     },
-    list: {
-      gap: 10,
-    },
     card: {
+      marginBottom: 10,
       backgroundColor: colors.surface,
       borderWidth: 1,
       borderColor: colors.border,

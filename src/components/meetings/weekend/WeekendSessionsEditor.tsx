@@ -1,7 +1,8 @@
-import React, { useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, TextInput, TouchableOpacity, View } from 'react-native';
+import React from 'react';
+import { StyleSheet, TextInput, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
+import { UserSelectField } from '@/src/components/forms/UserSelectField';
 import { ThemedText } from '@/src/components/themed-text';
 import { useI18n } from '@/src/i18n/index';
 import { ActiveCongregationUser } from '@/src/services/users/active-users-service';
@@ -19,107 +20,6 @@ interface WeekendSessionsEditorProps {
   onChange: (sessions: WeekendMeetingSessionDraft[]) => void;
   blockedUserIds?: Set<string>;
   lockWatchtowerReader?: boolean;
-}
-
-interface UserSelectFieldProps {
-  label: string;
-  valueUserId?: string;
-  valueLabel?: string;
-  users: ActiveCongregationUser[];
-  disabled?: boolean;
-  placeholder: string;
-  onSelect: (user: ActiveCongregationUser) => void;
-  blockedUserIds?: Set<string>;
-}
-
-function UserSelectField({
-  label,
-  valueUserId,
-  valueLabel,
-  users,
-  disabled,
-  placeholder,
-  onSelect,
-  blockedUserIds,
-}: UserSelectFieldProps) {
-  const colors = useAppColors();
-  const styles = createStyles(colors);
-  const { t } = useI18n();
-  const [expanded, setExpanded] = useState(false);
-
-  const selectedUser = useMemo(
-    () => users.find((user) => user.uid === valueUserId),
-    [users, valueUserId]
-  );
-
-  return (
-    <View style={styles.fieldWrap}>
-      <ThemedText style={styles.label}>{label}</ThemedText>
-      <TouchableOpacity
-        style={styles.userButton}
-        onPress={() => setExpanded((current) => !current)}
-        activeOpacity={0.8}
-        disabled={disabled}
-      >
-        <ThemedText style={styles.userButtonText} numberOfLines={1}>
-          {selectedUser?.displayName ?? valueLabel ?? placeholder}
-        </ThemedText>
-        <Ionicons
-          name={expanded ? 'chevron-up-outline' : 'chevron-down-outline'}
-          size={16}
-          color={colors.textMuted}
-        />
-      </TouchableOpacity>
-
-      {expanded ? (
-        <View style={styles.userListWrap}>
-          {users.length === 0 ? (
-            <ThemedText style={styles.emptyUsers}>{t('meetings.weekend.noActiveUsers')}</ThemedText>
-          ) : (
-            <ScrollView nestedScrollEnabled style={styles.userList}>
-              {users.map((user) => {
-                const isSelected = user.uid === valueUserId;
-                const isBlocked = blockedUserIds?.has(user.uid) === true;
-                return (
-                  <TouchableOpacity
-                    key={user.uid}
-                    style={[
-                      styles.userOption,
-                      isSelected && styles.userOptionSelected,
-                      isBlocked && styles.userOptionDisabled,
-                    ]}
-                    onPress={() => {
-                      if (isBlocked) return;
-                      onSelect(user);
-                      setExpanded(false);
-                    }}
-                    activeOpacity={0.7}
-                    disabled={isBlocked}
-                  >
-                    <ThemedText
-                      style={[
-                        styles.userOptionText,
-                        isSelected && styles.userOptionTextSelected,
-                        isBlocked && styles.userOptionDisabledText,
-                      ]}
-                    >
-                      {user.displayName}
-                    </ThemedText>
-                    {user.email ? <ThemedText style={styles.userOptionEmail}>{user.email}</ThemedText> : null}
-                    {isBlocked ? (
-                      <ThemedText style={styles.userOptionBlocked}>
-                        {t('assignments.outgoingTalkBlocked')}
-                      </ThemedText>
-                    ) : null}
-                  </TouchableOpacity>
-                );
-              })}
-            </ScrollView>
-          )}
-        </View>
-      ) : null}
-    </View>
-  );
 }
 
 export function WeekendSessionsEditor({
@@ -294,29 +194,32 @@ export function WeekendSessionsEditor({
                 />
               </View>
             ) : (
-              <UserSelectField
-                label={t('meetings.weekend.systemUserRequired')}
-                valueUserId={session.publicTalk.speaker.userId}
-                valueLabel={session.publicTalk.speaker.assigneeNameSnapshot}
-                users={users}
-                disabled={disabled}
-                placeholder={t('meetings.weekend.selectSpeaker')}
-                blockedUserIds={blockedUserIds}
-                onSelect={(user) =>
-                  updateSession(session.id, (current) => ({
-                    ...current,
-                    publicTalk: {
-                      ...current.publicTalk,
-                      speaker: {
-                        ...current.publicTalk.speaker,
-                        userId: user.uid,
-                        manualName: '',
-                        assigneeNameSnapshot: user.displayName,
+              <View style={styles.fieldWrap}>
+                <ThemedText style={styles.label}>{t('meetings.weekend.systemUserRequired')}</ThemedText>
+                <UserSelectField
+                  title={t('meetings.weekend.systemUserRequired')}
+                  selectedUserId={session.publicTalk.speaker.userId}
+                  selectedName={session.publicTalk.speaker.assigneeNameSnapshot}
+                  users={users}
+                  disabled={disabled}
+                  placeholder={t('meetings.weekend.selectSpeaker')}
+                  blockedUserIds={blockedUserIds}
+                  onSelect={(user) =>
+                    updateSession(session.id, (current) => ({
+                      ...current,
+                      publicTalk: {
+                        ...current.publicTalk,
+                        speaker: {
+                          ...current.publicTalk.speaker,
+                          userId: user.uid,
+                          manualName: '',
+                          assigneeNameSnapshot: user.displayName,
+                        },
                       },
-                    },
-                  }))
-                }
-              />
+                    }))
+                  }
+                />
+              </View>
             )}
           </View>
 
@@ -340,53 +243,59 @@ export function WeekendSessionsEditor({
               />
             </View>
 
-            <UserSelectField
-              label={t('meetings.weekend.conductor')}
-              valueUserId={session.watchtowerStudy.conductor.userId}
-              valueLabel={session.watchtowerStudy.conductor.assigneeNameSnapshot}
-              users={users}
-              disabled={disabled}
-              placeholder={t('meetings.weekend.selectConductor')}
-              blockedUserIds={blockedUserIds}
-              onSelect={(user) =>
-                updateSession(session.id, (current) => ({
-                  ...current,
-                  watchtowerStudy: {
-                    ...current.watchtowerStudy,
-                    conductor: {
-                      ...current.watchtowerStudy.conductor,
-                      userId: user.uid,
-                      assigneeNameSnapshot: user.displayName,
+            <View style={styles.fieldWrap}>
+              <ThemedText style={styles.label}>{t('meetings.weekend.conductor')}</ThemedText>
+              <UserSelectField
+                title={t('meetings.weekend.conductor')}
+                selectedUserId={session.watchtowerStudy.conductor.userId}
+                selectedName={session.watchtowerStudy.conductor.assigneeNameSnapshot}
+                users={users}
+                disabled={disabled}
+                placeholder={t('meetings.weekend.selectConductor')}
+                blockedUserIds={blockedUserIds}
+                onSelect={(user) =>
+                  updateSession(session.id, (current) => ({
+                    ...current,
+                    watchtowerStudy: {
+                      ...current.watchtowerStudy,
+                      conductor: {
+                        ...current.watchtowerStudy.conductor,
+                        userId: user.uid,
+                        assigneeNameSnapshot: user.displayName,
+                      },
                     },
-                  },
-                }))
-              }
-            />
+                  }))
+                }
+              />
+            </View>
 
-            <UserSelectField
-              label={t('meetings.weekend.reader')}
-              valueUserId={session.watchtowerStudy.reader.userId}
-              valueLabel={session.watchtowerStudy.reader.assigneeNameSnapshot}
-              users={users}
-              disabled={disabled || lockWatchtowerReader}
-              placeholder={
-                t(lockWatchtowerReader ? 'hospitality.awaitingAssignment' : 'meetings.weekend.selectReader')
-              }
-              blockedUserIds={blockedUserIds}
-              onSelect={(user) =>
-                updateSession(session.id, (current) => ({
-                  ...current,
-                  watchtowerStudy: {
-                    ...current.watchtowerStudy,
-                    reader: {
-                      ...current.watchtowerStudy.reader,
-                      userId: user.uid,
-                      assigneeNameSnapshot: user.displayName,
+            <View style={styles.fieldWrap}>
+              <ThemedText style={styles.label}>{t('meetings.weekend.reader')}</ThemedText>
+              <UserSelectField
+                title={t('meetings.weekend.reader')}
+                selectedUserId={session.watchtowerStudy.reader.userId}
+                selectedName={session.watchtowerStudy.reader.assigneeNameSnapshot}
+                users={users}
+                disabled={disabled || lockWatchtowerReader}
+                placeholder={
+                  t(lockWatchtowerReader ? 'hospitality.awaitingAssignment' : 'meetings.weekend.selectReader')
+                }
+                blockedUserIds={blockedUserIds}
+                onSelect={(user) =>
+                  updateSession(session.id, (current) => ({
+                    ...current,
+                    watchtowerStudy: {
+                      ...current.watchtowerStudy,
+                      reader: {
+                        ...current.watchtowerStudy.reader,
+                        userId: user.uid,
+                        assigneeNameSnapshot: user.displayName,
+                      },
                     },
-                  },
-                }))
-              }
-            />
+                  }))
+                }
+              />
+            </View>
             {lockWatchtowerReader ? (
               <ThemedText style={styles.lockedText}>
                 {t('meetings.part.controlledElsewhere')}
@@ -470,41 +379,5 @@ const createStyles = (colors: AppColorSet) =>
     modeChipActive: { borderColor: colors.primary, backgroundColor: colors.primary },
     modeText: { fontSize: 12, color: colors.textMuted, fontWeight: '700' },
     modeTextActive: { color: colors.onPrimary },
-    userButton: {
-      borderWidth: 1,
-      borderColor: colors.border,
-      backgroundColor: colors.surface,
-      borderRadius: 10,
-      paddingHorizontal: 12,
-      paddingVertical: 10,
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      gap: 8,
-    },
-    userButtonText: { flex: 1, fontSize: 14, color: colors.textPrimary },
-    userListWrap: {
-      borderWidth: 1,
-      borderColor: colors.border,
-      borderRadius: 10,
-      overflow: 'hidden',
-      backgroundColor: colors.surface,
-    },
-    userList: { maxHeight: 220 },
-    userOption: {
-      borderBottomWidth: 1,
-      borderBottomColor: colors.border,
-      paddingHorizontal: 12,
-      paddingVertical: 10,
-      gap: 2,
-    },
-    userOptionSelected: { backgroundColor: colors.primary + '22' },
-    userOptionDisabled: { opacity: 0.5 },
-    userOptionText: { color: colors.textPrimary, fontSize: 13, fontWeight: '700' },
-    userOptionTextSelected: { color: colors.primary },
-    userOptionDisabledText: { color: colors.textDisabled },
-    userOptionEmail: { fontSize: 12, color: colors.textMuted },
-    userOptionBlocked: { fontSize: 11, color: colors.warning, fontWeight: '700' },
-    emptyUsers: { paddingHorizontal: 12, paddingVertical: 10, fontSize: 12, color: colors.textMuted },
     lockedText: { color: colors.textMuted, fontSize: 12, fontWeight: '600' },
   });
