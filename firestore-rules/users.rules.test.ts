@@ -220,6 +220,21 @@ describe('users rules', () => {
     await assertSucceeds(congregationUsers('usersSupervisor'));
   });
 
+  // Esta rama se evalua al final: con varias lecturas del perfil agotaba las 1000 expresiones.
+  it('keeps full profiles for a supervisor who manages departments, only in their congregation', async () => {
+    await testEnv.withSecurityRulesDisabled((context) =>
+      setDoc(doc(context.firestore(), 'users/departmentsSupervisor'), userDoc({
+        uid: 'departmentsSupervisor',
+        role: 'supervisor',
+        congregationId: 'c1',
+        permissions: { departments: { manage: true } },
+      }))
+    );
+    await assertSucceeds(getDoc(doc(authedDb('departmentsSupervisor'), 'users/member')));
+    await assertSucceeds(congregationUsers('departmentsSupervisor'));
+    await assertFails(getDoc(doc(authedDb('departmentsSupervisor'), 'users/other')));
+  });
+
   it('blocks same-role reads across congregations', async () => {
     await assertFails(getDoc(doc(authedDb('admin'), 'users/other')));
   });

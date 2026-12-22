@@ -4,6 +4,7 @@ import {
   canManageDepartments,
   canManageCleaning,
   canManageMeetings,
+  canManageOutgoingTalks,
   canManageHospitalityMicrophones,
   canManageUsers,
   canViewOrgChart,
@@ -21,6 +22,21 @@ describe('permissions utilities', () => {
     expect(hasRole('supervisor', 'admin')).toBe(false);
     expect(hasRole('user', 'user')).toBe(true);
     expect(hasRole(undefined, 'user')).toBe(false);
+  });
+
+  // Espejo de isOutgoingTalksManager() en rules_src/03 y assertOutgoingTalkManager() en functions/src/outgoing-talks.ts.
+  it('offers outgoing talks only to the people the server accepts', () => {
+    const member = { role: 'user' as const, isActive: true };
+    const inCharge = (department: 'discursos' | 'asignaciones' | 'hospitalidad' | 'acomodadores_microfonos') =>
+      ({ ...member, serviceAssignments: [{ position: 'encargado' as const, department, label: '' }] });
+
+    expect(canManageOutgoingTalks({ role: 'admin', isActive: true })).toBe(true);
+    expect(canManageOutgoingTalks(inCharge('discursos'))).toBe(true);
+    expect(canManageOutgoingTalks({ ...inCharge('discursos'), isActive: false })).toBe(false);
+    expect(canManageOutgoingTalks(inCharge('asignaciones'))).toBe(false);
+    expect(canManageOutgoingTalks(inCharge('hospitalidad'))).toBe(false);
+    expect(canManageOutgoingTalks(inCharge('acomodadores_microfonos'))).toBe(false);
+    expect(canManageOutgoingTalks({ ...member, permissions: { asignaciones: { manage: true } } })).toBe(false);
   });
 
   it('grants default admin permissions except payments', () => {

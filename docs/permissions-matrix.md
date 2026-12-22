@@ -14,9 +14,10 @@ Esta matriz mantiene alineados UI, Cloud Functions y Firestore Rules. Las reglas
 
 | Modulo | Ver | Crear | Editar | Eliminar | Publicar/Aprobar | Administrar | Validacion backend |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Usuarios (perfil completo) | Admin, coordinador/secretario, `usuarios.view` | Admin, `usuarios.create/manage` | Admin, `usuarios.edit/manage` | Admin, `usuarios.delete/manage` | N/A | Admin, `usuarios.manage` | Functions + Rules |
+| Usuarios (perfil completo) | Admin, coordinador/secretario, `usuarios.view`, `departments.manage` | Admin, `usuarios.create/manage` | Admin, `usuarios.edit/manage` | Admin, `usuarios.delete/manage` | N/A | Admin, `usuarios.manage` | Functions + Rules |
 | Reuniones | Usuario activo de la congregacion | Admin, encargado reuniones, `reuniones.create/manage` | Admin, encargado reuniones, `reuniones.edit/manage` | Admin | Encargado reuniones, admin | Admin, `reuniones.manage` | Functions + Rules |
 | Asignaciones | Usuario activo de la congregacion | Admin, encargado discursos, `asignaciones.create/manage` | Admin, encargado discursos, `asignaciones.edit/manage` | Admin | Encargado modulo | Admin, `asignaciones.manage` | Functions + Rules |
+| Salidas a discursar | Admin, encargado discursos; el discursante, las propias | Admin, encargado discursos | Admin, encargado discursos | N/A | N/A | Admin, encargado discursos | Functions + Rules |
 | Limpieza | Usuario activo de la congregacion | Admin, encargado limpieza | Admin, encargado limpieza, auxiliar limitado | Admin | Encargado limpieza | Admin, `limpieza.manage` | Functions + Rules |
 | Acomodadores y microfonos | Usuario activo de la congregacion | Admin, encargado modulo | Admin, encargado, auxiliar limitado | Admin | Encargado modulo | Admin, `acomodadores_microfonos.manage` | Functions + Rules |
 | Predicacion | Usuario activo segun modulo | Usuario activo puede reportar donde aplique | Encargado predicacion | Encargado/admin | Encargado predicacion | `predicacion.manage` | Rules + servicios |

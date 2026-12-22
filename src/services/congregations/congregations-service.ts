@@ -3,6 +3,8 @@ import {
   type BillingRestriction,
 } from '@/functions/src/shared/billing-restriction';
 import { normalizePlanLimit } from '@/functions/src/shared/plan-limits';
+import { isFirebaseErrorCode } from '@/src/lib/firebase/errors';
+import { getDashboardSummary } from '@/src/services/repositories/dashboard-summary-repository';
 import { firestoreCongregationRepository } from '@/src/services/repositories/firestore/firestore-congregation-repository';
 import type { CongregationRepository } from '@/src/services/repositories/ports/congregation-repository.port';
 import {
@@ -386,6 +388,18 @@ export const getCongregationAccessState = async (
   });
 };
 
+/** Quien abre Configuracion sin poder listar personas usa el total del resumen. */
+const countActiveUsers = async (congregationId: string): Promise<number> => {
+  try {
+    return (await getActiveUsers(congregationId)).length;
+  } catch (error) {
+    if (!isFirebaseErrorCode(error, 'permission-denied')) throw error;
+    const summary = await getDashboardSummary(congregationId);
+    if (!summary) throw error;
+    return summary.metrics.activeUsers;
+  }
+};
+
 export const getCongregationPlanUsage = async (
   congregationId: string,
   options?: { forceServer?: boolean }
@@ -406,10 +420,9 @@ export const getCongregationPlanUsage = async (
     privatePlanData = null;
   }
 
-  const activeUsers = await getActiveUsers(congregationId);
+  const activeUsersCount = await countActiveUsers(congregationId);
 
   const { planId, activeUsersLimit } = resolvePlanData(congregationData, privatePlanData);
-  const activeUsersCount = activeUsers.length;
 
   return {
     congregationId,
