@@ -21,6 +21,7 @@
     "build:rules": "node build-rules.js",
     "check:rules": "node build-rules.js --check",
     "test:rules": "npm run build:rules && firebase emulators:exec --only firestore --project demo-omp \"jest --config jest.rules.config.js --runInBand --detectOpenHandles --forceExit\"",
+    "docs:errors": "node scripts/generate-error-docs.mjs",
     "check:indexes": "node scripts/check-collection-group-indexes.mjs",
     "quality:check": "bash scripts/quality-checks.sh",
     "validate": "npm run check:indexes && npm run lint && npm run typecheck && npm test -- --runInBand && npm --prefix functions run lint && npm --prefix functions run build && npm --prefix functions test -- --runInBand && npm --prefix functions-auth-gen1 run build && npm --prefix functions-auth-gen1 test && npx expo-doctor",

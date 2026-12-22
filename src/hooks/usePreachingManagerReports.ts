@@ -11,6 +11,7 @@ import {
   PreachingReportSubmission,
 } from '@/src/types/preaching-report.types';
 import type { AppUser } from '@/src/types/user';
+import { formatFirestoreError } from '@/src/utils/errors/errors';
 
 const EMPTY_USERS: AppUser[] = [];
 const EMPTY_REPORTS: PreachingReportSubmission[] = [];
@@ -50,7 +51,7 @@ export const usePreachingManagerReports = ({
       ]);
       if (id === request.current) setResult({ scope, users, reports });
     } catch (error) {
-      if (id === request.current) setFailure({ scope, message: error instanceof Error ? error.message : 'No se pudieron cargar los informes.' });
+      if (id === request.current) setFailure({ scope, message: formatFirestoreError(error) });
     } finally {
       if (id === request.current) setPending(undefined);
     }

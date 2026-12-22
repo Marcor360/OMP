@@ -38,6 +38,7 @@ import type {
   SubmitMonthlyReportResult,
 } from '@/src/modules/field-service/types/field-service.types';
 import { createLogger } from '@/src/utils/logger';
+import { getErrorText } from '@/src/utils/errors/error-text';
 
 const log = createLogger('field-service-context');
 
@@ -119,7 +120,7 @@ export const FieldServiceProvider: React.FC<{ children: React.ReactNode }> = ({
       setState({
         store: null,
         loading: false,
-        error: 'No se pudo cargar el contador de horas.',
+        error: getErrorText('INF-004'),
         purgeExecutedThisSession: false,
       });
     }
@@ -219,7 +220,7 @@ export const FieldServiceProvider: React.FC<{ children: React.ReactNode }> = ({
       return {
         ok: false,
         reason: 'OUTSIDE_WINDOW',
-        message: 'No se pudo enviar el informe mensual. Intenta nuevamente.',
+        message: getErrorText('INF-003'),
         status: fallbackStatus,
       };
     }

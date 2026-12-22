@@ -19,6 +19,7 @@ import type {
   SystemAnnouncementTarget,
   SystemAnnouncementType,
 } from '@/src/types/system-announcement';
+import { formatFirestoreError } from '@/src/utils/errors/errors';
 
 type RawSystemAnnouncement = {
   title?: unknown;
@@ -186,7 +187,7 @@ export function useSystemAnnouncements() {
           ownerUid: uid,
           announcements: [],
           loading: false,
-          error: snapshotError instanceof Error ? snapshotError.message : 'No se pudieron cargar avisos.',
+          error: formatFirestoreError(snapshotError),
         });
       });
 
@@ -218,7 +219,7 @@ export function useSystemAnnouncements() {
         if (cancelled) return;
 
         setAnnouncementState((current) => current.ownerUid === uid
-          ? { ...current, error: loadError instanceof Error ? loadError.message : 'No se pudieron cargar avisos.' }
+          ? { ...current, error: formatFirestoreError(loadError) }
           : current);
         setViewedState((current) => current.ownerUid === uid
           ? { ...current, loading: false }

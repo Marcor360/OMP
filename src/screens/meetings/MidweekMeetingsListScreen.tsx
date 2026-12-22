@@ -28,6 +28,7 @@ import {
 } from '@/src/types/meeting';
 import { formatFirestoreError } from '@/src/utils/errors/errors';
 import { formatWeekLabel, getWeekEnd, getWeekStart, moveWeek } from '@/src/utils/dates/week-range';
+import { getErrorText } from '@/src/utils/errors/error-text';
 
 const STATE_FILTERS: { label: string; value: MeetingDisplayState | 'all' }[] = [
   { label: 'Todas', value: 'all' },
@@ -54,7 +55,7 @@ export function MidweekMeetingsListScreen() {
     if (permLoading) return;
 
     if (!congregationId) {
-      setError('No se encontro congregationId en el perfil actual.');
+      setError(getErrorText('SES-004'));
       setLoading(false);
       return;
     }

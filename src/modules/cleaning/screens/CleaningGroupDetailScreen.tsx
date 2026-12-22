@@ -26,13 +26,14 @@ import {
   deactivateCleaningGroup,
   removeUserFromCleaningGroup,
 } from '@/src/modules/cleaning/services/cleaning-service';
-import { CleaningServiceError } from '@/src/modules/cleaning/types/cleaning-group.types';
+
 import { LoadingState } from '@/src/components/common/LoadingState';
 import { ErrorState } from '@/src/components/common/ErrorState';
 import { PageHeader } from '@/src/components/layout/PageHeader';
 import { ActionErrorBanner } from '@/src/components/common/ActionErrorBanner';
 import { useToast } from '@/src/context/toast-context';
 import { confirmAlert } from '@/src/utils/ui/alerts';
+import { formatFirestoreError } from '@/src/utils/errors/errors';
 
 interface CleaningGroupDetailScreenProps {
   groupId: string;
@@ -110,10 +111,7 @@ export function CleaningGroupDetailScreen({ groupId }: CleaningGroupDetailScreen
       showToast(t('cleaning.memberRemovedSuccess', { name: displayName }), 'success');
     } catch (err) {
       setActionError({
-        message:
-          err instanceof CleaningServiceError
-            ? err.message
-            : t('cleaning.errorRemoveMember'),
+        message: formatFirestoreError(err),
         retry: { type: 'remove', uid, displayName },
       });
     } finally {
@@ -158,8 +156,7 @@ export function CleaningGroupDetailScreen({ groupId }: CleaningGroupDetailScreen
     } catch (err) {
       setShowAddModal(false);
       setActionError({
-        message:
-          err instanceof CleaningServiceError ? err.message : t('cleaning.errorAddMembers'),
+        message: formatFirestoreError(err),
         retry: { type: 'add', userIds: selectedIds },
       });
     } finally {
@@ -195,8 +192,7 @@ export function CleaningGroupDetailScreen({ groupId }: CleaningGroupDetailScreen
       goBackToCleaning();
     } catch (err) {
       setActionError({
-        message:
-          err instanceof CleaningServiceError ? err.message : t('cleaning.errorDeactivate'),
+        message: formatFirestoreError(err),
         retry: { type: 'deactivate' },
       });
       setDeletingGroup(false);

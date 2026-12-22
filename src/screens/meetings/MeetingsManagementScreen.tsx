@@ -183,7 +183,7 @@ export function MeetingsManagementScreen() {
       });
 
       if (!result.ok) {
-        showAlert(t('meetings.management.alert.validation'), result.errors.join('\n'));
+        showAlert(t('meetings.management.alert.validation'), formatFirestoreError(new Error(result.errors.join('\n'))));
         return;
       }
 

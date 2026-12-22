@@ -24,9 +24,7 @@ import type {
   VisibleMonthlyTerritories,
 } from '@/src/types/territory';
 import type { AppUser } from '@/src/types/user';
-
-const getErrorMessage = (error: unknown): string =>
-  error instanceof Error ? error.message : 'No se pudieron cargar los territorios.';
+import { formatFirestoreError } from '@/src/utils/errors/errors';
 
 type ScopedLoadState<T> = {
   key: string | null;
@@ -47,7 +45,7 @@ export function useTerritoriesCatalog(congregationId: string | null) {
       const territories = await getTerritories(congregationId);
       if (isCurrent()) setState({ key: congregationId, data: territories, error: null });
     } catch (error) {
-      if (isCurrent()) setState({ key: congregationId, data: [], error: getErrorMessage(error) });
+      if (isCurrent()) setState({ key: congregationId, data: [], error: formatFirestoreError(error) });
     }
   }, [congregationId]);
 
@@ -79,7 +77,7 @@ export function usePreachingGroups(congregationId: string | null) {
       const groups = await getPreachingGroups(congregationId);
       if (isCurrent()) setState({ key: congregationId, data: groups, error: null });
     } catch (error) {
-      if (isCurrent()) setState({ key: congregationId, data: [], error: getErrorMessage(error) });
+      if (isCurrent()) setState({ key: congregationId, data: [], error: formatFirestoreError(error) });
     }
   }, [congregationId]);
 
@@ -122,7 +120,7 @@ export function useVisibleMonthlyTerritories(
         if (active) setState({ key: requestKey, data: next, error: null });
       },
       (snapshotError) => {
-        if (active) setState({ key: requestKey, data: null, error: getErrorMessage(snapshotError) });
+        if (active) setState({ key: requestKey, data: null, error: formatFirestoreError(snapshotError) });
       }
     );
     return () => {
@@ -153,7 +151,7 @@ export function useMonthlyTerritoryAssignment(congregationId: string | null, mon
       const assignment = await getMonthlyTerritoryAssignment(congregationId, monthId);
       if (isCurrent()) setState({ key: requestKey, data: assignment, error: null });
     } catch (requestError) {
-      if (isCurrent()) setState({ key: requestKey, data: null, error: getErrorMessage(requestError) });
+      if (isCurrent()) setState({ key: requestKey, data: null, error: formatFirestoreError(requestError) });
     }
   }, [congregationId, monthId, requestKey]);
 
@@ -230,7 +228,7 @@ export function useActiveCongregationUsers(congregationId: string | null) {
       const users = await getActiveCongregationUsersForGroups(congregationId);
       if (isCurrent()) setState({ key: congregationId, data: users, error: null });
     } catch (requestError) {
-      if (isCurrent()) setState({ key: congregationId, data: [], error: getErrorMessage(requestError) });
+      if (isCurrent()) setState({ key: congregationId, data: [], error: formatFirestoreError(requestError) });
     }
   }, [congregationId]);
 

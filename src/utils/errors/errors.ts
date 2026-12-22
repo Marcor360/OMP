@@ -1,9 +1,7 @@
-import { getFirebaseErrorMessage } from '@/src/lib/firebase/errors';
+import { describeError } from '@/src/utils/errors/error-text';
 
-/** Convierte un error de Firebase/Firestore en un mensaje amigable */
-export const formatFirestoreError = (error: unknown): string => {
-  return getFirebaseErrorMessage(error);
-};
+/** Convierte un error de Firebase, Functions o la app en un mensaje localizado con código. */
+export const formatFirestoreError = describeError;
 
 export const isPermissionDeniedError = (error: unknown): boolean =>
   String((error as { code?: unknown })?.code ?? '') === 'permission-denied';

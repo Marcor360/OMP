@@ -1,15 +1,18 @@
 import { mapAuthError } from '@/src/utils/firebase-auth-errors';
+import { getErrorText } from '@/src/utils/errors/error-text';
 
 describe('mapAuthError', () => {
-  it.each(['auth/invalid-credential', 'auth/wrong-password', 'auth/user-not-found', 'auth/user-disabled'])(
-    'uses the same safe message for %s',
-    (code) => {
-      expect(mapAuthError({ code })).toEqual({
-        target: 'banner',
-        messageKey: 'auth.login.error.invalidCredentials',
-      });
-    }
-  );
+  it.each([
+    ['auth/invalid-credential', 'AUT-001'],
+    ['auth/wrong-password', 'AUT-001'],
+    ['auth/user-not-found', 'AUT-001'],
+    ['auth/user-disabled', 'AUT-001'],
+    ['auth/too-many-requests', 'AUT-002'],
+    ['auth/network-request-failed', 'AUT-003'],
+    ['auth/internal-error', 'AUT-005'],
+  ] as const)('maps %s to %s', (code, errorCode) => {
+    expect(mapAuthError({ code })).toEqual({ target: 'banner', message: getErrorText(errorCode) });
+  });
 
   it('maps invalid email to the email field', () => {
     expect(mapAuthError({ code: 'auth/invalid-email' })).toEqual({
@@ -18,19 +21,7 @@ describe('mapAuthError', () => {
     });
   });
 
-  it.each([
-    ['auth/too-many-requests', 'auth.login.error.tooManyRequests'],
-    ['auth/network-request-failed', 'auth.login.error.network'],
-  ])('maps %s to %s', (code, messageKey) => {
-    expect(mapAuthError({ code })).toEqual({ target: 'banner', messageKey });
-  });
-
-  it('uses the default message for unknown and malformed errors', () => {
-    expect(mapAuthError({ code: 'auth/internal-error' }).messageKey).toBe(
-      'auth.login.error.default'
-    );
-    expect(mapAuthError(new Error('unexpected')).messageKey).toBe(
-      'auth.login.error.default'
-    );
+  it('uses the default message for malformed errors', () => {
+    expect(mapAuthError(new Error('unexpected'))).toEqual({ target: 'banner', message: getErrorText('AUT-005') });
   });
 });
