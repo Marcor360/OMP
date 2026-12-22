@@ -1500,6 +1500,8 @@ export const en = {
   'events.type.reunion_ancianos_siervos_ministeriales': "Meeting with elders and ministerial servants",
   'common.verifyingAccess': 'Checking access…',
   'common.saving': 'Saving…',
+  'network.offline.title': 'No internet connection',
+  'network.offline.message': 'Information may be out of date and your changes may not be saved.',
   'app.boot.failedTitle': 'OMP could not start',
   'app.boot.configurationTitle': 'OMP could not start',
   'app.boot.configurationBody': 'This installation is not fully configured.\nContact the system administrator.',

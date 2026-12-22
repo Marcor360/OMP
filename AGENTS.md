@@ -349,10 +349,11 @@ Rules:
 
 Allowed Android permissions currently include:
 
+- `android.permission.ACCESS_NETWORK_STATE` (offline notice)
 - `android.permission.VIBRATE`
 - `android.permission.POST_NOTIFICATIONS`
 
-Blocked sensitive permissions include external storage, audio recording, overlay, boot completed, and exact alarm.
+Blocked sensitive permissions include Wi-Fi state, external storage, audio recording, overlay, boot completed, and exact alarm.
 
 ## Dependency Audit — Accepted Risk (2026-08)
 

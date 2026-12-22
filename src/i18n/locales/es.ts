@@ -1500,6 +1500,8 @@ export const es = {
   'events.type.reunion_ancianos_siervos_ministeriales': "Reunión con ancianos y siervos ministeriales",
   'common.verifyingAccess': 'Verificando acceso…',
   'common.saving': 'Guardando…',
+  'network.offline.title': 'Sin conexión a internet',
+  'network.offline.message': 'La información puede no estar actualizada y es posible que tus cambios no se guarden.',
   'app.boot.failedTitle': 'No se pudo iniciar OMP',
   'app.boot.configurationTitle': 'OMP no pudo iniciar',
   'app.boot.configurationBody': 'La configuración de esta instalación está incompleta.\nContacta al administrador del sistema.',

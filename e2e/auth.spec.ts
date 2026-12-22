@@ -592,3 +592,13 @@ test('rotates cleaning groups by turn, continues the last program and saves the 
     expect(items.docs.map((item) => item.get('cleaningGroupName'))).toEqual(['Grupo 2', 'Grupo 10', 'Grupo 1', 'Grupo 2']);
   });
 });
+
+test('shows the offline notice while the connection is down and hides it afterwards', async ({ page, context, adminScenario }) => {
+  await login(page, adminScenario);
+  const notice = page.getByRole('alert').filter({ hasText: 'Sin conexión a internet' });
+  await expect(notice).toHaveCount(0);
+  await context.setOffline(true);
+  await expect(notice).toBeVisible();
+  await context.setOffline(false);
+  await expect(notice).toHaveCount(0);
+});
