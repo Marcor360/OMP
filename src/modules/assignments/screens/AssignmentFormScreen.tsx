@@ -778,7 +778,7 @@ export function AssignmentFormScreen() {
                           <ThemedText style={[styles.userName, isBlocked && styles.userItemDisabledText]}>
                             {item.displayName}
                           </ThemedText>
-                          <ThemedText style={styles.userEmail}>{item.email}</ThemedText>
+                          {item.email ? <ThemedText style={styles.userEmail}>{item.email}</ThemedText> : null}
                           {isBlocked ? (
                             <ThemedText style={styles.userBlockedText}>
                               {t('forms.assignment.outgoingTalk')}

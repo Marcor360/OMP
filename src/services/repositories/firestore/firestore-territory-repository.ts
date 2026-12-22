@@ -10,18 +10,16 @@ import {
   serverTimestamp,
   setDoc,
   updateDoc,
-  where,
   type DocumentData,
 } from 'firebase/firestore';
 
 import { db } from '@/src/lib/firebase/app';
-import { usersCollectionRef } from '@/src/lib/firebase/refs';
 import {
   logFirestoreListenerCreated,
   logFirestoreListenerDestroyed,
 } from '@/src/services/firebase/firestore-debug';
 import type { TerritoryRepository } from '@/src/services/repositories/ports/territory-repository.port';
-import { normalizeUser } from '@/src/services/users/user.mapper';
+import { firestoreUserRepository } from '@/src/services/repositories/firestore/firestore-user-repository';
 import type {
   MonthlyTerritoryAssignment,
   MonthlyTerritoryAssignmentInput,
@@ -33,7 +31,6 @@ import type {
   VisibleMonthlyTerritories,
 } from '@/src/types/territory';
 import type { AppUser } from '@/src/types/user';
-import { isSystemPrincipalUser } from '@/src/utils/users/user-protection';
 
 const territoriesRef = (congregationId: string) =>
   collection(db, 'congregations', congregationId, 'territories');
@@ -433,14 +430,9 @@ export const firestoreTerritoryRepository: TerritoryRepository = {
   },
 
   getActiveCongregationUsersForGroups: async (congregationId: string): Promise<AppUser[]> => {
-    const snapshot = await getDocs(
-      query(usersCollectionRef(), where('congregationId', '==', congregationId))
-    );
-
-    return snapshot.docs
-      .map((userDoc) => normalizeUser(userDoc.id, userDoc.data()))
-      .filter((user) => user.isActive === true && user.congregationId === congregationId)
-      .filter((user) => !isSystemPrincipalUser(user))
-      .sort((a, b) => a.displayName.localeCompare(b.displayName, 'es'));
+    const users = await firestoreUserRepository.getActiveByCongregation(congregationId, {
+      forceServer: true,
+    });
+    return users.filter((user) => user.isActive && user.congregationId === congregationId);
   },
 };

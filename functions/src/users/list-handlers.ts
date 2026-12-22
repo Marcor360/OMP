@@ -1,7 +1,8 @@
 import { getFirestore, type QueryDocumentSnapshot } from 'firebase-admin/firestore';
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
 import { listCongregationUserDocs } from './assignment-uniqueness.js';
-import { assertCanListUsers, getRequesterProfile } from './authorization.js';
+import { toPeopleDirectoryEntry } from '../shared/people-directory.js';
+import { assertCanListUsers, assertCanUsePeopleDirectory, canViewFullUserProfiles, getRequesterProfile } from './authorization.js';
 import { getVisibleListedUsers, isActiveUserListRecord, sanitizeOrgChartUserForList, sanitizeUserForList, sortListedUsers } from './list-sanitizers.js';
 import { parseListUsersPayload } from './parsers.js';
 import type { ListUsersPagePayload, ListUsersPageResult, ListUsersResult } from './types.js';
@@ -42,20 +43,28 @@ export const listUsersForCurrentCongregation = onCall(
     }
 
     const requester = await getRequesterProfile(request.auth.uid);
-    assertCanListUsers(requester);
+    assertCanUsePeopleDirectory(requester);
 
     const payload = parseListUsersPayload(request.data);
     const docs = await listCongregationUserDocs({
       congregationId: requester.congregationId,
       activeOnly: payload.activeOnly,
     });
-    const users = getVisibleListedUsers(
+    const visibleUsers = getVisibleListedUsers(
       docs
         .map((doc) => sanitizeUserForList(doc.id, doc.data()))
         .filter((user) => !payload.activeOnly || isActiveUserListRecord(user))
     );
+    if (canViewFullUserProfiles(requester)) return { users: visibleUsers };
 
-    return { users };
+    // Se proyecta al final: deduplicar y excluir cuentas del sistema necesita
+    // campos que el directorio no expone.
+    const rawByUid = new Map(docs.map((doc) => [doc.id, doc.data()]));
+    return {
+      users: sortListedUsers(
+        visibleUsers.map((user) => toPeopleDirectoryEntry(user.uid, rawByUid.get(user.uid) ?? user))
+      ),
+    };
   }
 );
 

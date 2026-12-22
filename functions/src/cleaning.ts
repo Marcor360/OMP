@@ -10,7 +10,9 @@ import {
   resolveCleaningMemberOutcome,
   resolveExistingCleaningGroupIndex,
 } from './shared/cleaning-access.js';
-import { assertAdministrativeBillingAccess } from './users/authorization.js';
+import { resolveDirectoryDisplayName } from './shared/people-directory.js';
+import { assertAdministrativeBillingAccess, canViewFullUserProfiles } from './users/authorization.js';
+import type { RequesterProfile } from './users/types.js';
 import { isSystemPrincipalUser } from './user-protection.js';
 
 const CLEANING_COLLECTION_PATHS = [
@@ -617,6 +619,13 @@ const loadCleaningManagerContext = async (
   return { db, congregationId, requester };
 };
 
+// El correo de otra persona solo viaja a quien puede ver perfiles completos.
+// Se devuelve '' (no undefined) porque las versiones instaladas esperan texto.
+const visibleEmail = (requester: Record<string, unknown>, data: Record<string, unknown>): string =>
+  typeof data.email === 'string' && canViewFullUserProfiles(requester as RequesterProfile)
+    ? data.email
+    : '';
+
 const CLEANING_USERS_PAGE_SIZE = 20;
 const MAX_CLEANING_USERS_PAGE_SIZE = 50;
 
@@ -672,7 +681,8 @@ const normalizeCleaningCandidate = (
   uid: string,
   data: Record<string, unknown>,
   congregationId: string,
-  currentGroupId: string | null
+  currentGroupId: string | null,
+  requester: Record<string, unknown>
 ) => {
   const isActive = resolveCleaningMemberActive(data);
   const cleaningEligible = cleaningParticipationAllowed(data);
@@ -696,13 +706,8 @@ const normalizeCleaningCandidate = (
 
   return {
     uid,
-    displayName:
-      typeof data.displayName === 'string' && data.displayName.trim().length > 0
-        ? data.displayName.trim()
-        : typeof data.email === 'string'
-          ? data.email
-          : uid,
-    email: typeof data.email === 'string' ? data.email : '',
+    displayName: resolveDirectoryDisplayName(data),
+    email: visibleEmail(requester, data),
     congregationId,
     isActive,
     cleaningGroupId,
@@ -721,7 +726,7 @@ export const listCleaningAssignableUsersPageByManager = onCall(
     }
 
     const payload = parseCleaningUsersPagePayload(request.data);
-    const { db, congregationId } = await loadCleaningManagerContext(
+    const { db, congregationId, requester } = await loadCleaningManagerContext(
       uid,
       payload.congregationId
     );
@@ -751,7 +756,8 @@ export const listCleaningAssignableUsersPageByManager = onCall(
           docSnap.id,
           docSnap.data(),
           congregationId,
-          payload.currentGroupId
+          payload.currentGroupId,
+          requester
         )
       );
 
@@ -834,13 +840,8 @@ export const listCleaningGroupMembersPageForCurrentUser = onCall(
         }
         return {
           uid: memberSnap.id,
-          displayName:
-            typeof data.displayName === 'string' && data.displayName.trim().length > 0
-              ? data.displayName.trim()
-              : typeof data.email === 'string'
-                ? data.email
-                : memberSnap.id,
-          email: typeof data.email === 'string' ? data.email : '',
+          displayName: resolveDirectoryDisplayName(data),
+          email: visibleEmail(requester, data),
         };
       });
     const nextOffset = offset + pageIds.length;

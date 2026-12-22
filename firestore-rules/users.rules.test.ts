@@ -9,11 +9,15 @@ import {
 } from '@firebase/rules-unit-testing';
 import {
   Timestamp,
+  collection,
   deleteDoc,
   doc,
   getDoc,
+  getDocs,
+  query,
   setDoc,
   updateDoc,
+  where,
 } from 'firebase/firestore';
 
 let testEnv: RulesTestEnvironment;
@@ -176,9 +180,44 @@ describe('users rules', () => {
     await assertFails(getDoc(doc(authedDb('member'), 'users/supervisor')));
   });
 
-  it('allows admin and supervisor to read same-congregation users', async () => {
+  const congregationUsers = (uid: string) =>
+    getDocs(query(collection(authedDb(uid), 'users'), where('congregationId', '==', 'c1')));
+
+  it('allows an admin to read same-congregation users', async () => {
     await assertSucceeds(getDoc(doc(authedDb('admin'), 'users/member')));
-    await assertSucceeds(getDoc(doc(authedDb('supervisor'), 'users/member')));
+    await assertSucceeds(congregationUsers('admin'));
+  });
+
+  it('limits a supervisor without usuarios.view to their own profile', async () => {
+    await assertSucceeds(getDoc(doc(authedDb('supervisor'), 'users/supervisor')));
+    await assertFails(getDoc(doc(authedDb('supervisor'), 'users/member')));
+    await assertFails(congregationUsers('supervisor'));
+  });
+
+  it('does not open full profiles to a supervisor who only manages a module', async () => {
+    await testEnv.withSecurityRulesDisabled((context) =>
+      setDoc(doc(context.firestore(), 'users/cleaningSupervisor'), userDoc({
+        uid: 'cleaningSupervisor',
+        role: 'supervisor',
+        congregationId: 'c1',
+        permissions: { limpieza: { manage: true } },
+      }))
+    );
+    await assertFails(getDoc(doc(authedDb('cleaningSupervisor'), 'users/member')));
+    await assertFails(congregationUsers('cleaningSupervisor'));
+  });
+
+  it('keeps full profiles for a supervisor with an explicit usuarios.view grant', async () => {
+    await testEnv.withSecurityRulesDisabled((context) =>
+      setDoc(doc(context.firestore(), 'users/usersSupervisor'), userDoc({
+        uid: 'usersSupervisor',
+        role: 'supervisor',
+        congregationId: 'c1',
+        permissions: { usuarios: { view: true } },
+      }))
+    );
+    await assertSucceeds(getDoc(doc(authedDb('usersSupervisor'), 'users/member')));
+    await assertSucceeds(congregationUsers('usersSupervisor'));
   });
 
   it('blocks same-role reads across congregations', async () => {

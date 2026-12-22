@@ -14,7 +14,7 @@ Esta matriz mantiene alineados UI, Cloud Functions y Firestore Rules. Las reglas
 
 | Modulo | Ver | Crear | Editar | Eliminar | Publicar/Aprobar | Administrar | Validacion backend |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Usuarios | Admin, supervisor, coordinador/secretario, `usuarios.view` | Admin, `usuarios.create/manage` | Admin, `usuarios.edit/manage` | Admin, `usuarios.delete/manage` | N/A | Admin, `usuarios.manage` | Functions + Rules |
+| Usuarios (perfil completo) | Admin, coordinador/secretario, `usuarios.view` | Admin, `usuarios.create/manage` | Admin, `usuarios.edit/manage` | Admin, `usuarios.delete/manage` | N/A | Admin, `usuarios.manage` | Functions + Rules |
 | Reuniones | Usuario activo de la congregacion | Admin, encargado reuniones, `reuniones.create/manage` | Admin, encargado reuniones, `reuniones.edit/manage` | Admin | Encargado reuniones, admin | Admin, `reuniones.manage` | Functions + Rules |
 | Asignaciones | Usuario activo de la congregacion | Admin, encargado discursos, `asignaciones.create/manage` | Admin, encargado discursos, `asignaciones.edit/manage` | Admin | Encargado modulo | Admin, `asignaciones.manage` | Functions + Rules |
 | Limpieza | Usuario activo de la congregacion | Admin, encargado limpieza | Admin, encargado limpieza, auxiliar limitado | Admin | Encargado limpieza | Admin, `limpieza.manage` | Functions + Rules |
