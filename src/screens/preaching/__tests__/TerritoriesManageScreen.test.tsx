@@ -41,6 +41,9 @@ const renderAs = async (territories: NonNullable<UserPermissions['predicacion']>
 };
 
 describe('TerritoriesManageScreen people directory', () => {
+  // El primer render carga los módulos de React Native que se piden bajo demanda.
+  beforeAll(async () => { await renderAs({ manage: true }); }, 30_000);
+
   beforeEach(() => jest.clearAllMocks());
 
   it.each(['assign', 'create', 'edit', 'delete'] as const)(
