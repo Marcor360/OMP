@@ -46,6 +46,7 @@ En **Asignaciones de la reunión**, **Proponer personas** llena las partes vací
 
 - **Quién puede tener cada parte:** se marca en cada perfil (`users/{uid}.meetingParts`) y solo lo cambia un administrador mediante Cloud Functions. No se deduce del rol ni del privilegio. Es un campo separado de `participation`, porque crear un `participation` sin roles quitaría a la persona de limpieza y hospitalidad.
 - **Reparto:** nadie recibe dos partes ni una parte además de otro puesto en la misma reunión. Se prefiere a quien lleva más tiempo sin esa parte (8 semanas atrás y 4 adelante). En fin de semana se excluye a quien sale a discursar.
+- **Ausencias:** no se propone a quien tiene registrada esa fecha. Al guardar, el servidor rechaza a la persona ausente que se agrega; no bloquea por ausencias registradas después de asignarla.
 - **Qué no propone:** ayudantes, discursante público y secciones dinámicas. Presidente y lectores siguen en hospitalidad.
 - **Alcance de la marca:** limita la propuesta, no la selección manual.
 - **Costo:** una consulta acotada de reuniones (máximo 60 documentos) al pulsar el botón, sin escuchas ni índices nuevos.

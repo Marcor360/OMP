@@ -5,6 +5,8 @@ import {
   proposeMeetingParts,
   type MeetingPartsProposal,
 } from '@/src/modules/assignments/utils/meeting-parts-proposal';
+import { unavailableUserIdsOn } from '@/functions/src/shared/unavailability';
+import { getCongregationUnavailablePeriods } from '@/src/modules/assignments/services/unavailability.service';
 import { getMeetingPartsHistory } from '@/src/services/meetings/meeting-parts-history-service';
 import type { ActiveCongregationUser } from '@/src/services/users/active-users-service';
 import type { MeetingProgramSection } from '@/src/types/meeting/program';
@@ -38,15 +40,20 @@ export const useMeetingPartsProposal = (params: MeetingPartsProposalParams) => {
     setError(undefined);
     setResult(undefined);
     try {
-      const history = await getMeetingPartsHistory({ congregationId, meetingId, meetingDate });
+      const dateKey = formatDateKey(meetingDate);
+      const [history, absences] = await Promise.all([
+        getMeetingPartsHistory({ congregationId, meetingId, meetingDate }),
+        getCongregationUnavailablePeriods(congregationId, dateKey),
+      ]);
       const editedKeys = new Set(sections.map((section) => section.sectionKey));
       const { sections: proposed, filled, vacancies } = proposeMeetingParts({
         sections,
         users: params.users,
-        meetingDate: formatDateKey(meetingDate),
+        meetingDate: dateKey,
         history,
         unavailableUserIds: new Set([
           ...params.blockedUserIds,
+          ...unavailableUserIdsOn(absences, dateKey),
           ...(params.chairmanUserId ? [params.chairmanUserId] : []),
           ...collectAssigneeIds(params.storedSections.filter((section) => !editedKeys.has(section.sectionKey))),
         ]),
