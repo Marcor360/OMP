@@ -462,12 +462,19 @@ export const canManageEvents = (
     hasPermission(user, 'avisos', 'edit')
   );
 
+/**
+ * Permiso propio, mas estrecho que canManageAssignments(). Espejo de
+ * isOutgoingTalksManager() en rules_src/03-roles-and-managers.rules y de
+ * assertOutgoingTalkManager() en functions/src/outgoing-talks.ts.
+ */
 export const canManageOutgoingTalks = (
   profile:
     | Pick<AppUser, 'role' | 'permissions' | 'servicePosition' | 'serviceDepartment' | 'serviceAssignments' | 'isActive'>
     | null
     | undefined
-): boolean => Boolean(profile?.isActive && canManageAssignments(profile));
+): boolean => Boolean(
+  profile?.isActive && (isAdmin(profile) || hasServiceAssignment(profile, 'encargado', 'discursos'))
+);
 
 export const canViewUsers = (
   user:
