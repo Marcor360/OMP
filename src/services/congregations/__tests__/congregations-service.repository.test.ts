@@ -8,6 +8,7 @@ import {
 import type { AppUser } from '@/src/types/user';
 
 const mockGetActiveUsers = jest.fn<Promise<AppUser[]>, [string]>();
+const mockGetDashboardSummary = jest.fn();
 
 jest.mock('@/src/services/repositories/firestore/firestore-congregation-repository', () => ({
   firestoreCongregationRepository: {
@@ -22,6 +23,10 @@ jest.mock('@/src/services/repositories/firestore/firestore-congregation-reposito
 
 jest.mock('@/src/services/users/users-service', () => ({
   getActiveUsers: (congregationId: string) => mockGetActiveUsers(congregationId),
+}));
+
+jest.mock('@/src/services/repositories/dashboard-summary-repository', () => ({
+  getDashboardSummary: (congregationId: string) => mockGetDashboardSummary(congregationId),
 }));
 
 const makeUser = (uid: string): AppUser => ({
@@ -132,5 +137,30 @@ describe('congregations-service repository port', () => {
       activeUsersCount: 2,
       remainingActiveUsers: 168,
     });
+  });
+
+  it('counts from the congregation summary when the supervisor cannot list people', async () => {
+    repo.billingPlanData = { billing: { planKey: 'omp_80' } };
+    mockGetActiveUsers.mockRejectedValue({ code: 'functions/permission-denied' });
+    mockGetDashboardSummary.mockResolvedValue({ metrics: { activeUsers: 23 } });
+
+    await expect(getCongregationPlanUsage('cong-1')).resolves.toMatchObject({
+      activeUsersLimit: 100,
+      activeUsersCount: 23,
+      remainingActiveUsers: 77,
+    });
+  });
+
+  it('does not invent a count when there is no summary or the failure is another', async () => {
+    const denied = { code: 'functions/permission-denied' };
+    mockGetActiveUsers.mockRejectedValue(denied);
+    mockGetDashboardSummary.mockResolvedValue(null);
+    await expect(getCongregationPlanUsage('cong-1')).rejects.toBe(denied);
+
+    const offline = { code: 'functions/unavailable' };
+    mockGetDashboardSummary.mockReset();
+    mockGetActiveUsers.mockRejectedValue(offline);
+    await expect(getCongregationPlanUsage('cong-1')).rejects.toBe(offline);
+    expect(mockGetDashboardSummary).not.toHaveBeenCalled();
   });
 });

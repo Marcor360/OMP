@@ -602,8 +602,9 @@ function PlanCard({
   const { colors, styles } = useSettingsStyles();
   const { formatDate, t } = useI18n();
 
-  const count = planUsage?.activeUsersCount ?? 0;
-  const limit = planUsage?.activeUsersLimit ?? 0;
+  // Sin datos se muestra '--': un cero se leeria como un dato real.
+  const count = planUsage?.activeUsersCount ?? '--';
+  const limit = planUsage?.activeUsersLimit ?? '--';
   const pct =
     planUsage && planUsage.activeUsersLimit > 0
       ? Math.min(100, Math.round((planUsage.activeUsersCount / planUsage.activeUsersLimit) * 100))

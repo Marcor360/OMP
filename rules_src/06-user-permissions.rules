@@ -1,19 +1,27 @@
     // Perfil completo de otra persona. El rol 'supervisor' por si solo no basta:
     // los selectores usan el directorio minimo de listUsersForCurrentCongregation.
     // Espejo de canViewFullUserProfiles() en functions/src/users/authorization.ts.
+    // Evalua una sola copia del perfil: encadenar hasPermission() e
+    // isGlobalScreenAccess() agota el limite de 1000 expresiones de Rules.
     function canReadUsers() {
-      return isAdmin()
-        || hasPermission('usuarios', 'view')
-        || hasPermission('usuarios', 'manage')
-        || isGlobalScreenAccess()
-        || (
-          currentUserData().permissions is map
-          && (
-            (currentUserData().permissions.departments is map
-              && currentUserData().permissions.departments.manage == true)
-            || (currentUserData().permissions.organigrama is map
-              && currentUserData().permissions.organigrama.manage == true)
-          )
+      return isSuperAdmin()
+        || (hasCurrentUserDoc() && canReadUsersData(currentUserData()));
+    }
+
+    function canReadUsersData(user) {
+      return isActiveUserData(user)
+        && (
+          user.role == 'admin'
+          || userHasPermission(user, 'usuarios', 'view')
+          || userHasPermission(user, 'departments', 'manage')
+          || user.servicePosition in ['coordinador', 'secretario']
+          || userHasServiceAssignmentKey(user, 'coordinador', '')
+          || userHasServiceAssignmentKey(user, 'secretario', '')
+          || user.protectedFromDeletion == true
+          || user.isSystemUser == true
+          || user.isPrimaryAdmin == true
+          || user.isRootAdmin == true
+          || user.systemProtected == true
         );
     }
 
