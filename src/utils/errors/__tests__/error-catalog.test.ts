@@ -15,6 +15,9 @@ const DEVELOPER_MESSAGES = [
   /^Invalid (download filename|cache manifest)$/,
   /^Sharing unavailable$/,
   /^Expo returned no push ticket$/,
+  // App Check los captura: solo aparecen en el registro del SDK.
+  /^App Check (token is not a JWT|token has no expiration|attestation timed out)$/,
+  /^Play Integrity is only available on Android$/,
 ];
 
 const sourceFiles = (directory: string): string[] =>
