@@ -11,10 +11,7 @@ export {
   deleteUserByAdmin,
 } from './users.js';
 
-export {
-  deleteAuthUserOnProfileDelete,
-  deleteUserProfileOnAuthDelete,
-} from "./users-sync.js";
+export { deleteAuthUserOnProfileDelete } from "./users-sync.js";
 
 export {
   reconcileDerivedPermissionsOnUserWrite,

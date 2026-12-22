@@ -73,6 +73,7 @@ jobs:
           cache-dependency-path: |
             package-lock.json
             functions/package-lock.json
+            functions-auth-gen1/package-lock.json
       - uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
         with:
           distribution: temurin
@@ -81,10 +82,15 @@ jobs:
         run: |
           npm ci
           npm ci --prefix functions
+          npm ci --prefix functions-auth-gen1
       - name: Lint
         run: npm --prefix functions run lint
       - name: Build
         run: npm --prefix functions run build
+      - name: Build and test Auth Gen1 codebase
+        run: |
+          npm --prefix functions-auth-gen1 run build
+          npm --prefix functions-auth-gen1 test
       - name: Unit and integration tests with coverage
         run: |
           ./node_modules/.bin/firebase emulators:exec --only firestore --project demo-omp \

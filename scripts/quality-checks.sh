@@ -13,6 +13,8 @@ npm test -- --runInBand
 
 npm --prefix functions run lint
 npm --prefix functions run build
+npm --prefix functions-auth-gen1 run build
+npm --prefix functions-auth-gen1 test
 ./node_modules/.bin/firebase emulators:exec --only firestore --project demo-omp \
   'npm --prefix functions test -- --runInBand && npm exec -- jest --config jest.rules.config.js --runInBand --detectOpenHandles --forceExit'
 

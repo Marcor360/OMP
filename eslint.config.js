@@ -47,6 +47,6 @@ module.exports = defineConfig([
     },
   },
   {
-    ignores: ['.expo/**/*', 'dist/*', 'functions/lib/*', 'node_modules/*'],
+    ignores: ['.expo/**/*', 'dist/*', 'functions/lib/*', 'functions-auth-gen1/lib/*', 'node_modules/*'],
   },
 ]);
