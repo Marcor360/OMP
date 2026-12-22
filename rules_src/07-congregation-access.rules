@@ -32,6 +32,7 @@
           || data.isActive == false
           || data.active == false
           || data.enabled == false
+          || data.get('lifecycleStatus', 'active') != 'active'
           || data.status in [
             'inactive',
             'inactivo',
@@ -43,7 +44,23 @@
             'mantenimiento'
           ]
         )
-        && !accessBlockExpired(data);
+        && !congregationBlockExpired(data);
+    }
+
+    // Pausa, bloqueo y archivo no tienen el tope de 5 horas del mantenimiento:
+    // solo una pausa termina sola, y unicamente en pausedUntil. Se evalua
+    // despues de confirmar el bloqueo para no gastar expresiones en las
+    // escrituras de congregaciones activas.
+    function congregationBlockExpired(data) {
+      return data.get('lifecycleStatus', '') in ['paused', 'blocked', 'archived']
+        ? pauseExpired(data)
+        : accessBlockExpired(data);
+    }
+
+    function pauseExpired(data) {
+      return data.lifecycleStatus == 'paused'
+        && data.get('pausedUntil', null) is timestamp
+        && data.pausedUntil <= request.time;
     }
 
     function billingExemptionActive(data) {
@@ -182,7 +199,20 @@
         || accessStartExpired(data, 'maintenanceStartedAt')
         || accessStartExpired(data, 'startedAt')
         || accessStartExpired(data, 'updatedAt')
-        || accessStartExpired(data, 'createdAt');
+        || (!hasAccessStart(data) && accessStartExpired(data, 'createdAt'));
+    }
+
+    // createdAt solo sirve de inicio cuando no hay otra fecha: en un documento
+    // antiguo daria por vencido cualquier bloqueo recien aplicado.
+    function hasAccessStart(data) {
+      return data.keys().hasAny([
+        'deactivatedAt',
+        'disabledAt',
+        'blockedAt',
+        'maintenanceStartedAt',
+        'startedAt',
+        'updatedAt'
+      ]);
     }
 
     function accessStartExpired(data, field) {

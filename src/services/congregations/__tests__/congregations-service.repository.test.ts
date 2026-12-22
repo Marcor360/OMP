@@ -117,6 +117,79 @@ describe('congregations-service repository port', () => {
     });
   });
 
+  describe('access block expiration', () => {
+    const HOUR_MS = 60 * 60 * 1000;
+    const hoursFromNow = (hours: number) => new Date(Date.now() + hours * HOUR_MS);
+
+    it.each(['paused', 'blocked', 'archived'])(
+      'keeps a %s congregation blocked after 5 hours without an end date',
+      async (lifecycleStatus) => {
+        repo.accessData = { lifecycleStatus, isActive: false, updatedAt: hoursFromNow(-6) };
+
+        const state = await getCongregationAccessState('cong-1');
+
+        expect(state).toMatchObject({ isBlocked: true, source: 'congregation' });
+        expect(state.blockedUntil).toBeUndefined();
+      }
+    );
+
+    it('honors lifecycleStatus when isActive was left out of sync', async () => {
+      repo.accessData = { lifecycleStatus: 'blocked', isActive: true, updatedAt: hoursFromNow(-6) };
+
+      await expect(getCongregationAccessState('cong-1')).resolves.toMatchObject({ isBlocked: true });
+    });
+
+    it('reports pausedUntil as the end of a pause', async () => {
+      const pausedUntil = hoursFromNow(48);
+      repo.accessData = {
+        lifecycleStatus: 'paused',
+        isActive: false,
+        updatedAt: hoursFromNow(-6),
+        pausedUntil,
+      };
+
+      await expect(getCongregationAccessState('cong-1')).resolves.toMatchObject({
+        isBlocked: true,
+        blockedUntil: pausedUntil.toISOString(),
+      });
+    });
+
+    it('ends a pause when pausedUntil is reached', async () => {
+      repo.accessData = {
+        lifecycleStatus: 'paused',
+        isActive: false,
+        updatedAt: hoursFromNow(-2),
+        pausedUntil: hoursFromNow(-1),
+      };
+
+      await expect(getCongregationAccessState('cong-1')).resolves.toMatchObject({ isBlocked: false });
+    });
+
+    it('does not end an administrative block with pausedUntil', async () => {
+      repo.accessData = {
+        lifecycleStatus: 'blocked',
+        isActive: false,
+        updatedAt: hoursFromNow(-2),
+        pausedUntil: hoursFromNow(-1),
+      };
+
+      await expect(getCongregationAccessState('cong-1')).resolves.toMatchObject({ isBlocked: true });
+    });
+
+    it.each([
+      [-1, true],
+      [-6, false],
+    ])('caps maintenance started %i hours ago at 5 hours', async (startedHours, isBlocked) => {
+      repo.accessData = {
+        lifecycleStatus: 'active',
+        isActive: false,
+        updatedAt: hoursFromNow(startedHours),
+      };
+
+      await expect(getCongregationAccessState('cong-1')).resolves.toMatchObject({ isBlocked });
+    });
+  });
+
   it('builds plan usage from congregation plan data and active user count', async () => {
     repo.billingPlanData = {
       billing: {

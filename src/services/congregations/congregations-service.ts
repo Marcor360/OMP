@@ -20,6 +20,7 @@ import {
 import { getActiveUsers } from '@/src/services/users/users-service';
 import { resolveCongregationEmailDomain } from '@/src/utils/congregations/domain';
 
+// Tope de los bloqueos por mantenimiento; pausas, bloqueos y archivos no vencen.
 const MAX_ACCESS_BLOCK_MS = 5 * 60 * 60 * 1000;
 const DEFAULT_PLAN_ID: CongregationPlanId = 'omp_80';
 
@@ -243,6 +244,22 @@ const isBlockedTimeExpired = (data: Record<string, unknown>): boolean => {
   return Boolean(effectiveEnd && effectiveEnd.getTime() <= Date.now());
 };
 
+const isAdministrativeLifecycle = (value: unknown): boolean =>
+  value === 'paused' || value === 'blocked' || value === 'archived';
+
+const resolveCongregationBlock = (
+  data: Record<string, unknown>
+): { isBlocked: boolean; blockedUntil: Date | null } => {
+  if (isAdministrativeLifecycle(data.lifecycleStatus)) {
+    const pausedUntil = data.lifecycleStatus === 'paused' ? toAccessDate(data.pausedUntil) : null;
+    const isBlocked = !pausedUntil || pausedUntil.getTime() > Date.now();
+    return { isBlocked, blockedUntil: isBlocked ? pausedUntil : null };
+  }
+
+  const isBlocked = isCongregationBlockedByData(data) && !isBlockedTimeExpired(data);
+  return { isBlocked, blockedUntil: isBlocked ? getEffectiveBlockEndDate(data) : null };
+};
+
 const buildAccessState = (params: {
   isBlocked: boolean;
   reason: CongregationDeactivationReason;
@@ -373,8 +390,7 @@ export const getCongregationAccessState = async (
     }
   }
 
-  const isBlocked = isCongregationBlockedByData(congregationData) &&
-    !isBlockedTimeExpired(congregationData);
+  const { isBlocked, blockedUntil } = resolveCongregationBlock(congregationData);
 
   return buildAccessState({
     isBlocked,
@@ -382,7 +398,7 @@ export const getCongregationAccessState = async (
     congregationId,
     congregationName,
     firebaseName,
-    blockedUntil: isBlocked ? getEffectiveBlockEndDate(congregationData) : null,
+    blockedUntil,
     source: isBlocked ? 'congregation' : 'none',
     billingRestriction: resolveBillingRestriction(congregationData),
   });
