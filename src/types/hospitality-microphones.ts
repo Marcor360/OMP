@@ -52,6 +52,8 @@ export interface HospitalityScheduleItem {
   roleLabel: string;
   userId: string;
   userNameSnapshot: string;
+  /** Lo asignó el planificador; ausente si se eligió a mano. */
+  automatic?: true;
   status: HospitalityAssignmentStatus;
   createdBy: string;
   updatedBy: string;
