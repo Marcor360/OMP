@@ -43,15 +43,16 @@ Prioridad para ampliar pruebas:
 ## Validación con Node 24
 
 Usa Node 24.12 o posterior de la línea 24 para OMP y Cloud Functions. Java 21
-es necesario para Firestore. Instala ambos lockfiles con `npm ci` y
-`npm ci --prefix functions`. Desde la raíz ejecuta:
+es necesario para Firestore. Instala los lockfiles con `npm ci`,
+`npm ci --prefix functions` y `npm ci --prefix functions-auth-gen1`. Desde la raíz ejecuta:
 
 ```bash
 npm run quality:check
 ```
 
 Para Playwright, instala Chromium con `npm exec -- playwright install chromium`
-y compila Functions con `npm --prefix functions run build`. Ejecuta:
+y compila Functions con `npm --prefix functions run build` y
+`npm --prefix functions-auth-gen1 run build`. Ejecuta:
 
 ```bash
 ./node_modules/.bin/firebase emulators:exec --only auth,firestore,functions --project demo-omp \

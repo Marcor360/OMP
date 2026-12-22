@@ -430,11 +430,12 @@ eas.json                     Perfiles de EAS
 
 ### Dependencias
 
-Con Node 24 activo, instala ambos paquetes:
+Con Node 24 activo, instala los tres paquetes:
 
 ```bash
 npm ci
 npm ci --prefix functions
+npm ci --prefix functions-auth-gen1
 ```
 
 Consulta [la guía de pruebas](docs/testing.md) para ejecutar las validaciones locales.
@@ -528,6 +529,8 @@ Configúralos con Firebase Secrets. Nunca confirmes `.env`, keystores, certifica
 | `npm --prefix functions run lint` | Lint de backend |
 | `npm --prefix functions run build` | Compila backend |
 | `npm --prefix functions test -- --runInBand` | Pruebas de backend |
+| `npm --prefix functions-auth-gen1 run build` | Compila el disparador Auth Gen1 |
+| `npm --prefix functions-auth-gen1 test` | Pruebas del disparador Auth Gen1 |
 | `npm --prefix functions run serve` | Emulador de Functions |
 | `npm --prefix functions run shell` | Firebase Functions Shell |
 | `npm --prefix functions run logs` | Consulta logs |
@@ -553,7 +556,8 @@ npm run build:web
 5. lint de Functions;
 6. build de Functions;
 7. pruebas de Functions;
-8. Expo Doctor.
+8. build y pruebas del disparador Auth Gen1;
+9. Expo Doctor.
 
 GitHub Actions ejecuta en cada PR:
 
