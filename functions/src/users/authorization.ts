@@ -152,6 +152,7 @@ export const assertDelegatedCreateIsSafe = (requester: RequesterProfile, payload
   if (
     payload.role !== 'user' ||
     Boolean(payload.participation) ||
+    Boolean(payload.meetingParts) ||
     (payload.privileges && Object.keys(payload.privileges).length > 0) ||
     (payload.responsibilities && Object.keys(payload.responsibilities).length > 0) ||
     (payload.permissions && Object.keys(payload.permissions).length > 0) ||
@@ -173,6 +174,7 @@ export const assertDelegatedUpdateIsSafe = (
   if (
     payload.role ||
     Boolean(payload.participation) ||
+    Boolean(payload.meetingParts) ||
     payload.privilegesProvided ||
     payload.responsibilitiesProvided ||
     payload.permissionsProvided ||

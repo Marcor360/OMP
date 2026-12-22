@@ -97,6 +97,8 @@ import { useMeetingFormState } from '@/src/screens/meetings/meeting-form/useMeet
 import { useMeetingPublishFlow } from '@/src/screens/meetings/meeting-form/useMeetingPublishFlow';
 import { useMeetingValidation } from '@/src/screens/meetings/meeting-form/useMeetingValidation';
 import { MeetingWorkReviewPanel } from '@/src/components/meetings/MeetingWorkReviewPanel';
+import { MeetingPartsProposalPanel } from '@/src/screens/meetings/meeting-form/MeetingPartsProposalPanel';
+import { useMeetingPartsProposal } from '@/src/screens/meetings/meeting-form/useMeetingPartsProposal';
 import { MeetingConflictComparison } from '@/src/screens/meetings/meeting-form/MeetingConflictComparison';
 
 export function MeetingFormScreen() {
@@ -130,6 +132,7 @@ export function MeetingFormScreen() {
   const [datePickerVisible, setDatePickerVisible] = useState(false);
   const [expectedUpdatedAt, setExpectedUpdatedAt] = useState<Timestamp>();
   const [conflictCount, setConflictCount] = useState(0);
+  const [chairmanUserId, setChairmanUserId] = useState<string>();
   const [baselineSections, setBaselineSections] = useState<MeetingProgramSection[]>([]);
   const [comparison, setComparison] = useState<{
     id: string; congregationId: string; count: number; updatedAt?: Timestamp;
@@ -224,6 +227,7 @@ export function MeetingFormScreen() {
 
         if (meeting && mode === 'edit') {
           setExpectedUpdatedAt(meeting.updatedAt instanceof Timestamp ? meeting.updatedAt : undefined);
+          setChairmanUserId(meeting.chairmanUserId);
           setTitle(meeting.title);
           setDescription(meeting.description ?? '');
           const inferredMeetingType = inferProgramTypeFromMeeting(meeting);
@@ -439,6 +443,21 @@ export function MeetingFormScreen() {
       : new Set<string>(),
     [meetingType, outgoingTalks, resolvedMeetingDate]
   );
+
+  const partsProposal = useMeetingPartsProposal({
+    congregationId,
+    meetingId: id,
+    meetingDate: resolvedMeetingDate,
+    sections: effectiveSections,
+    storedSections: sections,
+    chairmanUserId,
+    users: availableUsers,
+    blockedUserIds: blockedOutgoingTalkUserIds,
+    onApply: (proposed) => {
+      if (meetingType === 'weekend') setWeekendSessions(extractWeekendSessionsFromSections(proposed));
+      else setSections(proposed);
+    },
+  });
 
   const selectedWeekLabel = useMemo(
     () => formatWeekLabel(selectedWeekStart, selectedWeekEnd),
@@ -779,6 +798,16 @@ export function MeetingFormScreen() {
           />
         ) : null}
 
+        {isAssignmentEditor && currentStep === 'program' ? (
+          <MeetingPartsProposalPanel
+            result={partsProposal.result}
+            error={partsProposal.error}
+            proposing={partsProposal.proposing}
+            disabled={!canManage || savingIntent !== null}
+            onPropose={() => void partsProposal.propose()}
+          />
+        ) : null}
+
         {currentStep === 'program' ? (
           <MeetingProgramStep
             meetingType={meetingType}
@@ -788,7 +817,7 @@ export function MeetingFormScreen() {
             missingTemplateSections={missingTemplateSections}
             midweekAssignmentErrors={midweekAssignmentErrors}
             blockedOutgoingTalkUserIds={blockedOutgoingTalkUserIds}
-            canManage={canManage}
+            canManage={canManage && !partsProposal.proposing}
             onSectionsChange={setSections}
             onWeekendSessionsChange={setWeekendSessions}
             onAssignmentErrorsChange={setMidweekAssignmentErrors}
@@ -851,7 +880,7 @@ export function MeetingFormScreen() {
           <TouchableOpacity
             style={[styles.primaryAction, Boolean(savingIntent) && styles.dim]}
             onPress={() => isAssignmentEditor ? void handleAssignmentSave() : handleSave('published')}
-            disabled={Boolean(savingIntent) || !canManage}
+            disabled={Boolean(savingIntent) || partsProposal.proposing || !canManage}
           >
             {savingIntent === 'published' ? (
               <ActivityIndicator size="small" color={colors.onPrimary} />
