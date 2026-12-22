@@ -358,6 +358,52 @@ test('retries a saved cleaning plan and shows history and possible duplicates', 
   await expect(page.getByText(/Otro editor/)).toBeVisible();
 });
 
+test('authorizes meeting parts in a profile and proposes people for the empty ones', async ({ page, adminScenario, environment }) => {
+  const { congregationId } = adminScenario;
+  const meetingPath = `congregations/${congregationId}/meetings/parts`;
+  const { uid: marked, email: markedEmail } = await seedActor(environment, 'user');
+  const date = new Date();
+  date.setDate(date.getDate() + 1);
+  date.setHours(12, 0, 0, 0);
+  const part = (key: string, title: string) => ({
+    assignmentKey: key, sectionKey: 'livingAsChristians', title, assignmentScope: 'internal', assignees: [],
+  });
+  await environment.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore();
+    const person = (uid: string, displayName: string, extra = {}) => setDoc(doc(db, 'users', uid), {
+      uid, displayName, email: `${uid}@example.invalid`, congregationId, isActive: true, status: 'active',
+      role: 'user', gender: 'masculino', ...extra,
+    });
+    await person(marked, 'Persona Marcada', { email: markedEmail });
+    await person(`elder-${adminScenario.uid}`, 'Anciano Sin Marca', { isElder: true, privileges: { isElder: true } });
+    await setDoc(doc(db, meetingPath), {
+      congregationId, type: 'midweek', meetingCategory: 'midweek', title: 'Reunión con partes', startDate: date, endDate: date,
+      meetingDate: date, updatedAt: date, publicationStatus: 'awaiting_assignments',
+      sections: [{ sectionKey: 'livingAsChristians', title: 'Vida cristiana', order: 0, sectionType: 'predefined',
+        isEnabled: true, assignments: [part('main', 'Parte principal'), part('study', 'Estudio bíblico')] }],
+    });
+  });
+
+  await login(page, adminScenario);
+  await page.goto(`/users/edit/${marked}`);
+  await page.getByText('Nuestra vida cristiana', { exact: true }).click({ timeout: 15_000 });
+  await page.getByText('Guardar cambios', { exact: true }).click();
+  await expect(page).not.toHaveURL(/\/users\/edit\//, { timeout: 15_000 });
+
+  await page.goto('/meetings/edit/parts?source=assignments');
+  await page.getByRole('button', { name: 'Proponer personas' }).click({ timeout: 15_000 });
+  await expect(page.getByText('Partes propuestas: 1. Revísalas antes de guardar.')).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText('Persona Marcada')).toBeVisible();
+  await expect(page.getByText('Estudio bíblico: nadie activo tiene esta parte marcada en su perfil')).toBeVisible();
+  await page.getByText('Guardar asignaciones', { exact: true }).click();
+  await expect(page).not.toHaveURL(/\/meetings\/edit\//, { timeout: 15_000 });
+  await environment.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore();
+    expect((await getDoc(doc(db, 'users', marked))).get('meetingParts')).toEqual(['living']);
+    expect((await getDoc(doc(db, meetingPath))).get('assignedUserIds')).toEqual([marked]);
+  });
+});
+
 test('restores a private event draft and publishes a complete custom roster', async ({ page, adminScenario, environment }) => {
   test.setTimeout(60_000);
   const extraPeople = ['Volunteer One', 'Volunteer Two', 'Volunteer Three', 'Volunteer Four'];

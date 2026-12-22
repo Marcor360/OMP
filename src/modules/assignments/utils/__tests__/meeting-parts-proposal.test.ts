@@ -1,0 +1,116 @@
+import { readMeetingParts, resolveMeetingPart, type MeetingPart } from '@/functions/src/shared/meeting-parts';
+import type { ActiveCongregationUser } from '@/src/services/users/active-users-service';
+import {
+  collectAssignedUserIds,
+  createDefaultSectionsForMeetingType,
+  type MeetingProgramSection,
+} from '@/src/types/meeting/program';
+
+import { meetingPartHistory, proposeMeetingParts, type MeetingPartHistoryEntry } from '../meeting-parts-proposal';
+
+jest.mock('firebase/firestore', () => ({ Timestamp: class Timestamp {} }));
+
+const DATE = '2027-01-13';
+const user = (uid: string, meetingParts?: MeetingPart[], overrides: Partial<ActiveCongregationUser> = {}) => ({
+  uid, displayName: uid.toUpperCase(), congregationId: 'c1', isActive: true,
+  isElder: false, isMinisterialServant: false, meetingParts, ...overrides,
+}) as ActiveCongregationUser;
+
+const midweek = () => createDefaultSectionsForMeetingType('midweek');
+const only = (sectionKey: string, count = 1): MeetingProgramSection[] =>
+  midweek().filter((section) => section.sectionKey === sectionKey)
+    .map((section) => ({ ...section, assignments: section.assignments.slice(0, count) }));
+const uids = (sections: MeetingProgramSection[]) =>
+  sections.flatMap((section) => section.assignments.map((part) => part.assignees[0]?.assigneeUserId));
+const propose = (sections: MeetingProgramSection[], users: ActiveCongregationUser[],
+  history: MeetingPartHistoryEntry[] = [], unavailable: string[] = []) =>
+  proposeMeetingParts({ sections, users, history, meetingDate: DATE, unavailableUserIds: new Set(unavailable) });
+
+describe('resolveMeetingPart', () => {
+  it.each<[string, string, string | undefined, MeetingPart | undefined]>([
+    ['treasuresOfTheBible', 'Punto 1', undefined, 'treasures'],
+    ['treasuresOfTheBible', 'Lectura de la Biblia', undefined, 'bibleReading'],
+    ['applyYourselfToTheFieldMinistry', 'Parte 1', undefined, 'ministry'],
+    ['livingAsChristians', 'Parte principal', undefined, 'living'],
+    ['livingAsChristians', 'Estudio bíblico de la congregación', 'Conductor', 'congregationStudy'],
+    ['livingAsChristians', 'Lector', 'Lector', undefined],
+    ['livingAsChristians', 'Canción 12', undefined, undefined],
+    ['weekendAssignments__2', 'Conductor del Estudio de La Atalaya', 'Conductor', 'watchtowerConductor'],
+    ['weekendAssignments', 'Lector del Estudio de la Atalaya', 'Lector', undefined],
+    ['publicTalk', 'Discursante', 'Discursante', undefined],
+    ['dynamic-1', 'Parte 1', undefined, undefined],
+  ])('%s / %s', (sectionKey, title, roleLabel, expected) => {
+    expect(resolveMeetingPart({ sectionKey, title, roleLabel })).toBe(expected);
+  });
+
+  it('rejects unknown parts', () => {
+    expect(readMeetingParts(['living', 'living'])).toEqual(['living']);
+    expect(readMeetingParts([])).toEqual([]);
+    expect(readMeetingParts(['admin'])).toBeUndefined();
+  });
+});
+
+describe('proposeMeetingParts', () => {
+  it('needs an explicit mark: neither role nor privilege is enough', () => {
+    const result = propose(only('treasuresOfTheBible'), [
+      user('elder', undefined, { isElder: true, role: 'admin' }), user('off', ['treasures'], { isActive: false }),
+    ]);
+    expect(result.filled).toBe(0);
+    expect(result.vacancies.map((vacancy) => vacancy.reason)).toEqual(['noAuthorized']);
+  });
+
+  it('keeps manual choices and never repeats a person in the meeting', () => {
+    const sections = only('applyYourselfToTheFieldMinistry', 3);
+    Object.assign(sections[0].assignments[0].assignees[0], { assigneeUserId: 'a', assigneeNameSnapshot: 'A' });
+    Object.assign(sections[0].assignments[1].assignees[0], { assigneeType: 'informational', assigneeNameSnapshot: 'Visita' });
+    const result = propose(sections, [user('a', ['ministry']), user('b', ['ministry'])]);
+    expect(uids(result.sections)).toEqual(['a', undefined, 'b']);
+    expect(result.vacancies).toEqual([]);
+  });
+
+  it('fills a part saved empty and makes it notify the person', () => {
+    const sections = only('livingAsChristians');
+    Object.assign(sections[0].assignments[0], { assignmentScope: 'informational' });
+    Object.assign(sections[0].assignments[0].assignees[0], { assigneeType: 'informational', assigneeNameSnapshot: 'Sin asignar' });
+    expect(collectAssignedUserIds(propose(sections, [user('a', ['living'])]).sections)).toEqual(['a']);
+  });
+
+  it('rotates by the same part first, looking at past and future meetings', () => {
+    const history: MeetingPartHistoryEntry[] = [
+      { uid: 'a', date: '2027-01-20', part: 'living' },
+      { uid: 'b', date: '2026-12-02', part: 'living' },
+      { uid: 'c', date: '2026-12-16', part: 'living' },
+    ];
+    const users = ['a', 'b', 'c'].map((uid) => user(uid, ['living']));
+    expect(uids(propose(only('livingAsChristians'), users, history).sections)).toEqual(['b']);
+    expect(uids(propose(only('livingAsChristians'), [...users, user('new', ['living'])], history).sections)).toEqual(['new']);
+  });
+
+  it('covers every part when only one distribution works', () => {
+    const sections = [...only('treasuresOfTheBible', 2), ...only('livingAsChristians')];
+    const users = [user('a', ['treasures', 'living']), user('b', ['treasures']), user('c', ['treasures', 'living'])];
+    const result = propose(sections, users, [{ uid: 'c', date: '2027-01-06', part: 'living' }]);
+    expect(result.filled).toBe(3);
+    expect(new Set(uids(result.sections)).size).toBe(3);
+  });
+
+  it('explains busy people and shortages', () => {
+    expect(propose(only('livingAsChristians'), [user('a', ['living'])], [], ['a']).vacancies[0].reason).toBe('unavailable');
+    const short = propose(only('applyYourselfToTheFieldMinistry', 2), [user('a', ['ministry'])]);
+    expect(short.filled).toBe(1);
+    expect(short.vacancies.map((vacancy) => vacancy.reason)).toEqual(['capacity']);
+  });
+
+  it('ignores disabled sections and readers managed by hospitality', () => {
+    const disabled = only('livingAsChristians').map((section) => ({ ...section, isEnabled: false }));
+    expect(propose(disabled, [user('a', ['living'])])).toMatchObject({ filled: 0, vacancies: [] });
+    const result = propose(midweek(), []);
+    expect(result.vacancies.map((vacancy) => vacancy.title)).not.toContain('Lector');
+    expect(result.vacancies).toHaveLength(8);
+  });
+
+  it('builds the history from another meeting', () => {
+    const { sections } = propose(only('livingAsChristians'), [user('a', ['living'])]);
+    expect(meetingPartHistory(sections, '2027-01-06')).toEqual([{ uid: 'a', date: '2027-01-06', part: 'living' }]);
+  });
+});

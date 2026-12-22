@@ -14,8 +14,19 @@ No se publica automáticamente el programa de la reunión ni se envían avisos d
 
 Pruebas unitarias del emparejamiento, elegibilidad y borradores; ejecutar CI con los arreglos de #5 y pruebas de integración. Verificar con los emuladores locales (`demo-omp`): usuario no autorizado, participante inactivo, mes agotado, autorización de una vez, conflicto del programa, borrador existente, publicación concurrente, entrega y ausencia de notificaciones en borrador. No usar datos reales en CI.
 
-Alcance inicial: hospitalidad/micrófonos, acomodadores, audio/video, presidente y lectores de las reuniones del planificador actual. Discursos y el resto del programa necesitan adaptadores y reglas propias antes de extender el motor.
+Alcance inicial: hospitalidad/micrófonos, acomodadores, audio/video, presidente y lectores de las reuniones del planificador actual. Los discursos necesitan adaptadores y reglas propias antes de extender el motor. La limpieza y las partes de la reunión se reparten aparte, como se explica abajo.
 
 ## Rotación de limpieza
 
 El programa de limpieza no usa este motor: reparte grupos, no personas, y por eso no genera conflictos con otras asignaciones. `src/modules/cleaning/utils/cleaning-rotation.ts` da cada reunión al grupo que lleva más tiempo sin limpiar, en el orden natural de los nombres, y continúa desde el último programa publicado. Respeta las elecciones manuales y las reuniones reservadas para varios grupos. Volver a repartir pide confirmación y no cambia reuniones pasadas. Nada se guarda hasta pulsar Guardar o Publicar.
+
+## Partes de la reunión
+
+En **Asignaciones de la reunión**, **Proponer personas** llena las partes vacías del programa. No guarda nada: el encargado revisa y guarda como siempre.
+
+- **Quién puede tener cada parte:** se marca en cada perfil (`users/{uid}.meetingParts`) y solo lo cambia un administrador mediante Cloud Functions. No se deduce del rol ni del privilegio. Es un campo separado de `participation`, porque crear un `participation` sin roles quitaría a la persona de limpieza y hospitalidad.
+- **Reparto:** nadie recibe dos partes ni una parte además de otro puesto en la misma reunión. Se prefiere a quien lleva más tiempo sin esa parte (8 semanas atrás y 4 adelante). En fin de semana se excluye a quien sale a discursar.
+- **Qué no propone:** ayudantes, discursante público y secciones dinámicas. Presidente y lectores siguen en hospitalidad.
+- **Alcance de la marca:** limita la propuesta, no la selección manual.
+- **Costo:** una consulta acotada de reuniones (máximo 60 documentos) al pulsar el botón, sin escuchas ni índices nuevos.
+- **Despliegue:** no marcar partes en perfiles hasta publicar las reglas. Sin ellas, la persona marcada no puede guardar sus preferencias de avisos.

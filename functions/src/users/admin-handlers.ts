@@ -143,6 +143,7 @@ export const createUserByAdmin = onCall(
           userDoc.privileges = payload.privileges;
         }
         if (payload.participation) userDoc.participation = payload.participation;
+        if (payload.meetingParts) userDoc.meetingParts = payload.meetingParts;
         userDoc.isElder = payload.privileges?.isElder === true;
         userDoc.isMinisterialServant = payload.privileges?.isMinisterialServant === true;
         if (payload.responsibilities && Object.keys(payload.responsibilities).length > 0) {
@@ -389,6 +390,7 @@ export const updateUserByAdmin = onCall(
     }
 
     if (payload.participation) docUpdates.participation = payload.participation;
+    if (payload.meetingParts) docUpdates.meetingParts = payload.meetingParts;
     if (payload.responsibilitiesProvided) {
       docUpdates.responsibilities =
         payload.responsibilities && Object.keys(payload.responsibilities).length > 0
