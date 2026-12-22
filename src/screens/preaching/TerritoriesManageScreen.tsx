@@ -74,11 +74,12 @@ export function TerritoriesManageScreen() {
   const catalog = useTerritoriesCatalog(congregationId);
   const groups = usePreachingGroups(congregationId);
   const monthly = useMonthlyTerritoryAssignment(congregationId, monthId);
-  const users = useActiveCongregationUsers(congregationId);
+  const canGroups = canManagePreachingGroups(appUser);
+  // Solo el editor de grupos elige personas; catalogo y asignacion mensual no las cargan.
+  const users = useActiveCongregationUsers(canGroups ? congregationId : null);
   const mutations = useTerritoryMutations(congregationId, uid);
 
   const canCatalog = canManageTerritoryCatalog(appUser);
-  const canGroups = canManagePreachingGroups(appUser);
   const canAssign = canAssignMonthlyTerritories(appUser);
   const canManageAny = canCatalog || canGroups || canAssign;
   const loading = loadingProfile || catalog.loading || groups.loading || monthly.loading || users.loading;
