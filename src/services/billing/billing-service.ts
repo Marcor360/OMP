@@ -1,3 +1,4 @@
+import { isBillingExemptionActive } from '@/functions/src/shared/billing-restriction';
 import { normalizePlanLimit } from '@/functions/src/shared/plan-limits';
 import { firestoreBillingRepository } from '@/src/services/repositories/firestore/firestore-billing-repository';
 import type { BillingRepository } from '@/src/services/repositories/ports/billing-repository.port';
@@ -118,10 +119,12 @@ export const getCongregationBillingSummary = async (
   const data = await billingRepository.getCongregationDoc(congregationId);
   if (!data) return null;
 
-  const billingExemption = normalizeExemption(data.billingExemption);
+  const billingExemption = isBillingExemptionActive(data)
+    ? normalizeExemption(data.billingExemption)
+    : undefined;
   const billing = normalizeBilling(data.billing);
 
-  if (billingExemption?.exempt === true) {
+  if (billingExemption) {
     billing.enabled = true;
     billing.provider = 'exempt';
     billing.status = 'exempt';

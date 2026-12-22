@@ -110,6 +110,19 @@ describe('billing-service repository port', () => {
     expect(result?.billingExemption?.exempt).toBe(true);
   });
 
+  it('getCongregationBillingSummary ignores an expired exemption', async () => {
+    repo.docData = {
+      billing: { enabled: true, provider: 'stripe', status: 'unpaid', adminRestricted: true },
+      billingExemption: { exempt: true, expiresAt: { toMillis: () => Date.now() - 1000 } },
+    };
+
+    const result = await getCongregationBillingSummary('cong-1');
+
+    expect(result?.billingExemption).toBeUndefined();
+    expect(result?.billing.status).toBe('unpaid');
+    expect(result?.billing.adminRestricted).toBe(true);
+  });
+
   it('getCongregationBillingSummary returns null for empty congregationId', async () => {
     const result = await getCongregationBillingSummary('   ');
 
