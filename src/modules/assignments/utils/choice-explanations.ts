@@ -2,12 +2,13 @@ import type { PlanningAvailability } from '@/functions/src/shared/participation'
 import type { ActiveCongregationUser } from '@/src/services/users/active-users-service';
 import type { HospitalityRoleKey } from '@/src/types/hospitality-microphones';
 
+import type { AutomaticRoles } from './automatic-assignments';
 import { createParticipationTally, isCandidateForSlot, type OutgoingByDate } from './planning-fairness';
 import type { VacancyRow } from './vacancy-diagnostics';
 
 export type ExplainableRow = VacancyRow & {
-  /** Puestos que propuso el planificador; los demas se eligieron a mano o venian del programa. */
-  automatic?: Partial<Record<HospitalityRoleKey, true>>;
+  /** Los demas puestos se eligieron a mano o venian del programa. */
+  automatic?: AutomaticRoles;
 };
 
 /**

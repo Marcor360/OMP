@@ -62,8 +62,6 @@ export type HospitalityPlanningRow = {
   unavailable?: ReadonlySet<string>;
   chairmanUserId?: string;
   assignments: Partial<Record<HospitalityRoleKey, string>>;
-  /** Puestos que propuso el planificador. */
-  automatic?: Partial<Record<HospitalityRoleKey, true>>;
   // Conserva el doc.id de Firestore; nunca se deriva de la celda renderizada.
   assignmentItemIds: Partial<Record<HospitalityRoleKey, string>>;
   automatic?: AutomaticRoles;

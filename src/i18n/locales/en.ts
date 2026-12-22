@@ -1204,7 +1204,7 @@ export const en = {
       onlyCandidate: 'Only one available',
       fewestAssignments: 'Fewest assignments this month',
       longestRest: 'Longest time without serving',
-      tied: 'Tie; fixed order',
+      tied: 'Tied with others',
       balance: 'Balances the list',
       outdated: 'Review: something changed',
     },

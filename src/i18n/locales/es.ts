@@ -1204,7 +1204,7 @@ export const es = {
       onlyCandidate: 'Único disponible',
       fewestAssignments: 'Menos asignaciones este mes',
       longestRest: 'Más tiempo sin participar',
-      tied: 'Empate; orden fijo',
+      tied: 'Empataba con otros',
       balance: 'Equilibrio de la lista',
       outdated: 'Revisar: hubo cambios',
     },

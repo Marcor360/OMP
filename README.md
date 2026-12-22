@@ -76,7 +76,7 @@ Todo lo siguiente está fusionado en `main` con CI verde. **Nada se ha desplegad
 
 **Planificación y conflictos**
 
-- El planificador de hospitalidad usa un motor local y determinista de cobertura máxima (`src/modules/assignments/utils/planning-match.ts`, flujo con capacidades por persona, mes y reunión), sin APIs de IA, tokens ni suscripciones. Explica cada puesto que queda vacío (`vacancy-diagnostics.ts`). El prototipo duplicado del PR #17 se retiró (#19).
+- El planificador de hospitalidad usa un motor local y determinista de cobertura máxima (`src/modules/assignments/utils/planning-match.ts`, flujo con capacidades por persona, mes y reunión), sin APIs de IA, tokens ni suscripciones. Explica cada puesto que queda vacío (`vacancy-diagnostics.ts`) y por qué propuso a cada persona (`choice-explanations.ts`). El prototipo duplicado del PR #17 se retiró (#19).
 - Publicar listas de hospitalidad y de limpieza comprueba el solapamiento dentro de la misma transacción: dos publicaciones simultáneas ya no pueden quedar activas a la vez (#20). La consulta usa `endDate` y nuevos índices (#22).
 - **Regla de conflicto entre listas:** limpieza nunca genera conflicto, porque se hace por grupo. El único cruce que importa es la salida a discursar contra **cualquier** asignación de la reunión de fin de semana de esa semana, incluido quien preside. Se valida en los dos sentidos y en el servidor (#28).
 - Los borradores de hospitalidad tienen versión (`draftRevision`). Si otro encargado guardó antes, el guardado se rechaza y la app recarga su versión en lugar de sobrescribirla (#31).
@@ -200,7 +200,7 @@ manifiestos Web, Android e iOS al mismo release público.
 1. En **Usuarios**, un administrador abre el perfil y marca las funciones en **Participación autorizada**. La lectura de La Atalaya y la del estudio bíblico entre semana se autorizan por separado. Para los puestos de hospitalidad y las salidas a discursar también se exige el nombramiento de anciano o siervo ministerial.
 2. El administrador elige un máximo mensual o activa **Solo la próxima asignación**. Guardar un borrador conserva esa oportunidad. Publicar la lista o confirmar una salida a discursar la consume.
 3. En el planificador, el encargado puede elegir hermanos manualmente y pulsar **Completar puestos vacíos**. OMP conserva las selecciones y prioriza a los candidatos autorizados con menos participaciones ese mes. En caso de empate, usa la fecha de participación más antigua del historial consultado.
-4. El encargado revisa las vacantes antes de publicar. Si quedan puestos libres, puede consultar las autorizaciones, los límites y los compromisos de esa reunión. El servidor vuelve a comprobar la elegibilidad al publicar.
+4. El encargado revisa las vacantes antes de publicar. Si quedan puestos libres, puede consultar las autorizaciones, los límites y los compromisos de esa reunión. El servidor vuelve a comprobar la elegibilidad al publicar. En cada puesto automático, OMP muestra el motivo de la propuesta; al tocarlo aparece el detalle. Lo elegido a mano no lleva motivo.
 
 El planificador conserva en el dispositivo las selecciones pendientes de la cuenta y muestra la hora del guardado local. Al volver a abrirlo con conexión, recupera el borrador más reciente de esa congregación. Si otro encargado modificó el mismo puesto, muestra cuál debes revisar y conserva la selección del servidor. **Guardar borrador** envía los cambios al servidor.
 
