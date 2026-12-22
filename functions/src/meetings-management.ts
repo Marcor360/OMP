@@ -10,11 +10,13 @@ import {
   resolveMeetingDate,
   resolveMeetingType,
   toFirestoreSectionsPayload,
+  type NormalizedMeetingSection,
 } from './modules/meetings/meeting-sections.js';
 import {
   meetingAssignmentDeletionOperationId,
   meetingDeletionOperationId,
 } from './modules/meetings/meeting-deletion.js';
+import { assertAvailable } from './planning-schedules/unavailability.js';
 import { assertMeetingVersion, updateMeetingFromSnapshot } from './modules/meetings/meeting-version.js';
 import { assertAdministrativeBillingAccess } from './users/authorization.js';
 import { parsePermissions } from './users/parsers.js';
@@ -751,6 +753,32 @@ const assertNoOutgoingTalkAssignmentConflict = async (params: {
   }
 };
 
+/**
+ * Solo revisa a quien se agrega: una ausencia registrada despues no debe impedir
+ * corregir otras partes de la misma reunion.
+ */
+const assertNewAssigneesAvailable = async (params: {
+  congregationId: string;
+  meetingData: Record<string, unknown>;
+  currentSections: NormalizedMeetingSection[];
+  sections: NormalizedMeetingSection[];
+}): Promise<void> => {
+  const meetingDate = resolveMeetingDate(params.meetingData) ?? toTimestamp(params.meetingData.startDate);
+  if (!meetingDate) return;
+
+  const date = formatDateKey(meetingDate.toDate());
+  const current = new Set(buildAssignedUserIdsFromSections(params.currentSections));
+  const added = new Set(buildAssignedUserIdsFromSections(params.sections).filter((uid) => !current.has(uid)));
+  const names = new Map(params.sections.flatMap((section) => section.assignments).flatMap((assignment) =>
+    assignment.assignees.map((assignee) => [assignee.assigneeUserId, assignee.assigneeNameSnapshot] as const)));
+
+  await assertAvailable(
+    undefined,
+    adminDb.collection('congregations').doc(params.congregationId),
+    [...added].map((uid) => ({ uid, date, name: names.get(uid) ?? 'La persona' }))
+  );
+};
+
 const buildMeetingWritePayload = (params: {
   meetingData: Record<string, unknown>;
   requesterUid: string;
@@ -1001,6 +1029,12 @@ export const updateMeetingByManager = onCall(
       await assertNoOutgoingTalkAssignmentConflict({
         congregationId,
         meetingData: assignmentMeetingData,
+      });
+      await assertNewAssigneesAvailable({
+        congregationId,
+        meetingData: currentMeetingData,
+        currentSections,
+        sections,
       });
 
       await updateMeetingFromSnapshot(meetingSnap, {

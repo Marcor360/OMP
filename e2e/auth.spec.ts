@@ -375,6 +375,11 @@ test('authorizes meeting parts in a profile and proposes people for the empty on
       role: 'user', gender: 'masculino', ...extra,
     });
     await person(marked, 'Persona Marcada', { email: markedEmail });
+    await person(`absent-${adminScenario.uid}`, 'Persona Ausente', { meetingParts: ['congregationStudy'] });
+    const day = new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit' }).format(date);
+    await setDoc(doc(db, `congregations/${congregationId}/unavailability/absent-${adminScenario.uid}`), {
+      congregationId, userId: `absent-${adminScenario.uid}`, periods: [{ startDate: day, endDate: day }], lastEndDate: day,
+    });
     await person(`elder-${adminScenario.uid}`, 'Anciano Sin Marca', { isElder: true, privileges: { isElder: true } });
     await setDoc(doc(db, meetingPath), {
       congregationId, type: 'midweek', meetingCategory: 'midweek', title: 'Reunión con partes', startDate: date, endDate: date,
@@ -394,7 +399,7 @@ test('authorizes meeting parts in a profile and proposes people for the empty on
   await page.getByRole('button', { name: 'Proponer personas' }).click({ timeout: 15_000 });
   await expect(page.getByText('Partes propuestas: 1. Revísalas antes de guardar.')).toBeVisible({ timeout: 15_000 });
   await expect(page.getByText('Persona Marcada')).toBeVisible();
-  await expect(page.getByText('Estudio bíblico: nadie activo tiene esta parte marcada en su perfil')).toBeVisible();
+  await expect(page.getByText('Estudio bíblico: los autorizados ya participan en esta reunión o no están disponibles')).toBeVisible();
   await page.getByText('Guardar asignaciones', { exact: true }).click();
   await expect(page).not.toHaveURL(/\/meetings\/edit\//, { timeout: 15_000 });
   await environment.withSecurityRulesDisabled(async (context) => {
