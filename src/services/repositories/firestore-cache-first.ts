@@ -3,6 +3,7 @@ import {
   type DocumentReference,
   type Query,
   type QuerySnapshot,
+  Timestamp,
   getDocFromCache,
   getDocFromServer,
   getDocsFromCache,
@@ -23,6 +24,8 @@ import {
   setSessionCachedValue,
 } from '@/src/services/repositories/session-cache';
 
+// `type` que escribe Timestamp.toJSON() del SDK de Firestore.
+const TIMESTAMP_JSON_TYPE = 'firestore/timestamp/1.0';
 const CACHE_MISS = Symbol('CACHE_MISS');
 const SESSION_BOUNDARY_CACHE_BYPASS_MS = 15 * 1000;
 
@@ -75,6 +78,23 @@ const isUsableDocumentValue = <T>(
   if (value === undefined) return false;
   return !(value !== null && isValueIncomplete(value, isIncomplete));
 };
+
+const restoreTimestamps = (value: unknown): unknown => {
+  if (Array.isArray(value)) return value.map(restoreTimestamps);
+  if (typeof value !== 'object' || value === null) return value;
+  if ('type' in value && value.type === TIMESTAMP_JSON_TYPE) return Timestamp.fromJSON(value);
+
+  return Object.fromEntries(
+    Object.entries(value).map(([key, item]) => [key, restoreTimestamps(item)])
+  );
+};
+
+/** El cache persistente guarda JSON, que convierte cada Timestamp en un objeto sin metodos. */
+const readPersistentValue = async <T>(
+  layerCacheKey: string,
+  maxAgeMs?: number
+): Promise<T | undefined> =>
+  restoreTimestamps(await getPersistentCachedValue<unknown>(layerCacheKey, maxAgeMs)) as T | undefined;
 
 const setCacheLayers = async <T>(
   layerCacheKey: string,
@@ -139,10 +159,7 @@ export const getDocumentCacheFirst = async <T>(
 
     if (persist) {
       try {
-        const persistentValue = await getPersistentCachedValue<T | null>(
-          memoryCacheKey,
-          maxAgeMs
-        );
+        const persistentValue = await readPersistentValue<T | null>(memoryCacheKey, maxAgeMs);
 
         if (isUsableDocumentValue(persistentValue, isIncomplete)) {
           cachedValue = persistentValue;
@@ -239,7 +256,7 @@ export const getQueryCacheFirst = async <T>(
 
     if (persist) {
       try {
-        const persistentValue = await getPersistentCachedValue<T>(memoryCacheKey, maxAgeMs);
+        const persistentValue = await readPersistentValue<T>(memoryCacheKey, maxAgeMs);
 
         if (persistentValue !== undefined && !isValueIncomplete(persistentValue, isIncomplete)) {
           cachedValue = persistentValue;
