@@ -17,10 +17,13 @@ import { PageHeader } from '@/src/components/layout/PageHeader';
 import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
 import { ThemedText } from '@/src/components/themed-text';
 import { useI18n } from '@/src/i18n/index';
+import { CleaningRotationPanel } from '@/src/modules/cleaning/components/CleaningRotationPanel';
+import { useCleaningRotation } from '@/src/modules/cleaning/hooks/use-cleaning-rotation';
 import {
   getCleaningGroups,
 } from '@/src/modules/cleaning/services/cleaning-service';
 import { CleaningGroup } from '@/src/modules/cleaning/types/cleaning-group.types';
+import type { CleaningPlanningRow } from '@/src/modules/cleaning/utils/cleaning-rotation';
 import { useUser } from '@/src/context/user-context';
 import {
   createCleaningSchedule,
@@ -31,6 +34,7 @@ import {
 } from '@/src/services/cleaning/cleaning-schedule-service';
 import { timestampToDate } from '@/src/services/meetings/meeting.mapper';
 import { getMeetingsByWeek } from '@/src/services/meetings/meetings-service';
+import { getDefaultPlanningEndDate } from '@/src/services/planning/operational-planning-service';
 import { type AppColors as AppColorSet, useAppColors } from '@/src/styles';
 import {
   CleaningSchedule,
@@ -44,24 +48,9 @@ import { formatFirestoreError } from '@/src/utils/errors/errors';
 import { showAlert } from '@/src/utils/ui/alerts';
 import { canManageCleaning } from '@/src/utils/permissions/permissions';
 
-type CleaningPlanningRow = {
-  meetingId: string;
-  meetingTitle: string;
-  meetingDate: string;
-  meetingType: CleaningScheduleMeetingType;
-  cleaningGroupId?: string;
-  reservedForCleaning?: boolean;
-};
-
 type DatePickerTarget = 'start' | 'end' | null;
 
 const todayKey = (): string => formatDateKey(new Date());
-
-const addDaysKey = (dateKey: string, days: number): string => {
-  const date = parseDateKey(dateKey) ?? new Date();
-  date.setDate(date.getDate() + days);
-  return formatDateKey(date);
-};
 
 const toDate = (value: unknown): Date => timestampToDate(value) ?? new Date();
 
@@ -134,7 +123,7 @@ export function CleaningScheduleScreen() {
   const [selectedSchedule, setSelectedSchedule] = useState<CleaningSchedule | null>(null);
   const [title, setTitle] = useState(t('cleaning.scheduleTitle'));
   const [startDate, setStartDate] = useState(todayKey());
-  const [endDate, setEndDate] = useState(addDaysKey(todayKey(), 45));
+  const [endDate, setEndDate] = useState(() => formatDateKey(getDefaultPlanningEndDate(new Date())));
   const [datePickerTarget, setDatePickerTarget] = useState<DatePickerTarget>(null);
   const [rows, setRows] = useState<CleaningPlanningRow[]>([]);
   const [expandedMeetingId, setExpandedMeetingId] = useState<string | null>(null);
@@ -147,6 +136,19 @@ export function CleaningScheduleScreen() {
     () => new Map(groups.map((group) => [group.id, group])),
     [groups]
   );
+
+  const isPublished = schedules.some(
+    (schedule) => schedule.id === selectedSchedule?.id && schedule.status === 'published'
+  );
+  const rotation = useCleaningRotation({
+    congregationId,
+    rows,
+    onChangeRows: setRows,
+    groups,
+    schedules,
+    selectedScheduleId: selectedSchedule?.id,
+    startDate,
+  });
 
   const loadSchedules = useCallback(async () => {
     if (!congregationId) return;
@@ -417,7 +419,7 @@ export function CleaningScheduleScreen() {
                 <TouchableOpacity
                   style={[styles.input, styles.dateInput]}
                   onPress={() => setDatePickerTarget('start')}
-                  disabled={saving || publishing}
+                  disabled={saving || publishing || rotation.rotating}
                 >
                   <ThemedText style={styles.dateText}>{startDate}</ThemedText>
                   <Ionicons name="calendar-outline" size={17} color={colors.primary} />
@@ -425,34 +427,17 @@ export function CleaningScheduleScreen() {
                 <TouchableOpacity
                   style={[styles.input, styles.dateInput]}
                   onPress={() => setDatePickerTarget('end')}
-                  disabled={saving || publishing}
+                  disabled={saving || publishing || rotation.rotating}
                 >
                   <ThemedText style={styles.dateText}>{endDate}</ThemedText>
                   <Ionicons name="calendar-outline" size={17} color={colors.primary} />
                 </TouchableOpacity>
               </View>
               <View style={styles.formActions}>
-                {rows.length > 0 && activeGroups.length > 0 && selectedSchedule?.status !== 'published' && (
-                  <TouchableOpacity style={styles.secondaryButton} accessibilityRole="button" disabled={saving || publishing}
-                    onPress={() => setRows(current => {
-                      const counts = new Map(activeGroups.map(group => [group.id, 0]));
-                      for (const row of current) {
-                        if (row.cleaningGroupId) counts.set(row.cleaningGroupId, (counts.get(row.cleaningGroupId) ?? 0) + 1);
-                      }
-                      return current.map(row => {
-                        if (row.cleaningGroupId || row.reservedForCleaning) return row;
-                        const [group] = [...activeGroups].sort((a, b) => counts.get(a.id)! - counts.get(b.id)! || a.id.localeCompare(b.id));
-                        counts.set(group.id, counts.get(group.id)! + 1);
-                        return { ...row, cleaningGroupId: group.id };
-                      });
-                    })}>
-                    <ThemedText style={styles.secondaryButtonText}>{t('hospitality.fillVacancies')}</ThemedText>
-                  </TouchableOpacity>
-                )}
                 <TouchableOpacity
                   style={styles.secondaryButton}
                   onPress={() => void loadRows()}
-                  disabled={saving || publishing}
+                  disabled={saving || publishing || rotation.rotating}
                 >
                   <Ionicons name="calendar-outline" size={16} color={colors.primary} />
                   <ThemedText style={styles.secondaryButtonText}>{t('cleaning.scheduleLoadMeetings')}</ThemedText>
@@ -460,7 +445,7 @@ export function CleaningScheduleScreen() {
                 <TouchableOpacity
                   style={styles.secondaryButton}
                   onPress={handleSave}
-                  disabled={saving || publishing}
+                  disabled={saving || publishing || rotation.rotating}
                 >
                   <Ionicons name="save-outline" size={16} color={colors.primary} />
                   <ThemedText style={styles.secondaryButtonText}>
@@ -470,7 +455,7 @@ export function CleaningScheduleScreen() {
                 <TouchableOpacity
                   style={styles.primaryButton}
                   onPress={handlePublish}
-                  disabled={saving || publishing}
+                  disabled={saving || publishing || rotation.rotating}
                 >
                   <Ionicons name="cloud-upload-outline" size={16} color={colors.onPrimary} />
                   <ThemedText style={styles.primaryButtonText}>
@@ -514,6 +499,18 @@ export function CleaningScheduleScreen() {
               </ScrollView>
             ) : null}
 
+            {rows.length > 0 && activeGroups.length > 0 && !isPublished ? (
+              <CleaningRotationPanel
+                turns={rotation.turns}
+                hasVacancies={rotation.hasVacancies}
+                canUndo={rotation.canUndo}
+                rotating={rotation.rotating}
+                disabled={saving || publishing}
+                onRotate={() => void rotation.rotate()}
+                onUndo={rotation.undo}
+              />
+            ) : null}
+
             <View style={styles.counterPill}>
               <View style={styles.counterDot} />
               <ThemedText style={styles.counterText}>
@@ -541,6 +538,7 @@ export function CleaningScheduleScreen() {
                 <TouchableOpacity
                   style={styles.roleButton}
                   onPress={() => setExpandedMeetingId(expanded ? null : item.meetingId)}
+                  disabled={rotation.rotating}
                 >
                   <View style={styles.roleTextWrap}>
                     <ThemedText style={styles.roleTitle}>{t('cleaning.scheduleAssignedGroup')}</ThemedText>

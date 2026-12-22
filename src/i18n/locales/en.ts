@@ -835,6 +835,19 @@ export const en = {
     scheduleUnassigned: 'Unassigned',
     scheduleEmptyTitle: 'No meetings in range',
     scheduleEmptyDesc: 'Adjust the dates and load meetings to generate the schedule.',
+    rotation: {
+      title: 'Group rotation',
+      description: 'Assigns groups in order, one meeting at a time, continuing from the last published schedule.',
+      reviewHint: 'Review the rotation in the list. Nothing is saved until you press Save or Publish.',
+      groupTurns: '{{group}}: {{count}}',
+      assign: 'Assign by turn',
+      assigning: 'Assigning...',
+      redo: 'Assign again',
+      undo: 'Undo rotation',
+      redoTitle: 'Assign the groups again',
+      redoMsg: 'Groups for meetings from today onward will be replaced, including the ones you chose manually.',
+      failed: 'Could not assign the groups',
+    },
   },
   // Dashboard
   dashboard: {

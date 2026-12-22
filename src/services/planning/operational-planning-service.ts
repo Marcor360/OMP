@@ -24,6 +24,7 @@ export interface PlanningValidationResult {
 
 export const MAX_PLANNING_DAYS = 62;
 
+const DEFAULT_PLANNING_DAYS = 45;
 const MIN_DAYS_FOR_FOUR_POTENTIAL_MEETINGS = 14;
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
@@ -41,6 +42,14 @@ const addMonthId = (monthIds: string[], dateKey: string): void => {
   if (!monthIds.includes(monthId)) {
     monthIds.push(monthId);
   }
+};
+
+/** Rango inicial sugerido, sin pasar del mes siguiente: una lista toca como máximo dos meses. */
+export const getDefaultPlanningEndDate = (startDate: Date): Date => {
+  const suggested = startOfLocalDay(startDate);
+  suggested.setDate(suggested.getDate() + DEFAULT_PLANNING_DAYS);
+  const endOfNextMonth = new Date(startDate.getFullYear(), startDate.getMonth() + 2, 0);
+  return suggested < endOfNextMonth ? suggested : endOfNextMonth;
 };
 
 export const buildPlanningWindow = (startDate: Date, endDate: Date): PlanningWindow => {
