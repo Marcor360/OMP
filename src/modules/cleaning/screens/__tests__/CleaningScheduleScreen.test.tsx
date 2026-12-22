@@ -121,6 +121,25 @@ describe('CleaningScheduleScreen rotation', () => {
     expect(getCleaningScheduleItems).toHaveBeenCalledTimes(1);
   });
 
+  it('drops the rotation when another draft is opened while the history loads', async () => {
+    type Items = Awaited<ReturnType<typeof getCleaningScheduleItems>>;
+    let finishHistory: (items: Items) => void = () => undefined;
+    jest.mocked(getCleaningSchedules).mockResolvedValue([
+      { id: 'previous', title: 'Anterior', status: 'published', startDate: '2020-01-01', endDate: '2020-01-31' },
+      { id: 'draft', title: 'Otro borrador', status: 'draft', startDate: '2027-01-01', endDate: '2027-01-31' },
+    ] as Awaited<ReturnType<typeof getCleaningSchedules>>);
+    jest.mocked(getCleaningScheduleItems).mockImplementation(({ scheduleId }) =>
+      scheduleId === 'previous' ? new Promise((resolve) => { finishHistory = resolve; }) : Promise.resolve([])
+    );
+    const view = await setup();
+    await press(view.getByText('cleaning.rotation.assign'));
+    await press(view.getByText('Otro borrador'));
+    await act(async () => { finishHistory([]); });
+
+    expect(view.getByText('Grupo 1=0')).toBeTruthy();
+    expect(view.getByText('Grupo 2=0')).toBeTruthy();
+  });
+
   it('reports a failed history read and leaves the list untouched', async () => {
     jest.mocked(getCleaningScheduleItems).mockRejectedValue(new Error('offline'));
     const view = await setup();

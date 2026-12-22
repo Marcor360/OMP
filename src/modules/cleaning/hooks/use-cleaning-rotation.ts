@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { type Dispatch, type SetStateAction, useCallback, useMemo, useState } from 'react';
 
 import { useI18n } from '@/src/i18n/index';
 import type { CleaningGroup } from '@/src/modules/cleaning/types/cleaning-group.types';
@@ -18,7 +18,7 @@ import { confirmAlert, showAlert } from '@/src/utils/ui/alerts';
 export const useCleaningRotation = (params: {
   congregationId: string | null | undefined;
   rows: CleaningPlanningRow[];
-  onChangeRows: (rows: CleaningPlanningRow[]) => void;
+  onChangeRows: Dispatch<SetStateAction<CleaningPlanningRow[]>>;
   groups: CleaningGroup[];
   schedules: CleaningSchedule[];
   selectedScheduleId?: string;
@@ -71,7 +71,8 @@ export const useCleaningRotation = (params: {
         today: formatDateKey(new Date()),
       });
       setLastRotation({ before: rows, after });
-      onChangeRows(after);
+      // Si mientras tanto se abrió otro programa, el resultado ya no le corresponde.
+      onChangeRows((current) => (current === rows ? after : current));
     } catch (error) {
       showAlert(t('cleaning.rotation.failed'), formatFirestoreError(error));
     } finally {
