@@ -13,7 +13,7 @@ import { ThemeModeProvider, useAppTheme } from '@/src/context/theme-context';
 import { ToastProvider } from '@/src/context/toast-context';
 import { I18nProvider, useI18n } from '@/src/i18n/index';
 import { translateActive } from '@/src/i18n/translate';
-import { getAppColors } from '@/src/styles';
+import { getAppColors, useAppColors } from '@/src/styles';
 import { useCacheControlCleanup } from '@/src/hooks/use-cache-control-cleanup';
 import { configureGlobalNotificationHandler } from '@/src/services/notifications/push-notifications.service';
 import { reconcilePushInstallationOwner, retryPushInstallationRevocations } from '@/src/services/notifications/push-installation-client';
@@ -21,6 +21,7 @@ import { canUseRemotePushNotifications } from '@/src/utils/runtime';
 import { initializePersistentCacheCycle } from '@/src/services/repositories/persistent-cache';
 import { buildPathWithParams, DEFAULT_PROTECTED_ROUTE, getSafeRedirectPath } from '@/src/utils/navigation/redirect';
 import { firebaseConfigMissingKeys, isFirebaseConfigValid } from '@/src/lib/firebase/app';
+import { OfflineBanner } from '@/src/components/system/OfflineBanner';
 import { FatalConfigurationScreen } from '@/src/components/system/FatalConfigurationScreen';
 import { getErrorText } from '@/src/utils/errors/error-text';
 
@@ -90,6 +91,7 @@ function RootLayoutNav() {
   const pathname = usePathname();
   const searchParams = useGlobalSearchParams();
   const router = useRouter();
+  const colors = useAppColors();
   const [splashHidden, setSplashHidden] = useState(false);
   const appReady = i18nReady && (!hasCompletedLanguageOnboarding || !loading);
 
@@ -181,15 +183,22 @@ function RootLayoutNav() {
     return null;
   }
 
+  // El proveedor interno recalcula los márgenes seguros: con el aviso visible,
+  // las pantallas ya no empiezan bajo la barra de estado.
   return (
-    <Stack>
-      <Stack.Screen name="index" options={{ headerShown: false }} />
-      <Stack.Screen name="language-setup" options={{ headerShown: false }} />
-      <Stack.Screen name="(auth)" options={{ headerShown: false }} />
-      <Stack.Screen name="(protected)" options={{ headerShown: false }} />
-      <Stack.Screen name="+not-found" options={{ headerShown: false }} />
-      <Stack.Screen name="modal" options={{ presentation: 'modal', title: 'Modal' }} />
-    </Stack>
+    <View style={{ flex: 1, backgroundColor: colors.backgroundDark }}>
+      <OfflineBanner />
+      <SafeAreaProvider>
+        <Stack>
+          <Stack.Screen name="index" options={{ headerShown: false }} />
+          <Stack.Screen name="language-setup" options={{ headerShown: false }} />
+          <Stack.Screen name="(auth)" options={{ headerShown: false }} />
+          <Stack.Screen name="(protected)" options={{ headerShown: false }} />
+          <Stack.Screen name="+not-found" options={{ headerShown: false }} />
+          <Stack.Screen name="modal" options={{ presentation: 'modal', title: 'Modal' }} />
+        </Stack>
+      </SafeAreaProvider>
+    </View>
   );
 }
 
