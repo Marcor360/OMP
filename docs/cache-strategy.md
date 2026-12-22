@@ -18,6 +18,8 @@ Firestore Rules y Cloud Functions siguen siendo la autoridad real. El cache solo
 
 Si `forceServer` es `true`, no se devuelve memoria persistente como resultado principal. Si el servidor falla, puede usarse como fallback siempre que el valor no este vencido ni incompleto.
 
+`firestore-cache-first.ts` reconstruye los `Timestamp` al leer el cache persistente, porque JSON les quita `toDate()`. Una fecha dañada cuenta como cache miss.
+
 ## Cache Persistente
 
 ## Backend Por Plataforma
