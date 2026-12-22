@@ -1,3 +1,7 @@
+import {
+  resolveBillingRestriction,
+  type BillingRestriction,
+} from '@/functions/src/shared/billing-restriction';
 import { normalizePlanLimit } from '@/functions/src/shared/plan-limits';
 import { firestoreCongregationRepository } from '@/src/services/repositories/firestore/firestore-congregation-repository';
 import type { CongregationRepository } from '@/src/services/repositories/ports/congregation-repository.port';
@@ -245,6 +249,7 @@ const buildAccessState = (params: {
   firebaseName: string;
   blockedUntil?: Date | null;
   source: CongregationAccessState['source'];
+  billingRestriction?: BillingRestriction;
 }): CongregationAccessState => {
   const reasonLabel = CONGREGATION_DEACTIVATION_REASON_LABELS[params.reason];
   const message = params.isBlocked
@@ -261,6 +266,7 @@ const buildAccessState = (params: {
     firebaseName: params.firebaseName,
     blockedUntil: params.blockedUntil?.toISOString(),
     source: params.source,
+    billingRestriction: params.billingRestriction ?? { kind: 'none' },
   };
 };
 
@@ -376,6 +382,7 @@ export const getCongregationAccessState = async (
     firebaseName,
     blockedUntil: isBlocked ? getEffectiveBlockEndDate(congregationData) : null,
     source: isBlocked ? 'congregation' : 'none',
+    billingRestriction: resolveBillingRestriction(congregationData),
   });
 };
 

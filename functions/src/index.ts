@@ -11,10 +11,7 @@ export {
   deleteUserByAdmin,
 } from './users.js';
 
-export {
-  deleteAuthUserOnProfileDelete,
-  deleteUserProfileOnAuthDelete,
-} from "./users-sync.js";
+export { deleteAuthUserOnProfileDelete } from "./users-sync.js";
 
 export {
   reconcileDerivedPermissionsOnUserWrite,
@@ -49,6 +46,7 @@ export {
   deleteMeetingAssignmentByManager,
 } from './meetings-management.js';
 export { cleanupMeetingSubcollectionsOnDelete } from './meetings-cleanup.js';
+export { getPlanningHealthByManager } from './planning-health.js';
 
 export {
   createOutgoingTalkByManager,

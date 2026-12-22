@@ -9,7 +9,7 @@ import { LoginCredentials } from '@/src/types/auth.types';
 /**
  * Inicia sesión con email y password.
  * Los errores de Firebase se propagan tal cual; el mapeo a mensaje de usuario
- * vive en src/lib/firebase/errors.ts.
+ * vive en src/utils/firebase-auth-errors.ts.
  */
 export const loginWithEmail = async (credentials: LoginCredentials): Promise<User> => {
   const userCredential = await signInWithEmailAndPassword(

@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { adminDb } from '../config/firebaseAdmin.js';
 import { bindPushInstallation, revokePushInstallation } from '../modules/notifications/push-installation.js';
+import { buildLegacyPushCleanup } from '../modules/notifications/legacy-push-fields.js';
 import { PUSH_DELIVERY_OPTIONS, invalidateMatchingPushToken, pushPreview } from '../modules/notifications/push-token-version.js';
 
 const describeEmulator = process.env.FIRESTORE_EMULATOR_HOST ? describe : describe.skip;
@@ -26,7 +27,37 @@ describeEmulator('push installation lifecycle', () => {
     } finally {
       await token.delete();
     }
-  });
+  }, 30_000);
+  it('removes legacy token fields from the profile when a device binds', async () => {
+    const uid = randomUUID();
+    const device = randomUUID();
+    const token = `ExpoPushToken[${device}]`;
+    const profile = adminDb.collection('users').doc(uid);
+    try {
+      await profile.set({
+        isActive: true,
+        congregationId: 'demo-cong',
+        notificationTokens: ['ExponentPushToken[legacy]'],
+        expoPushToken: 'ExponentPushToken[legacy-single]',
+      });
+      await bindPushInstallation.run({
+        auth: { uid, token: { uid } },
+        data: { uid, token, key: device, issuedAt: Date.now(), platform: 'ios', congregationId: 'demo-cong' },
+      } as Parameters<typeof bindPushInstallation.run>[0]);
+
+      const data = (await profile.get()).data() ?? {};
+      expect(data).not.toHaveProperty('notificationTokens');
+      expect(data).not.toHaveProperty('expoPushToken');
+      expect(data.isActive).toBe(true);
+      expect((await profile.collection('pushTokens').doc(docId(token)).get()).exists).toBe(true);
+    } finally {
+      await Promise.all([
+        adminDb.recursiveDelete(profile),
+        adminDb.collection('pushInstallations').doc(hash(token)).delete(),
+      ]);
+    }
+  }, 30_000);
+
   it('revokes only the matching installation and protects a later account on the same device', async () => {
     const [accountA, accountB, firstDevice, secondDevice, switched] = Array.from({ length: 5 }, () => randomUUID());
     const token = `ExpoPushToken[${firstDevice}]`;
@@ -73,4 +104,11 @@ it('selects generic push previews by installation language', () => {
   expect(pushPreview('en').body).toBe('You have a new notification.');
   expect(pushPreview('es').body).toBe('Tienes una notificación nueva.');
   expect(PUSH_DELIVERY_OPTIONS).toEqual({ sound: 'default', channelId: 'default', priority: 'high' });
+});
+
+it('builds a legacy push cleanup only for fields that exist', () => {
+  expect(buildLegacyPushCleanup({ isActive: true })).toBeNull();
+  expect(buildLegacyPushCleanup(undefined)).toBeNull();
+  expect(Object.keys(buildLegacyPushCleanup({ notificationTokens: [], pushToken: 'x', isActive: true }) ?? {}))
+    .toEqual(['notificationTokens', 'pushToken']);
 });

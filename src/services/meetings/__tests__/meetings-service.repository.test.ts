@@ -8,6 +8,7 @@ import {
   __resetMeetingRepositoryForTests,
   __setMeetingRepositoryForTests,
   createMeeting,
+  getAllMeetings,
   getMeetingsByWeek,
   subscribeToMeetings,
 } from '@/src/services/meetings/meetings-service';
@@ -125,12 +126,17 @@ class FakeMeetingRepository implements MeetingRepository {
     options?: { requiresManager?: boolean };
   }[] = [];
   public subscribeCalls: { congregationId: string }[] = [];
+  public getAllCalls: { congregationId: string; options?: { forceServer?: boolean } }[] = [];
 
   async getById(): Promise<Meeting | null> {
     return null;
   }
 
-  async getAllByCongregation(): Promise<Meeting[]> {
+  async getAllByCongregation(
+    congregationId: string,
+    options?: { forceServer?: boolean }
+  ): Promise<Meeting[]> {
+    this.getAllCalls.push({ congregationId, options });
     return [];
   }
 
@@ -187,6 +193,17 @@ describe('meetings-service repository port', () => {
 
   afterEach(() => {
     __resetMeetingRepositoryForTests();
+  });
+
+  it('passes forceServer to the cached full list only on explicit refresh', async () => {
+    await getAllMeetings('cong-1');
+    await getAllMeetings('cong-1', { forceServer: true });
+    await getAllMeetings('');
+
+    expect(repo.getAllCalls).toEqual([
+      { congregationId: 'cong-1', options: undefined },
+      { congregationId: 'cong-1', options: { forceServer: true } },
+    ]);
   });
 
   it('filters meetings by week using domain options after repository range reads', async () => {

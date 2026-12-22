@@ -4,11 +4,7 @@ import type {
   UserRepository,
   UsersPage,
 } from '@/src/services/repositories/ports/user-repository.port';
-import type {
-  AppUser,
-  CreateUserDTO,
-  UpdateUserDTO,
-} from '@/src/types/user';
+import type { AppUser } from '@/src/types/user';
 
 export { normalizeUser, isIncompleteProfile } from './user.mapper';
 
@@ -77,56 +73,6 @@ export const getUsersPage = async (
   return userRepository.getPageByCongregation(congregationId, options);
 };
 
-/** Crea o actualiza el perfil de usuario en Firestore */
-export const createUserProfile = async (
-  uid: string,
-  data: Omit<CreateUserDTO, 'password'>
-): Promise<void> => {
-  const isActive = data.isActive ?? true;
-
-  const payload: Record<string, unknown> = {
-    ...data,
-    emailKey: data.email.trim().toLowerCase(),
-    isElder: data.isElder ?? (data.privileges?.isElder === true),
-    isMinisterialServant:
-      data.isMinisterialServant ?? (data.privileges?.isMinisterialServant === true),
-    isActive,
-    status: isActive ? 'active' : 'inactive',
-    createdBy: data.createdBy,
-    createdByName: data.createdByName,
-    createdByEmail: data.createdByEmail,
-    updatedBy: data.updatedBy,
-    updatedByName: data.updatedByName,
-    updatedByEmail: data.updatedByEmail,
-  };
-
-  await userRepository.create(uid, payload);
-};
-
-/** Actualiza un usuario */
-export const updateUser = async (
-  uid: string,
-  data: UpdateUserDTO
-): Promise<void> => {
-  const payload: Record<string, unknown> = {
-    ...data,
-  };
-
-  if (typeof data.isActive === 'boolean' && !data.status) {
-    payload.status = data.isActive ? 'active' : 'inactive';
-  }
-
-  if (data.status && typeof data.isActive !== 'boolean') {
-    payload.isActive = data.status === 'active';
-  }
-
-  await userRepository.update(uid, payload);
-};
-
-/** Elimina un usuario de Firestore (no de Auth) */
-export const deleteUser = async (uid: string): Promise<void> => {
-  await userRepository.delete(uid);
-};
 /** Suscripcion en tiempo real a un usuario especifico */
 export const subscribeToUser = (
   uid: string,

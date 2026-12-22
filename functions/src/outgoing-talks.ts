@@ -243,6 +243,10 @@ const isWeekendMeetingData = (data: Record<string, unknown>): boolean => {
   );
 };
 
+const isUserAssignedToMeeting = (data: Record<string, unknown>, userId: string): boolean =>
+  normalizeText(data.chairmanUserId) === userId ||
+  (Array.isArray(data.assignedUserIds) && data.assignedUserIds.includes(userId));
+
 const assertNoWeekendMeetingAssignmentConflict = async (params: {
   congregationId: string;
   speakerUserId: string;
@@ -262,15 +266,15 @@ const assertNoWeekendMeetingAssignmentConflict = async (params: {
     .collection('congregations')
     .doc(params.congregationId)
     .collection('meetings')
-    .where('assignedUserIds', 'array-contains', params.speakerUserId)
     .where('meetingDate', '>=', Timestamp.fromDate(startDate))
     .where('meetingDate', '<=', Timestamp.fromDate(endDate))
     .limit(20)
     .get();
 
-  const conflict = snapshot.docs.find((doc) =>
-    isWeekendMeetingData(doc.data() as Record<string, unknown>)
-  );
+  const conflict = snapshot.docs.find((doc) => {
+    const data = doc.data() as Record<string, unknown>;
+    return isWeekendMeetingData(data) && isUserAssignedToMeeting(data, params.speakerUserId);
+  });
 
   if (conflict) {
     throw new HttpsError(

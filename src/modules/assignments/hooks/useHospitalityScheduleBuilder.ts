@@ -40,6 +40,7 @@ import type {
 import type { Meeting } from '@/src/types/meeting';
 import { formatDateKey, parseDateKey } from '@/src/utils/dates/date-key';
 import { getWeekRangeForDate } from '@/src/utils/dates/week-range';
+import { isFirebaseErrorCode } from '@/src/lib/firebase/errors';
 import { formatFirestoreError } from '@/src/utils/errors/errors';
 import {
   canEditHospitalityAssignments,
@@ -645,9 +646,11 @@ export function useHospitalityScheduleBuilder() {
       optionalRoles,
     });
     if (items.length === 0) throw new Error(t('hospitality.scheduleRequireAssignment'));
+    const editingDraft = selectedSchedule?.status === 'draft' ? selectedSchedule : undefined;
     const result = await saveHospitalityScheduleDraft({
       congregationId,
-      scheduleId: selectedSchedule?.status === 'draft' ? selectedSchedule.id : undefined,
+      scheduleId: editingDraft?.id,
+      expectedRevision: editingDraft ? editingDraft.draftRevision : null,
       title,
       startDate,
       endDate,
@@ -673,6 +676,7 @@ export function useHospitalityScheduleBuilder() {
       status: 'draft',
       updatedBy: uid,
       optionalRoles,
+      draftRevision: result.draftRevision,
     };
     if (loadedDraft.current) await writePlanningDraft(loadedDraft.current.key, null).catch(() => setDraftNotice(t('hospitality.localFailed')));
     const loadedSchedules = await loadSchedules();
@@ -681,6 +685,26 @@ export function useHospitalityScheduleBuilder() {
     setSelectedSchedule(schedule);
     return { schedule, droppedItems: result.droppedItems };
   }, [congregationId, endDate, loadSchedules, optionalRoles, rows, selectedSchedule, startDate, t, title, uid]);
+
+  /** Si otro encargado guardó antes, carga su versión y devuelve el aviso a mostrar. */
+  const describeSaveError = useCallback(async (requestError: unknown): Promise<string> => {
+    if (!isFirebaseErrorCode(requestError, 'aborted')) return formatFirestoreError(requestError);
+    const loadedSchedules = await loadSchedules();
+    const latest = loadedSchedules.find((schedule) => schedule.status === 'draft' && (
+      schedule.id === selectedSchedule?.id || (schedule.startDate === startDate && schedule.endDate === endDate)
+    ));
+    if (latest) {
+      setSelectedSchedule(latest);
+      await loadRows({
+        forceMeetingsFromServer: true,
+        rangeStart: latest.startDate,
+        rangeEnd: latest.endDate,
+        schedule: latest,
+        optionalRoles: latest.optionalRoles ?? optionalRoles,
+      });
+    }
+    return t('hospitality.scheduleDraftConflict');
+  }, [endDate, loadRows, loadSchedules, optionalRoles, selectedSchedule?.id, startDate, t]);
 
   const handleSave = useCallback(async () => {
     setSaving(true);
@@ -706,11 +730,11 @@ export function useHospitalityScheduleBuilder() {
         showAlert(t('hospitality.scheduleDraftSavedTitle'), t('hospitality.scheduleDraftSavedMsg'));
       }
     } catch (requestError) {
-      showAlert(t('hospitality.scheduleSaveFailed'), formatFirestoreError(requestError));
+      showAlert(t('hospitality.scheduleSaveFailed'), await describeSaveError(requestError));
     } finally {
       setSaving(false);
     }
-  }, [loadRows, optionalRoles, saveDraft, t]);
+  }, [describeSaveError, loadRows, optionalRoles, saveDraft, t]);
 
   const handleGenerateMeetings = useCallback(async () => {
     if (!congregationId) return;
@@ -771,11 +795,11 @@ export function useHospitalityScheduleBuilder() {
         { synced: result.syncedMeetings, missing: result.missingMeetings }
       ));
     } catch (requestError) {
-      showAlert(t('hospitality.schedulePublishFailed'), formatFirestoreError(requestError));
+      showAlert(t('hospitality.schedulePublishFailed'), await describeSaveError(requestError));
     } finally {
       setPublishing(false);
     }
-  }, [congregationId, loadRows, loadSchedules, optionalRoles, saveDraft, t, uid]);
+  }, [congregationId, describeSaveError, loadRows, loadSchedules, optionalRoles, saveDraft, t, uid]);
 
   const rowProgress = useCallback((row: HospitalityPlanningRow) => {
     const roles = rolesForMeetingType(row.meetingType, optionalRoles);

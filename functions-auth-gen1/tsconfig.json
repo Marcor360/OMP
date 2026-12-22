@@ -1,0 +1,9 @@
+{
+  "extends": "../functions/tsconfig.json",
+  "compilerOptions": {
+    "outDir": "lib",
+    // Permite compilar aquí la protección de usuarios de functions/ sin duplicarla.
+    "rootDir": ".."
+  },
+  "include": ["src"]
+}

@@ -1,3 +1,5 @@
+import type { BillingRestriction } from '@/functions/src/shared/billing-restriction';
+
 export type CongregationDeactivationReason =
   | 'payment_overdue'
   | 'policy_violation'
@@ -15,6 +17,8 @@ export interface CongregationAccessState {
   firebaseName: string;
   blockedUntil?: string;
   source: 'congregation' | 'system' | 'none';
+  /** Estado de cobro calculado del mismo documento; no bloquea el acceso, solo escrituras administrativas. */
+  billingRestriction: BillingRestriction;
 }
 
 export const CONGREGATION_DEACTIVATION_REASON_LABELS: Record<

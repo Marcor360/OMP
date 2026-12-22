@@ -70,12 +70,30 @@ El producto administra información por congregación. Toda operación congregac
 
 La versión visible proviene de `app.json → expo.version`. `package.json`, `package-lock.json`, `app.json` y la configuración nativa Android deben actualizarse juntos en cada release. EAS usa números remotos para builds de tienda.
 
-### Cambios recientes
+### Cambios recientes (21 de diciembre de 2026, sin desplegar)
 
-- Se integró la primera fase de dashboards diferenciados para administración, supervisión y usuarios generales (PR #15), respetando los permisos existentes.
-- La política de Firebase mantiene un único proyecto remoto; las pruebas usan emuladores locales `demo-omp` (PR #16). No se requiere un proyecto staging.
-- El planificador de hospitalidad usa un motor local y determinista de cobertura máxima (`src/modules/assignments/utils/planning-match.ts`, flujo con capacidades por persona, mes y reunión), sin APIs de IA, tokens ni suscripciones. Conserva las selecciones manuales, respeta autorizaciones, disponibilidad y límites mensuales, y explica cada puesto que queda vacío (`vacancy-diagnostics.ts`). El backend revalida todo al publicar. El prototipo de emparejamiento simple del PR #17 se retiró porque duplicaba este motor sin estar conectado. Los costos habituales de Firebase siguen sujetos al consumo.
+Todo lo siguiente está fusionado en `main` con CI verde. **Nada se ha desplegado todavía** en Firebase; ver [Pendiente de despliegue](#pendiente-de-despliegue).
 
+**Planificación y conflictos**
+
+- El planificador de hospitalidad usa un motor local y determinista de cobertura máxima (`src/modules/assignments/utils/planning-match.ts`, flujo con capacidades por persona, mes y reunión), sin APIs de IA, tokens ni suscripciones. Explica cada puesto que queda vacío (`vacancy-diagnostics.ts`). El prototipo duplicado del PR #17 se retiró (#19).
+- Publicar listas de hospitalidad y de limpieza comprueba el solapamiento dentro de la misma transacción: dos publicaciones simultáneas ya no pueden quedar activas a la vez (#20). La consulta usa `endDate` y nuevos índices (#22).
+- **Regla de conflicto entre listas:** limpieza nunca genera conflicto, porque se hace por grupo. El único cruce que importa es la salida a discursar contra **cualquier** asignación de la reunión de fin de semana de esa semana, incluido quien preside. Se valida en los dos sentidos y en el servidor (#28).
+- Los borradores de hospitalidad tienen versión (`draftRevision`). Si otro encargado guardó antes, el guardado se rechaza y la app recarga su versión en lugar de sobrescribirla (#31).
+
+**Paneles**
+
+- El inicio muestra accesos solo a las áreas que el usuario puede gestionar (`getWorkspaceAreas`); el auxiliar de hospitalidad ve "Solo borradores" (#26).
+- La tarjeta **Estado de la planificación** (administración de reuniones o asignaciones) muestra, para los próximos 28 días, reuniones sin publicar, listas de hospitalidad en borrador, puestos sin asignar y conflictos con discursos fuera. Solo devuelve conteos, sin nombres (`getPlanningHealthByManager`) (#32).
+- El hermano que sale a discursar ve sus propias salidas en el inicio. Las reglas le permiten leer solo las suyas (#35).
+- Aviso global cuando la congregación está en periodo de gracia o restringida por pago, solo para quien gestiona o paga (#30).
+
+**Seguridad y mantenimiento**
+
+- Un administrador de una congregación ya no puede borrar personas ni asignaciones independientes de otra (#21, 95 pruebas de aislamiento).
+- Búsqueda de personas unificada e insensible a acentos (`SearchField`, `person-search.ts`) (#27).
+- Firebase Web SDK 13.5.0 (corrige avisos altos de `@grpc/grpc-js`) y `semver` de Functions (#23, #25). Detalle en [dependency-audit-2026-12-21.md](docs/dependency-audit-2026-12-21.md).
+- Pushes con prioridad alta y limpieza de código muerto (#24).
 
 En la versión `1.54.9`, el plan básico admite 100 usuarios activos, el intermedio 170 y el completo 270. Al crear o reactivar un usuario, Firestore comprueba el cupo dentro de la misma transacción que activa el perfil. El planificador también recupera las selecciones locales al volver a abrir una lista.
 
@@ -188,7 +206,11 @@ El planificador conserva en el dispositivo las selecciones pendientes de la cuen
 
 Un lector queda excluido de micrófonos. El presidente queda excluido de los demás puestos operativos. Una parte identificada en los primeros diez minutos impide servir de acomodador y permite llevar micrófono si las demás condiciones se cumplen. En **Salidas a discursar**, el encargado también puede solicitar una sugerencia para una fecha de fin de semana.
 
-El máximo mensual cuenta puestos del planificador y salidas a discursar. En limpieza, la rotación se hace por grupo. El cruce de horarios y el cómputo mensual por integrante siguen pendientes.
+El máximo mensual cuenta puestos del planificador y salidas a discursar. En limpieza, la rotación se hace por grupo y, por diseño, no genera conflictos con otras listas.
+
+**Conflictos.** Una salida a discursar bloquea al hermano para toda la reunión de fin de semana de esa semana: presidir, conducir o leer La Atalaya, cualquier parte o un puesto de hospitalidad. El servidor lo rechaza al programar la salida, al guardar la reunión y al publicar la lista de hospitalidad.
+
+**Borradores con versión.** Cada guardado incrementa `draftRevision`. Si dos encargados editan la misma lista, el segundo recibe el aviso "Otro encargado guardó esta lista…" y ve los cambios del primero antes de volver a guardar.
 
 ### Predicación y territorios
 
@@ -202,6 +224,9 @@ El máximo mensual cuenta puestos del planificador y salidas a discursar. En lim
 ### Dashboard, eventos y organización
 
 - resumen por congregación;
+- accesos según las áreas que cada usuario gestiona;
+- estado de la planificación de las próximas 4 semanas para quien gestiona reuniones o asignaciones;
+- salidas a discursar propias para el hermano asignado;
 - próximas reuniones y asignaciones pendientes;
 - eventos y avisos;
 - organigrama generado desde asignaciones de servicio;
@@ -225,13 +250,13 @@ Las versiones siguientes se obtienen de los manifiestos actuales del repositorio
 
 | Tecnología | Versión |
 | --- | --- |
-| Expo | SDK `57` (`~57.0.33`) |
+| Expo | SDK `57` (`~57.0.34`) |
 | React | `19.2.3` |
 | React Native | `0.86.3` |
 | React Native Web | `~0.21.0` |
 | Expo Router | `~57.0.31` |
 | TypeScript | `~6.0.3` |
-| Firebase Web SDK | `^13.4.0` |
+| Firebase Web SDK | `^13.5.0` |
 | NativeWind | `^4.2.6` |
 | Tailwind CSS | `^3.4.17` |
 | React Navigation | `^7.3.18` |
@@ -309,6 +334,10 @@ Rutas principales:
 /congregations/{congregationId}/meetings/{meetingId}/assignments/{assignmentId}
 /congregations/{congregationId}/assignments/{assignmentId}
 /congregations/{congregationId}/cleaningGroups/{groupId}
+/congregations/{congregationId}/cleaningSchedules/{scheduleId}
+/congregations/{congregationId}/hospitalitySchedules/{scheduleId}
+/congregations/{congregationId}/hospitalitySchedules/{scheduleId}/items/{itemId}
+/congregations/{congregationId}/hospitalityPlanningLocks/{lockId}
 /congregations/{congregationId}/outgoingTalks/{outgoingTalkId}
 /congregations/{congregationId}/changeLogs/{changeLogId}
 /congregations/{congregationId}/notifications/{notificationId}
@@ -401,11 +430,12 @@ eas.json                     Perfiles de EAS
 
 ### Dependencias
 
-Con Node 24 activo, instala ambos paquetes:
+Con Node 24 activo, instala los tres paquetes:
 
 ```bash
 npm ci
 npm ci --prefix functions
+npm ci --prefix functions-auth-gen1
 ```
 
 Consulta [la guía de pruebas](docs/testing.md) para ejecutar las validaciones locales.
@@ -471,7 +501,6 @@ Configúralos con Firebase Secrets. Nunca confirmes `.env`, keystores, certifica
 | `npm run android` | Ejecuta Android nativo |
 | `npm run android:release` | Ejecuta variante release Android |
 | `npm run ios` | Ejecuta iOS nativo |
-| `npm run web` | Inicia Web en desarrollo |
 | `npm run build:web` | Exporta Web a `dist/` y copia `.htaccess` |
 | `npm run preview:web` | Sirve `dist/` como SPA |
 | `npm run lint` | Ejecuta ESLint |
@@ -500,6 +529,8 @@ Configúralos con Firebase Secrets. Nunca confirmes `.env`, keystores, certifica
 | `npm --prefix functions run lint` | Lint de backend |
 | `npm --prefix functions run build` | Compila backend |
 | `npm --prefix functions test -- --runInBand` | Pruebas de backend |
+| `npm --prefix functions-auth-gen1 run build` | Compila el disparador Auth Gen1 |
+| `npm --prefix functions-auth-gen1 test` | Pruebas del disparador Auth Gen1 |
 | `npm --prefix functions run serve` | Emulador de Functions |
 | `npm --prefix functions run shell` | Firebase Functions Shell |
 | `npm --prefix functions run logs` | Consulta logs |
@@ -525,13 +556,18 @@ npm run build:web
 5. lint de Functions;
 6. build de Functions;
 7. pruebas de Functions;
-8. Expo Doctor.
+8. build y pruebas del disparador Auth Gen1;
+9. Expo Doctor.
 
-GitHub Actions define tres trabajos:
+GitHub Actions ejecuta en cada PR:
 
-- aplicación: instalación, lint, typecheck, pruebas, Expo Doctor y build web;
-- Functions: instalación, lint, build y pruebas;
-- Firestore Rules: Java 21, validación de índices, reglas generadas y pruebas de emulador.
+- **App**: pruebas de seguridad de despliegue, lint, typecheck, Jest, compatibilidad Expo, Expo Doctor y build web;
+- **Functions**: lint, build y pruebas con el emulador de Firestore (`demo-omp`), con cobertura;
+- **Firestore Rules**: índices `collectionGroup`, reglas generadas idénticas a `rules_src/` y pruebas de reglas en el emulador;
+- **Commitlint**: mensajes en formato Conventional Commits;
+- **Firestore integration and Chromium** (`integration.yml`): emuladores de Auth, Firestore y Functions con Playwright en Chromium.
+
+Un PR solo se fusiona con todos los trabajos en verde. Al 21 de diciembre de 2026, `main` pasa 394 pruebas de app, 405 de Functions con emulador y 191 de reglas.
 
 ## Builds y despliegues
 
@@ -642,6 +678,15 @@ El proyecto usa AsyncStorage y capas de cache/repositorios. Para controlar lectu
 
 La aplicación está en beta avanzada. El código contiene flujos productivos, pero una publicación amplia requiere evidencia operativa adicional.
 
+### Pendiente de despliegue
+
+Los cambios del 21 de diciembre de 2026 (#19 a #35) están en `main` pero no en producción. El script de despliegue exige `OMP_DEPLOY_PROJECT=ormeprassig-public` y `OMP_ALLOW_PRODUCTION_DEPLOY=1`. Orden obligatorio:
+
+1. `npm run deploy:rules`: reglas e índices nuevos (`hospitalitySchedules` y `cleaningSchedules` por `endDate`, lectura de salidas propias).
+2. Esperar a que los índices nuevos aparezcan como **Habilitado** en la consola de Firestore.
+3. `npm run deploy:functions`: publicación transaccional, conflictos con quien preside, borradores con versión y `getPlanningHealthByManager`.
+4. Publicar la app (web y EAS). La tarjeta de planificación necesita la Function nueva, y la de salidas propias necesita las reglas nuevas.
+
 ### Antes de cada release
 
 - [ ] confirmar versión y números de build;
@@ -690,6 +735,13 @@ La aplicación está en beta avanzada. El código contiene flujos productivos, p
 | [ux-guidelines.md](docs/ux-guidelines.md) | Guías de interfaz |
 | [refactor-plan.md](docs/refactor-plan.md) | Plan técnico de refactorización |
 | [private-use-policy.md](docs/private-use-policy.md) | Política de uso privado |
+| [smart-assignment-planner.md](docs/smart-assignment-planner.md) | Motor del planificador y diagnóstico de vacantes |
+| [hospitality-publication-notices.md](docs/hospitality-publication-notices.md) | Avisos idempotentes al publicar hospitalidad |
+| [dependency-audit-2026-12-21.md](docs/dependency-audit-2026-12-21.md) | Auditoría de dependencias |
+| [ci-integration.md](docs/ci-integration.md) | Integración continua |
+| [release-gates.md](docs/release-gates.md) | Criterios para publicar |
+| [observability.md](docs/observability.md) | Observabilidad |
+| [operational-readiness.md](docs/operational-readiness.md) | Preparación operativa |
 
 ## Convenciones de contribución
 

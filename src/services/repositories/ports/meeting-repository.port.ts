@@ -6,7 +6,7 @@ export type { Unsubscribe };
 
 export interface MeetingRepository {
   getById(congregationId: string, id: string, forceServer?: boolean): Promise<Meeting | null>;
-  getAllByCongregation(congregationId: string): Promise<Meeting[]>;
+  getAllByCongregation(congregationId: string, options?: { forceServer?: boolean }): Promise<Meeting[]>;
   getByRange(
     congregationId: string,
     startDate: Date,

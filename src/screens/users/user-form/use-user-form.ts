@@ -56,6 +56,7 @@ import {
   validateUserForm,
 } from '@/src/screens/users/user-form/user-form.validators';
 import { useUserFormDirectoryData } from '@/src/screens/users/user-form/use-user-form-directory-data';
+import { getErrorText } from '@/src/utils/errors/error-text';
 
 export const useUserForm = (): UserFormController => {
   const { id } = useLocalSearchParams<{ id?: string }>();
@@ -104,13 +105,13 @@ export const useUserForm = (): UserFormController => {
     getUserById(id)
       .then((loadedUser) => {
         if (!loadedUser) {
-          showAlert('Error', 'Usuario no encontrado.');
+          showAlert(t('common.error'), getErrorText('USR-001'));
           router.back();
           return;
         }
 
         if (loadedUser.congregationId !== congregationId) {
-          showAlert('Error', 'No tienes permisos para editar este usuario.');
+          showAlert(t('common.error'), getErrorText('PER-003'));
           router.back();
           return;
         }
@@ -134,7 +135,7 @@ export const useUserForm = (): UserFormController => {
         setPermissions(formValues.permissions);
       })
       .catch((requestError) => {
-        showAlert('Error', formatFirestoreError(requestError));
+        showAlert(t('common.error'), formatFirestoreError(requestError));
         router.back();
       })
       .finally(() => setLoading(false));
@@ -445,12 +446,12 @@ export const useUserForm = (): UserFormController => {
     if (savingRef.current) return;
 
     if (!canEdit) {
-      showAlert('Permisos insuficientes', 'Necesitas permiso para crear o editar usuarios.');
+      showAlert(t('common.error'), getErrorText('PER-003'));
       return;
     }
 
     if (!congregationId) {
-      showAlert('Error', profileError ?? 'No se encontro la congregacion del usuario actual.');
+      showAlert(t('common.error'), profileError ?? getErrorText('SES-004'));
       return;
     }
 
@@ -621,7 +622,7 @@ export const useUserForm = (): UserFormController => {
 
       router.back();
     } catch (requestError) {
-      showAlert('Error', formatFirestoreError(requestError));
+      showAlert(t('common.error'), formatFirestoreError(requestError));
     } finally {
       resetSaving();
     }

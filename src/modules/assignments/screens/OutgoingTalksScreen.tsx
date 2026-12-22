@@ -294,7 +294,7 @@ export function OutgoingTalksScreen() {
       }
       resetForm();
     } catch (error) {
-      showAlert(t('common.error'), error instanceof Error ? error.message : t('assignments.errorSave'));
+      showAlert(t('common.error'), formatFirestoreError(error));
     } finally {
       setSaving(false);
     }
@@ -318,7 +318,7 @@ export function OutgoingTalksScreen() {
         await completeOutgoingTalkByManager(payload);
       }
     } catch (error) {
-      showAlert(t('common.error'), error instanceof Error ? error.message : t('assignments.errorUpdate'));
+      showAlert(t('common.error'), formatFirestoreError(error));
     }
   };
 

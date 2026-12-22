@@ -30,6 +30,7 @@ jobs:
           cache-dependency-path: |
             package-lock.json
             functions/package-lock.json
+            functions-auth-gen1/package-lock.json
       - uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
         with:
           distribution: temurin
@@ -48,15 +49,17 @@ jobs:
           }
           audit_fix app
           audit_fix functions --prefix functions
+          audit_fix functions-auth-gen1 --prefix functions-auth-gen1
           git diff --check
-          git diff --stat -- package.json package-lock.json functions/package.json functions/package-lock.json
+          git diff --stat -- package.json package-lock.json functions/package.json functions/package-lock.json functions-auth-gen1/package.json functions-auth-gen1/package-lock.json
           echo "::group::Security candidate patch (package manifests only)"
-          git diff -- package.json package-lock.json functions/package.json functions/package-lock.json
+          git diff -- package.json package-lock.json functions/package.json functions/package-lock.json functions-auth-gen1/package.json functions-auth-gen1/package-lock.json
           echo "::endgroup::"
       - name: Verify clean installs
         run: |
           npm ci
           npm ci --prefix functions
+          npm ci --prefix functions-auth-gen1
       - name: Report unresolved advisories and dependency scope
         run: |
           report() {
@@ -71,5 +74,7 @@ jobs:
           report app-runtime --omit=dev
           report functions --prefix functions
           report functions-runtime --prefix functions --omit=dev
+          report functions-auth-gen1 --prefix functions-auth-gen1
+          report functions-auth-gen1-runtime --prefix functions-auth-gen1 --omit=dev
       - name: Validate candidate with emulators
         run: npm run quality:check

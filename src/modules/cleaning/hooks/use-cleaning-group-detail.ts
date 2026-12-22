@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 
 import { getCleaningGroupById } from '@/src/modules/cleaning/services/cleaning-service';
 import { CleaningGroup } from '@/src/modules/cleaning/types/cleaning-group.types';
+import { getErrorText } from '@/src/utils/errors/error-text';
+import { formatFirestoreError } from '@/src/utils/errors/errors';
 
 interface UseCleaningGroupDetailResult {
   group: CleaningGroup | null;
@@ -38,13 +40,11 @@ export function useCleaningGroupDetail(
         const data = await getCleaningGroupById(groupId, congregationId);
         if (!cancelled) {
           setGroup(data);
-          if (!data) setError('El grupo no fue encontrado.');
+          if (!data) setError(getErrorText('LIM-001'));
         }
       } catch (err) {
         if (!cancelled) {
-          setError(
-            err instanceof Error ? err.message : 'Error al cargar el grupo.'
-          );
+          setError(formatFirestoreError(err));
         }
       } finally {
         if (!cancelled) setLoading(false);

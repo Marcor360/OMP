@@ -24,10 +24,11 @@ import {
 } from '@/src/modules/cleaning/components/CleaningGroupForm';
 import { useCleaningCache } from '@/src/modules/cleaning/context/CleaningCacheContext';
 import { updateCleaningGroup } from '@/src/modules/cleaning/services/cleaning-service';
-import { CleaningServiceError } from '@/src/modules/cleaning/types/cleaning-group.types';
+
 import { LoadingState } from '@/src/components/common/LoadingState';
 import { ErrorState } from '@/src/components/common/ErrorState';
 import { PageHeader } from '@/src/components/layout/PageHeader';
+import { formatFirestoreError } from '@/src/utils/errors/errors';
 
 interface EditCleaningGroupScreenProps {
   groupId: string;
@@ -95,11 +96,7 @@ export function EditCleaningGroupScreen({ groupId }: EditCleaningGroupScreenProp
       }
       router.replace(`/(protected)/cleaning/${groupId}`);
     } catch (err) {
-      if (err instanceof CleaningServiceError) {
-        setGlobalError(err.message);
-      } else {
-        setGlobalError(t('cleaning.errorUpdate'));
-      }
+      setGlobalError(formatFirestoreError(err));
     } finally {
       setSubmitting(false);
     }

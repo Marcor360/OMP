@@ -61,28 +61,6 @@ const resolveUserIsActive = (data: Record<string, unknown>): boolean => {
   return normalizeStatus(data.status) === 'active';
 };
 
-const resolveNotificationTokens = (data: Record<string, unknown>): string[] => {
-  const aggregate = [
-    ...asStringArray(data.notificationTokens),
-    ...asStringArray(data.expoPushTokens),
-    ...asStringArray(data.pushTokens),
-  ];
-
-  if (isNonEmptyString(data.expoPushToken)) {
-    aggregate.push(data.expoPushToken.trim());
-  }
-
-  if (isNonEmptyString(data.pushToken)) {
-    aggregate.push(data.pushToken.trim());
-  }
-
-  if (isNonEmptyString(data.notificationToken)) {
-    aggregate.push(data.notificationToken.trim());
-  }
-
-  return dedupeStrings(aggregate);
-};
-
 export const getCleaningGroupMemberIds = async (
   groupId: string | null | undefined,
   congregationId?: string | null
@@ -137,13 +115,10 @@ export const getUserNotificationSettings = async (
 
   const data = snap.data() as Record<string, unknown>;
 
-  const tokens = resolveNotificationTokens(data);
-
   return {
     uid,
     congregationId: isNonEmptyString(data.congregationId) ? data.congregationId : null,
     isActive: resolveUserIsActive(data),
-    notificationTokens: tokens,
     notificationsEnabled: data.notificationsEnabled !== false,
     platformNotifications: data.platformNotifications !== false,
     cleaningNotifications: data.cleaningNotifications !== false,
@@ -203,20 +178,4 @@ export const createInternalNotification = async (params: {
   );
 
   await batch.commit();
-};
-
-export const removeInvalidTokens = async (
-  uid: string,
-  invalidTokens: string[]
-): Promise<void> => {
-  const tokens = dedupeStrings(invalidTokens);
-
-  if (tokens.length === 0) {
-    return;
-  }
-
-  await adminDb.collection(USERS_COLLECTION).doc(uid).update({
-    notificationTokens: FieldValue.arrayRemove(...tokens),
-    updatedAt: FieldValue.serverTimestamp(),
-  });
 };

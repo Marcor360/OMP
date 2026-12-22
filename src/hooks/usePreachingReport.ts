@@ -10,6 +10,7 @@ import {
   PreachingReportSubmission,
 } from '@/src/types/preaching-report.types';
 import type { AppUser } from '@/src/types/user';
+import { formatFirestoreError } from '@/src/utils/errors/errors';
 
 export const usePreachingReport = ({
   user,
@@ -39,7 +40,7 @@ export const usePreachingReport = ({
       const currentReport = await getMyPreachingReport(user.congregationId, monthId, user.uid);
       setReport(currentReport);
     } catch (requestError) {
-      setError(requestError instanceof Error ? requestError.message : 'No se pudo cargar el informe.');
+      setError(formatFirestoreError(requestError));
       setReport(null);
     } finally {
       setLoading(false);
@@ -69,7 +70,7 @@ export const usePreachingReport = ({
         await loadReport();
       } catch (requestError) {
         const message =
-          requestError instanceof Error ? requestError.message : 'No se pudo enviar el informe.';
+          formatFirestoreError(requestError);
         setError(message);
         throw requestError;
       } finally {

@@ -76,7 +76,7 @@ export function MeetingsManagementScreen() {
       setError(null);
 
       try {
-        const docs = await getAllMeetings(congregationId);
+        const docs = await getAllMeetings(congregationId, { forceServer });
         setMeetings(docs);
       } catch (requestError) {
         setMeetings([]);
@@ -183,7 +183,7 @@ export function MeetingsManagementScreen() {
       });
 
       if (!result.ok) {
-        showAlert(t('meetings.management.alert.validation'), result.errors.join('\n'));
+        showAlert(t('meetings.management.alert.validation'), formatFirestoreError(new Error(result.errors.join('\n'))));
         return;
       }
 

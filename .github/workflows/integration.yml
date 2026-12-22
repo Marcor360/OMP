@@ -40,6 +40,7 @@ jobs:
           cache-dependency-path: |
             package-lock.json
             functions/package-lock.json
+            functions-auth-gen1/package-lock.json
       - uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
         with:
           distribution: temurin
@@ -48,12 +49,15 @@ jobs:
         run: |
           npm ci
           npm ci --prefix functions
+          npm ci --prefix functions-auth-gen1
       - name: Check generated rules and indexes
         run: |
           npm run check:rules
           npm run check:indexes
       - name: Build Functions
-        run: npm --prefix functions run build
+        run: |
+          npm --prefix functions run build
+          npm --prefix functions-auth-gen1 run build
       - name: Install Chromium
         run: ./node_modules/.bin/playwright install --with-deps chromium
       - name: Run Functions integration suites on Firestore emulator

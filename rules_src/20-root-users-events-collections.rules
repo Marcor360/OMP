@@ -39,9 +39,6 @@
         ) || (
           validSelfUserUpdate(userId)
         ) || (
-          // Registro de token push: el propio usuario actualiza SOLO su token.
-          validPushTokenUpdate(userId)
-        ) || (
           // Gestion de grupos de limpieza: solo campos de membresia de limpieza.
           validCleaningMembershipUserUpdate()
         );

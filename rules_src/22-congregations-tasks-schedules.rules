@@ -3,8 +3,9 @@
       // Escritura directa cerrada: las altas/cambios pasan por Cloud Functions.
       // -----------------------------------------------------------------------
       match /outgoingTalks/{outgoingTalkId} {
+        // El discursante puede leer solo sus propias salidas (la consulta debe filtrar por speakerUserId).
         allow get, list: if canAccessCongregationData(congregationId)
-          && isOutgoingTalksManager();
+          && (isOutgoingTalksManager() || resource.data.speakerUserId == currentUid());
 
         allow create, update: if false
           && canAccessCongregationData(congregationId)
