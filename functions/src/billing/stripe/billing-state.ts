@@ -413,25 +413,29 @@ export const updateCongregationFromSubscription = async (
 
   const ref = getCongregationRef(congregationId);
   const privateRef = getCongregationPrivateBillingRef(congregationId);
-  const snap = await ref.get();
-  const existingBilling = snap.exists
-    ? ((snap.data() as Record<string, unknown>).billing as BillingState | undefined)
-    : undefined;
-
-  const { publicUpdate, privateUpdate } = subscriptionToBillingUpdate(
-    subscription,
-    fallback,
-    existingBilling,
-    event
-  );
 
   // Atomico: si el estado publico cambia, el privado cambia con el (o ninguno).
-  const batch = getFirestore().batch();
-  batch.set(ref, publicUpdate, { merge: true });
-  batch.set(privateRef, privateUpdate, { merge: true });
-  await batch.commit();
+  // Si la congregacion ya se borro, escribir con merge la recrearia vacia.
+  return getFirestore().runTransaction(async (transaction) => {
+    const snap = await transaction.get(ref);
+    if (!snap.exists) {
+      logger.info('[billing] subscription event for deleted congregation ignored', {
+        congregationId,
+        subscriptionId: subscription.id,
+      });
+      return null;
+    }
 
-  return congregationId;
+    const { publicUpdate, privateUpdate } = subscriptionToBillingUpdate(
+      subscription,
+      fallback,
+      (snap.data() as Record<string, unknown>).billing as BillingState | undefined,
+      event
+    );
+    transaction.set(ref, publicUpdate, { merge: true });
+    transaction.set(privateRef, privateUpdate, { merge: true });
+    return congregationId;
+  });
 };
 
 // Requiere el indice de collectionGroup 'private' sobre 'stripeSubscriptionId'
