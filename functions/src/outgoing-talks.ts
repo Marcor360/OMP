@@ -1,4 +1,5 @@
 import { enforceParticipationLimits } from './planning-schedules/participation-limits.js';
+import { assertAvailable } from './planning-schedules/unavailability.js';
 import { readParticipation } from './shared/participation.js';
 import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { HttpsError, onCall, type CallableRequest } from 'firebase-functions/v2/https';
@@ -352,6 +353,10 @@ const writeOutgoingTalk = async (params: {
     }
     const keepsAssignment = current?.get('speakerUserId') === speaker.uid && current.get('talkDate') === payload.talkDate
       && current.get('status') === 'scheduled';
+    if (payload.status === 'scheduled' && !keepsAssignment) {
+      await assertAvailable(transaction, collectionRef.parent!,
+        [{ uid: speaker.uid, date: payload.talkDate, name: speaker.displayName }]);
+    }
     if (payload.status === 'scheduled' && profile && !keepsAssignment) {
       if (!profile.roles.includes('speaker')) throw new HttpsError('failed-precondition', 'El perfil no autoriza salidas a discursar.');
       await enforceParticipationLimits(transaction, collectionRef.parent!,

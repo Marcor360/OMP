@@ -1,4 +1,6 @@
 import { enforceParticipationLimits } from './planning-schedules/participation-limits.js';
+import { assertAvailable, readUnavailability } from './planning-schedules/unavailability.js';
+import { isUnavailableOn, readUnavailablePeriods } from './shared/unavailability.js';
 import { meetingStartMinute, programReservations, participationAllows, readParticipation } from './shared/participation.js';
 import {
   DocumentReference,
@@ -724,6 +726,8 @@ const publishEligibleHospitalitySchedule = async (params: {
         );
       }
     }
+    await assertAvailable(transaction, ref.parent.parent!,
+      items.map(item => ({ uid: item.userId, date: item.meetingDate, name: item.userNameSnapshot })));
     await enforceParticipationLimits(transaction, ref.parent.parent!, proposed, { scheduleId: ref.id });
     transaction.update(ref, { status: 'published', updatedBy: params.requesterUid,
       updatedAt: FieldValue.serverTimestamp(), publishedAt: FieldValue.serverTimestamp() });
@@ -1406,6 +1410,8 @@ export const substituteHospitalityAssignmentByManager = onCall(
       const updatedItems = siblings.map((entry) => entry.id === payload.itemId
         ? { ...entry.item, userId: payload.newUserId, userNameSnapshot: newUserName }
         : entry.item);
+      await assertAvailable(transaction, scheduleRef.parent.parent!,
+        [{ uid: payload.newUserId, date: item.meetingDate, name: newUserName }]);
       const profile = readParticipation(userCurrent.get('participation'));
       if (profile) await enforceParticipationLimits(transaction, scheduleRef.parent.parent!,
         [{ uid: payload.newUserId, date: item.meetingDate, profile }], { itemPath: itemRef.path });
@@ -1517,6 +1523,8 @@ export const assignHospitalityAssignmentByManager = onCall(
       const isPlanningSkeleton = normalizeText((meetingCurrent.data() as FirestoreRecord).origin) === 'hospitalityPlanning' || meetingRef.id.startsWith('planning-');
       const meetingUpdate: FirestoreRecord = { sections, assignedUserIds: collectAssignedUserIdsFromSections(sections), updatedAt: FieldValue.serverTimestamp(), updatedBy: request.auth!.uid };
       if (isPlanningSkeleton) meetingUpdate.publicationStatus = 'awaiting_assignments';
+      await assertAvailable(transaction, scheduleRef.parent.parent!,
+        [{ uid: payload.newUserId, date: item.meetingDate, name: item.userNameSnapshot }]);
       const profile = readParticipation(userCurrent.get('participation'));
       if (profile) await enforceParticipationLimits(transaction, scheduleRef.parent.parent!,
         [{ uid: payload.newUserId, date: item.meetingDate, profile }], { itemPath: itemRef.path });
@@ -1781,9 +1789,10 @@ export const saveHospitalityScheduleDraftByManager = onCall(
 
     // --- Validar TODOS los items antes de escribir nada ---
     const userIds = Array.from(new Set(payload.items.map((item) => item.userId)));
-    const userSnaps = await Promise.all(
-      userIds.map((userId) => adminDb.collection('users').doc(userId).get())
-    );
+    const [userSnaps, unavailability] = await Promise.all([
+      Promise.all(userIds.map((userId) => adminDb.collection('users').doc(userId).get())),
+      readUnavailability(schedulesRef.parent!, userIds),
+    ]);
     const usersById = new Map(
       userSnaps.filter((snap) => snap.exists).map((snap) => [snap.id, snap.data() as FirestoreRecord])
     );
@@ -1816,6 +1825,10 @@ export const saveHospitalityScheduleDraftByManager = onCall(
       }
       if (!isHospitalityEligible(userData, item.roleKey)) {
         drop('El usuario no está autorizado para este puesto.');
+        continue;
+      }
+      if (isUnavailableOn(unavailability.get(item.userId) ?? [], item.meetingDate)) {
+        drop('La persona no está disponible en esa fecha.');
         continue;
       }
 
@@ -2052,10 +2065,11 @@ export const getHospitalityPlanningAvailability = onCall({ region: 'us-central1'
   const endOfLastWeek = getWeekEndDateKey(getWeekStartDateKey(formatDateKey(lastDay)));
   const months = [formatDateKey(previousMonth).slice(0, 7), ...window.monthIds];
   const congregation = adminDb.collection('congregations').doc(congregationId);
-  const [schedules, talks] = await Promise.all([
+  const [schedules, talks, absences] = await Promise.all([
     congregation.collection('hospitalitySchedules').where('monthIds', 'array-contains-any', months).get(),
     congregation.collection('outgoingTalks').where('talkDate', '>=', formatDateKey(previousMonth))
       .where('talkDate', '<=', endOfLastWeek).get(),
+    congregation.collection('unavailability').where('lastEndDate', '>=', formatDateKey(window.startDate)).get(),
   ]);
   const included = schedules.docs.filter(doc => doc.id !== request.data.scheduleId
     && (doc.get('status') === 'published' || doc.get('publishedAt')));
@@ -2069,5 +2083,9 @@ export const getHospitalityPlanningAvailability = onCall({ region: 'us-central1'
     if (talk.get('status') === 'scheduled') outgoingTalks.push({ speakerUserId: uid,
       weekStartDate: talk.get('weekStartDate'), weekEndDate: talk.get('weekEndDate'), status: 'scheduled' as const });
   }
-  return { history, outgoingTalks };
+  const [firstDay, finalDay] = [formatDateKey(window.startDate), formatDateKey(window.endDate)];
+  const unavailable = absences.docs.flatMap(doc => readUnavailablePeriods(doc.get('periods'))
+    .filter(period => period.endDate >= firstDay && period.startDate <= finalDay)
+    .map(period => ({ uid: doc.id, ...period })));
+  return { history, outgoingTalks, unavailable };
 });

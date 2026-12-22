@@ -171,3 +171,15 @@ it('keeps the calendar day of a meeting whose date arrives as text', () => {
   const [row] = buildRowsFromMeetings([{ id: 'm', type: 'weekend', meetingDate: '2026-12-06' }] as unknown as Meeting[]);
   expect(row.meetingDate).toBe('2026-12-06');
 });
+
+it('never fills a vacancy with someone who is unavailable that day', () => {
+  const rows = buildRowsFromMeetings(['2027-01-03', '2027-01-10'].map((meetingDate) => (
+    { id: meetingDate, type: 'weekend', meetingDate })) as unknown as Meeting[]);
+  rows[0].unavailable = new Set(['traveler']);
+  const users = [{
+    uid: 'traveler', displayName: 'traveler', congregationId: 'c', isActive: true, isElder: true, isMinisterialServant: false,
+    participation: { roles: ['audioVideo'] as ParticipationRole[], monthlyLimit: 4 },
+  }];
+  const filled = fillHospitalityVacancies(rows, users, DEFAULT_OPTIONAL_ROLES, {});
+  expect(filled.map((row) => row.assignments.audioVideo)).toEqual([undefined, 'traveler']);
+});

@@ -15,6 +15,20 @@
         allow delete: if false;
       }
 
+      // -----------------------------------------------------------------------
+      // FECHAS NO DISPONIBLES
+      // Un documento por persona. Se escriben solo desde Cloud Functions.
+      // -----------------------------------------------------------------------
+      match /unavailability/{userId} {
+        allow get: if canAccessCongregationData(congregationId)
+          && (userId == currentUid() || isUnavailabilityManager());
+
+        allow list: if canAccessCongregationData(congregationId)
+          && isUnavailabilityManager();
+
+        allow create, update, delete: if false;
+      }
+
       match /serviceGroups/{groupId} {
         allow get, list: if canAccessCongregationData(congregationId);
         allow create, update, delete: if false;

@@ -6,7 +6,17 @@ El reparto previo (menor carga mensual, participación menos reciente y desempat
 
 Al pulsar Cargar y preparar borrador en un rango nuevo, o cargar/generar reuniones, se consultan reuniones, historial y perfiles, se prepara el borrador local y se mantiene la publicación manual. Un borrador ya existente se restaura sin regenerar ni rellenar selecciones eliminadas deliberadamente; el botón Completar puestos vacíos sigue siendo explícito. Los cambios permanecen aislados por cuenta y congregación. El backend vuelve a comprobar permisos y límites al publicar.
 
-Cada puesto que queda vacío muestra un motivo verificable, sin datos personales, evaluado en orden de restricción dura: sin autorización activa, límite de participación, conflicto en la misma reunión, discurso fuera, o capacidad (cubrirlo dejaría otro puesto vacío). Ver `src/modules/assignments/utils/vacancy-diagnostics.ts`.
+Cada puesto que queda vacío muestra un motivo verificable, sin datos personales, evaluado en orden de restricción dura: sin autorización activa, límite de participación, ausencia registrada, conflicto en la misma reunión, discurso fuera, o capacidad (cubrirlo dejaría otro puesto vacío). Ver `src/modules/assignments/utils/vacancy-diagnostics.ts`.
+
+## Fechas no disponibles
+
+Cada persona registra sus viajes y ausencias en **Perfil o Asignaciones → Fechas no disponibles**. Un administrador o quien edita reuniones, asignaciones o acomodadores puede hacerlo por otra persona de su congregación.
+
+- Datos: `/congregations/{congregationId}/unavailability/{userId}` con `periods[{ startDate, endDate }]` y `lastEndDate`. No se guarda el motivo. Los periodos terminados se descartan en el siguiente cambio y el documento se borra con el usuario.
+- Escritura solo por `saveUnavailablePeriod` y `deleteUnavailablePeriod`. Las reglas permiten leer el documento propio, o todos a quien asigna personas.
+- El motor trata la ausencia como restricción dura. El servidor la vuelve a comprobar al guardar el borrador, publicar, asignar, sustituir y registrar una salida a discursar.
+- Limpieza no la usa, porque se asigna por grupos.
+- Una ausencia nueva no quita asignaciones existentes: la app avisa qué días hay que reasignar y el planificador marca el puesto en conflicto.
 
 No se publica automáticamente el programa de la reunión ni se envían avisos durante la generación. Las reuniones nuevas del planificador permanecen en revisión. La notificación de la lista publicada requiere una validación independiente de la ruta actual de avisos (especialmente si la reunión aún no está publicada).
 

@@ -85,6 +85,7 @@ Main paths:
 - `/congregations/{congregationId}/assignments/{assignmentId}`
 - `/congregations/{congregationId}/cleaningGroups/{groupId}`
 - `/congregations/{congregationId}/outgoingTalks/{outgoingTalkId}`
+- `/congregations/{congregationId}/unavailability/{userId}`
 - `/congregations/{congregationId}/changeLogs/{changeLogId}`
 - `/congregations/{congregationId}/notifications/{notificationId}`
 - `/congregations/{congregationId}/preachingReports/{monthId}/submissions/{userId}`

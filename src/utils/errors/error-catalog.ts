@@ -695,6 +695,30 @@ export const ERROR_CATALOG = defineErrors({
     en: { cause: 'One person is assigned more than once in the meeting on {date}: {roles}.', fix: 'Keep that person in one role and choose someone else for the others.' },
     why: 'La misma persona se seleccionó en dos o más puestos de la misma reunión.',
   },
+  'PLA-016': {
+    match: ['{name} no está disponible en esa fecha ({date}).'],
+    es: { cause: '{name} no está disponible el {date}.', fix: 'Elige a otra persona o corrige su ausencia en Fechas no disponibles.' },
+    en: { cause: '{name} is not available on {date}.', fix: 'Choose someone else or correct the absence in Unavailable dates.' },
+    why: 'La persona o un encargado registró un viaje o ausencia que incluye ese día.',
+  },
+  'PLA-017': {
+    match: ['Las fechas de la ausencia no son válidas.', 'La ausencia debe terminar entre hoy y dentro de dos años.'],
+    es: { cause: 'Las fechas de la ausencia no son válidas.', fix: 'Elige una fecha final igual o posterior a la inicial, que no haya pasado y dentro de los próximos dos años.' },
+    en: { cause: 'The absence dates are not valid.', fix: 'Choose an end date on or after the start date, not in the past and within the next two years.' },
+    why: 'El rango está invertido, ya terminó o queda demasiado lejos.',
+  },
+  'PLA-018': {
+    match: ['La persona ya tiene el máximo de ausencias registradas.'],
+    es: { cause: 'Esa persona ya tiene 20 ausencias registradas.', fix: 'Elimina una que ya no haga falta o une fechas cercanas.' },
+    en: { cause: 'That person already has 20 absences registered.', fix: 'Delete one that is no longer needed or combine nearby dates.' },
+    why: 'Se limita a 20 ausencias vigentes por persona.',
+  },
+  'PLA-019': {
+    match: ['No tienes permisos para marcar ausencias de otras personas.', 'La persona no pertenece a tu congregación.'],
+    es: { cause: 'No puedes cambiar las ausencias de esa persona.', fix: 'Pide a un administrador o a un encargado de asignaciones que lo haga.' },
+    en: { cause: 'You cannot change that person’s absences.', fix: 'Ask an administrator or someone in charge of assignments to do it.' },
+    why: 'Solo administradores y encargados de reuniones, asignaciones o acomodadores pueden marcar ausencias ajenas, y solo en su congregación.',
+  },
 
   // ─── Salidas a discursar ────────────────────────────────────────────────────
   'DIS-001': {

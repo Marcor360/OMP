@@ -602,6 +602,14 @@ export const canEditHospitalityAssignments = (
   hasServiceAssignment(user, 'auxiliar', 'acomodadores_microfonos') ||
   hasPermission(user, 'acomodadores_microfonos', 'edit');
 
+/**
+ * Quien asigna personas puede ver y marcar ausencias ajenas; las propias, cualquiera.
+ * Espejo de canManageUnavailability() en functions/src/unavailability.ts y de
+ * isUnavailabilityManager() en rules_src/03-roles-and-managers.rules.
+ */
+export const canManageUnavailability = (user: Parameters<typeof canEditHospitalityAssignments>[0]): boolean =>
+  canEditHospitalityAssignments(user) || canManageMeetings(user) || canManageAssignments(user);
+
 const hasPreachingAssignment = (
   user:
     | Pick<AppUser, 'servicePosition' | 'serviceDepartment' | 'serviceAssignments'>

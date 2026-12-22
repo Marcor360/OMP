@@ -376,6 +376,53 @@ service cloud.firestore {
         );
     }
 
+    // Quien asigna personas puede ver las ausencias de su congregacion. Espejo de
+    // canManageUnavailability() en functions/src/unavailability.ts y en
+    // src/utils/permissions/permissions.ts.
+    // Evalua una sola copia del perfil: encadenar los is*Manager() existentes agota
+    // el limite de 1000 expresiones de Rules.
+    function isUnavailabilityManager() {
+      return hasCurrentUserDoc()
+        && isUnavailabilityManagerData(currentUserData());
+    }
+
+    function isUnavailabilityManagerData(user) {
+      return isActiveUserData(user)
+        && (
+          user.role == 'admin'
+          || userHasPermission(user, 'acomodadores_microfonos', 'edit')
+          || (
+            userHasPermission(user, 'reuniones', 'create')
+            && userHasPermission(user, 'reuniones', 'edit')
+          )
+          || (
+            userHasPermission(user, 'asignaciones', 'create')
+            && userHasPermission(user, 'asignaciones', 'edit')
+          )
+          || (
+            user.serviceAssignmentKeys is list
+            && user.serviceAssignmentKeys.hasAny(unavailabilityManagerAssignments())
+          )
+          || (
+            user.servicePosition is string
+            && user.serviceDepartment is string
+            && (user.servicePosition + ':' + user.serviceDepartment) in unavailabilityManagerAssignments()
+          )
+        );
+    }
+
+    function unavailabilityManagerAssignments() {
+      return [
+        'encargado:acomodadores_microfonos',
+        'auxiliar:acomodadores_microfonos',
+        'encargado:hospitalidad',
+        'auxiliar:hospitalidad',
+        'encargado:reuniones',
+        'encargado:asignaciones',
+        'encargado:discursos'
+      ];
+    }
+
     function isPioneer() {
       return isActive()
         && currentUserData().privileges is map
@@ -2680,6 +2727,20 @@ service cloud.firestore {
           && validOutgoingTalkData(request.resource.data, congregationId);
 
         allow delete: if false;
+      }
+
+      // -----------------------------------------------------------------------
+      // FECHAS NO DISPONIBLES
+      // Un documento por persona. Se escriben solo desde Cloud Functions.
+      // -----------------------------------------------------------------------
+      match /unavailability/{userId} {
+        allow get: if canAccessCongregationData(congregationId)
+          && (userId == currentUid() || isUnavailabilityManager());
+
+        allow list: if canAccessCongregationData(congregationId)
+          && isUnavailabilityManager();
+
+        allow create, update, delete: if false;
       }
 
       match /serviceGroups/{groupId} {

@@ -1,5 +1,6 @@
 import { View, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 
 import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
@@ -36,6 +37,7 @@ const statusKey: Record<UserStatus, AppTranslationKey> = {
 export function ProfileScreen() {
   const { appUser } = useUser();
   const { logout } = useAuth();
+  const router = useRouter();
   const colors = useAppColors();
   const { roleColor, userStatusColor } = useStatusColors();
   const styles = createStyles(colors);
@@ -170,6 +172,20 @@ export function ProfileScreen() {
           <InfoRow icon="time-outline" label={t('profile.field.lastUpdated')} value={formatDate(appUser?.updatedAt)} />
         </ProfileSection>
 
+        <TouchableOpacity
+          style={[styles.card, styles.linkRow]}
+          onPress={() => router.push('/(protected)/assignments/unavailability' as never)}
+          activeOpacity={0.8}
+          accessibilityRole="button"
+        >
+          <Ionicons name="airplane-outline" size={20} color={colors.primary} />
+          <View style={styles.linkText}>
+            <ThemedText style={styles.linkTitle}>{t('unavailability.title')}</ThemedText>
+            <ThemedText style={styles.linkSubtitle}>{t('unavailability.subtitle')}</ThemedText>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+        </TouchableOpacity>
+
         <TouchableOpacity style={styles.logoutBtn} onPress={handleLogout} activeOpacity={0.8}>
           <Ionicons name="log-out-outline" size={20} color={colors.error} />
           <ThemedText style={styles.logoutText}>{t('profile.logout.title')}</ThemedText>
@@ -266,6 +282,10 @@ const createStyles = (colors: AppColorSet) =>
     infoLabel: { fontSize: 13, color: colors.textMuted, width: 150 },
     infoValue: { flex: 1, fontSize: 14, color: colors.textPrimary, fontWeight: '500' },
     infoValueMultiline: { lineHeight: 20 },
+    linkRow: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14 },
+    linkText: { flex: 1, gap: 2 },
+    linkTitle: { fontSize: 15, fontWeight: '700', color: colors.textPrimary },
+    linkSubtitle: { fontSize: 12, color: colors.textMuted },
     logoutBtn: {
       flexDirection: 'row',
       alignItems: 'center',

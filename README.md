@@ -339,6 +339,7 @@ Rutas principales:
 /congregations/{congregationId}/hospitalitySchedules/{scheduleId}/items/{itemId}
 /congregations/{congregationId}/hospitalityPlanningLocks/{lockId}
 /congregations/{congregationId}/outgoingTalks/{outgoingTalkId}
+/congregations/{congregationId}/unavailability/{userId}
 /congregations/{congregationId}/changeLogs/{changeLogId}
 /congregations/{congregationId}/notifications/{notificationId}
 /congregations/{congregationId}/preachingReports/{monthId}/submissions/{userId}

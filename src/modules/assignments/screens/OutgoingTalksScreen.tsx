@@ -10,6 +10,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { type I18nContextType, useI18n } from '@/src/i18n/index';
 
+import { unavailableUserIdsOn } from '@/functions/src/shared/unavailability';
 import { ErrorState } from '@/src/components/common/ErrorState';
 import { UserSelectField } from '@/src/components/forms/UserSelectField';
 import { LoadingState } from '@/src/components/common/LoadingState';
@@ -125,6 +126,7 @@ export function OutgoingTalksScreen() {
         if (entry.date.slice(0, 7) === talkDate.slice(0, 7)) counts.set(entry.uid, (counts.get(entry.uid) ?? 0) + 1);
         if (entry.date > (lastDate.get(entry.uid) ?? '')) lastDate.set(entry.uid, entry.date);
       }
+      unavailableUserIdsOn(availability.unavailable, talkDate).forEach((uid) => busy.add(uid));
       const candidates = eligibleSpeakers.filter(user => user.participation && !busy.has(user.uid)
         && (counts.get(user.uid) ?? 0) < user.participation.monthlyLimit);
       candidates.sort((a, b) => (counts.get(a.uid) ?? 0) - (counts.get(b.uid) ?? 0)
