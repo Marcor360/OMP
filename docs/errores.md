@@ -140,6 +140,7 @@ Busca aquí el código que reporte el usuario. El texto sale en español o en in
 | `PLA-012` | La asignación en pantalla está desactualizada. | La reunión o la lista cambió de fecha, o alguien ya hizo la sustitución. | Actualiza la lista y repite el cambio. |
 | `PLA-013` | La lista tiene datos vacíos o no válidos. | Se envió una lista sin asignaciones, con una incompleta o con un título demasiado largo. | Agrega al menos una asignación completa y usa un título de hasta 120 caracteres. |
 | `PLA-014` | Faltan datos para archivar la lista o sustituir la asignación. | La pantalla perdió la selección antes de enviar la acción. | Vuelve a abrir la lista y repite la acción. |
+| `PLA-015` | Una persona está asignada más de una vez en la reunión del {date}: {roles}. | La misma persona se seleccionó en dos o más puestos de la misma reunión. | Deja a esa persona en un solo puesto y elige a otra para los demás. |
 
 ## Salidas a discursar (DIS)
 

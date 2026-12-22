@@ -660,7 +660,6 @@ export const ERROR_CATALOG = defineErrors({
       'La persona tiene una parte incompatible en esta reunión.',
       'La persona dirige esta reunion y no puede recibir otra asignacion operativa.',
       'La persona ya tiene una asignacion incompatible en esta reunion.',
-      'El usuario {name} esta duplicado en la reunion {meeting}: {roles}.',
     ],
     es: { cause: 'La persona ya tiene otra asignación incompatible en esa reunión.', fix: 'Elige a otra persona o cambia su otra asignación.' },
     en: { cause: 'The person already has an incompatible assignment in that meeting.', fix: 'Choose someone else or change their other assignment.' },
@@ -689,6 +688,12 @@ export const ERROR_CATALOG = defineErrors({
     es: { cause: 'Faltan datos para archivar la lista o sustituir la asignación.', fix: 'Vuelve a abrir la lista y repite la acción.' },
     en: { cause: 'Some data is missing to archive the schedule or substitute the assignment.', fix: 'Reopen the schedule and repeat the action.' },
     why: 'La pantalla perdió la selección antes de enviar la acción.',
+  },
+  'PLA-015': {
+    match: ['El usuario {user} esta duplicado en la reunion {date}:{type}: {roles}.'],
+    es: { cause: 'Una persona está asignada más de una vez en la reunión del {date}: {roles}.', fix: 'Deja a esa persona en un solo puesto y elige a otra para los demás.' },
+    en: { cause: 'One person is assigned more than once in the meeting on {date}: {roles}.', fix: 'Keep that person in one role and choose someone else for the others.' },
+    why: 'La misma persona se seleccionó en dos o más puestos de la misma reunión.',
   },
 
   // ─── Salidas a discursar ────────────────────────────────────────────────────

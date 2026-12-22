@@ -61,3 +61,14 @@ it('keeps text already translated by a screen and hides runtime failures', () =>
   expect(describeError(new TypeError("Cannot read properties of undefined (reading 'uid')"))).toContain('SIS-001');
   expect(describeError(undefined)).toContain('SIS-001');
 });
+
+it('keeps one line per duplicated assignment, with its date and roles', () => {
+  const text = describeError(new Error(
+    'El usuario uid-1 esta duplicado en la reunion 2026-12-27:weekend: Lector, Audio.\nEl usuario uid-2 esta duplicado en la reunion 2027-01-03:weekend: Entrada, Audio.'
+  ));
+
+  expect(text.split('\n')).toHaveLength(2);
+  expect(text).toContain('reunión del 2026-12-27: Lector, Audio.');
+  expect(text).toContain('reunión del 2027-01-03: Entrada, Audio.');
+  expect(text).not.toContain('uid-');
+});

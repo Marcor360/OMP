@@ -24,8 +24,8 @@ const sourceFiles = (directory: string): string[] =>
     return /\.tsx?$/.test(entry.name) ? [path] : [];
   });
 
-/** Las sesiones de fin de semana se nombran "Sesion N" en meetings-publication.ts. */
-const SAMPLE_VALUES: Record<string, string> = { label: 'Sesion 1' };
+/** Valores con formato propio: sesiones en meetings-publication.ts y reuniones en planning-conflict-service.ts. */
+const SAMPLE_VALUES: Record<string, string> = { label: 'Sesion 1', meetingKey: '2026-12-27:weekend' };
 
 /** Texto de un literal, con un valor de ejemplo en cada interpolación. */
 const literalText = (node: ts.Node): string | undefined => {
