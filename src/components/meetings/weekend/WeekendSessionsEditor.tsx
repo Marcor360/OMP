@@ -3,7 +3,7 @@ import { ScrollView, StyleSheet, TextInput, TouchableOpacity, View } from 'react
 import { Ionicons } from '@expo/vector-icons';
 
 import { ThemedText } from '@/src/components/themed-text';
-import { OUTGOING_TALK_BLOCK_MESSAGE } from '@/src/modules/assignments/utils/outgoing-talks';
+import { useI18n } from '@/src/i18n/index';
 import { ActiveCongregationUser } from '@/src/services/users/active-users-service';
 import {
   WeekendMeetingSessionDraft,
@@ -44,6 +44,7 @@ function UserSelectField({
 }: UserSelectFieldProps) {
   const colors = useAppColors();
   const styles = createStyles(colors);
+  const { t } = useI18n();
   const [expanded, setExpanded] = useState(false);
 
   const selectedUser = useMemo(
@@ -73,7 +74,7 @@ function UserSelectField({
       {expanded ? (
         <View style={styles.userListWrap}>
           {users.length === 0 ? (
-            <ThemedText style={styles.emptyUsers}>No hay usuarios activos en esta congregacion.</ThemedText>
+            <ThemedText style={styles.emptyUsers}>{t('meetings.weekend.noActiveUsers')}</ThemedText>
           ) : (
             <ScrollView nestedScrollEnabled style={styles.userList}>
               {users.map((user) => {
@@ -107,7 +108,7 @@ function UserSelectField({
                     {user.email ? <ThemedText style={styles.userOptionEmail}>{user.email}</ThemedText> : null}
                     {isBlocked ? (
                       <ThemedText style={styles.userOptionBlocked}>
-                        {OUTGOING_TALK_BLOCK_MESSAGE}
+                        {t('assignments.outgoingTalkBlocked')}
                       </ThemedText>
                     ) : null}
                   </TouchableOpacity>
@@ -131,6 +132,7 @@ export function WeekendSessionsEditor({
 }: WeekendSessionsEditorProps) {
   const colors = useAppColors();
   const styles = createStyles(colors);
+  const { t } = useI18n();
 
   const safeSessions =
     Array.isArray(sessions) && sessions.length > 0 ? sessions : [createEmptyWeekendMeetingSession(0)];
@@ -176,7 +178,7 @@ export function WeekendSessionsEditor({
   return (
     <View style={styles.container}>
       <View style={styles.headerRow}>
-        <ThemedText style={styles.title}>Sesion de fin de semana</ThemedText>
+        <ThemedText style={styles.title}>{t('meetings.weekend.title')}</ThemedText>
         <TouchableOpacity
           style={styles.addSessionButton}
           onPress={addSession}
@@ -184,14 +186,14 @@ export function WeekendSessionsEditor({
           disabled={disabled}
         >
           <Ionicons name="add-outline" size={15} color={colors.onPrimary} />
-          <ThemedText style={styles.addSessionButtonText}>Agregar sesion</ThemedText>
+          <ThemedText style={styles.addSessionButtonText}>{t('meetings.weekend.addSession')}</ThemedText>
         </TouchableOpacity>
       </View>
 
       {safeSessions.map((session, index) => (
         <View key={session.id} style={styles.sessionCard}>
           <View style={styles.sessionHeader}>
-            <ThemedText style={styles.sessionTitle}>Sesion {index + 1}</ThemedText>
+            <ThemedText style={styles.sessionTitle}>{t('meetings.weekend.session', { number: index + 1 })}</ThemedText>
             {safeSessions.length > 1 ? (
               <TouchableOpacity
                 style={styles.removeSessionButton}
@@ -199,16 +201,16 @@ export function WeekendSessionsEditor({
                 disabled={disabled}
               >
                 <Ionicons name="trash-outline" size={14} color={colors.error} />
-                <ThemedText style={styles.removeSessionText}>Quitar</ThemedText>
+                <ThemedText style={styles.removeSessionText}>{t('meetings.weekend.removeSession')}</ThemedText>
               </TouchableOpacity>
             ) : null}
           </View>
 
           <View style={styles.block}>
-            <ThemedText style={styles.blockTitle}>Discurso Publico</ThemedText>
+            <ThemedText style={styles.blockTitle}>{t('meetings.weekend.publicTalk')}</ThemedText>
 
             <View style={styles.fieldWrap}>
-              <ThemedText style={styles.label}>Nombre del discurso *</ThemedText>
+              <ThemedText style={styles.label}>{t('meetings.weekend.talkTitle')}</ThemedText>
               <TextInput
                 style={styles.input}
                 value={session.publicTalk.discourseTitle}
@@ -219,13 +221,13 @@ export function WeekendSessionsEditor({
                   }))
                 }
                 editable={!disabled}
-                placeholder="Nombre del discurso"
+                placeholder={t('meetings.weekend.talkTitlePlaceholder')}
                 placeholderTextColor={colors.textDisabled}
               />
             </View>
 
             <View style={styles.fieldWrap}>
-              <ThemedText style={styles.label}>Quien lo dara *</ThemedText>
+              <ThemedText style={styles.label}>{t('meetings.weekend.speaker')}</ThemedText>
               <View style={styles.modeRow}>
                 <TouchableOpacity
                   style={[
@@ -242,7 +244,7 @@ export function WeekendSessionsEditor({
                       session.publicTalk.speaker.mode === 'manual' && styles.modeTextActive,
                     ]}
                   >
-                    Manual
+                    {t('meetings.weekend.manual')}
                   </ThemedText>
                 </TouchableOpacity>
                 <TouchableOpacity
@@ -260,7 +262,7 @@ export function WeekendSessionsEditor({
                       session.publicTalk.speaker.mode === 'user' && styles.modeTextActive,
                     ]}
                   >
-                    Usuario del sistema
+                    {t('meetings.weekend.systemUser')}
                   </ThemedText>
                 </TouchableOpacity>
               </View>
@@ -268,7 +270,7 @@ export function WeekendSessionsEditor({
 
             {session.publicTalk.speaker.mode === 'manual' ? (
               <View style={styles.fieldWrap}>
-                <ThemedText style={styles.label}>Nombre manual *</ThemedText>
+                <ThemedText style={styles.label}>{t('meetings.weekend.manualName')}</ThemedText>
                 <TextInput
                   style={styles.input}
                   value={session.publicTalk.speaker.manualName}
@@ -287,18 +289,18 @@ export function WeekendSessionsEditor({
                     }))
                   }
                   editable={!disabled}
-                  placeholder="Nombre del discursante"
+                  placeholder={t('meetings.weekend.manualNamePlaceholder')}
                   placeholderTextColor={colors.textDisabled}
                 />
               </View>
             ) : (
               <UserSelectField
-                label="Usuario del sistema *"
+                label={t('meetings.weekend.systemUserRequired')}
                 valueUserId={session.publicTalk.speaker.userId}
                 valueLabel={session.publicTalk.speaker.assigneeNameSnapshot}
                 users={users}
                 disabled={disabled}
-                placeholder="Seleccionar discursante"
+                placeholder={t('meetings.weekend.selectSpeaker')}
                 blockedUserIds={blockedUserIds}
                 onSelect={(user) =>
                   updateSession(session.id, (current) => ({
@@ -319,10 +321,10 @@ export function WeekendSessionsEditor({
           </View>
 
           <View style={styles.block}>
-            <ThemedText style={styles.blockTitle}>Estudio de La Atalaya</ThemedText>
+            <ThemedText style={styles.blockTitle}>{t('meetings.weekend.watchtowerStudy')}</ThemedText>
 
             <View style={styles.fieldWrap}>
-              <ThemedText style={styles.label}>Tema del estudio *</ThemedText>
+              <ThemedText style={styles.label}>{t('meetings.weekend.studyTheme')}</ThemedText>
               <TextInput
                 style={styles.input}
                 value={session.watchtowerStudy.theme}
@@ -333,18 +335,18 @@ export function WeekendSessionsEditor({
                   }))
                 }
                 editable={!disabled}
-                placeholder="Tema del estudio"
+                placeholder={t('meetings.weekend.studyThemePlaceholder')}
                 placeholderTextColor={colors.textDisabled}
               />
             </View>
 
             <UserSelectField
-              label="Conductor *"
+              label={t('meetings.weekend.conductor')}
               valueUserId={session.watchtowerStudy.conductor.userId}
               valueLabel={session.watchtowerStudy.conductor.assigneeNameSnapshot}
               users={users}
               disabled={disabled}
-              placeholder="Seleccionar conductor"
+              placeholder={t('meetings.weekend.selectConductor')}
               blockedUserIds={blockedUserIds}
               onSelect={(user) =>
                 updateSession(session.id, (current) => ({
@@ -362,13 +364,13 @@ export function WeekendSessionsEditor({
             />
 
             <UserSelectField
-              label="Lector *"
+              label={t('meetings.weekend.reader')}
               valueUserId={session.watchtowerStudy.reader.userId}
               valueLabel={session.watchtowerStudy.reader.assigneeNameSnapshot}
               users={users}
               disabled={disabled || lockWatchtowerReader}
               placeholder={
-                lockWatchtowerReader ? 'En espera de asignación' : 'Seleccionar lector'
+                t(lockWatchtowerReader ? 'hospitality.awaitingAssignment' : 'meetings.weekend.selectReader')
               }
               blockedUserIds={blockedUserIds}
               onSelect={(user) =>
@@ -387,7 +389,7 @@ export function WeekendSessionsEditor({
             />
             {lockWatchtowerReader ? (
               <ThemedText style={styles.lockedText}>
-                Este campo se controla desde Acomodadores y microfonos.
+                {t('meetings.part.controlledElsewhere')}
               </ThemedText>
             ) : null}
           </View>

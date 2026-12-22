@@ -12,6 +12,7 @@ import { isFirebaseErrorCode } from '@/src/lib/firebase/errors';
 import { getAssignments as getPanelAssignments } from '@/src/modules/assignments/services/assignments.service';
 import { Assignment as PanelAssignment } from '@/src/modules/assignments/types/assignment.types';
 import { getAllUsers } from '@/src/services/users/users-service';
+import { translateActive } from '@/src/i18n/translate';
 import { createLogger } from '@/src/utils/logger';
 
 const PENDING_PANEL_STATUSES = new Set(['pending', 'assigned', 'in_progress', 'overdue']);
@@ -119,14 +120,14 @@ const mapPanelAssignmentToDashboardCard = (assignment: PanelAssignment): Assignm
 
   return {
     id: assignment.id,
-    title: assignment.title ?? assignment.notes ?? 'Asignacion',
+    title: assignment.title ?? assignment.notes ?? translateActive('dashboard.fallback.assignment'),
     description: assignment.notes,
     status,
     priority: 'medium',
     assignedToUid: primaryAssignee?.userId ?? assignment.cleaningGroupId ?? '',
-    assignedToName: primaryAssignee?.name ?? assignment.cleaningGroupName ?? 'Sin asignar',
+    assignedToName: primaryAssignee?.name ?? assignment.cleaningGroupName ?? translateActive('assignments.detailSection.unassigned'),
     assignedByUid: 'system',
-    assignedByName: 'Sistema',
+    assignedByName: translateActive('dashboard.fallback.system'),
     category:
       assignment.category === 'cleaning'
         ? 'cleaning'
@@ -158,13 +159,13 @@ const fallbackMeeting = (id: string): Meeting => {
 
   return {
     id,
-    title: 'Reunion',
+    title: translateActive('dashboard.fallback.meeting'),
     type: 'weekend',
     meetingCategory: 'general',
     startDate: now,
     endDate: now,
     organizerUid: 'system',
-    organizerName: 'Sistema',
+    organizerName: translateActive('dashboard.fallback.system'),
     attendees: [],
     createdAt: now,
     updatedAt: now,
@@ -173,13 +174,13 @@ const fallbackMeeting = (id: string): Meeting => {
 
 const fallbackAssignment = (id: string): Assignment => ({
   id,
-  title: 'Asignacion',
+  title: translateActive('dashboard.fallback.assignment'),
   status: 'pending',
   priority: 'medium',
   assignedToUid: '',
-  assignedToName: 'Sin asignar',
+  assignedToName: translateActive('assignments.detailSection.unassigned'),
   assignedByUid: 'system',
-  assignedByName: 'Sistema',
+  assignedByName: translateActive('dashboard.fallback.system'),
   dueDate: Timestamp.now(),
   createdAt: Timestamp.now(),
   updatedAt: Timestamp.now(),
@@ -213,7 +214,7 @@ const mapSummaryAssignmentsToCards = (
     priority: item.priority ?? 'medium',
     dueDate: item.dueDate,
     assignedToUid: item.assignedToUid ?? '',
-    assignedToName: item.assignedToName ?? 'Sin asignar',
+    assignedToName: item.assignedToName ?? translateActive('assignments.detailSection.unassigned'),
     meetingId: item.meetingId,
   }));
 

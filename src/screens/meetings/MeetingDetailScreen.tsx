@@ -54,6 +54,8 @@ export function MeetingDetailScreen() {
   const colors = useAppColors();
   const styles = createStyles(colors);
 
+  const unassignedLabel = t('assignments.detailSection.unassigned');
+
   const [deleting, setDeleting] = useState(false);
   const canManage = canManageMeetings(appUser);
   const requestKey = congregationId && id ? `${congregationId}:${id}:${canManage}` : null;
@@ -128,24 +130,24 @@ export function MeetingDetailScreen() {
   const zoomSummary = useMemo(() => {
     const values = [
       zoomFields.zoomMeetingId ? `ID: ${zoomFields.zoomMeetingId}` : undefined,
-      zoomFields.zoomPasscode ? `Codigo: ${zoomFields.zoomPasscode}` : undefined,
-      zoomFields.zoomLink ? `Enlace: ${zoomFields.zoomLink}` : undefined,
+      zoomFields.zoomPasscode ? t('meetings.detail.zoomCode', { code: zoomFields.zoomPasscode }) : undefined,
+      zoomFields.zoomLink ? t('meetings.detail.zoomLink', { link: zoomFields.zoomLink }) : undefined,
     ].filter((item): item is string => Boolean(item));
 
     return values.join('\n');
-  }, [zoomFields.zoomLink, zoomFields.zoomMeetingId, zoomFields.zoomPasscode]);
+  }, [t, zoomFields.zoomLink, zoomFields.zoomMeetingId, zoomFields.zoomPasscode]);
 
   const copyZoomData = async () => {
     if (!zoomSummary) {
-      showAlert('Zoom', 'No hay datos de Zoom para copiar.');
+      showAlert('Zoom', t('meetings.detail.noZoom'));
       return;
     }
 
     try {
       await copyToClipboard(zoomSummary);
-      showAlert('Zoom', 'Datos de Zoom copiados al portapapeles.');
+      showAlert('Zoom', t('meetings.detail.zoomCopied'));
     } catch (requestError) {
-      showAlert('Error', formatFirestoreError(requestError));
+      showAlert(t('common.error'), formatFirestoreError(requestError));
     }
   };
 
@@ -153,10 +155,10 @@ export function MeetingDetailScreen() {
     if (!meeting || !congregationId || deleting) return;
 
     const confirmed = await confirmAlert({
-      title: 'Eliminar reunion',
-      message: 'Esta accion eliminara la reunion de forma permanente. No se puede deshacer.',
-      confirmLabel: 'Eliminar',
-      cancelLabel: 'Cancelar',
+      title: t('meetings.management.alert.deleteTitle'),
+      message: t('meetings.management.alert.deleteMessage'),
+      confirmLabel: t('common.delete'),
+      cancelLabel: t('common.cancel'),
       destructive: true,
     });
     if (!confirmed) return;
@@ -173,19 +175,19 @@ export function MeetingDetailScreen() {
       await deleteMeeting(congregationId, meeting.id);
       router.replace('/(protected)/meetings/manage' as never);
     } catch (requestError) {
-      showAlert('Error', formatFirestoreError(requestError));
+      showAlert(t('common.error'), formatFirestoreError(requestError));
     } finally {
       setDeleting(false);
     }
   };
 
-  if (loading || loadingProfile) return <LoadingState message="Cargando reunion..." />;
+  if (loading || loadingProfile) return <LoadingState message={t('meetings.detail.loading')} />;
   if (error || !meeting) return <ErrorState message={error ?? getErrorText('REU-001')} />;
 
   return (
     <ScreenContainer scrollable={false} padded={false}>
       <PageHeader
-        title={meeting.type === 'midweek' ? 'Reunion Vida y Ministerio Cristianos' : 'Reunion del fin de semana'}
+        title={t(meeting.type === 'midweek' ? 'meetings.detail.midweekTitle' : 'meetings.detail.weekendTitle')}
         showBack
         actions={
           canManage ? (
@@ -212,7 +214,7 @@ export function MeetingDetailScreen() {
       <ScrollView ref={scrollViewRef} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.headerWrap}>
           <ThemedText style={styles.headerDate}>{formatDate(meeting.meetingDate ?? meeting.startDate)}</ThemedText>
-          <ThemedText style={styles.headerType}>{meeting.type === 'midweek' ? 'Entre semana' : 'Fin de semana'}</ThemedText>
+          <ThemedText style={styles.headerType}>{t(meeting.type === 'midweek' ? 'meeting.type.midweek' : 'meeting.type.weekend')}</ThemedText>
         </View>
 
         {(meeting.type === 'midweek' || meeting.meetingCategory === 'midweek') ? (
@@ -232,30 +234,30 @@ export function MeetingDetailScreen() {
             {weekendSessions.map((session, index) => (
               <View key={session.id} style={styles.sectionCard}>
                 <View style={[styles.sectionBanner, { backgroundColor: colors.primary }]}>
-                  <ThemedText style={styles.sectionBannerText}>Sesion {index + 1}</ThemedText>
+                  <ThemedText style={styles.sectionBannerText}>{t('meetings.weekend.session', { number: index + 1 })}</ThemedText>
                 </View>
 
                 <View style={styles.sectionBody}>
                   <View style={styles.assignmentWrap}>
-                    <ThemedText style={styles.assignmentTitle}>Discurso Publico</ThemedText>
+                    <ThemedText style={styles.assignmentTitle}>{t('meetings.weekend.publicTalk')}</ThemedText>
                     <ThemedText style={styles.assignmentName}>
-                      {normalizeText(session.publicTalk.discourseTitle) ?? 'Sin tema'}
+                      {normalizeText(session.publicTalk.discourseTitle) ?? t('meetings.detail.noTheme')}
                     </ThemedText>
                     <ThemedText style={styles.assignmentMeta}>
-                      Asignado: {getWeekendSpeakerDisplayName(session.publicTalk.speaker)}
+                      {t('meetings.detail.assigned', { name: getWeekendSpeakerDisplayName(session.publicTalk.speaker, unassignedLabel) })}
                     </ThemedText>
                   </View>
 
                   <View style={styles.assignmentWrap}>
-                    <ThemedText style={styles.assignmentTitle}>Estudio de La Atalaya</ThemedText>
+                    <ThemedText style={styles.assignmentTitle}>{t('meetings.weekend.watchtowerStudy')}</ThemedText>
                     <ThemedText style={styles.assignmentName}>
-                      {normalizeText(session.watchtowerStudy.theme) ?? 'Sin tema'}
+                      {normalizeText(session.watchtowerStudy.theme) ?? t('meetings.detail.noTheme')}
                     </ThemedText>
                     <ThemedText style={styles.assignmentMeta}>
-                      Conductor: {getWeekendRegisteredDisplayName(session.watchtowerStudy.conductor)}
+                      {t('meetings.detail.conductor', { name: getWeekendRegisteredDisplayName(session.watchtowerStudy.conductor, unassignedLabel) })}
                     </ThemedText>
                     <ThemedText style={styles.assignmentMeta}>
-                      Lector: {getWeekendRegisteredDisplayName(session.watchtowerStudy.reader)}
+                      {t('meetings.detail.reader', { name: getWeekendRegisteredDisplayName(session.watchtowerStudy.reader, unassignedLabel) })}
                     </ThemedText>
                   </View>
                 </View>
@@ -281,7 +283,7 @@ export function MeetingDetailScreen() {
         {(zoomFields.zoomLink || zoomFields.zoomMeetingId || zoomFields.zoomPasscode) ? (
           <TouchableOpacity style={styles.zoomCopyBtn} onPress={copyZoomData} activeOpacity={0.8}>
             <Ionicons name="copy-outline" size={16} color={colors.infoDark} />
-            <ThemedText style={styles.zoomCopyText}>Copiar datos de Zoom</ThemedText>
+            <ThemedText style={styles.zoomCopyText}>{t('meetings.detail.copyZoom')}</ThemedText>
           </TouchableOpacity>
         ) : null}
       </ScrollView>
@@ -304,6 +306,7 @@ function SectionCard({
   highlightedRef: React.RefObject<View | null>;
   yourAssignmentLabel: string;
 }) {
+  const { t } = useI18n();
   const sectionColor = section.colorToken ? SECTION_COLOR_MAP[section.colorToken] : colors.secondary;
 
   return (
@@ -314,7 +317,7 @@ function SectionCard({
 
       <View style={styles.sectionBody}>
         {section.assignments.length === 0 ? (
-          <ThemedText style={styles.emptyLine}>No disponible</ThemedText>
+          <ThemedText style={styles.emptyLine}>{t('meetings.detail.unavailable')}</ThemedText>
         ) : (
           section.assignments.map((assignment) => {
             const names = assignment.assignees
@@ -324,7 +327,7 @@ function SectionCard({
             const themeLabel = normalizeText(assignment.roleLabel);
             const durationLabel =
               typeof assignment.durationMinutes === 'number' && Number.isFinite(assignment.durationMinutes)
-                ? `${assignment.durationMinutes} min.`
+                ? t('meetings.detail.duration', { minutes: assignment.durationMinutes })
                 : undefined;
             const isHighlighted = Boolean(highlightedAssignmentKey) && assignment.assignmentKey === highlightedAssignmentKey;
 
@@ -336,14 +339,14 @@ function SectionCard({
               >
                 {isHighlighted ? <ThemedText style={styles.yourAssignmentTag}>{yourAssignmentLabel}</ThemedText> : null}
                 <ThemedText style={styles.assignmentTitle}>{assignment.title}</ThemedText>
-                {themeLabel ? <ThemedText style={styles.assignmentMeta}>Tema: {themeLabel}</ThemedText> : null}
-                {durationLabel ? <ThemedText style={styles.assignmentMeta}>Duracion: {durationLabel}</ThemedText> : null}
+                {themeLabel ? <ThemedText style={styles.assignmentMeta}>{t('meetings.detail.theme', { theme: themeLabel })}</ThemedText> : null}
+                {durationLabel ? <ThemedText style={styles.assignmentMeta}>{durationLabel}</ThemedText> : null}
                 <ThemedText style={styles.assignmentName}>
                   {names.length > 0
                     ? names.join(', ')
                     : assignment.assignmentScope === 'internal'
-                      ? 'Ninguno'
-                      : 'No disponible'}
+                      ? t('meetings.detail.nobody')
+                      : t('meetings.detail.unavailable')}
                 </ThemedText>
               </View>
             );

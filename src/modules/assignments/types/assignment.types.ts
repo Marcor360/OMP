@@ -58,24 +58,3 @@ export interface AssignmentFilters {
 
 export type AssignmentSummary = Record<AssignmentCategory, number>;
 
-export const ASSIGNMENT_CATEGORY_LABELS: Record<AssignmentTab, string> = {
-  all: 'Todas',
-  midweek: 'Entre semana',
-  weekend: 'Fin de semana',
-  cleaning: 'Limpieza',
-  hospitality: 'Hospitalidad',
-};
-
-export const ASSIGNMENT_SUBTYPE_LABELS: Record<Exclude<AssignmentSubType, null>, string> = {
-  microphone: 'Microfono',
-  platform: 'Plataforma',
-};
-
-export const ASSIGNMENT_STATUS_LABELS: Record<AssignmentStatus, string> = {
-  pending: 'Pendiente',
-  assigned: 'Asignada',
-  in_progress: 'En progreso',
-  completed: 'Completada',
-  cancelled: 'Cancelada',
-  overdue: 'Vencida',
-};

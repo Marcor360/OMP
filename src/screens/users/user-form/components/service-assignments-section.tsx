@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { TouchableOpacity, View } from 'react-native';
 
 import { ThemedText } from '@/src/components/themed-text';
+import { useI18n } from '@/src/i18n/index';
 import { useAppColors } from '@/src/styles';
 import {
   assignmentKey,
@@ -10,11 +11,8 @@ import {
 import type { UserFormActions, UserFormState } from '@/src/screens/users/user-form/user-form.types';
 import { Field } from '@/src/screens/users/user-form/components/form-controls';
 import { createUserFormStyles } from '@/src/screens/users/user-form/components/user-form.styles';
-import {
-  USER_SERVICE_DEPARTMENTS,
-  USER_SERVICE_DEPARTMENT_LABELS,
-  USER_SERVICE_POSITION_LABELS,
-} from '@/src/types/user';
+import { USER_SERVICE_DEPARTMENTS } from '@/src/types/user';
+import { getServiceAssignmentLabel } from '@/src/utils/users/user-labels';
 
 export function ServiceAssignmentsSection({
   state,
@@ -25,6 +23,7 @@ export function ServiceAssignmentsSection({
 }) {
   const colors = useAppColors();
   const styles = createUserFormStyles(colors);
+  const { t } = useI18n();
 
   const addButtonDisabled =
     !state.selectedDraftAssignment ||
@@ -42,18 +41,18 @@ export function ServiceAssignmentsSection({
       activeOpacity={0.8}
     >
       <Ionicons name="add-outline" size={16} color={colors.primary} />
-      <ThemedText style={styles.addAssignmentText}>Agregar funcion</ThemedText>
+      <ThemedText style={styles.addAssignmentText}>{t('users.form.addPosition')}</ThemedText>
     </TouchableOpacity>
   );
 
   return (
     <>
-      <Field label="Asignacion de servicio" error={state.errors.assignment}>
+      <Field label={t('users.form.serviceAssignment')} error={state.errors.assignment}>
         {state.serviceAssignments.length > 0 ? (
           <View style={styles.assignmentList}>
             {state.serviceAssignments.map((assignment) => (
               <View key={assignmentKey(assignment)} style={styles.assignmentPill}>
-                <ThemedText style={styles.assignmentPillText}>{assignment.label}</ThemedText>
+                <ThemedText style={styles.assignmentPillText}>{getServiceAssignmentLabel(assignment, t)}</ThemedText>
                 <TouchableOpacity
                   style={styles.assignmentRemove}
                   onPress={() => actions.removeServiceAssignment(assignment)}
@@ -65,7 +64,7 @@ export function ServiceAssignmentsSection({
             ))}
           </View>
         ) : (
-          <ThemedText style={styles.hintText}>Sin funciones congregacionales registradas.</ThemedText>
+          <ThemedText style={styles.hintText}>{t('users.form.noPositions')}</ThemedText>
         )}
 
         <View style={styles.departmentRow}>
@@ -95,7 +94,7 @@ export function ServiceAssignmentsSection({
                     disabledByAssignment && styles.departmentChipTextDisabled,
                   ]}
                 >
-                  {item === 'none' ? 'Sin asignacion' : USER_SERVICE_POSITION_LABELS[item]}
+                  {item === 'none' ? t('users.form.noPosition') : t(`servicePosition.${item}`)}
                 </ThemedText>
               </TouchableOpacity>
             );
@@ -104,7 +103,7 @@ export function ServiceAssignmentsSection({
       </Field>
 
       {needsDepartment(state.servicePositionDraft) ? (
-        <Field label="Departamento" error={state.errors.assignment}>
+        <Field label={t('users.field.department')} error={state.errors.assignment}>
           <View style={styles.departmentRow}>
             {USER_SERVICE_DEPARTMENTS.map((item) => {
               const disabledByAssignment = actions.isDepartmentOccupied(item);
@@ -132,7 +131,7 @@ export function ServiceAssignmentsSection({
                       disabledByAssignment && styles.departmentChipTextDisabled,
                     ]}
                   >
-                    {USER_SERVICE_DEPARTMENT_LABELS[item]}
+                    {t(`serviceDepartment.${item}`)}
                   </ThemedText>
                 </TouchableOpacity>
               );

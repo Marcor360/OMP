@@ -574,13 +574,19 @@ export const buildWeekendSectionsFromSessions = (params: {
     .sort((left, right) => left.order - right.order);
 };
 
-export const getWeekendSpeakerDisplayName = (speaker: WeekendSpeakerDraft): string => {
+export const getWeekendSpeakerDisplayName = (
+  speaker: WeekendSpeakerDraft,
+  unassignedLabel: string
+): string => {
   if (speaker.mode === 'user') {
-    return normalizeText(speaker.assigneeNameSnapshot) ?? normalizeText(speaker.userId) ?? 'Sin asignar';
+    return normalizeText(speaker.assigneeNameSnapshot) ?? normalizeText(speaker.userId) ?? unassignedLabel;
   }
 
-  return normalizeText(speaker.manualName) ?? 'Sin asignar';
+  return normalizeText(speaker.manualName) ?? unassignedLabel;
 };
 
-export const getWeekendRegisteredDisplayName = (user: WeekendRegisteredUserDraft): string =>
-  normalizeText(user.assigneeNameSnapshot) ?? normalizeText(user.userId) ?? 'Sin asignar';
+export const getWeekendRegisteredDisplayName = (
+  user: WeekendRegisteredUserDraft,
+  unassignedLabel: string
+): string =>
+  normalizeText(user.assigneeNameSnapshot) ?? normalizeText(user.userId) ?? unassignedLabel;

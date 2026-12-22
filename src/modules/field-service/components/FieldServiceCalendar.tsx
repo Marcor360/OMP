@@ -13,10 +13,11 @@ import { View, TouchableOpacity, StyleSheet, Text } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
 import { useAppColors } from '@/src/styles';
+import { useI18n } from '@/src/i18n/index';
 import {
   formatMinutesCompact,
   formatMonthHeader,
-  WEEK_HEADER_LABELS,
+  WEEK_HEADER_DAYS,
 } from '@/src/modules/field-service/utils/field-service-dates';
 import type { CalendarCell, CalendarMonth } from '@/src/modules/field-service/types/field-service.types';
 
@@ -41,6 +42,7 @@ export function FieldServiceCalendar({
 }: FieldServiceCalendarProps) {
   const colors = useAppColors();
   const styles = useMemo(() => createStyles(colors), [colors]);
+  const { t } = useI18n();
 
   const monthLabel = formatMonthHeader(calendar.year, calendar.month);
 
@@ -51,7 +53,7 @@ export function FieldServiceCalendar({
         <TouchableOpacity
           style={styles.navBtn}
           onPress={onPrevMonth}
-          accessibilityLabel="Mes anterior"
+          accessibilityLabel={t('common.datePickerPreviousMonth')}
           hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
         >
           <Ionicons name="chevron-back" size={20} color={colors.textPrimary} />
@@ -62,7 +64,7 @@ export function FieldServiceCalendar({
         <TouchableOpacity
           style={styles.navBtn}
           onPress={onNextMonth}
-          accessibilityLabel="Mes siguiente"
+          accessibilityLabel={t('common.datePickerNextMonth')}
           hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
         >
           <Ionicons name="chevron-forward" size={20} color={colors.textPrimary} />
@@ -71,9 +73,9 @@ export function FieldServiceCalendar({
 
       {/* ── Cabecera de días (Lun–Sáb) ── */}
       <View style={styles.weekHeader}>
-        {WEEK_HEADER_LABELS.map((label) => (
-          <View key={label} style={styles.headerCell}>
-            <Text style={styles.headerText}>{label}</Text>
+        {WEEK_HEADER_DAYS.map((day) => (
+          <View key={day} style={styles.headerCell}>
+            <Text style={styles.headerText}>{t(`hospitality.weekdays.${day}`)}</Text>
           </View>
         ))}
       </View>

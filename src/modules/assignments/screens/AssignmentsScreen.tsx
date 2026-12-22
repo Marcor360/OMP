@@ -18,7 +18,6 @@ import { useAssignmentFilters } from '@/src/modules/assignments/hooks/useAssignm
 import { useAssignments } from '@/src/modules/assignments/hooks/useAssignments';
 import {
   Assignment,
-  ASSIGNMENT_CATEGORY_LABELS,
 } from '@/src/modules/assignments/types/assignment.types';
 import { type AppColors as AppColorSet, useAppColors } from '@/src/styles';
 import { useUser } from '@/src/context/user-context';
@@ -191,7 +190,7 @@ export function AssignmentsScreen() {
               <View style={styles.counterPill}>
                 <View style={styles.counterDot} />
                 <ThemedText style={styles.counterText}>
-                  {t(assignments.length === 1 ? 'assignments.resultCount' : 'assignments.resultCount_plural', { count: assignments.length, category: ASSIGNMENT_CATEGORY_LABELS[activeTab].toLowerCase() })}
+                  {t(assignments.length === 1 ? 'assignments.resultCount' : 'assignments.resultCount_plural', { count: assignments.length, category: t(`assignments.categories.${activeTab}`).toLowerCase() })}
                 </ThemedText>
               </View>
             </View>

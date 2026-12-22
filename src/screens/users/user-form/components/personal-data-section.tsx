@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { TextInput, TouchableOpacity, View } from 'react-native';
 
 import { ThemedText } from '@/src/components/themed-text';
+import { useI18n } from '@/src/i18n/index';
 import { useAppColors } from '@/src/styles';
 import type { UserFormActions, UserFormState } from '@/src/screens/users/user-form/user-form.types';
 import { Field, PasswordInput } from '@/src/screens/users/user-form/components/form-controls';
@@ -18,69 +19,70 @@ export function PersonalDataSection({
 }) {
   const colors = useAppColors();
   const styles = createUserFormStyles(colors);
+  const { t } = useI18n();
   const { errors, canEdit } = state;
 
   if (mode === 'create') {
     return (
       <>
-        <Field label="Primer nombre *" error={errors.firstName}>
+        <Field label={t('users.form.firstName')} error={errors.firstName}>
           <TextInput
             style={[styles.input, errors.firstName && styles.inputError]}
             value={state.firstName}
             onChangeText={actions.setFirstName}
-            placeholder="Ej: Juan"
+            placeholder={t('users.form.firstNamePlaceholder')}
             placeholderTextColor={colors.textDisabled}
             editable={canEdit}
           />
         </Field>
 
-        <Field label="Segundo nombre">
+        <Field label={t('users.form.middleName')}>
           <TextInput
             style={styles.input}
             value={state.middleName}
             onChangeText={actions.setMiddleName}
-            placeholder="Ej: Carlos"
+            placeholder={t('users.form.middleNamePlaceholder')}
             placeholderTextColor={colors.textDisabled}
             editable={canEdit}
           />
         </Field>
 
-        <Field label="Apellido paterno *" error={errors.lastName}>
+        <Field label={t('users.form.lastName')} error={errors.lastName}>
           <TextInput
             style={[styles.input, errors.lastName && styles.inputError]}
             value={state.lastName}
             onChangeText={actions.setLastName}
-            placeholder="Ej: Perez"
+            placeholder={t('users.form.lastNamePlaceholder')}
             placeholderTextColor={colors.textDisabled}
             editable={canEdit}
           />
         </Field>
 
-        <Field label="Apellido materno">
+        <Field label={t('users.form.secondLastName')}>
           <TextInput
             style={styles.input}
             value={state.secondLastName}
             onChangeText={actions.setSecondLastName}
-            placeholder="Ej: Silva"
+            placeholder={t('users.form.secondLastNamePlaceholder')}
             placeholderTextColor={colors.textDisabled}
             editable={canEdit}
           />
         </Field>
 
-        <Field label="Contrasena inicial *" error={errors.password}>
+        <Field label={t('users.form.initialPassword')} error={errors.password}>
           <PasswordInput
             value={state.password}
             onChangeText={actions.setPassword}
-            placeholder="Minimo 6 caracteres"
+            placeholder={t('users.form.passwordHint')}
             visible={state.showPassword}
             onToggleVisibility={actions.togglePasswordVisibility}
-            onCopy={() => void actions.handleCopyValue('Contrasena', state.password)}
+            onCopy={() => void actions.handleCopyValue(t('users.form.copy.password'), state.password)}
             hasError={Boolean(errors.password)}
             editable={canEdit}
           />
         </Field>
 
-        <Field label="Correo generado automaticamente">
+        <Field label={t('users.form.generatedEmail')}>
           <View style={styles.copyInputWrap}>
             <TextInput
               style={styles.copyInput}
@@ -89,7 +91,7 @@ export function PersonalDataSection({
             />
             <TouchableOpacity
               style={styles.copyButton}
-              onPress={() => void actions.handleCopyValue('Correo', state.generatedEmailPreview)}
+              onPress={() => void actions.handleCopyValue(t('users.form.copy.email'), state.generatedEmailPreview)}
               activeOpacity={0.8}
               disabled={!state.generatedEmailPreview.trim()}
             >
@@ -97,7 +99,7 @@ export function PersonalDataSection({
             </TouchableOpacity>
           </View>
           <ThemedText style={styles.hintText}>
-            Si ya existe un correo igual, se intentara con primer+segundo+apellido y despues numeracion.
+            {t('users.form.generatedEmailHint')}
           </ThemedText>
         </Field>
       </>
@@ -106,25 +108,25 @@ export function PersonalDataSection({
 
   return (
     <>
-      <Field label="Nombre completo *" error={errors.displayName}>
+      <Field label={t('users.form.fullName')} error={errors.displayName}>
         <TextInput
           style={[styles.input, errors.displayName && styles.inputError]}
           value={state.displayName}
           onChangeText={actions.setDisplayName}
-          placeholder="Ej: Juan Perez"
+          placeholder={t('users.form.fullNamePlaceholder')}
           placeholderTextColor={colors.textDisabled}
           editable={canEdit}
         />
       </Field>
 
-      <Field label="Nueva contrasena (opcional)" error={errors.newPassword}>
+      <Field label={t('users.form.newPassword')} error={errors.newPassword}>
         <PasswordInput
           value={state.newPassword}
           onChangeText={actions.setNewPassword}
-          placeholder="Dejar vacio para no cambiar"
+          placeholder={t('users.form.newPasswordHint')}
           visible={state.showNewPassword}
           onToggleVisibility={actions.toggleNewPasswordVisibility}
-          onCopy={() => void actions.handleCopyValue('Nueva contrasena', state.newPassword)}
+          onCopy={() => void actions.handleCopyValue(t('users.form.copy.newPassword'), state.newPassword)}
           hasError={Boolean(errors.newPassword)}
           editable={state.isAdmin}
         />

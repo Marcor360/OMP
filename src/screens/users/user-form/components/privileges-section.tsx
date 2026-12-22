@@ -7,7 +7,7 @@ import type { UserFormActions, UserFormState } from '@/src/screens/users/user-fo
 import { Field, ToggleChip } from '@/src/screens/users/user-form/components/form-controls';
 import { createUserFormStyles } from '@/src/screens/users/user-form/components/user-form.styles';
 import { useAppColors } from '@/src/styles';
-import { PRIVILEGE_LABELS } from '@/src/types/user';
+import { PRIVILEGE_LABEL_KEYS } from '@/src/utils/users/user-labels';
 
 export function PrivilegesSection({
   state,
@@ -22,31 +22,31 @@ export function PrivilegesSection({
   const styles = createUserFormStyles(colors);
 
   return (
-    <Field label="Privilegios / nombramientos" error={state.errors.privileges}>
+    <Field label={t('users.form.privileges')} error={state.errors.privileges}>
       <ThemedText style={styles.hintText}>
-        Selecciona los privilegios o nombramientos del usuario. Estos no dependen del rol de acceso al sistema.
+        {t('users.form.privilegesHint')}
       </ThemedText>
       <View style={styles.departmentRow}>
         <ToggleChip
-          label={PRIVILEGE_LABELS.isElder}
+          label={t(PRIVILEGE_LABEL_KEYS.isElder)}
           selected={Boolean(state.privileges.isElder)}
           disabled={!state.isAdmin || state.requiresAdminElder}
           onPress={() => actions.togglePrivilege('isElder')}
         />
         <ToggleChip
-          label={PRIVILEGE_LABELS.isMinisterialServant}
+          label={t(PRIVILEGE_LABEL_KEYS.isMinisterialServant)}
           selected={Boolean(state.privileges.isMinisterialServant)}
           disabled={!state.isAdmin || state.requiresAdminElder}
           onPress={() => actions.togglePrivilege('isMinisterialServant')}
         />
         <ToggleChip
-          label={PRIVILEGE_LABELS.isRegularPioneer}
+          label={t(PRIVILEGE_LABEL_KEYS.isRegularPioneer)}
           selected={Boolean(state.privileges.isRegularPioneer)}
           disabled={!state.isAdmin}
           onPress={() => actions.togglePrivilege('isRegularPioneer')}
         />
         <ToggleChip
-          label={PRIVILEGE_LABELS.isAuxiliaryPioneer}
+          label={t(PRIVILEGE_LABEL_KEYS.isAuxiliaryPioneer)}
           selected={Boolean(state.privileges.isAuxiliaryPioneer)}
           disabled={!state.isAdmin}
           onPress={() => actions.togglePrivilege('isAuxiliaryPioneer')}
@@ -75,7 +75,7 @@ export function PrivilegesSection({
       )}
       {state.requiresAdminElder ? (
         <ThemedText style={styles.hintText}>
-          Este nombramiento requiere Anciano; Siervo Ministerial no puede combinarse.
+          {t('users.form.elderRequired')}
         </ThemedText>
       ) : null}
     </Field>

@@ -4,6 +4,7 @@ import {
   type DepartmentAssignment,
   type OrganizationPosition,
   type OrganizationTreeNode,
+  type OrganizationTreeWarning,
 } from '@/src/modules/organization/types/organization.types';
 
 const PERSON_POSITION_ORDER: Record<OrganizationPosition, number> = {
@@ -73,7 +74,7 @@ export const buildOrganizationTree = ({
     .filter((department) => department.isActive)
     .sort((a, b) => a.order - b.order || a.name.localeCompare(b.name, 'es'));
   const activeAssignments = assignments.filter((assignment) => assignment.isActive);
-  const warnings: string[] = [];
+  const warnings: OrganizationTreeWarning[] = [];
 
   const coordinatorAssignment = activeAssignments
     .filter(
@@ -96,7 +97,7 @@ export const buildOrganizationTree = ({
   );
 
   if (!coordinatorAssignment) {
-    warnings.push('Falta asignar un coordinador para construir el organigrama.');
+    warnings.push('missingCoordinator');
 
     const roots = operationalDepartments.map((department) => {
       const node: OrganizationTreeNode = {
@@ -137,7 +138,7 @@ export const buildOrganizationTree = ({
   let departmentsLevel = 1;
 
   if (!secretaryAssignment) {
-    warnings.push('Falta asignar un secretario para completar el organigrama.');
+    warnings.push('missingSecretary');
   } else {
     const secretaryNode = toPersonNode(secretaryAssignment, 1, coordinatorNode.id);
     coordinatorNode.children.push(secretaryNode);

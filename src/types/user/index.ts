@@ -23,14 +23,6 @@ export type UserServiceDepartment =
   | 'audio_video'
   | 'acomodadores_microfonos';
 
-export const USER_SERVICE_POSITION_LABELS: Record<UserServicePosition, string> = {
-  coordinador: 'Coordinador',
-  secretario: 'Secretario',
-  encargado: 'Encargado',
-  auxiliar: 'Auxiliar',
-  apoyo: 'Apoyo',
-};
-
 export const USER_SERVICE_DEPARTMENT_LABELS: Record<UserServiceDepartment, string> = {
   coordinacion: 'Coordinacion',
   secretaria: 'Secretaria',
@@ -218,24 +210,6 @@ export interface UpdateUserDTO {
   eventsNotifications?: boolean;
 }
 
-export const ROLE_LABELS: Record<UserRole, string> = {
-  admin: 'Administrador',
-  supervisor: 'Supervisor',
-  user: 'Usuario',
-};
-
-export const STATUS_LABELS: Record<UserStatus, string> = {
-  active: 'Activo',
-  inactive: 'Inactivo',
-  suspended: 'Suspendido',
-};
-
-export const PRIVILEGE_LABELS: Record<keyof UserPrivileges, string> = {
-  isElder: 'Anciano',
-  isMinisterialServant: 'Siervo Ministerial',
-  isRegularPioneer: 'Precursor Regular',
-  isAuxiliaryPioneer: 'Precursor Auxiliar',
-};
 export const isPioneer = (user: Pick<AppUser, 'privileges'> | null | undefined): boolean =>
   Boolean(user?.privileges?.isRegularPioneer || user?.privileges?.isAuxiliaryPioneer);
 

@@ -71,7 +71,7 @@ export function AboutScreen() {
         {/* Información legal */}
         <View style={styles.legalContainer}>
           <ThemedText style={styles.legalText}>
-            © {new Date().getFullYear()} OMP. Todos los derechos reservados.
+            {t('about.rights', { year: new Date().getFullYear() })}
           </ThemedText>
         </View>
       </ScrollView>

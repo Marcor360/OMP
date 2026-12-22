@@ -42,7 +42,7 @@ export function UserFormScreen() {
         {!state.canEdit ? (
           <View style={styles.permissionNotice}>
             <ThemedText style={styles.permissionText}>
-              Necesitas permiso para crear o editar usuarios.
+              {t('users.form.noPermission')}
             </ThemedText>
           </View>
         ) : null}
@@ -51,7 +51,11 @@ export function UserFormScreen() {
           <View style={styles.planNotice}>
             <ThemedText style={styles.planTitle}>{state.planUsage.planLabel}</ThemedText>
             <ThemedText style={styles.hintText}>
-              Active users: {state.planUsage.activeUsersCount}/{state.planUsage.activeUsersLimit}. Available: {state.planUsage.remainingActiveUsers}.
+              {t('users.form.planUsage', {
+                active: state.planUsage.activeUsersCount,
+                limit: state.planUsage.activeUsersLimit,
+                available: state.planUsage.remainingActiveUsers,
+              })}
             </ThemedText>
           </View>
         ) : null}

@@ -6,12 +6,9 @@ import { ThemedText } from '@/src/components/themed-text';
 import {
   Assignment,
   AssignmentCategory,
-  ASSIGNMENT_CATEGORY_LABELS,
-  ASSIGNMENT_STATUS_LABELS,
-  ASSIGNMENT_SUBTYPE_LABELS,
 } from '@/src/modules/assignments/types/assignment.types';
 import { type AppColors as AppColorSet, useAppColors } from '@/src/styles';
-import { getActiveLocale } from '@/src/i18n/active-locale';
+import { type I18nContextType, useI18n } from '@/src/i18n/index';
 
 interface AssignmentCardProps {
   assignment: Assignment;
@@ -33,11 +30,11 @@ const categoryAccent = (colors: AppColorSet, category: AssignmentCategory): stri
   }
 };
 
-const formatDate = (value: string): string => {
+const formatAssignmentDate = (value: string, { formatDate, t }: I18nContextType): string => {
   const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) return 'Sin fecha';
+  if (Number.isNaN(parsed.getTime())) return t('assignments.detailSection.noDate');
 
-  return parsed.toLocaleDateString(getActiveLocale(), {
+  return formatDate(parsed, {
     weekday: 'short',
     day: '2-digit',
     month: 'short',
@@ -72,6 +69,8 @@ const isEffectivelyOverdue = (assignment: Assignment): boolean => {
 function AssignmentCardBase({ assignment, onPress }: AssignmentCardProps) {
   const colors = useAppColors();
   const styles = createStyles(colors);
+  const i18n = useI18n();
+  const { t } = i18n;
   const effectiveStatus =
     assignment.status === 'overdue' && !isEffectivelyOverdue(assignment)
       ? 'pending'
@@ -83,8 +82,8 @@ function AssignmentCardBase({ assignment, onPress }: AssignmentCardProps) {
   );
 
   const assignedPeople = useMemo(
-    () => assignment.assignedUsers.map((person) => person.name).join(', ') || 'Sin asignar',
-    [assignment.assignedUsers]
+    () => assignment.assignedUsers.map((person) => person.name).join(', ') || t('assignments.detailSection.unassigned'),
+    [assignment.assignedUsers, t]
   );
 
   const showMeetingMeta =
@@ -102,14 +101,14 @@ function AssignmentCardBase({ assignment, onPress }: AssignmentCardProps) {
         <View style={styles.topRow}>
           <View style={[styles.categoryBadge, { backgroundColor: accent + '16' }]}>
             <ThemedText style={[styles.categoryBadgeText, { color: accent }]}>
-              {ASSIGNMENT_CATEGORY_LABELS[assignment.category]}
+              {t(`assignments.categories.${assignment.category}`)}
             </ThemedText>
           </View>
 
           {effectiveStatus ? (
             <View style={styles.statusBadge}>
               <ThemedText style={styles.statusBadgeText}>
-                {ASSIGNMENT_STATUS_LABELS[effectiveStatus]}
+                {t(`assignments.status.${effectiveStatus}`)}
               </ThemedText>
             </View>
           ) : null}
@@ -117,7 +116,7 @@ function AssignmentCardBase({ assignment, onPress }: AssignmentCardProps) {
 
         <View style={styles.metaRow}>
           <Ionicons name="calendar-outline" size={14} color={colors.textMuted} />
-          <ThemedText style={styles.metaText}>{formatDate(assignment.date)}</ThemedText>
+          <ThemedText style={styles.metaText}>{formatAssignmentDate(assignment.date, i18n)}</ThemedText>
         </View>
 
         <View style={styles.metaRow}>
@@ -131,14 +130,14 @@ function AssignmentCardBase({ assignment, onPress }: AssignmentCardProps) {
           <View style={styles.metaRowWrap}>
             <View style={styles.metaPill}>
               <ThemedText style={styles.metaPillText}>
-                {assignment.meetingType === 'midweek' ? 'Entre semana' : 'Fin de semana'}
+                {t(assignment.meetingType === 'midweek' ? 'meeting.type.midweek' : 'meeting.type.weekend')}
               </ThemedText>
             </View>
 
             {assignment.subType ? (
               <View style={styles.metaPill}>
                 <ThemedText style={styles.metaPillText}>
-                  {ASSIGNMENT_SUBTYPE_LABELS[assignment.subType]}
+                  {t(`assignments.subtype.${assignment.subType}`)}
                 </ThemedText>
               </View>
             ) : null}
@@ -161,7 +160,7 @@ function AssignmentCardBase({ assignment, onPress }: AssignmentCardProps) {
         ) : null}
 
         <View style={styles.actionRow}>
-          <ThemedText style={[styles.actionText, { color: accent }]}>Ver detalle</ThemedText>
+          <ThemedText style={[styles.actionText, { color: accent }]}>{t('assignments.card.viewDetail')}</ThemedText>
           <Ionicons name="chevron-forward" size={16} color={accent} />
         </View>
       </View>

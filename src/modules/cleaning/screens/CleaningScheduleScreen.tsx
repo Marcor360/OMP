@@ -405,7 +405,7 @@ export function CleaningScheduleScreen() {
           <TouchableOpacity
             style={styles.iconButton}
             onPress={() => void loadRows()}
-            accessibilityLabel="Recargar reuniones"
+            accessibilityLabel={t('cleaning.a11y.reloadMeetings')}
           >
             <Ionicons name="refresh-outline" size={18} color={colors.primary} />
           </TouchableOpacity>

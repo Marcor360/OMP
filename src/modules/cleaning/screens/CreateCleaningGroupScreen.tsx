@@ -238,7 +238,7 @@ export function CreateCleaningGroupScreen() {
             onPress={() => setShowMemberModal(true)}
             disabled={submitting}
             accessibilityRole="button"
-            accessibilityLabel="Seleccionar integrantes iniciales"
+            accessibilityLabel={t('cleaning.a11y.selectInitialMembers')}
           >
             <View style={styles.membersBtnLeft}>
               <Ionicons name="people-outline" size={20} color={colors.primary} />

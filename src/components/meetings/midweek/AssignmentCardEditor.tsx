@@ -3,6 +3,7 @@ import { StyleSheet, TextInput, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
 import { ParticipantSelectorField } from '@/src/components/meetings/midweek/ParticipantSelectorField';
+import { useI18n } from '@/src/i18n/index';
 import { ThemedText } from '@/src/components/themed-text';
 import { ActiveCongregationUser } from '@/src/services/users/active-users-service';
 import { type AppColors as AppColorSet, useAppColors } from '@/src/styles';
@@ -54,6 +55,7 @@ export function AssignmentCardEditor({
 }: AssignmentCardEditorProps) {
   const colors = useAppColors();
   const styles = createStyles(colors);
+  const { t } = useI18n();
 
   const isLivingAsChristians = assignment.sectionId === 'livingAsChristians';
   const isLocked = assignment.lockedFromMeetingEditor === true;
@@ -90,16 +92,16 @@ export function AssignmentCardEditor({
 
   const participantLabel = (index: number): string => {
     if (!isLivingAsChristians) {
-      return `Participante ${index + 1}`;
+      return t('meetings.part.participantNumber', { number: index + 1 });
     }
 
-    return index === 0 ? 'Participante 1' : 'Participante 2 (opcional)';
+    return t(index === 0 ? 'meetings.part.participantNumber' : 'meetings.part.participantOptional', { number: index + 1 });
   };
 
   return (
     <View style={styles.card}>
       <View style={styles.cardHeader}>
-        <ThemedText style={styles.cardTitle}>Parte {assignment.order + 1}</ThemedText>
+        <ThemedText style={styles.cardTitle}>{t('meetings.part.title', { number: assignment.order + 1 })}</ThemedText>
         <View style={styles.actionsRow}>
           <TouchableOpacity
             style={[styles.iconAction, !canMoveUp && styles.disabled]}
@@ -123,12 +125,12 @@ export function AssignmentCardEditor({
 
       <View style={styles.contentBlock}>
         <View style={styles.fieldWrap}>
-          <ThemedText style={styles.label}>Titulo de la parte *</ThemedText>
+          <ThemedText style={styles.label}>{t('meetings.part.name')}</ThemedText>
           <TextInput
             style={[styles.input, errors?.title && styles.inputError]}
             value={assignment.title}
             onChangeText={(next) => updateField('title', next)}
-            placeholder="Ej: Discurso, lectura, video"
+            placeholder={t('meetings.part.namePlaceholder')}
             placeholderTextColor={colors.textDisabled}
             editable={!isDisabled}
           />
@@ -136,19 +138,19 @@ export function AssignmentCardEditor({
         </View>
 
         <View style={styles.fieldWrap}>
-          <ThemedText style={styles.label}>Tema / subtitulo</ThemedText>
+          <ThemedText style={styles.label}>{t('meetings.part.theme')}</ThemedText>
           <TextInput
             style={styles.input}
             value={assignment.theme ?? ''}
             onChangeText={(next) => updateField('theme', next)}
-            placeholder="Ej: Jer 13:1-11"
+            placeholder={t('meetings.part.themePlaceholder')}
             placeholderTextColor={colors.textDisabled}
             editable={!isDisabled}
           />
         </View>
 
         <View style={styles.fieldWrap}>
-          <ThemedText style={styles.label}>Duracion (min)</ThemedText>
+          <ThemedText style={styles.label}>{t('meetings.part.duration')}</ThemedText>
           <TextInput
             style={[styles.input, errors?.durationMinutes && styles.inputError]}
             value={durationValue}
@@ -179,7 +181,7 @@ export function AssignmentCardEditor({
 
       <View style={styles.participantsBlock}>
         <View style={styles.participantsHeader}>
-          <ThemedText style={styles.participantTitle}>Participantes</ThemedText>
+          <ThemedText style={styles.participantTitle}>{t('meetings.part.participants')}</ThemedText>
           {(!isLivingAsChristians || visibleParticipants.length < 2) ? (
             <TouchableOpacity
               style={styles.addParticipantBtn}
@@ -189,18 +191,18 @@ export function AssignmentCardEditor({
               <Ionicons name="add" size={16} color={colors.onPrimary} />
               <ThemedText style={styles.addParticipantText}>
                 {isLivingAsChristians && visibleParticipants.length === 1
-                  ? 'Agregar participante 2'
-                  : 'Agregar'}
+                  ? t('meetings.part.addSecondParticipant')
+                  : t('meetings.part.addParticipant')}
               </ThemedText>
             </TouchableOpacity>
           ) : null}
         </View>
 
         {isLocked && visibleParticipants.every((participant) => !participant.userId) ? (
-          <ThemedText style={styles.lockedText}>En espera de asignación</ThemedText>
+          <ThemedText style={styles.lockedText}>{t('hospitality.awaitingAssignment')}</ThemedText>
         ) : (
           visibleParticipants.length === 0 ? (
-            <ThemedText style={styles.emptyText}>Sin participantes todavia.</ThemedText>
+            <ThemedText style={styles.emptyText}>{t('meetings.part.noParticipants')}</ThemedText>
           ) : (
             <View style={styles.participantsList}>
               {visibleParticipants.map((participant, participantIndex) => {
@@ -238,7 +240,7 @@ export function AssignmentCardEditor({
       </View>
       {isLocked ? (
         <ThemedText style={styles.lockedText}>
-          Este campo se controla desde Acomodadores y microfonos.
+          {t('meetings.part.controlledElsewhere')}
         </ThemedText>
       ) : null}
     </View>

@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 
 import { ActiveCongregationUser } from '@/src/services/users/active-users-service';
+import { useI18n } from '@/src/i18n/index';
 import { MeetingProgramSection } from '@/src/types/meeting/program';
 import { moveWeek } from '@/src/utils/dates/week-range';
 
@@ -32,9 +33,10 @@ export const useMeetingValidation = ({
   blockedOutgoingTalkUserIds: Set<string>;
   availableUsers: ActiveCongregationUser[];
 }) => {
+  const { t } = useI18n();
   const missingAssignmentLabels = useMemo(
-    () => collectMissingAssignmentLabels(effectiveSections),
-    [effectiveSections]
+    () => collectMissingAssignmentLabels(effectiveSections, t),
+    [effectiveSections, t]
   );
 
   const blockedAssignedUserNames = useMemo(
@@ -56,7 +58,7 @@ export const useMeetingValidation = ({
   }, [activeMeetingTemplate, mode, selectedWeekStart]);
 
   const validateTopLevel = () => {
-    const errors = validateMeetingTopLevel(title);
+    const errors = validateMeetingTopLevel(title, t);
 
     return {
       errors,

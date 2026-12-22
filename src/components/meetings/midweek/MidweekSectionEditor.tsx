@@ -6,6 +6,7 @@ import {
   AssignmentCardEditor,
   AssignmentCardEditorErrors,
 } from '@/src/components/meetings/midweek/AssignmentCardEditor';
+import { useI18n } from '@/src/i18n/index';
 import { ThemedText } from '@/src/components/themed-text';
 import { ActiveCongregationUser } from '@/src/services/users/active-users-service';
 import { type AppColors as AppColorSet, useAppColors } from '@/src/styles';
@@ -34,6 +35,7 @@ export function MidweekSectionEditor({
 }: MidweekSectionEditorProps) {
   const colors = useAppColors();
   const styles = createStyles(colors);
+  const { t } = useI18n();
 
   const updateItems = (items: MidweekMeetingSection['items']) => {
     const normalized = normalizeSectionOrder([
@@ -56,7 +58,7 @@ export function MidweekSectionEditor({
       <View style={styles.sectionHeader}>
         <View style={styles.sectionTitleWrap}>
           <ThemedText style={styles.sectionTitle}>{section.title}</ThemedText>
-          <ThemedText style={styles.sectionSubtitle}>{section.items.length} parte(s)</ThemedText>
+          <ThemedText style={styles.sectionSubtitle}>{t('meetings.part.count', { count: section.items.length })}</ThemedText>
         </View>
 
         <TouchableOpacity
@@ -66,13 +68,13 @@ export function MidweekSectionEditor({
           disabled={disabled}
         >
           <Ionicons name="add" size={16} color={colors.onPrimary} />
-          <ThemedText style={styles.addButtonText}>Agregar parte</ThemedText>
+          <ThemedText style={styles.addButtonText}>{t('meetings.part.add')}</ThemedText>
         </TouchableOpacity>
       </View>
 
       {section.items.length === 0 ? (
         <View style={styles.emptyState}>
-          <ThemedText style={styles.emptyText}>Esta seccion aun no tiene partes.</ThemedText>
+          <ThemedText style={styles.emptyText}>{t('meetings.part.empty')}</ThemedText>
         </View>
       ) : (
         <View style={styles.itemsList}>

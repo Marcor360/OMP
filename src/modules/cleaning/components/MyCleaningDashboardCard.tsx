@@ -6,7 +6,6 @@ import { Ionicons } from '@expo/vector-icons';
 import { ThemedText } from '@/src/components/themed-text';
 import { useAppColors, type AppColors as AppColorSet } from '@/src/styles';
 import { MyCleaningDashboardSummary } from '@/src/modules/cleaning/services/my-cleaning-dashboard-service';
-import { ASSIGNMENT_STATUS_LABELS } from '@/src/modules/assignments/types/assignment.types';
 import { type I18nContextType, useI18n } from '@/src/i18n';
 import { getActiveLocale } from '@/src/i18n/active-locale';
 
@@ -83,7 +82,7 @@ export function MyCleaningDashboardCard({
               {day.status ? (
                 <View style={styles.statusPill}>
                   <ThemedText style={styles.statusText}>
-                    {ASSIGNMENT_STATUS_LABELS[day.status]}
+                    {t(`assignments.status.${day.status}`)}
                   </ThemedText>
                 </View>
               ) : null}

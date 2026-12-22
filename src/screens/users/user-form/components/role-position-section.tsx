@@ -1,17 +1,12 @@
 import { TextInput, TouchableOpacity, View } from 'react-native';
 
 import { ThemedText } from '@/src/components/themed-text';
+import { useI18n } from '@/src/i18n/index';
 import { useAppColors } from '@/src/styles';
 import type { UserFormActions, UserFormState } from '@/src/screens/users/user-form/user-form.types';
 import { Field } from '@/src/screens/users/user-form/components/form-controls';
 import { createUserFormStyles } from '@/src/screens/users/user-form/components/user-form.styles';
 import type { UserGender, UserRole } from '@/src/types/user';
-import { ROLE_LABELS } from '@/src/types/user';
-
-const GENDER_LABELS: Record<UserGender, string> = {
-  masculino: 'Masculino',
-  femenino: 'Femenino',
-};
 
 const genderOptions: UserGender[] = ['masculino', 'femenino'];
 const roles: UserRole[] = ['admin', 'supervisor', 'user'];
@@ -25,10 +20,11 @@ export function RolePositionSection({
 }) {
   const colors = useAppColors();
   const styles = createUserFormStyles(colors);
+  const { t } = useI18n();
 
   return (
     <>
-      <Field label="Rol">
+      <Field label={t('users.form.role')}>
         <View style={styles.roleRow}>
           {roles.map((item) => {
             const disabledByRequiredAssignment = state.requiresAdminElder && item !== 'admin';
@@ -56,7 +52,7 @@ export function RolePositionSection({
                     disabledByRequiredAssignment && styles.departmentChipTextDisabled,
                   ]}
                 >
-                  {ROLE_LABELS[item]}
+                  {t(`role.${item}`)}
                 </ThemedText>
               </TouchableOpacity>
             );
@@ -64,12 +60,12 @@ export function RolePositionSection({
         </View>
         {state.requiresAdminElder ? (
           <ThemedText style={styles.hintText}>
-            Coordinador y Secretario quedan como Administrador y Anciano.
+            {t('users.form.roleRequired')}
           </ThemedText>
         ) : null}
       </Field>
 
-      <Field label="Genero *" error={state.errors.gender}>
+      <Field label={t('users.form.gender')} error={state.errors.gender}>
         <View style={styles.roleRow}>
           {genderOptions.map((item) => (
             <TouchableOpacity
@@ -80,19 +76,19 @@ export function RolePositionSection({
               disabled={!state.canEdit}
             >
               <ThemedText style={[styles.roleChipText, state.gender === item && styles.roleChipTextActive]}>
-                {GENDER_LABELS[item]}
+                {t(item === 'masculino' ? 'users.gender.male' : 'users.gender.female')}
               </ThemedText>
             </TouchableOpacity>
           ))}
         </View>
       </Field>
 
-      <Field label="Telefono">
+      <Field label={t('users.form.phone')}>
         <TextInput
           style={styles.input}
           value={state.phone}
           onChangeText={actions.setPhone}
-          placeholder="10 digitos"
+          placeholder={t('users.form.phonePlaceholder')}
           placeholderTextColor={colors.textDisabled}
           keyboardType="phone-pad"
           editable={state.canEdit}

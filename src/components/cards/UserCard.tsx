@@ -6,12 +6,9 @@ import { Ionicons } from '@expo/vector-icons';
 import { ThemedText } from '@/src/components/themed-text';
 import { StatusBadge, useStatusColors } from '@/src/components/common/StatusBadge';
 import { type AppColors as AppColorSet, useAppColors } from '@/src/styles';
-import {
-  AppUser,
-  PRIVILEGE_LABELS,
-  ROLE_LABELS,
-  STATUS_LABELS,
-} from '@/src/types/user';
+import { useI18n } from '@/src/i18n/index';
+import { AppUser } from '@/src/types/user';
+import { getPrivilegeLabels } from '@/src/utils/users/user-labels';
 
 interface UserCardProps {
   user: AppUser;
@@ -23,6 +20,7 @@ export function UserCard({ user, onPress }: UserCardProps) {
   const colors = useAppColors();
   const { roleColor, userStatusColor } = useStatusColors();
   const styles = createStyles(colors);
+  const { t } = useI18n();
 
   const initials = user.displayName
     .split(' ')
@@ -39,12 +37,7 @@ export function UserCard({ user, onPress }: UserCardProps) {
     }
   };
 
-  const congregationLabels = [
-    user.privileges?.isElder ? PRIVILEGE_LABELS.isElder : null,
-    user.privileges?.isMinisterialServant ? PRIVILEGE_LABELS.isMinisterialServant : null,
-    user.privileges?.isRegularPioneer ? PRIVILEGE_LABELS.isRegularPioneer : null,
-    user.privileges?.isAuxiliaryPioneer ? PRIVILEGE_LABELS.isAuxiliaryPioneer : null,
-  ].filter(Boolean);
+  const congregationLabels = getPrivilegeLabels(user.privileges, t);
 
   return (
     <TouchableOpacity style={styles.card} onPress={handlePress} activeOpacity={0.8}>
@@ -60,8 +53,8 @@ export function UserCard({ user, onPress }: UserCardProps) {
           {user.email}
         </ThemedText>
         <View style={styles.badges}>
-          <StatusBadge label={ROLE_LABELS[user.role]} color={roleColor[user.role]} size="sm" />
-          <StatusBadge label={STATUS_LABELS[user.status]} color={userStatusColor[user.status]} size="sm" />
+          <StatusBadge label={t(`role.${user.role}`)} color={roleColor[user.role]} size="sm" />
+          <StatusBadge label={t(`userStatus.${user.status}`)} color={userStatusColor[user.status]} size="sm" />
         </View>
         {congregationLabels.length > 0 ? (
           <ThemedText style={styles.congregationLabels} numberOfLines={1}>

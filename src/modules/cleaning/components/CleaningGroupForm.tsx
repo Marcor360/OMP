@@ -216,7 +216,7 @@ export function CleaningGroupForm({
             disabled={disabled}
             trackColor={{ false: colors.border, true: `${colors.primary}60` }}
             thumbColor={values.isActive ? colors.primary : colors.textDisabled}
-            accessibilityLabel="Activar o desactivar el grupo"
+            accessibilityLabel={t('cleaning.a11y.toggleGroup')}
           />
         </View>
       </View>

@@ -61,17 +61,3 @@ export interface UpdateAssignmentDTO {
   tags?: string[];
 }
 
-export const ASSIGNMENT_STATUS_LABELS: Record<AssignmentStatus, string> = {
-  pending: 'Pendiente',
-  in_progress: 'En progreso',
-  completed: 'Completada',
-  cancelled: 'Cancelada',
-  overdue: 'Vencida',
-};
-
-export const ASSIGNMENT_PRIORITY_LABELS: Record<AssignmentPriority, string> = {
-  low: 'Baja',
-  medium: 'Media',
-  high: 'Alta',
-  critical: 'Crítica',
-};

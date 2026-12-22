@@ -12,6 +12,7 @@ import { AuthProvider, useAuth } from '@/src/context/auth-context';
 import { ThemeModeProvider, useAppTheme } from '@/src/context/theme-context';
 import { ToastProvider } from '@/src/context/toast-context';
 import { I18nProvider, useI18n } from '@/src/i18n/index';
+import { translateActive } from '@/src/i18n/translate';
 import { getAppColors } from '@/src/styles';
 import { useCacheControlCleanup } from '@/src/hooks/use-cache-control-cleanup';
 import { configureGlobalNotificationHandler } from '@/src/services/notifications/push-notifications.service';
@@ -59,7 +60,7 @@ export function ErrorBoundary({
         }}
       >
         <Text style={{ fontSize: 18, fontWeight: '600', color: '#111827' }}>
-          No se pudo iniciar OMP
+          {translateActive('app.boot.failedTitle')}
         </Text>
         {__DEV__ ? (
           <Text style={{ fontSize: 13, color: '#6B7280' }}>{error.message}</Text>
@@ -74,7 +75,7 @@ export function ErrorBoundary({
           style={{ backgroundColor: '#2563EB', padding: 12, borderRadius: 8 }}
         >
           <Text style={{ color: '#FFFFFF', textAlign: 'center', fontWeight: '600' }}>
-            Reintentar
+            {translateActive('common.retry')}
           </Text>
         </Pressable>
       </View>

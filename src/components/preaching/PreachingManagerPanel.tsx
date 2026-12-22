@@ -3,6 +3,7 @@ import { ActivityIndicator, ScrollView, StyleSheet, TouchableOpacity, View } fro
 import { Ionicons } from '@expo/vector-icons';
 
 import { EmptyState } from '@/src/components/common/EmptyState';
+import { getPrivilegeLabels } from '@/src/utils/users/user-labels';
 import { ErrorState } from '@/src/components/common/ErrorState';
 import { StatCard } from '@/src/components/cards/StatCard';
 import { ThemedText } from '@/src/components/themed-text';
@@ -12,7 +13,7 @@ import { buildPreachingReportCsv } from '@/src/services/preaching-report-csv';
 import { downloadPreachingReport } from '@/src/services/preaching-report-download';
 import { type AppColors as AppColorSet, useAppColors } from '@/src/styles';
 import { MissingPreachingReportUser, PreachingReportSubmission } from '@/src/types/preaching-report.types';
-import { PRIVILEGE_LABELS, UserPrivileges } from '@/src/types/user';
+import { UserPrivileges } from '@/src/types/user';
 import { formatDateTime } from '@/src/utils/dates/dates';
 import { useI18n } from '@/src/i18n';
 
@@ -36,12 +37,7 @@ export function PreachingManagerPanel({ congregationId, enabled }: PreachingMana
   };
 
   const privilegeLabels = (privileges?: UserPrivileges): string => {
-    const labels = [
-      privileges?.isElder ? PRIVILEGE_LABELS.isElder : null,
-      privileges?.isMinisterialServant ? PRIVILEGE_LABELS.isMinisterialServant : null,
-      privileges?.isRegularPioneer ? PRIVILEGE_LABELS.isRegularPioneer : null,
-      privileges?.isAuxiliaryPioneer ? PRIVILEGE_LABELS.isAuxiliaryPioneer : null,
-    ].filter(Boolean);
+    const labels = getPrivilegeLabels(privileges, t);
 
     return labels.length > 0 ? labels.join(', ') : t('fieldService.managerPanel.noPrivileges');
   };

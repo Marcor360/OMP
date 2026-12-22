@@ -4,7 +4,6 @@ import { Ionicons } from '@expo/vector-icons';
 
 import { SearchField } from '@/src/components/forms/SearchField';
 import { ThemedText } from '@/src/components/themed-text';
-import { OUTGOING_TALK_BLOCK_MESSAGE } from '@/src/modules/assignments/utils/outgoing-talks';
 import { ActiveCongregationUser } from '@/src/services/users/active-users-service';
 import { useAppColors, type AppColors as AppColorSet } from '@/src/styles';
 import { ParticipantAssignment } from '@/src/types/midweek-meeting';
@@ -32,7 +31,7 @@ export function ParticipantSelectorField({
   onRemove,
   error,
   allowManual = true,
-  title = 'Participante',
+  title,
   canRemove = true,
   blockedUserIds,
 }: ParticipantSelectorFieldProps) {
@@ -82,7 +81,7 @@ export function ParticipantSelectorField({
   return (
     <View style={styles.container}>
       <View style={styles.rowBetween}>
-        <ThemedText style={styles.title}>{title}</ThemedText>
+        <ThemedText style={styles.title}>{title ?? t('meetings.part.participant')}</ThemedText>
         {canRemove && onRemove ? (
           <TouchableOpacity onPress={onRemove} disabled={disabled} style={styles.removeButton}>
             <Ionicons name="trash-outline" size={16} color={colors.error} />
@@ -205,7 +204,7 @@ export function ParticipantSelectorField({
                         {user.email ? <ThemedText style={styles.userOptionEmail}>{user.email}</ThemedText> : null}
                         {isBlocked ? (
                           <ThemedText style={styles.userOptionBlocked}>
-                            {OUTGOING_TALK_BLOCK_MESSAGE}
+                            {t('assignments.outgoingTalkBlocked')}
                           </ThemedText>
                         ) : null}
                       </TouchableOpacity>

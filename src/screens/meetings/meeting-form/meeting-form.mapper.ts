@@ -39,28 +39,12 @@ interface MarkerState {
 
 export const TYPE_OPTIONS: MeetingProgramType[] = ['midweek', 'weekend'];
 
-export const FORM_STEPS: { key: FormStepKey; title: string; subtitle: string }[] = [
-  { key: 'date', title: 'Semana', subtitle: 'Tipo y dia' },
-  { key: 'basic', title: 'Datos', subtitle: 'Lugar y enlace' },
-  { key: 'cleaning', title: 'Limpieza', subtitle: 'Modulos' },
-];
+export const FORM_STEPS = ['date', 'basic', 'cleaning'] as const satisfies FormStepKey[];
 
+/** Se guarda en Firestore como título de la reunión, por eso no depende del idioma de quien la crea. */
 export const DEFAULT_TITLE_BY_TYPE: Record<MeetingProgramType, string> = {
   midweek: 'Reunion Vida y Ministerio Cristianos',
   weekend: 'Reunion del fin de semana',
-};
-
-export const WEEKEND_MEETING_DAY_LABELS: Record<WeekendMeetingDay, string> = {
-  saturday: 'Sabado',
-  sunday: 'Domingo',
-};
-
-export const MIDWEEK_MEETING_DAY_LABELS: Record<MidweekMeetingDay, string> = {
-  monday: 'Lunes',
-  tuesday: 'Martes',
-  wednesday: 'Miercoles',
-  thursday: 'Jueves',
-  friday: 'Viernes',
 };
 
 export const MIDWEEK_MEETING_DAY_OPTIONS: { value: MidweekMeetingDay; offset: number }[] = [

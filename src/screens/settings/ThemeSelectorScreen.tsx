@@ -89,11 +89,7 @@ export function ThemeSelectorScreen() {
         {/* Información adicional */}
         <View style={styles.infoContainer}>
           <ThemedText style={styles.infoText} type="default">
-            {themeMode === 'system'
-              ? 'La aplicación usará el tema configurado en tu dispositivo.'
-              : themeMode === 'light'
-                ? 'La aplicación siempre usará el tema claro.'
-                : 'La aplicación siempre usará el tema oscuro.'}
+            {t(`theme.info.${themeMode}`)}
           </ThemedText>
         </View>
       </ScrollView>

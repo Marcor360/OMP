@@ -9,16 +9,20 @@ const LOCALE_TAGS: Record<SupportedLanguage, string> = {
   zh: 'zh-CN',
 };
 
-let activeLocale = LOCALE_TAGS.es;
+let activeLanguage: SupportedLanguage = 'es';
 
 export function getLocaleForLanguage(language: SupportedLanguage): string {
   return LOCALE_TAGS[language] ?? LOCALE_TAGS.es;
 }
 
 export function setActiveLocale(language: SupportedLanguage): void {
-  activeLocale = getLocaleForLanguage(language);
+  activeLanguage = language;
 }
 
 export function getActiveLocale(): string {
-  return activeLocale;
+  return getLocaleForLanguage(activeLanguage);
+}
+
+export function getActiveLanguage(): SupportedLanguage {
+  return activeLanguage;
 }

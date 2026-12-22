@@ -3,6 +3,7 @@ import React, { useCallback, useState } from 'react';
 import { StyleSheet, TouchableOpacity, View } from 'react-native';
 
 import { ErrorState } from '@/src/components/common/ErrorState';
+import { useI18n } from '@/src/i18n/index';
 import { LoadingState } from '@/src/components/common/LoadingState';
 import { PageHeader } from '@/src/components/layout/PageHeader';
 import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
@@ -35,6 +36,7 @@ const noop = (): void => undefined;
 export function OrganizationChart() {
   const colors = useAppColors();
   const styles = createStyles(colors);
+  const { t } = useI18n();
   const { showToast } = useToast();
   const { appUser, congregationId, loadingProfile } = useUser();
   const layout = useResponsiveOrganizationLayout();
@@ -47,7 +49,7 @@ export function OrganizationChart() {
 
   const handleRegenerate = useCallback(async () => {
     if (!canManage) {
-      showAlert('Error', getErrorText('PER-014'));
+      showAlert(t('common.error'), getErrorText('PER-014'));
       return;
     }
 
@@ -55,10 +57,10 @@ export function OrganizationChart() {
       setSaving(true);
       const result = await regenerateOrgChart();
       await orgChart.refresh();
-      showToast(result.warnings.length > 0 ? result.warnings[0] : 'Organigrama generado con exito');
+      showToast(result.warnings[0] ?? t('organizationChart.generated'));
     } catch (requestError) {
       showAlert(
-        'Error',
+        t('common.error'),
         isPermissionDeniedError(requestError)
           ? getErrorText('PER-014')
           : formatFirestoreError(requestError)
@@ -66,7 +68,7 @@ export function OrganizationChart() {
     } finally {
       setSaving(false);
     }
-  }, [canManage, orgChart, showToast]);
+  }, [canManage, orgChart, showToast, t]);
 
   const saveDepartment = async (
     department: Omit<Department, 'id' | 'createdAt' | 'updatedAt'> & { id?: string }
@@ -75,17 +77,17 @@ export function OrganizationChart() {
       setSaving(true);
       if (department.id) {
         await updateDepartment(department.congregationId, department.id, department);
-        showToast('Departamento actualizado con exito');
+        showToast(t('organizationChart.departmentUpdated'));
       } else {
         await createDepartment(department);
-        showToast('Departamento creado con exito');
+        showToast(t('organizationChart.departmentCreated'));
       }
       setDepartmentModalOpen(false);
       setEditingDepartment(null);
       await orgChart.refresh();
     } catch (requestError) {
       showAlert(
-        'Error',
+        t('common.error'),
         isPermissionDeniedError(requestError)
           ? getErrorText('PER-014')
           : formatFirestoreError(requestError)
@@ -97,22 +99,22 @@ export function OrganizationChart() {
 
   const handleSeedDefaultDepartments = async () => {
     if (!congregationId) {
-      showAlert('Error', getErrorText('SES-004'));
+      showAlert(t('common.error'), getErrorText('SES-004'));
       return;
     }
     if (!canManage) {
-      showAlert('Error', getErrorText('PER-014'));
+      showAlert(t('common.error'), getErrorText('PER-014'));
       return;
     }
 
     try {
       setSaving(true);
       await seedDefaultDepartments(congregationId);
-      showToast('Departamentos base creados con exito');
+      showToast(t('organizationChart.baseDepartmentsCreated'));
       await orgChart.refresh();
     } catch (requestError) {
       showAlert(
-        'Error',
+        t('common.error'),
         isPermissionDeniedError(requestError)
           ? getErrorText('PER-014')
           : getErrorText('ORG-002')
@@ -123,7 +125,7 @@ export function OrganizationChart() {
   };
 
   if (loadingProfile || orgChart.loading) {
-    return <LoadingState message="Cargando organigrama..." />;
+    return <LoadingState message={t('organizationChart.loading')} />;
   }
 
   if (!canView) {
@@ -140,7 +142,7 @@ export function OrganizationChart() {
   return (
     <ScreenContainer scrollable={layout.isMobile} padded={false}>
       <PageHeader
-        title="Organigrama Congregacional"
+        title={t('organizationChart.title')}
         showBack
         actions={
           canManage ? (
@@ -163,7 +165,7 @@ export function OrganizationChart() {
               >
                 <Ionicons name="sync-outline" size={18} color={colors.onPrimary} />
                 <ThemedText style={styles.primaryHeaderButtonText}>
-                  {saving ? 'Generando...' : 'Generar organigrama'}
+                  {t(saving ? 'organizationChart.generating' : 'organizationChart.generate')}
                 </ThemedText>
               </TouchableOpacity>
             </View>
@@ -175,7 +177,7 @@ export function OrganizationChart() {
         {orgChart.tree.warnings.map((warning) => (
           <View key={warning} style={styles.warningBanner}>
             <Ionicons name="warning-outline" size={16} color={colors.warning} />
-            <ThemedText style={styles.warningText}>{warning}</ThemedText>
+            <ThemedText style={styles.warningText}>{t(`organizationChart.warning.${warning}`)}</ThemedText>
           </View>
         ))}
 
@@ -183,7 +185,7 @@ export function OrganizationChart() {
           <View style={styles.emptyState}>
             <Ionicons name="git-network-outline" size={34} color={colors.textMuted} />
             <ThemedText style={styles.emptyTitle}>
-              Aun no hay organigrama configurado para esta congregacion.
+              {t('organizationChart.emptyDepartments')}
             </ThemedText>
             {canManage ? (
               <View style={styles.emptyActions}>
@@ -192,14 +194,14 @@ export function OrganizationChart() {
                   onPress={handleRegenerate}
                   disabled={saving}
                 >
-                  <ThemedText style={styles.emptyButtonText}>Generar organigrama</ThemedText>
+                  <ThemedText style={styles.emptyButtonText}>{t('organizationChart.generate')}</ThemedText>
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={[styles.secondaryButton, saving && styles.disabledButton]}
                   onPress={handleSeedDefaultDepartments}
                   disabled={saving}
                 >
-                  <ThemedText style={styles.secondaryButtonText}>Crear departamentos base</ThemedText>
+                  <ThemedText style={styles.secondaryButtonText}>{t('organizationChart.createBaseDepartments')}</ThemedText>
                 </TouchableOpacity>
               </View>
             ) : null}
@@ -208,7 +210,7 @@ export function OrganizationChart() {
           <View style={styles.emptyState}>
             <Ionicons name="git-network-outline" size={34} color={colors.textMuted} />
             <ThemedText style={styles.emptyTitle}>
-              Aun no hay asignaciones. Asigna puestos de servicio a los usuarios y genera el organigrama.
+              {t('organizationChart.emptyAssignments')}
             </ThemedText>
             {canManage ? (
               <TouchableOpacity
@@ -216,7 +218,7 @@ export function OrganizationChart() {
                 onPress={handleRegenerate}
                 disabled={saving}
               >
-                <ThemedText style={styles.emptyButtonText}>Generar organigrama</ThemedText>
+                <ThemedText style={styles.emptyButtonText}>{t('organizationChart.generate')}</ThemedText>
               </TouchableOpacity>
             ) : null}
           </View>
