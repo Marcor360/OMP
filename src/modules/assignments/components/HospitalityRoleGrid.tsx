@@ -25,6 +25,8 @@ type HospitalityRoleGridProps = {
   formatDate: (dateKey: string) => string;
   roleLabel: (roleKey: HospitalityRoleKey) => string;
   conflictFor: (row: HospitalityPlanningRow, roleKey: HospitalityRoleKey) => string | undefined;
+  /** Por que el planificador propuso a esta persona. */
+  choiceReasonFor?: (row: HospitalityPlanningRow, roleKey: HospitalityRoleKey) => string | undefined;
   onSelectRole: (row: HospitalityPlanningRow, roleKey: HospitalityRoleKey) => void;
 };
 
@@ -46,6 +48,7 @@ export function HospitalityRoleGrid({
   formatDate,
   roleLabel,
   conflictFor,
+  choiceReasonFor,
   onSelectRole,
 }: HospitalityRoleGridProps) {
   const colors = useAppColors();
@@ -86,6 +89,7 @@ export function HospitalityRoleGrid({
                     const userId = row.assignments[roleKey];
                     const selectedName = userId ? usersById.get(userId)?.displayName : undefined;
                     const conflict = conflictFor(row, roleKey);
+                    const choiceReason = selectedName && !conflict ? choiceReasonFor?.(row, roleKey) : undefined;
                     return (
                       <TouchableOpacity
                         key={`${row.meetingId}-${column}`}
@@ -94,11 +98,13 @@ export function HospitalityRoleGrid({
                         disabled={disabled}
                         accessibilityRole="button"
                         accessibilityLabel={`${roleLabel(roleKey)}, ${formatDate(row.meetingDate)}`}
+                        accessibilityHint={choiceReason}
                       >
                         <ThemedText style={[styles.userName, !selectedName && styles.unassigned]} numberOfLines={2}>
                           {selectedName ?? (published ? awaitingLabel : unassignedLabel)}
                         </ThemedText>
                         {conflict ? <ThemedText style={styles.conflict} numberOfLines={2}>{conflict}</ThemedText> : null}
+                        {choiceReason ? <ThemedText style={styles.choiceReason} numberOfLines={2}>{choiceReason}</ThemedText> : null}
                         {published && selectedName ? <ThemedText style={styles.editHint}>↻</ThemedText> : null}
                       </TouchableOpacity>
                     );
@@ -138,5 +144,6 @@ const createStyles = (colors: AppColorSet) => StyleSheet.create({
   userName: { color: colors.textPrimary, fontSize: 11, fontWeight: '700', textAlign: 'center' },
   unassigned: { color: colors.textMuted, fontWeight: '500', fontStyle: 'italic' },
   conflict: { color: colors.error, fontSize: 9, fontWeight: '700', textAlign: 'center', marginTop: 3 },
+  choiceReason: { color: colors.textMuted, fontSize: 9, textAlign: 'center', marginTop: 3 },
   editHint: { color: colors.primary, fontSize: 12, marginTop: 3 },
 });

@@ -6,8 +6,10 @@ import {
   buildItemsFromRows,
   buildRowsFromMeetings,
   publishedAssignmentAction,
+  rolesForMeetingType,
   selectInitialHospitalitySchedule,
 } from '@/src/modules/assignments/hooks/useHospitalityScheduleBuilder';
+import { explainAutomaticChoices } from '../utils/choice-explanations';
 import { canArchiveHospitalitySchedule } from '@/src/modules/assignments/components/HospitalityScheduleSetup';
 import type { HospitalitySchedule, HospitalityScheduleItem } from '@/src/types/hospitality-microphones';
 import type { Meeting } from '@/src/types/meeting';
@@ -182,4 +184,28 @@ it('never fills a vacancy with someone who is unavailable that day', () => {
   }];
   const filled = fillHospitalityVacancies(rows, users, DEFAULT_OPTIONAL_ROLES, {});
   expect(filled.map((row) => row.assignments.audioVideo)).toEqual([undefined, 'traveler']);
+});
+
+it('explains every fair choice of the engine without contradicting it', () => {
+  const rows = buildRowsFromMeetings(['2027-01-03', '2027-01-10', '2027-01-17', '2027-02-07'].map((meetingDate) => (
+    { id: meetingDate, type: 'weekend', meetingDate })) as unknown as Meeting[]);
+  rows[1].assignments.microphoneOne = 'p3';
+  const users = Array.from({ length: 12 }, (_, index) => ({
+    uid: `p${index}`, displayName: `p${index}`, congregationId: 'c', isActive: true, isElder: true, isMinisterialServant: false,
+    participation: {
+      roles: ['chairman', 'microphone', 'attendant', 'audioVideo', 'watchtowerReader'] as ParticipationRole[], monthlyLimit: 8,
+    },
+  }));
+  const history = [{ uid: 'p0', date: '2026-12-27' }, { uid: 'p1', date: '2026-12-20' }];
+  const filled = fillHospitalityVacancies(rows, users, DEFAULT_OPTIONAL_ROLES, {}, history).map((row, index) => ({
+    ...row,
+    automatic: Object.fromEntries(Object.keys(row.assignments)
+      .filter((role) => !rows[index].assignments[role as keyof typeof row.assignments]).map((role) => [role, true])),
+  }));
+  const reasons = [...explainAutomaticChoices({
+    rows: filled, users, history, outgoing: {}, roleKeysFor: (row) => rolesForMeetingType(row.meetingType),
+  }).values()].map((choice) => choice.reason);
+  expect(reasons).toHaveLength(27);
+  expect(reasons).not.toContain('balance');
+  expect(reasons).not.toContain('outdated');
 });

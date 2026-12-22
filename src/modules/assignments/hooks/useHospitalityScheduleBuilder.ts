@@ -4,7 +4,8 @@ import { draftNamespace, type LocalPlanningDraft, latestPlanningDraft, planningD
 import { meetingStartMinute, programReservations } from '@/functions/src/shared/participation';
 import { unavailableUserIdsOn } from '@/functions/src/shared/unavailability';
 import { isHospitalityMicrophonesControlledReader } from '../utils/meeting-readers';
-import { isEligibleForHospitalityRole } from '../utils/hospitality-eligibility';
+import { choiceKey, explainAutomaticChoices } from '../utils/choice-explanations';
+import { createParticipationTally, isAvailableForSlot, isCandidateForSlot } from '../utils/planning-fairness';
 import { explainHospitalityVacancies, unavailableForRole } from '../utils/vacancy-diagnostics';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
@@ -209,22 +210,15 @@ export function fillHospitalityVacancies(
   rows: HospitalityPlanningRow[], users: ActiveCongregationUser[], optional: HospitalityOptionalRoles,
   outgoing: Record<string, Set<string>>, history: PlanningAvailability['history'] = []
 ): HospitalityPlanningRow[] {
-  const counts = new Map<string, number>();
-  const lastDate = new Map<string, string>();
-  function record(uid: string, date: string) {
-    const key = date.slice(0, 7) + uid;
-    counts.set(key, (counts.get(key) ?? 0) + 1);
-    if (date > (lastDate.get(uid) ?? '')) lastDate.set(uid, date);
-  }
+  const tally = createParticipationTally(history);
   const ordered = [...rows].sort((a, b) => a.meetingDate.localeCompare(b.meetingDate) || a.meetingId.localeCompare(b.meetingId));
   const uniqueUsers = [...new Map(users.map(user => [user.uid, user])).values()];
-  for (const entry of history) record(entry.uid, entry.date);
   const planned = new Set<string>();
   for (const row of ordered) {
     for (const role of rolesForMeetingType(row.meetingType, optional)) {
       const uid = row.assignments[role];
       if (uid) {
-        record(uid, row.meetingDate);
+        tally.record(uid, row.meetingDate);
         planned.add(uid);
       }
     }
@@ -233,52 +227,39 @@ export function fillHospitalityVacancies(
   const capacities = uniqueUsers.flatMap(user => {
     if (!user.isActive || !user.participation || user.participation.exhausted) return [];
     const monthly = Object.fromEntries(monthKeys.map(month => [
-      month, Math.max(0, user.participation!.monthlyLimit - (counts.get(month + user.uid) ?? 0)),
+      month, Math.max(0, user.participation!.monthlyLimit - tally.count(user.uid, month)),
     ]));
     const total = user.participation.once ? (planned.has(user.uid) ? 0 : 1) : Object.values(monthly).reduce((sum, value) => sum + value, 0);
     return [{ uid: user.uid, monthly, total }];
   });
-  const slotId = (meeting: string, role: HospitalityRoleKey) => JSON.stringify([meeting, role]);
-  const available = (row: HospitalityPlanningRow, role: HospitalityRoleKey, user: ActiveCongregationUser) =>
-    user.isActive && Boolean(user.participation) && isEligibleForHospitalityRole(user, role)
-    && !Object.values(row.assignments).includes(user.uid) && !unavailableForRole(row, role, user.uid)
-    && !(row.meetingType === 'weekend' && outgoing[row.meetingDate]?.has(user.uid));
   const slots: PlanningSlot[] = ordered.flatMap(row => rolesForMeetingType(row.meetingType, optional)
     .filter(role => !row.assignments[role])
     .map(role => ({
-      id: slotId(row.meetingId, role), meeting: row.meetingId, month: row.meetingDate.slice(0, 7),
-      candidates: uniqueUsers.filter(user => available(row, role, user)).sort((left, right) =>
-        (counts.get(row.meetingDate.slice(0, 7) + left.uid) ?? 0) - (counts.get(row.meetingDate.slice(0, 7) + right.uid) ?? 0)
-        || (lastDate.get(left.uid) ?? '').localeCompare(lastDate.get(right.uid) ?? '') || left.uid.localeCompare(right.uid)
-      ).map(user => user.uid),
+      id: choiceKey(row.meetingId, role), meeting: row.meetingId, month: row.meetingDate.slice(0, 7),
+      candidates: uniqueUsers.filter(user => isAvailableForSlot(row, row.assignments, role, user, outgoing))
+        .map(user => user.uid).sort(tally.compare(row.meetingDate.slice(0, 7))),
     })));
   const preferred = new Map<string, string>();
   const filled = new Map<string, HospitalityPlanningRow>();
   for (const row of ordered) {
     const assignments = { ...row.assignments };
-    const count = (uid: string) => counts.get(row.meetingDate.slice(0, 7) + uid) ?? 0;
     const vacancies = rolesForMeetingType(row.meetingType, optional)
       .filter(role => !assignments[role])
       .map(role => ({
         role,
-        candidates: uniqueUsers.filter(user => user.isActive && user.participation
-          && (!user.participation.once || !planned.has(user.uid))
-          && count(user.uid) < user.participation.monthlyLimit && isEligibleForHospitalityRole(user, role)
-          && !Object.values(assignments).includes(user.uid) && !unavailableForRole(row, role, user.uid)
-          && !(row.meetingType === 'weekend' && outgoing[row.meetingDate]?.has(user.uid))),
+        candidates: uniqueUsers
+          .filter(user => isCandidateForSlot(row, assignments, role, user, outgoing, tally, planned))
+          .map(user => user.uid),
       }))
       .sort((left, right) => left.candidates.length - right.candidates.length);
-    for (const vacancy of vacancies) {
-      const { role } = vacancy;
-      const candidates = vacancy.candidates.filter(user => !Object.values(assignments).includes(user.uid));
-      candidates.sort((a, b) => count(a.uid) - count(b.uid)
-        || (lastDate.get(a.uid) ?? '').localeCompare(lastDate.get(b.uid) ?? '')
-        || a.uid.localeCompare(b.uid));
-      if (candidates.length) {
-        assignments[role] = candidates[0].uid;
-        preferred.set(slotId(row.meetingId, role), candidates[0].uid);
-        planned.add(candidates[0].uid);
-        record(candidates[0].uid, row.meetingDate);
+    for (const { role, candidates } of vacancies) {
+      const [uid] = candidates.filter(candidate => !Object.values(assignments).includes(candidate))
+        .sort(tally.compare(row.meetingDate.slice(0, 7)));
+      if (uid) {
+        assignments[role] = uid;
+        preferred.set(choiceKey(row.meetingId, role), uid);
+        planned.add(uid);
+        tally.record(uid, row.meetingDate);
       }
     }
     filled.set(row.meetingId, { ...row, assignments });
@@ -289,7 +270,7 @@ export function fillHospitalityVacancies(
     const assignments = { ...row.assignments };
     for (const role of rolesForMeetingType(row.meetingType, optional)) {
       if (!assignments[role]) {
-        const uid = matched.get(slotId(row.meetingId, role));
+        const uid = matched.get(choiceKey(row.meetingId, role));
         if (uid) assignments[role] = uid;
       }
     }
@@ -829,6 +810,23 @@ export function useHospitalityScheduleBuilder() {
     rows, users, outgoing: outgoingByDate, history,
     roleKeysFor: row => rolesForMeetingType(row.meetingType, optionalRoles),
   }), [history, isPublishedView, optionalRoles, outgoingByDate, rows, users]);
+  // Motivo de cada persona que propuso el planificador; lo elegido a mano no lleva explicacion.
+  const choices = useMemo(() => isPublishedView ? null : explainAutomaticChoices({
+    rows, users, outgoing: outgoingByDate, history,
+    roleKeysFor: row => rolesForMeetingType(row.meetingType, optionalRoles),
+  }), [history, isPublishedView, optionalRoles, outgoingByDate, rows, users]);
+  const choiceReason = useCallback((row: HospitalityPlanningRow, roleKey: HospitalityRoleKey): string | undefined => {
+    const choice = choices?.get(choiceKey(row.meetingId, roleKey));
+    return choice && t(`hospitality.choiceReasons.${choice.reason}`);
+  }, [choices, t]);
+  const choiceDetail = useCallback((row: HospitalityPlanningRow, roleKey: HospitalityRoleKey): string | undefined => {
+    const choice = choices?.get(choiceKey(row.meetingId, roleKey));
+    return choice && t('hospitality.choiceDetail', {
+      reason: t(`hospitality.choiceDetails.${choice.reason}`),
+      month: choice.monthlyCount,
+      candidates: choice.candidateCount,
+    });
+  }, [choices, t]);
   const windowValidation = useMemo(() => {
     const parsedStart = parseDateKey(startDate);
     const parsedEnd = parseDateKey(endDate);
@@ -1071,7 +1069,7 @@ export function useHospitalityScheduleBuilder() {
       generateMeetings: handleGenerateMeetings,
       archiveSchedule: (schedule: HospitalitySchedule) => void handleArchiveSchedule(schedule),
     },
-    helpers: { compactDate: (dateKey: string) => compactDate(dateKey, locale), cellConflict },
+    helpers: { compactDate: (dateKey: string) => compactDate(dateKey, locale), cellConflict, choiceReason, choiceDetail },
     t,
   };
 }
