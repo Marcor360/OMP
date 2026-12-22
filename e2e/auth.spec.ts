@@ -530,3 +530,65 @@ test('a member registers and deletes an absence from the profile', async ({ page
   await deleteButton.click();
   await expect(page.getByText('Sin ausencias registradas')).toBeVisible({ timeout: 15_000 });
 });
+
+test('rotates cleaning groups by turn, continues the last program and saves the draft', async ({ page, adminScenario, environment }) => {
+  const congregationPath = `congregations/${adminScenario.congregationId}`;
+  const groupNames: Record<string, string> = { 'group-c': 'Grupo 1', 'group-b': 'Grupo 2', 'group-a': 'Grupo 10' };
+  const now = new Date();
+  await environment.withSecurityRulesDisabled(async (context) => {
+    const database = context.firestore();
+    // Las reglas exigen la forma completa de billing que escriben las Functions.
+    await setDoc(doc(database, congregationPath), {
+      billing: { enabled: false, provider: 'exempt', status: 'exempt', adminRestricted: false },
+    }, { merge: true });
+    for (const [id, name] of Object.entries(groupNames)) {
+      await setDoc(doc(database, `${congregationPath}/cleaningGroups/${id}`), {
+        name, description: '', congregationId: adminScenario.congregationId, groupType: 'standard',
+        memberIds: [], memberCount: 0, isActive: true, createdBy: adminScenario.uid, createdAt: now, updatedAt: now,
+      });
+    }
+    for (const days of [2, 9, 16, 23]) {
+      const date = new Date(now);
+      date.setDate(date.getDate() + days);
+      date.setHours(12, 0, 0, 0);
+      await setDoc(doc(database, `${congregationPath}/meetings/rotation-${days}`), {
+        type: 'weekend', meetingCategory: 'weekend', title: `Reunión ${days}`,
+        startDate: date, endDate: date, meetingDate: date, publicationStatus: 'awaiting_assignments',
+      });
+    }
+    await setDoc(doc(database, `${congregationPath}/cleaningSchedules/previous`), {
+      congregationId: adminScenario.congregationId, title: 'Programa anterior', status: 'published',
+      startDate: '2020-01-01', endDate: '2020-01-31',
+    });
+    await setDoc(doc(database, `${congregationPath}/cleaningSchedules/previous/items/last`), {
+      congregationId: adminScenario.congregationId, scheduleId: 'previous', meetingDate: '2020-01-30',
+      meetingType: 'weekend', cleaningGroupId: 'group-c', cleaningGroupName: 'Grupo 1', status: 'scheduled',
+    });
+  });
+
+  await login(page, adminScenario);
+  await page.goto('/cleaning/schedule');
+  await page.getByRole('button', { name: 'Repartir por turno' }).click();
+  await expect(page.getByText('Grupo 2: 2', { exact: true })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole('button', { name: 'Deshacer reparto' })).toBeVisible();
+
+  // window.alert bloquea el clic hasta aceptarse, así que se atiende desde el evento.
+  const saved = new Promise<string>((resolve) => {
+    page.once('dialog', (dialog) => {
+      resolve(dialog.message());
+      void dialog.accept();
+    });
+  });
+  await page.getByText('Guardar', { exact: true }).click();
+  expect(await saved).toContain('Borrador guardado');
+
+  await environment.withSecurityRulesDisabled(async (context) => {
+    const database = context.firestore();
+    const drafts = await getDocs(query(
+      collection(database, `${congregationPath}/cleaningSchedules`), where('status', '==', 'draft'),
+    ));
+    expect(drafts.size).toBe(1);
+    const items = await getDocs(collection(database, `${drafts.docs[0].ref.path}/items`));
+    expect(items.docs.map((item) => item.get('cleaningGroupName'))).toEqual(['Grupo 2', 'Grupo 10', 'Grupo 1', 'Grupo 2']);
+  });
+});

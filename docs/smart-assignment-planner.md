@@ -24,7 +24,11 @@ No se publica automáticamente el programa de la reunión ni se envían avisos d
 
 Pruebas unitarias del emparejamiento, elegibilidad y borradores; ejecutar CI con los arreglos de #5 y pruebas de integración. Verificar con los emuladores locales (`demo-omp`): usuario no autorizado, participante inactivo, mes agotado, autorización de una vez, conflicto del programa, borrador existente, publicación concurrente, entrega y ausencia de notificaciones en borrador. No usar datos reales en CI.
 
-Alcance inicial: hospitalidad/micrófonos, acomodadores, audio/video, presidente y lectores de las reuniones del planificador actual. Limpieza, discursos y el resto del programa necesitan adaptadores y reglas propias antes de extender el motor.
+Alcance inicial: hospitalidad/micrófonos, acomodadores, audio/video, presidente y lectores de las reuniones del planificador actual. Los discursos necesitan adaptadores y reglas propias antes de extender el motor. La limpieza y las partes de la reunión se reparten aparte, como se explica abajo.
+
+## Rotación de limpieza
+
+El programa de limpieza no usa este motor: reparte grupos, no personas, y por eso no genera conflictos con otras asignaciones. `src/modules/cleaning/utils/cleaning-rotation.ts` da cada reunión al grupo que lleva más tiempo sin limpiar, en el orden natural de los nombres, y continúa desde el último programa publicado. Respeta las elecciones manuales y las reuniones reservadas para varios grupos. Volver a repartir pide confirmación y no cambia reuniones pasadas. Nada se guarda hasta pulsar Guardar o Publicar.
 
 ## Partes de la reunión
 
