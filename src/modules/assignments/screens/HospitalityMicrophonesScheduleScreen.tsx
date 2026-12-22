@@ -159,6 +159,7 @@ function PlannerScreen() {
               formatDate={helpers.compactDate}
               roleLabel={roleLabel}
               conflictFor={helpers.cellConflict}
+              choiceReasonFor={helpers.choiceReason}
               onSelectRole={picker.open}
             />
           ) : (
@@ -185,6 +186,7 @@ function PlannerScreen() {
                       formatDate={helpers.compactDate}
                       roleLabel={roleLabel}
                       conflictFor={helpers.cellConflict}
+                      choiceReasonFor={helpers.choiceReason}
                       onToggle={() => setExpandedMeetingId((current) => current === row.meetingId ? null : row.meetingId)}
                       onSelectRole={picker.open}
                     />
@@ -223,6 +225,7 @@ function PlannerScreen() {
         visible={picker.visible}
         title={picker.roleKey ? roleLabel(picker.roleKey) : t('hospitality.selectUser')}
         subtitle={picker.row ? helpers.compactDate(picker.row.meetingDate) : undefined}
+        note={picker.row && picker.roleKey ? helpers.choiceDetail(picker.row, picker.roleKey) : undefined}
         users={filterEligibleUsers(builder.users, picker.roleKey)}
         selectedUserId={picker.selectedUserId}
         disabledReasons={picker.disabledReasons}

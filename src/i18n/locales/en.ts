@@ -1195,6 +1195,23 @@ export const en = {
       outgoingTalk: 'Authorized people have an outgoing talk that weekend',
       capacity: 'Covering it would leave another position empty; assign it manually if you prefer',
     },
+    choiceReasons: {
+      onlyCandidate: 'Only one available',
+      fewestAssignments: 'Fewest assignments this month',
+      longestRest: 'Longest time without serving',
+      tied: 'Tie; fixed order',
+      balance: 'Balances the list',
+      outdated: 'Review: something changed',
+    },
+    choiceDetails: {
+      onlyCandidate: 'Suggested by the planner as the only person available for this position.',
+      fewestAssignments: 'Suggested by the planner for having fewer assignments this month than the others available.',
+      longestRest: 'Suggested by the planner because assignments this month were tied and this person had gone longest without serving.',
+      tied: 'Suggested by the planner among people tied on assignments and time without serving. A fixed order breaks the tie.',
+      balance: 'Suggested by the planner, although someone else would now come first. It may have kept another position from being empty, or the list changed afterwards.',
+      outdated: 'Suggested by the planner, but the list or the profile changed and this person no longer qualifies for this position. Please review it.',
+    },
+    choiceDetail: '{{reason}} Other assignments counted that month: {{month}}. People available for the position: {{candidates}}.',
     monthlyLimit: 'Monthly participation limit',
     participation: 'Authorized participation',
     participationRoles: {

@@ -19,6 +19,8 @@ type UserPickerModalProps = {
   visible: boolean;
   title: string;
   subtitle?: string;
+  /** Explicacion de la seleccion actual, bajo el encabezado. */
+  note?: string;
   users: ActiveCongregationUser[];
   selectedUserId?: string;
   disabledReasons?: Record<string, string>;
@@ -47,6 +49,7 @@ export function UserPickerModal({
   visible,
   title,
   subtitle,
+  note,
   users,
   selectedUserId,
   disabledReasons = {},
@@ -88,6 +91,7 @@ export function UserPickerModal({
             <View style={styles.headerText}>
               <ThemedText style={styles.title}>{title}</ThemedText>
               {subtitle ? <ThemedText style={styles.subtitle}>{subtitle}</ThemedText> : null}
+              {note ? <ThemedText style={styles.note}>{note}</ThemedText> : null}
             </View>
             <TouchableOpacity
               style={styles.closeButton}
@@ -178,6 +182,7 @@ const createStyles = (colors: AppColorSet) => StyleSheet.create({
   headerText: { flex: 1, gap: 2 },
   title: { color: colors.textPrimary, fontSize: 17, fontWeight: '800' },
   subtitle: { color: colors.textMuted, fontSize: 12 },
+  note: { color: colors.textSecondary, fontSize: 13, marginTop: 4 },
   closeButton: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center', borderRadius: 20 },
   searchWrap: { margin: 12 },
   clearOption: { minHeight: 44, marginHorizontal: 12, marginBottom: 6, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 10, backgroundColor: colors.backgroundLight },

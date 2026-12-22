@@ -1195,6 +1195,23 @@ export const es = {
       outgoingTalk: 'Los autorizados tienen discurso fuera ese fin de semana',
       capacity: 'Cubrirlo dejaría vacío otro puesto; asígnalo manualmente si lo prefieres',
     },
+    choiceReasons: {
+      onlyCandidate: 'Único disponible',
+      fewestAssignments: 'Menos asignaciones este mes',
+      longestRest: 'Más tiempo sin participar',
+      tied: 'Empate; orden fijo',
+      balance: 'Equilibrio de la lista',
+      outdated: 'Revisar: hubo cambios',
+    },
+    choiceDetails: {
+      onlyCandidate: 'Propuesto por el planificador porque era el único disponible para este puesto.',
+      fewestAssignments: 'Propuesto por el planificador porque tenía menos asignaciones este mes que los demás disponibles.',
+      longestRest: 'Propuesto por el planificador porque empataba en asignaciones del mes y llevaba más tiempo sin participar.',
+      tied: 'Propuesto por el planificador entre personas empatadas en asignaciones y en tiempo sin participar. El empate se resuelve con un orden fijo.',
+      balance: 'Propuesto por el planificador, aunque ahora otra persona iría antes. Pudo ser para no dejar vacío otro puesto o porque la lista cambió después.',
+      outdated: 'Propuesto por el planificador, pero la lista o su perfil cambiaron y ya no cumple para este puesto. Conviene revisarlo.',
+    },
+    choiceDetail: '{{reason}} Otras asignaciones consideradas ese mes: {{month}}. Personas disponibles para el puesto: {{candidates}}.',
     monthlyLimit: 'Máximo de participaciones por mes',
     participation: 'Participación autorizada',
     participationRoles: {

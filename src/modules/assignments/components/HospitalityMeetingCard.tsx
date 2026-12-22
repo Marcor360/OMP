@@ -25,6 +25,8 @@ type HospitalityMeetingCardProps = {
   formatDate: (dateKey: string) => string;
   roleLabel: (roleKey: HospitalityRoleKey) => string;
   conflictFor: (row: HospitalityPlanningRow, roleKey: HospitalityRoleKey) => string | undefined;
+  /** Por que el planificador propuso a esta persona. */
+  choiceReasonFor?: (row: HospitalityPlanningRow, roleKey: HospitalityRoleKey) => string | undefined;
   onToggle: () => void;
   onSelectRole: (row: HospitalityPlanningRow, roleKey: HospitalityRoleKey) => void;
 };
@@ -44,6 +46,7 @@ export function HospitalityMeetingCard({
   formatDate,
   roleLabel,
   conflictFor,
+  choiceReasonFor,
   onToggle,
   onSelectRole,
 }: HospitalityMeetingCardProps) {
@@ -89,6 +92,7 @@ export function HospitalityMeetingCard({
             const userId = row.assignments[roleKey];
             const selectedName = userId ? usersById.get(userId)?.displayName : undefined;
             const conflict = conflictFor(row, roleKey);
+            const choiceReason = selectedName && !conflict ? choiceReasonFor?.(row, roleKey) : undefined;
             return (
               <TouchableOpacity
                 key={roleKey}
@@ -97,6 +101,7 @@ export function HospitalityMeetingCard({
                 disabled={disabled}
                 accessibilityRole="button"
                 accessibilityLabel={`${roleLabel(roleKey)}, ${formatDate(row.meetingDate)}`}
+                accessibilityHint={choiceReason}
               >
                 <View style={styles.roleText}>
                   <ThemedText style={styles.roleTitle}>{roleLabel(roleKey)}</ThemedText>
@@ -104,6 +109,7 @@ export function HospitalityMeetingCard({
                     {selectedName ?? (published ? awaitingLabel : unassignedLabel)}
                   </ThemedText>
                   {conflict ? <ThemedText style={styles.conflict}>{conflict}</ThemedText> : null}
+                  {choiceReason ? <ThemedText style={styles.choiceReason}>{choiceReason}</ThemedText> : null}
                 </View>
                 {published ? (
                   <ThemedText style={styles.substitute}>{substituteLabel}</ThemedText>
@@ -138,5 +144,6 @@ const createStyles = (colors: AppColorSet) => StyleSheet.create({
   assignee: { color: colors.textSecondary, fontSize: 12 },
   unassigned: { color: colors.textMuted, fontStyle: 'italic' },
   conflict: { color: colors.error, fontSize: 10, fontWeight: '700' },
+  choiceReason: { color: colors.textMuted, fontSize: 11 },
   substitute: { color: colors.primary, fontSize: 11, fontWeight: '800' },
 });
