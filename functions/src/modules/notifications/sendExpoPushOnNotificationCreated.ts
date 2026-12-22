@@ -5,9 +5,9 @@ import { logger } from 'firebase-functions/v2';
 import { onDocumentCreated } from 'firebase-functions/v2/firestore';
 
 import { adminDb } from '../../config/firebaseAdmin.js';
-import { durableBackoffMs, expoErrorCode, isPermanentExpoResult, isTransientTransportError, sanitizePushError } from './push-dispatch.helpers.js';
+import { expoPushSecrets, getExpoClient } from './expo-push-client.js';
+import { classifyPushRequestFailure, durableBackoffMs, expoErrorCode, isPermanentExpoResult, isTransientTransportError, sanitizePushError } from './push-dispatch.helpers.js';
 
-const expo = new Expo();
 const MAX_PUSH_ATTEMPTS = 3;
 
 const triggerOptions = {
@@ -15,6 +15,7 @@ const triggerOptions = {
   timeoutSeconds: 60,
   memory: '256MiB' as const,
   maxInstances: 3,
+  secrets: expoPushSecrets(),
 };
 
 const asStringArray = (value: unknown): string[] => {
@@ -57,7 +58,7 @@ const sendWithRetry = async (messages: ExpoPushMessage[]): Promise<ExpoPushTicke
   let attempt = 0;
   while (true) {
     try {
-      return await expo.sendPushNotificationsAsync(messages);
+      return await getExpoClient().sendPushNotificationsAsync(messages);
     } catch (error) {
       attempt += 1;
       if (attempt >= MAX_PUSH_ATTEMPTS || !isTransientTransportError(error)) throw error;
@@ -203,6 +204,7 @@ export const sendExpoPushOnNotificationCreated = onDocumentCreated(
       return;
     }
 
+    const expo = getExpoClient();
     const chunks = expo.chunkPushNotifications(messages);
 
     for (const chunk of chunks) {
@@ -274,7 +276,16 @@ export const sendExpoPushOnNotificationCreated = onDocumentCreated(
         for (const receiptIds of expo.chunkPushNotificationReceiptIds(
           Array.from(receiptToToken.keys())
         )) {
-          const receipts = await expo.getPushNotificationReceiptsAsync(receiptIds);
+          // Los tickets ya están guardados como `sent`: si esta consulta anticipada
+          // falla, el worker de receipts la repite. No debe reencolar el envío.
+          const receipts = await expo.getPushNotificationReceiptsAsync(receiptIds).catch((error: unknown) => {
+            logger.warn('Expo push receipts deferred to worker', {
+              congregationId,
+              notificationId,
+              error: sanitizePushError(error),
+            });
+            return {};
+          });
           await Promise.all(Object.entries(receipts).map(async ([receiptId, receipt]) => {
             const tokenValue = receiptToToken.get(receiptId);
             const tokenDoc = tokenValue ? tokenDocsByToken.get(tokenValue) : null;
@@ -303,22 +314,23 @@ export const sendExpoPushOnNotificationCreated = onDocumentCreated(
           ));
         }
       } catch (error) {
-        const transient = isTransientTransportError(error);
+        const { errorClass, retryable } = classifyPushRequestFailure(error);
         await Promise.all(chunk.map(async (message) => {
           const tokenValue = Array.isArray(message.to) ? message.to[0] : message.to;
           const dispatchRef = typeof tokenValue === 'string' ? dispatchRefsByToken.get(tokenValue) : null;
           if (!dispatchRef) return;
-          await dispatchRef.set(transient ? {
+          await dispatchRef.set(retryable ? {
             status: 'pending', leaseUntil: FieldValue.delete(), nextAttemptAt: Timestamp.fromMillis(Date.now() + durableBackoffMs(1)),
-            lastErrorClass: 'transport', lastErrorMessage: sanitizePushError(error), updatedAt: FieldValue.serverTimestamp(),
+            lastErrorClass: errorClass, lastErrorMessage: sanitizePushError(error), updatedAt: FieldValue.serverTimestamp(),
           } : {
-            status: 'permanent_error', leaseUntil: FieldValue.delete(), lastErrorClass: 'transport_permanent',
+            status: 'permanent_error', leaseUntil: FieldValue.delete(), lastErrorClass: errorClass,
             lastErrorMessage: sanitizePushError(error), updatedAt: FieldValue.serverTimestamp(),
           }, { merge: true });
         }));
         logger.error('Expo push chunk failed', {
           congregationId,
           notificationId,
+          errorClass,
           error: sanitizePushError(error),
         });
       }

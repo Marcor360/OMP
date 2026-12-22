@@ -26,6 +26,28 @@ export const isTransientTransportError = (error: unknown): boolean => {
     /timeout|network|temporar|econnreset|socket hang up/i.test(message);
 };
 
+/** Expo rechaza la petición completa: token de acceso ausente, inválido o revocado. */
+export const isExpoAuthError = (error: unknown): boolean => {
+  if (typeof error !== 'object' || error === null) return false;
+  const { code, statusCode } = error as { code?: unknown; statusCode?: unknown };
+  return code === 'UNAUTHORIZED' || statusCode === 401 || statusCode === 403;
+};
+
+export type PushRequestFailure = {
+  errorClass: 'transport' | 'expo_unauthorized' | 'transport_permanent';
+  retryable: boolean;
+};
+
+/**
+ * Un fallo de credenciales se reintenta: afecta a todos los envíos hasta que se
+ * corrige el secreto, y descartarlos perdería avisos por un error de configuración.
+ */
+export const classifyPushRequestFailure = (error: unknown): PushRequestFailure => {
+  if (isExpoAuthError(error)) return { errorClass: 'expo_unauthorized', retryable: true };
+  if (isTransientTransportError(error)) return { errorClass: 'transport', retryable: true };
+  return { errorClass: 'transport_permanent', retryable: false };
+};
+
 export const durableBackoffMs = (attempt: number): number =>
   Math.min(6 * 60 * 60 * 1000, 60 * 1000 * 2 ** Math.max(0, attempt - 1));
 

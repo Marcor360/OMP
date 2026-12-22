@@ -319,7 +319,7 @@ Authentication / Firestore / Stripe / Push
 
 ### App Check
 
-Los callables críticos comparten una bandera de backend `ENFORCE_APPCHECK_CRITICAL_CALLABLES`, desplegada actualmente como `false`. No debe activarse hasta completar el bridge Expo de atestación nativa y la verificación de backend; el detalle está en [app-check-native-implementation.md](docs/app-check-native-implementation.md).
+Los callables críticos comparten una bandera de backend `ENFORCE_APPCHECK_CRITICAL_CALLABLES`, desplegada actualmente como `false`. El cliente ya puede enviar tokens desde Web (reCAPTCHA) y Android (Play Integrity), pero ambos están apagados por defecto e iOS aún no tiene proveedor. No debe activarse el enforcement hasta completar [app-check-rollout.md](docs/app-check-rollout.md).
 
 ## Modelo de datos
 
@@ -465,7 +465,9 @@ EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET=
 EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=
 EXPO_PUBLIC_FIREBASE_APP_ID=
 EXPO_PUBLIC_FIREBASE_MEASUREMENT_ID=
+EXPO_PUBLIC_FIREBASE_APPCHECK_RECAPTCHA_ENTERPRISE_SITE_KEY=
 EXPO_PUBLIC_FIREBASE_APPCHECK_RECAPTCHA_SITE_KEY=
+EXPO_PUBLIC_FIREBASE_APPCHECK_NATIVE=
 EXPO_PUBLIC_FIRESTORE_DEBUG=0
 ```
 
@@ -480,12 +482,14 @@ STRIPE_PRICE_OMP_80
 STRIPE_PRICE_OMP_150
 STRIPE_PRICE_OMP_250
 APP_BILLING_RETURN_URL
+EXPO_ACCESS_TOKEN (solo si EXPO_PUSH_AUTH_ENABLED=true)
 ```
 
-Parámetro de runtime no secreto:
+Parámetros de runtime no secretos:
 
 ```text
 ENFORCE_APPCHECK_CRITICAL_CALLABLES=false
+EXPO_PUSH_AUTH_ENABLED=false
 ```
 
 Configúralos con Firebase Secrets. Nunca confirmes `.env`, keystores, certificados, credenciales o archivos de logs.
@@ -728,6 +732,7 @@ Los cambios del 21 de diciembre de 2026 (#19 a #35) están en `main` pero no en 
 | [qa-notifications.md](docs/qa-notifications.md) | QA de push |
 | [qa-mobile-navigation.md](docs/qa-mobile-navigation.md) | QA móvil |
 | [app-check-rollout.md](docs/app-check-rollout.md) | Despliegue de App Check |
+| [push-security-rollout.md](docs/push-security-rollout.md) | Activación del push autenticado en Expo |
 | [app-check-native-implementation.md](docs/app-check-native-implementation.md) | Requisitos de atestación nativa de App Check |
 | [cache-strategy.md](docs/cache-strategy.md) | Estrategia de cache |
 | [testing.md](docs/testing.md) | Estrategia de pruebas |

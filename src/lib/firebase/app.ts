@@ -14,6 +14,7 @@ import { connectFunctionsEmulator, getFunctions } from 'firebase/functions';
 import { Platform } from 'react-native';
 
 import { logFirestoreConfig } from '@/src/services/firebase/firestore-debug';
+import { startAppCheck } from '@/src/lib/firebase/app-check';
 import { resolveFirebaseConfigValues } from '@/src/lib/firebase/firebase-config';
 
 const isDevelopment = typeof __DEV__ !== 'undefined' && __DEV__ === true;
@@ -52,32 +53,7 @@ export const isFirebaseConfigValid = missingEnvKeys.length === 0;
 
 export const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
 
-// App Check (solo web). Protege el backend frente a clientes no autorizados.
-// - Solo se activa en web y si hay site key configurada (no rompe nada si falta).
-// - El enforcement se activa por separado en la consola de Firebase tras validar trafico.
-// - App Check nativo (iOS/Android) requiere @react-native-firebase/app-check + dev build:
-//   queda como follow-up; el SDK JS solo soporta reCAPTCHA en web.
-if (Platform.OS === 'web' && typeof window !== 'undefined') {
-  const appCheckSiteKey = process.env.EXPO_PUBLIC_FIREBASE_APPCHECK_RECAPTCHA_SITE_KEY;
-  if (appCheckSiteKey) {
-    void import('firebase/app-check')
-      .then(({ initializeAppCheck, ReCaptchaV3Provider }) => {
-        // Token de depuracion para desarrollo local (no afecta produccion).
-        if (__DEV__) {
-          (
-            self as unknown as { FIREBASE_APPCHECK_DEBUG_TOKEN?: boolean }
-          ).FIREBASE_APPCHECK_DEBUG_TOKEN = true;
-        }
-        initializeAppCheck(app, {
-          provider: new ReCaptchaV3Provider(appCheckSiteKey),
-          isTokenAutoRefreshEnabled: true,
-        });
-      })
-      .catch(() => {
-        // No bloquear el arranque si App Check no carga.
-      });
-  }
-}
+startAppCheck(app);
 
 type FirebaseAuthWithReactNativePersistence = typeof FirebaseAuth & {
   getReactNativePersistence?: (storage: typeof AsyncStorage) => unknown;

@@ -1,14 +1,14 @@
 import { invalidateMatchingPushToken } from './push-token-version.js';
-import { Expo, ExpoPushReceipt } from 'expo-server-sdk';
+import type { ExpoPushReceipt } from 'expo-server-sdk';
 import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { logger } from 'firebase-functions/v2';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 
 import { adminDb } from '../../config/firebaseAdmin.js';
 import { logOperationalMetric } from '../../shared/observability.js';
+import { expoPushSecrets, getExpoClient } from './expo-push-client.js';
 import { durableBackoffMs, expoErrorCode, isPermanentExpoResult } from './push-dispatch.helpers.js';
 
-const expo = new Expo();
 const PAGE_SIZE = 200;
 
 const isDeviceNotRegistered = (receipt: ExpoPushReceipt): boolean =>
@@ -16,7 +16,7 @@ const isDeviceNotRegistered = (receipt: ExpoPushReceipt): boolean =>
 
 /** Revisa tickets que Expo aún no había convertido a receipt durante el trigger inicial. */
 export const processPendingExpoPushReceipts = onSchedule(
-  { schedule: 'every 5 minutes', region: 'us-central1', timeoutSeconds: 120, maxInstances: 1 },
+  { schedule: 'every 5 minutes', region: 'us-central1', timeoutSeconds: 120, maxInstances: 1, secrets: expoPushSecrets() },
   async () => {
     const startedAt = Date.now();
     const pending = await adminDb.collectionGroup('pushReceipts')
@@ -31,7 +31,7 @@ export const processPendingExpoPushReceipts = onSchedule(
       });
       return;
     }
-    const receipts = await expo.getPushNotificationReceiptsAsync(pending.docs.map((doc) => doc.id));
+    const receipts = await getExpoClient().getPushNotificationReceiptsAsync(pending.docs.map((doc) => doc.id));
     await Promise.all(pending.docs.map(async (doc) => {
       const receipt = receipts[doc.id];
       const data = doc.data();

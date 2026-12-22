@@ -18,6 +18,7 @@ OMP usa tres piezas:
 - No enviar notificaciones masivas sin segmentar por congregacion.
 - Nunca notificar usuarios de otra congregacion.
 - Desactivar tokens cuando Expo devuelva `DeviceNotRegistered`.
+- Los envíos pueden autenticarse con `EXPO_ACCESS_TOKEN`; ver [push-security-rollout.md](push-security-rollout.md).
 
 ## Pruebas
 
