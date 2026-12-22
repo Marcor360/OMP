@@ -1,3 +1,4 @@
+import type { MeetingPart } from '@/functions/src/shared/meeting-parts';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
@@ -83,6 +84,8 @@ export const useUserForm = (): UserFormController => {
   const [serviceAssignments, setServiceAssignments] = useState<UserServiceAssignment[]>([]);
   const [participationChanged, setParticipationChanged] = useState(false);
   const [participation, setParticipation] = useState<import('@/functions/src/shared/participation').Participation>();
+  const [meetingParts, setMeetingParts] = useState<MeetingPart[]>([]);
+  const [meetingPartsChanged, setMeetingPartsChanged] = useState(false);
   const [privileges, setPrivileges] = useState<UserPrivileges>({});
   const [responsibilities, setResponsibilities] = useState<UserResponsibilities>({});
   const [permissions, setPermissions] = useState<UserPermissions>({});
@@ -129,6 +132,8 @@ export const useUserForm = (): UserFormController => {
         setServiceAssignments(formValues.serviceAssignments);
         setParticipationChanged(false);
         setParticipation(loadedUser.participation);
+        setMeetingParts(loadedUser.meetingParts ?? []);
+        setMeetingPartsChanged(false);
         setPrivileges(formValues.privileges);
         setResponsibilities(formValues.responsibilities);
         setPermissions(formValues.permissions);
@@ -521,6 +526,7 @@ export const useUserForm = (): UserFormController => {
             serviceAssignments: finalServiceAssignments,
             privileges: finalPrivileges,
             participation,
+            meetingParts: meetingPartsChanged ? meetingParts : undefined,
             responsibilities,
             permissions,
           })
@@ -556,6 +562,7 @@ export const useUserForm = (): UserFormController => {
           serviceAssignments: finalServiceAssignments,
           privileges: finalPrivileges,
           participation: participationChanged ? participation : undefined,
+          meetingParts: meetingPartsChanged ? meetingParts : undefined,
           responsibilities,
           permissions,
         });
@@ -646,6 +653,7 @@ export const useUserForm = (): UserFormController => {
       serviceDepartmentDraft,
       serviceAssignments,
       participation,
+      meetingParts,
       privileges,
       permissions,
       planUsage,
@@ -680,6 +688,11 @@ export const useUserForm = (): UserFormController => {
       addServiceAssignment,
       removeServiceAssignment,
       setParticipation: value => { setParticipation(value); setParticipationChanged(true); },
+      toggleMeetingPart: (part) => {
+        setMeetingParts((current) =>
+          current.includes(part) ? current.filter((entry) => entry !== part) : [...current, part]);
+        setMeetingPartsChanged(true);
+      },
       togglePrivilege,
       togglePermission,
       toggleTerritoryPermission,

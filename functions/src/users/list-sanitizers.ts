@@ -20,6 +20,7 @@ export const sanitizeUserForList = (
     'serviceAssignments',
     'privileges',
     'participation',
+    'meetingParts',
     'responsibilities',
     'permissions',
     'isElder',

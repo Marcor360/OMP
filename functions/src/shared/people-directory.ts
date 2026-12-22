@@ -31,6 +31,7 @@ export const PEOPLE_DIRECTORY_FIELDS = [
   'isElder',
   'isMinisterialServant',
   'participation',
+  'meetingParts',
   'cleaningEligible',
   'cleaningGroupId',
   'cleaningGroupName',

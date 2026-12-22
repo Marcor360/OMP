@@ -1,3 +1,4 @@
+import { meetingParts } from '@/functions/src/shared/meeting-parts';
 import { participationRoles } from '@/functions/src/shared/participation';
 import { useI18n } from '@/src/i18n';
 import { View } from 'react-native';
@@ -73,6 +74,22 @@ export function PrivilegesSection({
           </View>
         </Field>
       )}
+      {state.isAdmin ? (
+        <Field label={t('assignments.parts.profileLabel')}>
+          <ThemedText style={styles.hintText}>{t('assignments.parts.profileHint')}</ThemedText>
+          <View style={styles.departmentRow}>
+            {meetingParts.map((part) => (
+              <ToggleChip
+                key={part}
+                label={t(`assignments.parts.names.${part}`)}
+                selected={state.meetingParts.includes(part)}
+                disabled={state.saving}
+                onPress={() => actions.toggleMeetingPart(part)}
+              />
+            ))}
+          </View>
+        </Field>
+      ) : null}
       {state.requiresAdminElder ? (
         <ThemedText style={styles.hintText}>
           {t('users.form.elderRequired')}
