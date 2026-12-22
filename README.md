@@ -8,11 +8,7 @@ Aplicación multiplataforma para la organización interna, administración y coo
 
 `Web` · `Android` · `iOS` · `Expo` · `React Native` · `Firebase` · `Stripe`
 
-**Versión actual:** `1.54.9`
-
-**Estado:** beta avanzada en estabilización
-
-**Última actualización:** 21 de diciembre de 2026
+**Versión actual:** `1.54.9` · **Estado:** beta avanzada en estabilización · **Última actualización:** 21 de diciembre de 2026
 
 </div>
 
@@ -23,12 +19,13 @@ Aplicación multiplataforma para la organización interna, administración y coo
 
 - [Descripción](#descripción)
 - [Estado actual](#estado-actual)
+- [Cambios recientes](#cambios-recientes)
 - [Funciones principales](#funciones-principales)
 - [Stack tecnológico](#stack-tecnológico)
 - [Arquitectura y seguridad](#arquitectura-y-seguridad)
 - [Modelo de datos](#modelo-de-datos)
 - [Planes y facturación](#planes-y-facturación)
-- [Internacionalización](#internacionalización)
+- [Internacionalización y mensajes de error](#internacionalización-y-mensajes-de-error)
 - [Estructura del repositorio](#estructura-del-repositorio)
 - [Instalación](#instalación)
 - [Variables y secretos](#variables-y-secretos)
@@ -39,142 +36,80 @@ Aplicación multiplataforma para la organización interna, administración y coo
 - [Notificaciones](#notificaciones)
 - [Cache y costos de Firestore](#cache-y-costos-de-firestore)
 - [Estado de producción](#estado-de-producción)
+- [Trabajo con agentes de IA](#trabajo-con-agentes-de-ia)
 - [Documentación](#documentación)
+- [Convenciones de contribución](#convenciones-de-contribución)
 - [Licencia y uso](#licencia-y-uso)
 
 ## Descripción
 
-OMP centraliza tareas que normalmente quedan repartidas entre documentos, mensajes y herramientas aisladas. La aplicación comparte una base de código entre Web, Android e iOS y usa Firebase como plataforma de identidad, datos y backend privilegiado.
+OMP centraliza tareas que normalmente quedan repartidas entre documentos, mensajes y herramientas aisladas: usuarios, reuniones, asignaciones, limpieza, hospitalidad, predicación, territorios, notificaciones y facturación por congregación. Comparte una base de código entre Web, Android e iOS y usa Firebase como plataforma de identidad, datos y backend privilegiado.
 
-El producto administra información por congregación. Toda operación congregacional debe quedar aislada mediante `congregationId`; no se permiten consultas globales salvo flujos superadministrativos explícitos y protegidos.
+Toda la información se administra por congregación y queda aislada mediante `congregationId`. No se permiten consultas globales salvo flujos superadministrativos explícitos y protegidos.
 
 ## Estado actual
 
 | Dato | Valor |
 | --- | --- |
-| Nombre | OMP Suite |
-| Versión en el repositorio | `1.54.9` |
+| Versión (`app.json`, `package.json`) | `1.54.9` |
 | Android `versionCode` | `15409` |
 | iOS `buildNumber` | `1.54.9` |
-| Referencia de release EAS | Android `15400` · iOS `1.54.0` |
-| Android package | `com.marcor360.omp` |
-| iOS bundle identifier | `com.marcor360.omp` |
+| Android package / iOS bundle | `com.marcor360.omp` |
 | Plataformas | Web, Android e iOS |
-| Estado | Beta avanzada |
-| Cliente | Expo / React Native |
-| Backend | Firebase Cloud Functions |
-| Base de datos | Cloud Firestore |
-| Autenticación | Firebase Authentication |
+| Cliente | Expo SDK 57 / React Native 0.86 |
+| Backend | Cloud Functions (`functions/` Node 24 Gen 2 y `functions-auth-gen1/` Node 22 Gen 1) |
+| Datos y autenticación | Cloud Firestore y Firebase Authentication |
 | Pagos | Stripe Billing |
+| Proyecto Firebase de producción | `ormeprassig-public` (región `us-central1`) |
 | CI | GitHub Actions |
 
-La versión visible proviene de `app.json → expo.version`. `package.json`, `package-lock.json`, `app.json` y la configuración nativa Android deben actualizarse juntos en cada release. EAS usa números remotos para builds de tienda.
+`package.json`, `package-lock.json`, `app.json` y la configuración nativa Android se actualizan juntos en cada release. EAS usa números de build remotos para las tiendas.
 
-### Cambios recientes (21 de diciembre de 2026, sin desplegar)
+## Cambios recientes
 
-Todo lo siguiente está fusionado en `main` con CI verde. **Nada se ha desplegado todavía** en Firebase; ver [Pendiente de despliegue](#pendiente-de-despliegue).
+Fusionados en `main` (PR #36 a #45). Su estado de despliegue está en [Estado de producción](#estado-de-producción).
 
-**Planificación y conflictos**
+**Seguridad y datos de usuarios**
 
-- El planificador de hospitalidad usa un motor local y determinista de cobertura máxima (`src/modules/assignments/utils/planning-match.ts`, flujo con capacidades por persona, mes y reunión), sin APIs de IA, tokens ni suscripciones. Explica cada puesto que queda vacío (`vacancy-diagnostics.ts`). El prototipo duplicado del PR #17 se retiró (#19).
-- Publicar listas de hospitalidad y de limpieza comprueba el solapamiento dentro de la misma transacción: dos publicaciones simultáneas ya no pueden quedar activas a la vez (#20). La consulta usa `endDate` y nuevos índices (#22).
-- **Regla de conflicto entre listas:** limpieza nunca genera conflicto, porque se hace por grupo. El único cruce que importa es la salida a discursar contra **cualquier** asignación de la reunión de fin de semana de esa semana, incluido quien preside. Se valida en los dos sentidos y en el servidor (#28).
-- Los borradores de hospitalidad tienen versión (`draftRevision`). Si otro encargado guardó antes, el guardado se rechaza y la app recarga su versión en lugar de sobrescribirla (#31).
+- Los supervisores ya no leen documentos completos de `/users`. Los selectores de personas reciben un directorio mínimo desde la Function `listUsersForCurrentCongregation`, también los encargados de módulo que antes recibían `permission-denied` (#39).
+- Territorios no pide ese directorio a quien no gestiona grupos (#39).
+- Al desactivar un usuario se revocan sus sesiones (`revokeRefreshTokens`), para que un token vigente no siga funcionando hasta una hora (#34).
+- Los tokens push heredados se retiraron del perfil de usuario; los envíos usan solo `/users/{uid}/pushTokens`, que únicamente lee su dueño (#33).
+- Push autenticado en Expo (`EXPO_PUSH_AUTH_ENABLED` + secreto `EXPO_ACCESS_TOKEN`) y App Check iniciado antes de Firestore y Functions en Web y Android, ambos desactivados por defecto (#41).
 
-**Paneles**
+**Errores e idiomas**
 
-- El inicio muestra accesos solo a las áreas que el usuario puede gestionar (`getWorkspaceAreas`); el auxiliar de hospitalidad ve "Solo borradores" (#26).
-- La tarjeta **Estado de la planificación** (administración de reuniones o asignaciones) muestra, para los próximos 28 días, reuniones sin publicar, listas de hospitalidad en borrador, puestos sin asignar y conflictos con discursos fuera. Solo devuelve conteos, sin nombres (`getPlanningHealthByManager`) (#32).
-- El hermano que sale a discursar ve sus propias salidas en el inicio. Las reglas le permiten leer solo las suyas (#35).
-- Aviso global cuando la congregación está en periodo de gracia o restringida por pago, solo para quien gestiona o paga (#30).
+- Catálogo único de errores en español e inglés, con un código estable por causa, qué pasó, por qué y cómo resolverlo. Se publica en [docs/errores.md](docs/errores.md) (#40, #42).
+- Los textos visibles que seguían escritos en español dentro de las pantallas pasaron a los catálogos `es`/`en`, y una prueba detecta textos nuevos sin traducir (#44).
 
-**Seguridad y mantenimiento**
+**Fechas, caché y rendimiento**
 
-- Un administrador de una congregación ya no puede borrar personas ni asignaciones independientes de otra (#21, 95 pruebas de aislamiento).
-- Búsqueda de personas unificada e insensible a acentos (`SearchField`, `person-search.ts`) (#27).
-- Firebase Web SDK 13.5.0 (corrige avisos altos de `@grpc/grpc-js`) y `semver` de Functions (#23, #25). Detalle en [dependency-audit-2026-12-21.md](docs/dependency-audit-2026-12-21.md).
-- Pushes con prioridad alta y limpieza de código muerto (#24).
+- La caché persistente devuelve los `Timestamp` de Firestore con sus métodos; antes, al reabrir la app, el inicio y el panel de asignaciones podían fallar (#43).
+- El planificador de hospitalidad lee las fechas `AAAA-MM-DD` en hora local; antes, en México, podían correrse un día y asignar a quien salía a discursar (#43). Jest corre con la zona `America/Mexico_City` para detectar estos casos.
+- Las salidas a discursar, el panel de informes y los selectores de personas dibujan las listas largas por partes (#45).
+- La lista de gestión de reuniones usa caché de 60 s y se invalida después de cualquier callable de reuniones (#38).
+- Recordatorios de facturación con fecha real, fin de gracia y restricción, en hora de México (#36).
+- El hermano que sale a discursar ve sus propias salidas en el inicio (#35).
 
-En la versión `1.54.9`, el plan básico admite 100 usuarios activos, el intermedio 170 y el completo 270. Al crear o reactivar un usuario, Firestore comprueba el cupo dentro de la misma transacción que activa el perfil. El planificador también recupera las selecciones locales al volver a abrir una lista.
+**Build y backend**
 
-Desde la versión `1.54.7`, el panel de eventos conserva la última lista cargada si falla una actualización y permite reintentar. Al cambiar de cuenta o congregación, la pantalla descarta la lista anterior.
+- El disparador Auth de primera generación vive en `functions-auth-gen1/` con Node 22, porque Gen 1 no admite Node 24 (#39).
+- Android release con R8: minificación, reducción de recursos y optimización (`plugins/withAndroidR8Optimization.js`).
+- Tipos de rutas con `Href` y sin `any` ni casts dobles (#44).
 
-La versión `1.54.8` incorpora el planificador de participación, probado localmente con el emulador de Firestore. Quedan pendientes el despliegue de la app, Functions y reglas de Firestore, y la comprobación en dispositivos.
-
-### Novedades de la versión 1.54.0
-
-- se endureció la validación de redirecciones hacia rutas internas protegidas;
-- se retiró un efecto de inicio sin acciones;
-- se hizo explícito que la lectura de usuarios es de una sola consulta;
-- se sincronizaron los metadatos de versión para Android, iOS y el proyecto.
-
-### Novedades de la versión 1.50.0
-
-Esta versión consolida las mejoras entregadas desde `1.45.0` y actualiza los
-manifiestos Web, Android e iOS al mismo release público.
-
-#### Web
-
-- la sesión web por inactividad usa una única fuente de tiempo fuera del render,
-  evitando trabajo impuro durante la compilación de React;
-- la configuración de Firebase se valida al arrancar, con diagnóstico claro de
-  variables públicas faltantes durante builds y despliegues web;
-- los anuncios, notificaciones y datos de congregación se asocian al usuario y
-  congregación actuales, impidiendo que una respuesta previa se muestre al
-  cambiar de sesión o pestaña.
-
-#### Aplicación móvil y experiencia compartida
-
-- los detalles de reuniones, eventos y asignaciones cancelan solicitudes que
-  dejan de ser vigentes y muestran únicamente datos del contexto actual;
-- los formularios de usuarios normalizan rol, cargo y departamento al momento
-  de la interacción, evitando estados intermedios inválidos y puestos duplicados;
-- el contador de predicación mantiene el usuario hidratado como estado visible,
-  para no revelar datos locales del usuario anterior en dispositivos compartidos;
-- territorios, grupos de predicación, planes y dominios de correo usan estados
-  con clave de congregación para aislar resultados asíncronos;
-- la lectura de anuncios, notificaciones no leídas y permisos iniciales evita
-  suscripciones duplicadas y limpia suscripciones al desmontar.
-
-#### Seguridad, reglas y backend
-
-- las reglas Firestore validan primero la estructura de asignaciones, territorios,
-  grupos y programaciones antes de ejecutar comprobaciones administrativas más
-  costosas; los permisos efectivos no cambian;
-- la actualización de lectura de notificaciones valida primero los campos que
-  puede cambiar el destinatario;
-- las pruebas de reglas usan el proyecto local único `demo-omp`, cierran el
-  emulador de forma confiable y cubren 74 casos de autorización;
-- se modernizaron tipos de autorización del backend y se limpiaron directivas
-  ESLint obsoletas en scripts de mantenimiento.
-
-#### Calidad y refactorización
-
-- el lint principal y global quedan sin advertencias;
-- se corrigieron dependencias de memoización y accesos a refs durante render;
-- los módulos asíncronos aplican cancelación y estados con clave de solicitud
-  para reducir renders redundantes y condiciones de carrera;
-- se mantienen 46 suites de pruebas de aplicación, 33 de Cloud Functions y 8
-  de reglas Firestore como validación de regresión.
-
-- actualización compatible a Expo SDK 57, React Native 0.86 y Firebase Web SDK 12.19;
-- validación de Expo restaurada: `expo install --check` y Expo Doctor completan correctamente, excluyendo solo cuatro parches SDK 57 que todavía no están publicados en npm;
-- reconciliación diaria de permisos derivados paginada para no leer todos los usuarios de una sola vez;
-- operaciones administrativas de contraseña informan el resultado parcial cuando Auth se actualiza pero falla la metadata de Firestore;
-- App Check para callables críticos se controla centralmente con `ENFORCE_APPCHECK_CRITICAL_CALLABLES`; permanece desactivado mientras se implementa la atestación nativa real;
-- Functions desplegadas en `ormeprassig-public` después de validar lint, compilación y pruebas.
+Las versiones anteriores se resumen en [Historial](#historial).
 
 ## Funciones principales
 
 ### Usuarios y congregaciones
 
-- inicio de sesión y rutas protegidas;
+- inicio de sesión, rutas protegidas y bloqueo por inactividad;
 - perfiles, estados y pertenencia a congregación;
-- creación, actualización, desactivación y eliminación mediante Cloud Functions;
-- roles técnicos `admin`, `supervisor` y `user`;
-- privilegios organizativos separados de los roles técnicos;
-- permisos por departamento y responsabilidad;
-- límites de usuarios activos según el plan contratado.
+- creación, actualización, desactivación (con revocación de sesiones) y eliminación mediante Cloud Functions;
+- roles técnicos `admin`, `supervisor` y `user`, separados de los privilegios organizativos;
+- permisos por departamento y responsabilidad (encargado o auxiliar);
+- directorio mínimo de personas para supervisores;
+- límite de usuarios activos según el plan, comprobado en la misma transacción que activa el perfil.
 
 ### Reuniones y asignaciones
 
@@ -182,69 +117,54 @@ manifiestos Web, Android e iOS al mismo release público.
 - borradores, publicación y administración protegida;
 - asignaciones vinculadas a reuniones o independientes;
 - filtros por fecha, categoría, subtipo, persona, estado y congregación;
-- discursos externos, estados y detección de conflictos;
-- sincronización de responsabilidades relacionadas.
-
-### Limpieza
-
-- grupos estándar o familiares;
-- integrantes válidos de la misma congregación;
-- alta, edición, desactivación y eliminación controladas;
-- programa de limpieza por rango de reuniones con reparto de puestos vacíos entre grupos activos y conservación de las selecciones manuales;
-- borradores, publicación y sincronización;
-- tarjeta de próximas responsabilidades personales;
-- cache local de datos consultados con frecuencia.
+- salidas a discursar con detección de conflictos en el servidor;
+- tarjeta **Estado de la planificación** con conteos de las próximas 4 semanas (sin nombres).
 
 ### Hospitalidad, micrófonos y lectores
 
-1. En **Usuarios**, un administrador abre el perfil y marca las funciones en **Participación autorizada**. La lectura de La Atalaya y la del estudio bíblico entre semana se autorizan por separado. Para los puestos de hospitalidad y las salidas a discursar también se exige el nombramiento de anciano o siervo ministerial.
-2. El administrador elige un máximo mensual o activa **Solo la próxima asignación**. Guardar un borrador conserva esa oportunidad. Publicar la lista o confirmar una salida a discursar la consume.
-3. En el planificador, el encargado puede elegir hermanos manualmente y pulsar **Completar puestos vacíos**. OMP conserva las selecciones y prioriza a los candidatos autorizados con menos participaciones ese mes. En caso de empate, usa la fecha de participación más antigua del historial consultado.
-4. El encargado revisa las vacantes antes de publicar. Si quedan puestos libres, puede consultar las autorizaciones, los límites y los compromisos de esa reunión. El servidor vuelve a comprobar la elegibilidad al publicar.
+1. En **Usuarios**, un administrador marca en **Participación autorizada** las funciones de cada hermano. La lectura de La Atalaya y la del estudio bíblico entre semana se autorizan por separado. Los puestos de hospitalidad y las salidas a discursar exigen además el nombramiento de anciano o siervo ministerial.
+2. El administrador elige un máximo mensual o **Solo la próxima asignación**. Publicar la lista o confirmar una salida consume esa oportunidad.
+3. En el planificador, el encargado elige hermanos manualmente y pulsa **Completar puestos vacíos**. Un motor local y determinista conserva las selecciones y prioriza a quien tiene menos participaciones ese mes; no usa servicios de IA.
+4. Antes de publicar, el encargado revisa las vacantes y su explicación. El servidor vuelve a comprobar la elegibilidad al publicar.
 
-El planificador conserva en el dispositivo las selecciones pendientes de la cuenta y muestra la hora del guardado local. Al volver a abrirlo con conexión, recupera el borrador más reciente de esa congregación. Si otro encargado modificó el mismo puesto, muestra cuál debes revisar y conserva la selección del servidor. **Guardar borrador** envía los cambios al servidor.
+Reglas del planificador:
 
-Un lector queda excluido de micrófonos. El presidente queda excluido de los demás puestos operativos. Una parte identificada en los primeros diez minutos impide servir de acomodador y permite llevar micrófono si las demás condiciones se cumplen. En **Salidas a discursar**, el encargado también puede solicitar una sugerencia para una fecha de fin de semana.
+- Un lector queda excluido de micrófonos y el presidente de los demás puestos operativos.
+- Una salida a discursar bloquea al hermano para toda la reunión de fin de semana de esa semana. El servidor lo valida al programar la salida, al guardar la reunión y al publicar la lista.
+- Limpieza se organiza por grupo y nunca genera conflicto con otras listas.
+- Los borradores tienen versión (`draftRevision`): si otro encargado guardó antes, el guardado se rechaza y se muestran sus cambios.
+- Las selecciones pendientes se guardan en el dispositivo y se recuperan al volver a abrir la lista.
 
-El máximo mensual cuenta puestos del planificador y salidas a discursar. En limpieza, la rotación se hace por grupo y, por diseño, no genera conflictos con otras listas.
+### Limpieza
 
-**Conflictos.** Una salida a discursar bloquea al hermano para toda la reunión de fin de semana de esa semana: presidir, conducir o leer La Atalaya, cualquier parte o un puesto de hospitalidad. El servidor lo rechaza al programar la salida, al guardar la reunión y al publicar la lista de hospitalidad.
-
-**Borradores con versión.** Cada guardado incrementa `draftRevision`. Si dos encargados editan la misma lista, el segundo recibe el aviso "Otro encargado guardó esta lista…" y ve los cambios del primero antes de volver a guardar.
+- grupos estándar o familiares con integrantes de la misma congregación;
+- programa por rango de reuniones con reparto de puestos vacíos entre grupos activos;
+- borradores, publicación transaccional y sincronización;
+- tarjeta de próximas responsabilidades personales.
 
 ### Predicación y territorios
 
-- informes mensuales según permisos;
-- horas para usuarios compatibles con el flujo de pioneros;
-- panel administrativo de enviados, faltantes, horas, estudios y cursos;
+- informes mensuales según permisos y horas para pioneros;
+- panel de enviados, faltantes, horas, estudios y cursos, con exportación CSV;
 - contador personal local, separado de los informes remotos;
-- catálogo, edición y asignación de territorios;
-- recordatorios y mantenimiento programado.
+- catálogo, edición y asignación mensual de territorios y grupos.
 
-### Dashboard, eventos y organización
+### Inicio, eventos y organización
 
-- resumen por congregación;
-- accesos según las áreas que cada usuario gestiona;
-- estado de la planificación de las próximas 4 semanas para quien gestiona reuniones o asignaciones;
-- salidas a discursar propias para el hermano asignado;
-- próximas reuniones y asignaciones pendientes;
-- eventos y avisos;
-- organigrama generado desde asignaciones de servicio;
-- navegación y tarjetas condicionadas por permisos;
-- anuncios internos del sistema.
+- resumen por congregación (`dashboardSummary`) y accesos solo a las áreas que el usuario gestiona;
+- próximas reuniones, asignaciones pendientes y salidas propias;
+- eventos, grupos de servicio y avisos internos;
+- organigrama generado desde las asignaciones de servicio;
+- aviso de periodo de gracia o restricción por pago para quien gestiona o paga.
 
-### Configuración y seguridad local
+### Configuración
 
 - tema claro, oscuro o del sistema;
-- selección de idioma;
-- perfil y datos de la aplicación;
-- bloqueo por inactividad;
-- autenticación biométrica cuando el dispositivo la soporta;
-- cierre de sesión y limpieza de estado local sensible.
+- seis idiomas;
+- bloqueo por inactividad y autenticación biométrica;
+- cierre de sesión con limpieza del estado local sensible.
 
 ## Stack tecnológico
-
-Las versiones siguientes se obtienen de los manifiestos actuales del repositorio.
 
 ### Aplicación
 
@@ -254,52 +174,39 @@ Las versiones siguientes se obtienen de los manifiestos actuales del repositorio
 | React | `19.2.3` |
 | React Native | `0.86.3` |
 | React Native Web | `~0.21.0` |
-| Expo Router | `~57.0.31` |
-| TypeScript | `~6.0.3` |
+| Expo Router | `~57.0.32` |
+| TypeScript | `~6.0.3` (`strict`) |
 | Firebase Web SDK | `^13.5.0` |
-| NativeWind | `^4.2.6` |
-| Tailwind CSS | `^3.4.17` |
+| NativeWind / Tailwind CSS | `^4.2.6` / `^3.4.17` |
 | React Navigation | `^7.3.18` |
 | Reanimated | `4.5.1` |
 | AsyncStorage | `2.2.0` |
 
-La aplicación tiene activados `typedRoutes` y React Compiler.
+Están activados `typedRoutes` y React Compiler. El estado global usa React Context (`src/context`); no hay Redux, Zustand ni React Query.
 
 ### Backend
 
-| Tecnología | Versión o uso |
-| --- | --- |
-| Node.js | `24` |
-| Firebase Functions | `^7.3.2` |
-| Firebase Admin | `^14.2.0` |
-| Stripe SDK | `^23.1.0` |
-| Expo Server SDK | `^8.0.0` |
-| TypeScript de Functions | `~6.0.3` |
+| Codebase | Runtime | Dependencias principales |
+| --- | --- | --- |
+| `functions/` (`default`) | Node 24, Gen 2 | `firebase-functions ^7.3.2`, `firebase-admin ^14.2.0`, `stripe ^23.1.0`, `expo-server-sdk ^8.0.0` |
+| `functions-auth-gen1/` (`auth-gen1`) | Node 22, Gen 1 | `firebase-functions ^7.3.2`, `firebase-admin ^14.2.0` |
 
 ### Infraestructura
 
-- Firebase Authentication;
-- Cloud Firestore;
-- Cloud Functions de primera y segunda generación, principalmente Gen 2;
-- Firebase Admin Messaging;
-- Expo Notifications;
-- Stripe Checkout, Customer Portal y Webhooks;
-- GitHub Actions;
-- EAS Build;
-- Firestore Emulator para pruebas de reglas.
+Firebase Authentication, Cloud Firestore, Cloud Functions, Firebase Admin Messaging, Expo Notifications, Stripe (Checkout, Customer Portal y Webhooks), App Check (Web y Android, opcional), EAS Build, GitHub Actions y emuladores de Firebase para pruebas.
 
 ## Arquitectura y seguridad
 
 ```text
-Expo Router / pantallas
+Expo Router (app/)
         ↓
-Componentes, contextos y hooks
+Pantallas, componentes, contextos y hooks (src/)
         ↓
-Servicios y módulos de dominio
+Servicios, repositorios y cache (src/services)
         ↓
-Repositorios / Firebase SDK / Callable Functions
+Firebase SDK / Callable Functions
         ↓
-Firestore Rules y Cloud Functions
+Firestore Rules y Cloud Functions   ← control real de acceso
         ↓
 Authentication / Firestore / Stripe / Push
 ```
@@ -309,21 +216,19 @@ Authentication / Firestore / Stripe / Push
 1. La interfaz controla visibilidad y experiencia, pero no es la defensa definitiva.
 2. Firestore Rules y Cloud Functions validan identidad, congregación, rol y permiso.
 3. `/users/{uid}` es la fuente real de rol, estado activo y congregación.
-4. Los privilegios organizativos no conceden automáticamente roles técnicos.
-5. Los asistentes de departamento no reciben acceso global.
-6. Las operaciones sensibles de usuarios, reuniones, billing y notificaciones permanecen en backend.
-7. `dashboardSummary` es de solo lectura para clientes.
-8. Los documentos de `/system` no son escribibles desde el cliente.
-9. Los tokens push pertenecen al usuario autenticado.
-10. Los usuarios no pueden cambiar por sí mismos `role`, `isActive` o `congregationId`.
+4. Los privilegios organizativos (anciano, siervo, precursor) no conceden roles técnicos.
+5. Los auxiliares de departamento no reciben acceso global.
+6. Las operaciones sensibles de usuarios, reuniones, billing y notificaciones se ejecutan en el backend.
+7. `dashboardSummary` es de solo lectura para clientes y `/system` no es escribible desde el cliente.
+8. Los tokens push pertenecen al usuario autenticado y solo él los lee.
+9. Los usuarios no pueden cambiar por sí mismos `role`, `isActive` ni `congregationId`.
+10. Los supervisores ven de otros usuarios solo el directorio mínimo que devuelve el backend.
 
 ### App Check
 
-Los callables críticos comparten una bandera de backend `ENFORCE_APPCHECK_CRITICAL_CALLABLES`, desplegada actualmente como `false`. El cliente ya puede enviar tokens desde Web (reCAPTCHA) y Android (Play Integrity), pero ambos están apagados por defecto e iOS aún no tiene proveedor. No debe activarse el enforcement hasta completar [app-check-rollout.md](docs/app-check-rollout.md).
+El cliente puede enviar tokens desde Web (reCAPTCHA Enterprise o v3) y Android (Play Integrity, opcional por build con `EXPO_PUBLIC_FIREBASE_APPCHECK_NATIVE=1`). iOS aún no tiene proveedor. Los callables críticos comparten la bandera `ENFORCE_APPCHECK_CRITICAL_CALLABLES`, que permanece en `false` hasta completar [app-check-rollout.md](docs/app-check-rollout.md).
 
 ## Modelo de datos
-
-Rutas principales:
 
 ```text
 /users/{uid}
@@ -346,7 +251,7 @@ Rutas principales:
 /system/{docId}
 ```
 
-Las reglas fuente viven en `rules_src/`; `firestore.rules` es el artefacto generado. No debe editarse manualmente.
+Las reglas fuente viven en `rules_src/` y se combinan con `npm run build:rules` en `firestore.rules`, que no debe editarse a mano. Los índices están en `firestore.indexes.json`.
 
 ## Planes y facturación
 
@@ -358,87 +263,83 @@ Los planes limitan usuarios activos, no funciones.
 | `OMP 170` (`omp_150`) | 170 | 120 MXN |
 | `OMP 270` (`omp_250`) | 270 | 200 MXN |
 
-La facturación pertenece a la congregación, no al usuario individual. El backend valida capacidad y permisos; Stripe Webhook sincroniza el estado real del pago.
+- La facturación pertenece a la congregación, no al usuario.
+- El backend valida capacidad y permisos; el webhook de Stripe sincroniza el estado real del pago.
+- Estados: `active`, `trialing`, `past_due`, `payment_action_required`, `unpaid`, `canceled`, `incomplete`, `exempt` y `disabled`.
+- Cobro el día 1 de cada mes, 5 días de gracia, historial de 365 días. Los recordatorios usan la hora de `America/Mexico_City`.
+- Desactivar un usuario libera su lugar; los límites no bloquean la lectura del historial.
 
-Estados contemplados incluyen `active`, `trialing`, `past_due`, `payment_action_required`, `unpaid`, `canceled`, `incomplete`, `exempt` y `disabled`.
+Los precios y comisiones deben verificarse antes de cada publicación comercial. Detalle en [billing-and-subscriptions.md](docs/billing-and-subscriptions.md).
 
-Parámetros actuales del backend:
+## Internacionalización y mensajes de error
 
-- día de facturación: primero de cada mes;
-- periodo de gracia: 5 días;
-- historial de billing: retención de 365 días;
-- región de Functions: `us-central1`.
+Idiomas: español (`es`), inglés (`en`), francés (`fr`), árabe (`ar`), hindi (`hi`) y chino mandarín (`zh`).
 
-Los precios y comisiones externas deben verificarse antes de cada publicación comercial. La referencia técnica completa está en [docs/billing-and-subscriptions.md](docs/billing-and-subscriptions.md).
+- Español e inglés son completos; los demás son parciales y usan el inglés como respaldo.
+- `AppTranslationKey` se deriva del locale español: una clave literal inexistente falla en el typecheck.
+- Una prueba detecta textos visibles nuevos escritos directamente en las pantallas.
 
-## Internacionalización
-
-Idiomas seleccionables:
-
-- español (`es`);
-- inglés (`en`);
-- francés (`fr`);
-- árabe (`ar`);
-- hindi (`hi`);
-- chino mandarín (`zh`).
-
-Español e inglés contienen los locales completos. Francés, árabe, hindi y chino son traducciones parciales que heredan el locale inglés como fallback.
-
-`AppTranslationKey` se deriva del locale español. Una llamada con una clave literal inexistente falla durante el typecheck.
+Los errores de Cloud Functions, servicios y el SDK de Firebase pasan por un catálogo único (`src/utils/errors/error-catalog.ts`) con código estable, causa y solución en ambos idiomas. [docs/errores.md](docs/errores.md) se genera con `npm run docs:errors`, y una prueba falla si el documento no está al día.
 
 ## Estructura del repositorio
 
 ```text
-app/                         Rutas de Expo Router
-  (auth)/                    Rutas públicas
-  (protected)/               Rutas autenticadas
-  (protected)/(tabs)/        Pestañas principales
+app/                       Rutas de Expo Router
+  (auth)/                  Rutas públicas
+  (protected)/             Rutas autenticadas
+  (protected)/(tabs)/      Pestañas principales
 src/
-  components/                Componentes reutilizables
-  context/                   Estado transversal
-  features/                  Funciones verticales
-  hooks/                     Hooks compartidos
-  i18n/                      Resolución y locales
-  lib/firebase/              Inicialización de Firebase
-  modules/                   Dominios funcionales
-  screens/                   Pantallas principales
-  services/                  Servicios y repositorios
-  styles/                    Tema y colores
-  types/                     Tipos y DTO
-  utils/                     Utilidades puras
-functions/                   Firebase Cloud Functions
-rules_src/                   Fuentes modulares de reglas
-docs/                        Documentación técnica
-android/                     Proyecto nativo Android
-firestore.rules              Reglas generadas
-firestore.indexes.json       Índices de Firestore
-firebase.json                Emuladores, Functions y Firestore
-eas.json                     Perfiles de EAS
+  components/              Componentes reutilizables (common/, layout/, cards/, forms/…)
+  config/                  Configuración de Firebase
+  context/                 Estado transversal (auth, user, theme, toast, app-lock)
+  features/                Funciones verticales (notificaciones)
+  hooks/                   Hooks compartidos
+  i18n/                    Resolución y locales
+  lib/firebase/            Inicialización, refs y errores de Firebase
+  modules/                 Dominios: assignments, cleaning, events, field-service, organization
+  screens/                 Pantallas principales
+  services/                Servicios, repositorios y cache
+  styles/                  Tema y colores
+  types/                   Tipos y DTO
+  utils/                   Utilidades puras (fechas, permisos, errores, validación, logger)
+functions/                 Cloud Functions Gen 2 (Node 24)
+functions-auth-gen1/       Disparador Auth Gen 1 (Node 22)
+rules_src/                 Fuentes modulares de reglas
+firestore-rules/           Pruebas de reglas
+e2e/                       Pruebas Playwright
+plugins/                   Config plugins de Expo (R8 en Android)
+scripts/                   CI, auditorías, migraciones, despliegue y documentación generada
+docs/                      Documentación técnica
+.github/                   Workflows de CI, instrucciones y skills para agentes
+.claude/                   Skills y comandos de Claude Code
+firestore.rules            Reglas generadas
+firestore.indexes.json     Índices de Firestore
+firebase.json              Emuladores, codebases de Functions y Firestore
+eas.json                   Perfiles de EAS
 ```
+
+La carpeta `android/` se genera con prebuild y no se versiona.
 
 ## Instalación
 
 ### Requisitos
 
-- Node.js 24.12 o superior dentro de la rama 24 para la app, Functions y las pruebas de reglas;
+- Node.js 24.12 o superior dentro de la rama 24;
 - npm;
-- Java 21 para pruebas del emulador y builds Android;
+- Java 21 para el emulador de Firestore y builds Android;
 - Android Studio/SDK para compilación Android local;
-- Firebase CLI para emuladores y despliegues;
 - cuenta Expo/EAS para builds remotos;
 - Xcode y macOS para builds iOS locales.
 
-### Dependencias
+Firebase CLI viene como dependencia de desarrollo (`firebase-tools`); no hace falta instalarlo global.
 
-Con Node 24 activo, instala los tres paquetes:
+### Dependencias
 
 ```bash
 npm ci
 npm ci --prefix functions
 npm ci --prefix functions-auth-gen1
 ```
-
-Consulta [la guía de pruebas](docs/testing.md) para ejecutar las validaciones locales.
 
 ### Desarrollo
 
@@ -449,13 +350,11 @@ npm run android
 npm run ios
 ```
 
-No debe usarse Expo Go como validación final de notificaciones push. Utiliza un development build o release.
+Expo Go no sirve como validación final de notificaciones push: usa un development build o un release.
 
 ## Variables y secretos
 
-### Cliente Expo
-
-El cliente lee estas variables públicas durante el build:
+### Cliente Expo (`.env`, basado en `.env.example`)
 
 ```dotenv
 EXPO_PUBLIC_FIREBASE_API_KEY=
@@ -468,31 +367,30 @@ EXPO_PUBLIC_FIREBASE_MEASUREMENT_ID=
 EXPO_PUBLIC_FIREBASE_APPCHECK_RECAPTCHA_ENTERPRISE_SITE_KEY=
 EXPO_PUBLIC_FIREBASE_APPCHECK_RECAPTCHA_SITE_KEY=
 EXPO_PUBLIC_FIREBASE_APPCHECK_NATIVE=
-EXPO_PUBLIC_FIRESTORE_DEBUG=0
 ```
 
-Las variables `EXPO_PUBLIC_*` forman parte del bundle y no deben contener secretos.
+Todo lo que empieza con `EXPO_PUBLIC_` queda dentro del bundle: nunca pongas secretos ahí. En EAS, `GOOGLE_SERVICES_JSON` se entrega como variable de tipo archivo; `google-services.json` no se versiona.
 
-### Secrets de Cloud Functions
+### Cloud Functions
+
+Secretos (Firebase Secrets):
 
 ```text
 STRIPE_SECRET_KEY
 STRIPE_WEBHOOK_SECRET
-STRIPE_PRICE_OMP_80
-STRIPE_PRICE_OMP_150
-STRIPE_PRICE_OMP_250
-APP_BILLING_RETURN_URL
-EXPO_ACCESS_TOKEN (solo si EXPO_PUSH_AUTH_ENABLED=true)
+EXPO_ACCESS_TOKEN        solo si EXPO_PUSH_AUTH_ENABLED=true
 ```
 
-Parámetros de runtime no secretos:
+Parámetros no secretos (`functions/.env`, basado en `functions/.env.example`):
 
 ```text
-ENFORCE_APPCHECK_CRITICAL_CALLABLES=false
+STRIPE_PRICE_OMP_80 / STRIPE_PRICE_OMP_150 / STRIPE_PRICE_OMP_250
+APP_BILLING_RETURN_URL
 EXPO_PUSH_AUTH_ENABLED=false
+ENFORCE_APPCHECK_CRITICAL_CALLABLES=false
 ```
 
-Configúralos con Firebase Secrets. Nunca confirmes `.env`, keystores, certificados, credenciales o archivos de logs.
+Nunca confirmes `.env`, keystores, certificados, credenciales ni logs.
 
 ## Comandos
 
@@ -500,115 +398,106 @@ Configúralos con Firebase Secrets. Nunca confirmes `.env`, keystores, certifica
 
 | Comando | Acción |
 | --- | --- |
-| `npm start` | Inicia Expo |
-| `npm run web` | Inicia Web en desarrollo |
-| `npm run android` | Ejecuta Android nativo |
-| `npm run android:release` | Ejecuta variante release Android |
-| `npm run ios` | Ejecuta iOS nativo |
-| `npm run build:web` | Exporta Web a `dist/` y copia `.htaccess` |
-| `npm run preview:web` | Sirve `dist/` como SPA |
-| `npm run lint` | Ejecuta ESLint |
-| `npm run typecheck` | Ejecuta TypeScript sin emitir archivos |
-| `npm test` | Ejecuta Jest |
-| `npm run test:watch` | Jest en modo watch |
-| `npm run test:coverage` | Genera cobertura |
-| `npm run validate` | Validación integral del repositorio |
+| `npm start` · `npm run web` · `npm run android` · `npm run ios` | Desarrollo |
+| `npm run android:release` | Variante release de Android |
+| `npm run build:web` / `npm run preview:web` | Exporta Web a `dist/` y lo sirve como SPA |
+| `npm run lint` | ESLint |
+| `npm run typecheck` | TypeScript sin emitir archivos |
+| `npm test` · `npm run test:watch` · `npm run test:coverage` | Jest |
+| `npm run test:e2e` · `npm run test:e2e:ui` | Playwright con emuladores `demo-omp` |
+| `npm run docs:errors` | Regenera `docs/errores.md` desde el catálogo |
+| `npm run validate` | Validación integral |
+| `npm run quality:check` | Suite completa de calidad (`scripts/quality-checks.sh`) |
 
 ### Firestore y despliegue
 
 | Comando | Acción |
 | --- | --- |
-| `npm run build:rules` | Genera `firestore.rules` |
-| `npm run check:rules` | Verifica que las reglas generadas estén actualizadas |
-| `npm run test:rules` | Prueba reglas con Firestore Emulator |
+| `npm run build:rules` / `npm run check:rules` | Genera o verifica `firestore.rules` |
+| `npm run test:rules` | Pruebas de reglas con el emulador |
 | `npm run check:indexes` | Valida índices `collectionGroup` |
+| `npm run deploy:functions` | Despliega los dos codebases de Functions |
 | `npm run deploy:rules` | Despliega reglas e índices |
-| `npm run deploy:functions` | Despliega Functions |
-| `npm run deploy:all` | Despliega reglas, índices y Functions |
+| `npm run deploy:all` | Reglas, índices y Functions |
 
 ### Functions
 
 | Comando | Acción |
 | --- | --- |
-| `npm --prefix functions run lint` | Lint de backend |
-| `npm --prefix functions run build` | Compila backend |
-| `npm --prefix functions test -- --runInBand` | Pruebas de backend |
-| `npm --prefix functions-auth-gen1 run build` | Compila el disparador Auth Gen1 |
-| `npm --prefix functions-auth-gen1 test` | Pruebas del disparador Auth Gen1 |
-| `npm --prefix functions run serve` | Emulador de Functions |
-| `npm --prefix functions run shell` | Firebase Functions Shell |
-| `npm --prefix functions run logs` | Consulta logs |
+| `npm --prefix functions run lint` · `run build` · `test -- --runInBand` | Backend Gen 2 |
+| `npm --prefix functions-auth-gen1 run build` · `test` | Disparador Auth Gen 1 |
+| `npm --prefix functions run serve` · `run logs` | Emulador y logs |
 
 ## Pruebas e integración continua
 
 Validación local recomendada:
 
 ```bash
-npm ci
-npm ci --prefix functions
 npm run validate
 npm run test:rules
 npm run build:web
 ```
 
-`npm run validate` ejecuta:
+`npm run validate` ejecuta índices, lint, typecheck y Jest de la app; lint, build y pruebas de Functions; build y pruebas del disparador Gen 1, y Expo Doctor.
 
-1. validación de índices;
-2. lint de la aplicación;
-3. typecheck de la aplicación;
-4. pruebas Jest de la aplicación;
-5. lint de Functions;
-6. build de Functions;
-7. pruebas de Functions;
-8. build y pruebas del disparador Auth Gen1;
-9. Expo Doctor.
+Al 21 de diciembre de 2026, sobre `main`:
 
-GitHub Actions ejecuta en cada PR:
+| Suite | Resultado |
+| --- | --- |
+| App (Jest) | 615 pruebas en 85 suites |
+| Functions | 398 pruebas (40 más corren solo con emulador, en CI) |
+| Functions Auth Gen 1 | 4 pruebas |
+| Reglas de Firestore | 195 pruebas |
 
-- **App**: pruebas de seguridad de despliegue, lint, typecheck, Jest, compatibilidad Expo, Expo Doctor y build web;
-- **Functions**: lint, build y pruebas con el emulador de Firestore (`demo-omp`), con cobertura;
-- **Firestore Rules**: índices `collectionGroup`, reglas generadas idénticas a `rules_src/` y pruebas de reglas en el emulador;
-- **Commitlint**: mensajes en formato Conventional Commits;
-- **Firestore integration and Chromium** (`integration.yml`): emuladores de Auth, Firestore y Functions con Playwright en Chromium.
+GitHub Actions:
 
-Un PR solo se fusiona con todos los trabajos en verde. Al 21 de diciembre de 2026, `main` pasa 394 pruebas de app, 405 de Functions con emulador y 191 de reglas.
+- **CI** (`ci.yml`, cada PR y push):
+  - App: pruebas de seguridad de despliegue, lint, typecheck, Jest, compatibilidad Expo, Expo Doctor y build web;
+  - Functions: lint, build y pruebas;
+  - Firestore Rules: reglas generadas, índices y pruebas en el emulador;
+  - Commitlint: mensajes en formato Conventional Commits.
+- **Integration and browser QA** (`integration.yml`): suites de Functions con emulador y Playwright en Chromium con Auth, Firestore y Functions emulados.
+- **Android build with native App Check**: verifica que Play Integrity quede enlazado.
+- **Expo dependency update candidate** y **Security dependency remediation candidate**: generan y validan candidatos de actualización sin aplicarlos automáticamente.
+
+Un PR solo se fusiona con todos los trabajos en verde.
 
 ## Builds y despliegues
 
+### Orden de despliegue
+
+1. **Functions** (`deploy:functions`), antes que la app y la web: los selectores de personas de los supervisores dependen de `listUsersForCurrentCongregation`.
+2. **App y web**: builds EAS y export web.
+3. **Reglas** (`deploy:rules`), al final y solo cuando los supervisores ya actualizaron la app: las reglas nuevas dejan de permitirles leer `/users` completo, que las versiones anteriores todavía necesitan.
+
+El script de despliegue nunca usa el proyecto activo del CLI. Exige el proyecto explícito y, para producción, una aprobación explícita:
+
+```bash
+OMP_DEPLOY_PROJECT=ormeprassig-public OMP_ALLOW_PRODUCTION_DEPLOY=1 npm run deploy:functions
+```
+
+Antes de desplegar Functions instala las dependencias de ambos codebases (`npm ci --prefix functions` y `npm ci --prefix functions-auth-gen1`).
+
 ### Android AAB local
 
-Desde la carpeta `android`:
-
 ```powershell
-cd A:\OMP\android
+npx expo prebuild --platform android
+cd android
 .\gradlew.bat clean
 .\gradlew.bat bundleRelease
 ```
 
-Salida:
-
-```text
-android/app/build/outputs/bundle/release/app-release.aab
-```
-
-La firma release usa propiedades `MYAPP_UPLOAD_*` en el `gradle.properties` personal del desarrollador. Si no están configuradas, Gradle cae a la firma debug; ese artefacto no debe publicarse en Play Store.
+Salida: `android/app/build/outputs/bundle/release/app-release.aab`. La firma release usa las propiedades `MYAPP_UPLOAD_*` del `gradle.properties` personal; sin ellas Gradle firma con debug y ese artefacto no debe publicarse.
 
 ### EAS
 
 ```bash
-npx eas-cli@latest login
 npx eas-cli@latest build --platform android --profile production
 npx eas-cli@latest build --platform ios --profile production
 npx eas-cli@latest submit --platform android --latest --profile production
 ```
 
-Perfiles disponibles:
-
-- `development`: development client, distribución interna;
-- `preview`: distribución interna y APK Android;
-- `production`: build de tienda con incremento remoto automático.
-
-`eas.json` usa `appVersionSource: remote`. La referencia local de la versión 1.54.9 es Android `15409` e iOS `1.54.9`; el perfil `production` incrementa el número de build remoto automáticamente. Antes de publicar, confirma el número que EAS asignará.
+Perfiles: `development` (development client, interno), `preview` (interno, APK Android) y `production` (tiendas, incremento remoto). `eas.json` usa `appVersionSource: remote`; confirma el número que asignará EAS antes de publicar.
 
 ### Web
 
@@ -617,89 +506,73 @@ npm run build:web
 npm run preview:web
 ```
 
-El resultado queda en `dist/`. `firebase.json` no configura Firebase Hosting; el despliegue web debe realizarse en el hosting externo elegido para el proyecto.
+El resultado queda en `dist/`. Firebase Hosting no está configurado: la web se publica en el hosting externo del proyecto.
 
 ## Versionado
 
-OMP usa SemVer para la versión pública:
+SemVer (`MAJOR.MINOR.PATCH`). En cada release se actualizan juntos:
 
 ```text
-MAJOR.MINOR.PATCH
+package.json / package-lock.json:   1.54.9
+app.json → expo.version:            1.54.9
+app.json → ios.buildNumber:         1.54.9
+app.json → android.versionCode:     15409
 ```
 
-- `MAJOR`: cambios incompatibles o una nueva generación del producto;
-- `MINOR`: funciones nuevas compatibles;
-- `PATCH`: correcciones compatibles.
+Cambiar versión o permisos de Android obliga a regenerar el AAB. Los permisos Android permitidos son `VIBRATE` y `POST_NOTIFICATIONS`.
 
-Estado de la versión `1.54.9`:
+### Historial
 
-```text
-package.json:                    1.54.9
-package-lock.json:               1.54.9
-app.json → expo.version:         1.54.9
-app.json → ios.buildNumber:      1.54.9
-app.json → android.versionCode:  15409
-android versionName:             1.54.9
-android versionCode:             15409
-```
+- **1.54.x**: planificador de participación con motor local, borradores con versión, publicación transaccional, cupo de usuarios activos en transacción, tarjeta de planificación, salidas propias y los cambios de [Cambios recientes](#cambios-recientes).
+- **1.54.0**: validación de redirecciones internas y metadatos de versión sincronizados.
+- **1.50.0**: Expo SDK 57 y React Native 0.86, aislamiento de respuestas asíncronas por usuario y congregación, validación temprana de la configuración de Firebase y reglas que validan la estructura antes que los permisos.
 
-Los nombres de lanzamiento son opcionales y no reemplazan la versión técnica. Pueden usarse en notas de release con el formato `OMP 1.54.0 — Nombre`.
+Notas anteriores en [docs/releases](docs/releases).
 
 ## Notificaciones
 
-OMP combina:
-
-- notificaciones internas en Firestore;
-- tokens en `/users/{uid}/pushTokens`;
-- Expo Notifications en el cliente;
-- Expo Server SDK y Firebase Admin Messaging en backend;
-- canales Android;
-- navegación interna mediante enlaces permitidos;
-- limpieza de tokens inválidos y datos antiguos.
-
-Reglas operativas:
+OMP combina notificaciones internas en Firestore, tokens en `/users/{uid}/pushTokens`, Expo Notifications en el cliente y Expo Server SDK con Firebase Admin Messaging en el backend.
 
 - solicitar permiso después de explicar su utilidad;
-- segmentar siempre por congregación;
-- no enviar a usuarios de otra congregación;
-- desactivar tokens que respondan `DeviceNotRegistered`;
-- probar en development build y release sobre dispositivos físicos.
+- segmentar siempre por congregación y nunca notificar a otra;
+- desactivar los tokens que respondan `DeviceNotRegistered`;
+- mantener los canales de Android;
+- probar en development build o release sobre dispositivos físicos.
+
+El push autenticado de Expo se activa siguiendo [push-security-rollout.md](docs/push-security-rollout.md).
 
 ## Cache y costos de Firestore
 
-El proyecto usa AsyncStorage y capas de cache/repositorios. Para controlar lecturas:
+- cache-first con capas en memoria, sesión y AsyncStorage (`src/services/repositories`); la capa persistente restaura los `Timestamp`;
+- `onSnapshot` solo cuando hace falta tiempo real, sin listeners duplicados y con limpieza al desmontar;
+- guardas single-flight para solicitudes simultáneas;
+- invalidación de cache después de crear, editar, publicar o borrar;
+- `dashboardSummary` en lugar de colecciones completas;
+- filtro por `congregationId` en todas las consultas.
 
-- priorizar estrategias cache-first;
-- reservar `onSnapshot` para datos realmente en tiempo real;
-- evitar listeners duplicados;
-- limpiar suscripciones al desmontar;
-- usar guardas single-flight para solicitudes simultáneas;
-- invalidar cache después de escrituras;
-- usar `dashboardSummary` en lugar de descargar colecciones completas;
-- filtrar siempre por `congregationId`.
+Detalle en [cache-strategy.md](docs/cache-strategy.md).
 
 ## Estado de producción
 
 La aplicación está en beta avanzada. El código contiene flujos productivos, pero una publicación amplia requiere evidencia operativa adicional.
 
-### Pendiente de despliegue
+### Despliegue de los cambios recientes
 
-Los cambios del 21 de diciembre de 2026 (#19 a #35) están en `main` pero no en producción. El script de despliegue exige `OMP_DEPLOY_PROJECT=ormeprassig-public` y `OMP_ALLOW_PRODUCTION_DEPLOY=1`. Orden obligatorio:
+| Paso | Estado al 21 de diciembre de 2026 |
+| --- | --- |
+| 1. Functions (`functions` y `functions-auth-gen1`) | ✅ Desplegadas en `ormeprassig-public`: 80 funciones actualizadas, ninguna eliminada |
+| 2. App (EAS) y web | ⏳ Pendiente |
+| 3. Reglas e índices (`deploy:rules`) | ✅ Desplegados en `ormeprassig-public` |
 
-1. `npm run deploy:rules`: reglas e índices nuevos (`hospitalitySchedules` y `cleaningSchedules` por `endDate`, lectura de salidas propias).
-2. Esperar a que los índices nuevos aparezcan como **Habilitado** en la consola de Firestore.
-3. `npm run deploy:functions`: publicación transaccional, conflictos con quien preside, borradores con versión y `getPlanningHealthByManager`.
-4. Publicar la app (web y EAS). La tarjeta de planificación necesita la Function nueva, y la de salidas propias necesita las reglas nuevas.
+Con las reglas nuevas, los supervisores ya no leen `/users` completo. Las versiones de la app anteriores al PR #39 no pueden cargar sus selectores de personas hasta actualizarse.
 
 ### Antes de cada release
 
 - [ ] confirmar versión y números de build;
-- [ ] ejecutar `npm run validate`;
-- [ ] ejecutar `npm run test:rules`;
+- [ ] ejecutar `npm run validate` y `npm run test:rules`;
 - [ ] generar y revisar el build web;
 - [ ] generar AAB/IPA con firma de producción;
-- [ ] probar Android, iOS y Web;
-- [ ] validar autenticación y rutas protegidas;
+- [ ] probar Android, iOS y Web con cada rol (admin, supervisor, user);
 - [ ] probar notificaciones en dispositivos físicos;
 - [ ] verificar Stripe Checkout, Portal y Webhook en el ambiente correcto;
 - [ ] revisar Rules, índices y permisos;
@@ -709,56 +582,68 @@ Los cambios del 21 de diciembre de 2026 (#19 a #35) están en `main` pero no en 
 
 - QA físico completo de push en Android e iOS;
 - validación end-to-end de billing en cada ambiente;
-- App Check nativo;
+- App Check nativo en iOS y activación del enforcement;
 - observabilidad centralizada y alertas;
 - estrategia de backups y restauración probada;
 - auditorías periódicas de Firestore Rules;
-- pruebas de navegación y componentes visuales;
-- mantener sincronizados código, documentación y notas de release.
+- más pruebas de navegación y componentes visuales.
+
+## Trabajo con agentes de IA
+
+- [AGENTS.md](AGENTS.md) es la fuente de verdad para cualquier agente: dominio, seguridad, roles, costos y formato de reporte de cambios.
+- [CLAUDE.md](CLAUDE.md) complementa AGENTS.md para Claude Code con stack, mapa de carpetas y comandos.
+- `.claude/skills/` contiene skills del proyecto (revisión de lógica, plan previo, TypeScript y React Native, rendimiento, UI, depuración, contratos de datos, pruebas, seguridad, Git) y `.claude/commands/` los comandos `/revisar`, `/qa`, `/fix` y `/plan`.
+- `.github/skills/` contiene las revisiones `omp-*` de calidad, arquitectura, seguridad de Firebase y Playwright.
 
 ## Documentación
 
 | Documento | Tema |
 | --- | --- |
 | [architecture.md](docs/architecture.md) | Arquitectura general |
+| [Documentacion_Tecnica.md](docs/Documentacion_Tecnica.md) | Documentación técnica y arquitectura |
 | [permissions-model.md](docs/permissions-model.md) | Modelo de permisos |
 | [permissions-matrix.md](docs/permissions-matrix.md) | Matriz de acceso |
 | [firestore-security.md](docs/firestore-security.md) | Seguridad de Firestore |
+| [errores.md](docs/errores.md) | Catálogo de errores (generado) |
 | [billing-and-subscriptions.md](docs/billing-and-subscriptions.md) | Billing y Stripe |
 | [congregation-plans.md](docs/congregation-plans.md) | Planes y límites |
 | [deployment.md](docs/deployment.md) | Despliegue general |
 | [deployment-mobile.md](docs/deployment-mobile.md) | Builds móviles |
+| [predeploy-validation.md](docs/predeploy-validation.md) | Checklist previo al despliegue |
+| [release-gates.md](docs/release-gates.md) | Criterios para publicar |
 | [notifications.md](docs/notifications.md) | Arquitectura de notificaciones |
+| [push-security-rollout.md](docs/push-security-rollout.md) | Activación del push autenticado |
 | [qa-notifications.md](docs/qa-notifications.md) | QA de push |
 | [qa-mobile-navigation.md](docs/qa-mobile-navigation.md) | QA móvil |
 | [app-check-rollout.md](docs/app-check-rollout.md) | Despliegue de App Check |
-| [push-security-rollout.md](docs/push-security-rollout.md) | Activación del push autenticado en Expo |
-| [app-check-native-implementation.md](docs/app-check-native-implementation.md) | Requisitos de atestación nativa de App Check |
+| [app-check-native-implementation.md](docs/app-check-native-implementation.md) | Atestación nativa de App Check |
 | [cache-strategy.md](docs/cache-strategy.md) | Estrategia de cache |
 | [testing.md](docs/testing.md) | Estrategia de pruebas |
-| [predeploy-validation.md](docs/predeploy-validation.md) | Checklist previo al despliegue |
-| [ux-guidelines.md](docs/ux-guidelines.md) | Guías de interfaz |
-| [refactor-plan.md](docs/refactor-plan.md) | Plan técnico de refactorización |
-| [private-use-policy.md](docs/private-use-policy.md) | Política de uso privado |
-| [smart-assignment-planner.md](docs/smart-assignment-planner.md) | Motor del planificador y diagnóstico de vacantes |
-| [hospitality-publication-notices.md](docs/hospitality-publication-notices.md) | Avisos idempotentes al publicar hospitalidad |
-| [dependency-audit-2026-12-21.md](docs/dependency-audit-2026-12-21.md) | Auditoría de dependencias |
 | [ci-integration.md](docs/ci-integration.md) | Integración continua |
-| [release-gates.md](docs/release-gates.md) | Criterios para publicar |
 | [observability.md](docs/observability.md) | Observabilidad |
 | [operational-readiness.md](docs/operational-readiness.md) | Preparación operativa |
+| [ux-guidelines.md](docs/ux-guidelines.md) | Guías de interfaz |
+| [smart-assignment-planner.md](docs/smart-assignment-planner.md) | Motor del planificador y vacantes |
+| [hospitality-publication-notices.md](docs/hospitality-publication-notices.md) | Avisos al publicar hospitalidad |
+| [cleaning-consolidation-plan.md](docs/cleaning-consolidation-plan.md) | Consolidación de grupos de limpieza |
+| [refactor-plan.md](docs/refactor-plan.md) | Plan técnico de refactorización |
+| [react-compiler-warnings.md](docs/react-compiler-warnings.md) | Advertencias de React Compiler |
+| [expo-compatibility-update.md](docs/expo-compatibility-update.md) | Actualización controlada de Expo |
+| [dependency-audit-2026-12-21.md](docs/dependency-audit-2026-12-21.md) | Auditoría de dependencias |
+| [security-dependency-remediation.md](docs/security-dependency-remediation.md) | Remediación de dependencias |
+| [private-use-policy.md](docs/private-use-policy.md) | Política de uso privado |
+
+Las auditorías y seguimientos fechados (`auditoria-*`, `seguimiento-*`, `revision-*`, `validacion-*`) quedan en `docs/` como registro histórico.
 
 ## Convenciones de contribución
 
-- usar Conventional Commits;
-- mantener cambios pequeños y enfocados;
-- no mezclar migraciones, seguridad y cambios visuales sin necesidad;
+- Conventional Commits, validados por commitlint en cada commit (`tipo(alcance): resumen`);
+- cambios pequeños y enfocados, sin mezclar migraciones, seguridad y cambios visuales;
 - no editar `firestore.rules` directamente;
 - acompañar cambios de autorización con pruebas;
+- textos visibles siempre por i18n;
 - actualizar documentación y versión cuando corresponda;
-- no confirmar `.env`, certificados, keystores, credenciales, logs o builds.
-
-Ejemplos:
+- no confirmar `.env`, certificados, keystores, credenciales, logs ni builds.
 
 ```text
 feat(cleaning): add schedule filters
