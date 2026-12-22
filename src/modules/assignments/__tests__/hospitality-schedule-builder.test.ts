@@ -17,6 +17,7 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
   setItem: jest.fn(),
   removeItem: jest.fn(),
 }));
+jest.mock('firebase/firestore', () => ({ Timestamp: class Timestamp {} }));
 jest.mock('@/src/context/user-context', () => ({ useUser: jest.fn() }));
 jest.mock('@/src/i18n', () => ({ useI18n: jest.fn() }));
 jest.mock('@/src/services/hospitality-microphones/hospitality-microphones-service', () => ({}));
@@ -164,4 +165,9 @@ it('restores local changes and clears while preserving a conflicting remote assi
   expect(restored.conflicts).toBe(1);
   expect(restored.rows[0].assignments).toMatchObject({ chairman: 'remote-chair', audioVideo: 'remote-av', microphoneOne: 'local', microphoneTwo: undefined });
   expect(current[0].assignments.microphoneTwo).toBe('original');
+});
+
+it('keeps the calendar day of a meeting whose date arrives as text', () => {
+  const [row] = buildRowsFromMeetings([{ id: 'm', type: 'weekend', meetingDate: '2026-12-06' }] as unknown as Meeting[]);
+  expect(row.meetingDate).toBe('2026-12-06');
 });

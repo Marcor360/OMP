@@ -1,3 +1,6 @@
+// La app se usa en México: una fecha sin hora leída como UTC se corre un día y en UTC no se nota.
+process.env.TZ = 'America/Mexico_City';
+
 module.exports = {
   preset: 'jest-expo',
   setupFiles: ['<rootDir>/jest.setup.js'],

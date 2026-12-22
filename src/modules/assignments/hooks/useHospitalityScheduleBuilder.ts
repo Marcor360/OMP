@@ -24,6 +24,7 @@ import type {
   DroppedHospitalityScheduleItem,
   SaveHospitalityScheduleDraftItem,
 } from '@/src/services/repositories/ports/hospitality-schedule-repository.port';
+import { timestampToDate } from '@/src/services/meetings/meeting.mapper';
 import { getMeetingsByWeek } from '@/src/services/meetings/meetings-service';
 import { validatePlanningWindow } from '@/src/services/planning/operational-planning-service';
 import {
@@ -116,22 +117,7 @@ const defaultEndDateKey = (startKey: string): string => {
   return formatDateKey(new Date(start.getFullYear(), start.getMonth() + 2, 0));
 };
 
-const toDate = (value: unknown): Date => {
-  if (value instanceof Date && !Number.isNaN(value.getTime())) return value;
-  if (
-    typeof value === 'object' &&
-    value !== null &&
-    'toDate' in value &&
-    typeof (value as { toDate?: unknown }).toDate === 'function'
-  ) {
-    return (value as { toDate: () => Date }).toDate();
-  }
-  if (typeof value === 'string' || typeof value === 'number') {
-    const parsed = new Date(value);
-    if (!Number.isNaN(parsed.getTime())) return parsed;
-  }
-  return new Date();
-};
+const toDate = (value: unknown): Date => timestampToDate(value) ?? new Date();
 
 const getMeetingType = (meeting: Meeting): HospitalityMeetingType =>
   meeting.type === 'midweek' || meeting.meetingCategory === 'midweek' ? 'midweek' : 'weekend';
