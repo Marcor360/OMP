@@ -30,6 +30,10 @@ jest.mock('@/src/hooks/use-territories', () => {
   };
 });
 
+// El primer render carga de forma diferida los componentes de React Native que usa
+// la pantalla; con la suite completa en --runInBand eso supera los 5 s por defecto.
+jest.setTimeout(20_000);
+
 const renderAs = async (territories: NonNullable<UserPermissions['predicacion']>['territories']) => {
   jest.mocked(useUser).mockReturnValue({
     appUser: { role: 'supervisor', permissions: { predicacion: { territories } } },

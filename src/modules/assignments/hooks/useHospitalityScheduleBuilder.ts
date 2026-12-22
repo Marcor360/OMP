@@ -126,6 +126,11 @@ const toDate = (value: unknown): Date => {
   ) {
     return (value as { toDate: () => Date }).toDate();
   }
+  if (typeof value === 'string') {
+    // `new Date('YYYY-MM-DD')` es medianoche UTC: en UTC-6 cae en el día anterior.
+    const dateKey = parseDateKey(value);
+    if (dateKey) return dateKey;
+  }
   if (typeof value === 'string' || typeof value === 'number') {
     const parsed = new Date(value);
     if (!Number.isNaN(parsed.getTime())) return parsed;

@@ -168,20 +168,17 @@ export function OutgoingTalksScreen() {
     };
   }, [canManage, congregationId, loadingProfile, t]);
 
-  const eligibleSpeakers = useMemo(
-    () =>
-      users.filter((user) => {
-        const normalizedUser = {
-          ...user,
-          isElder: user.isElder === true || user.privileges?.isElder === true,
-          isMinisterialServant:
-            user.isMinisterialServant === true ||
-            user.privileges?.isMinisterialServant === true,
-        };
-        return canBeOutgoingSpeaker(normalizedUser, congregationId ?? '') && (user.uid === editingTalk?.speakerUserId || !user.participation || !user.participation.exhausted && user.participation.roles.includes('speaker'));
-      }),
-    [congregationId, editingTalk?.speakerUserId, users]
-  );
+  // React Compiler memoiza este cálculo; un useMemo manual le impedía compilar el componente.
+  const eligibleSpeakers = users.filter((user) => {
+    const normalizedUser = {
+      ...user,
+      isElder: user.isElder === true || user.privileges?.isElder === true,
+      isMinisterialServant:
+        user.isMinisterialServant === true ||
+        user.privileges?.isMinisterialServant === true,
+    };
+    return canBeOutgoingSpeaker(normalizedUser, congregationId ?? '') && (user.uid === editingTalk?.speakerUserId || !user.participation || !user.participation.exhausted && user.participation.roles.includes('speaker'));
+  });
 
   const filteredEligibleSpeakers = useMemo(() => {
     const query = speakerSearch.trim().toLowerCase();

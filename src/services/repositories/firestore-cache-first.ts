@@ -16,6 +16,7 @@ import {
   clearPersistentCachedValue,
   setPersistentCachedValue,
 } from '@/src/services/repositories/persistent-cache';
+import { reviveFirestoreTimestampsInPlace } from '@/src/services/repositories/revive-firestore-timestamps';
 import {
   clearSessionCachedValue,
   getSessionCachedValue,
@@ -143,6 +144,7 @@ export const getDocumentCacheFirst = async <T>(
           memoryCacheKey,
           maxAgeMs
         );
+        reviveFirestoreTimestampsInPlace(persistentValue);
 
         if (isUsableDocumentValue(persistentValue, isIncomplete)) {
           cachedValue = persistentValue;
@@ -240,6 +242,7 @@ export const getQueryCacheFirst = async <T>(
     if (persist) {
       try {
         const persistentValue = await getPersistentCachedValue<T>(memoryCacheKey, maxAgeMs);
+        reviveFirestoreTimestampsInPlace(persistentValue);
 
         if (persistentValue !== undefined && !isValueIncomplete(persistentValue, isIncomplete)) {
           cachedValue = persistentValue;

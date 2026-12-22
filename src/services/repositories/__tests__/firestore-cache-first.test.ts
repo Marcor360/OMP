@@ -1,13 +1,33 @@
-import { getDocsFromCache, getDocsFromServer, type Query, type QuerySnapshot } from 'firebase/firestore';
+import { Timestamp, getDocsFromCache, getDocsFromServer, type Query, type QuerySnapshot } from 'firebase/firestore';
 
 import { getQueryCacheFirst, invalidateCacheEntry } from '@/src/services/repositories/firestore-cache-first';
-import { setPersistentCachedValue } from '@/src/services/repositories/persistent-cache';
+import { getPersistentCachedValue, setPersistentCachedValue } from '@/src/services/repositories/persistent-cache';
 import { clearAllSessionCache } from '@/src/services/repositories/session-cache';
 
-jest.mock('firebase/firestore', () => ({
-  getDocsFromCache: jest.fn(),
-  getDocsFromServer: jest.fn(),
-}));
+jest.mock('firebase/firestore', () => {
+  // Réplica mínima del Timestamp del SDK 13, incluido el formato real de toJSON().
+  class Timestamp {
+    readonly seconds: number;
+    readonly nanoseconds: number;
+    constructor(seconds: number, nanoseconds: number) {
+      this.seconds = seconds;
+      this.nanoseconds = nanoseconds;
+    }
+    static fromMillis(ms: number) {
+      return new Timestamp(Math.floor(ms / 1000), (ms % 1000) * 1e6);
+    }
+    toMillis() {
+      return this.seconds * 1000 + this.nanoseconds / 1e6;
+    }
+    toDate() {
+      return new Date(this.toMillis());
+    }
+    toJSON() {
+      return { type: 'firestore/timestamp/1.0', seconds: this.seconds, nanoseconds: this.nanoseconds };
+    }
+  }
+  return { Timestamp, getDocsFromCache: jest.fn(), getDocsFromServer: jest.fn() };
+});
 jest.mock('@/src/services/firebase/firestore-debug', () => ({ logFirestoreRead: jest.fn() }));
 jest.mock('@/src/services/repositories/persistent-cache', () => ({
   clearPersistentCachedValue: jest.fn(),
@@ -119,4 +139,22 @@ it.each([
   await expect(read()).resolves.toEqual(['fresh']);
   expect(setPersistentCachedValue).toHaveBeenCalledTimes(1);
   expect(setPersistentCachedValue).toHaveBeenCalledWith('query:test', ['fresh'], expect.any(Function));
+});
+
+it('restores Firestore Timestamps read back from the persistent cache', async () => {
+  const dueDate = Timestamp.fromMillis(Date.UTC(2026, 11, 6, 15, 30));
+  const persisted = JSON.parse(JSON.stringify([{ id: 'a', dueDate, nested: { dates: [dueDate] } }]));
+  jest.mocked(getPersistentCachedValue).mockResolvedValue(persisted);
+
+  const [item] = await getQueryCacheFirst<{ id: string; dueDate: Timestamp; nested: { dates: Timestamp[] } }[]>({
+    cacheKey: 'persisted-timestamps',
+    query: {} as Query,
+    persist: true,
+    mapSnapshot: () => [],
+  });
+
+  expect(item.dueDate).toBeInstanceOf(Timestamp);
+  expect(item.dueDate.toMillis()).toBe(dueDate.toMillis());
+  expect(item.nested.dates[0].toDate().getTime()).toBe(dueDate.toMillis());
+  expect(server).not.toHaveBeenCalled();
 });

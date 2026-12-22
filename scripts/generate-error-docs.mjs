@@ -64,7 +64,8 @@ const renderArea = ([area, errors]) => {
 const content = [INTRO, ...Object.entries(byArea).map(renderArea)].join('\n');
 
 if (process.argv.includes('--check')) {
-  if (readFileSync(OUTPUT, 'utf8') !== content) {
+  // En Windows, con core.autocrlf, Git descarga el archivo con CRLF aunque el repo lo guarde con LF.
+  if (readFileSync(OUTPUT, 'utf8').replace(/\r\n/g, '\n') !== content) {
     console.error('docs/errores.md no está al día. Ejecuta: npm run docs:errors');
     process.exit(1);
   }

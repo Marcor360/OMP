@@ -1,3 +1,8 @@
+// Zona horaria fija no-UTC: CI corre en UTC y ahí `new Date('YYYY-MM-DD')`
+// no muestra el corrimiento de un día que sí ocurre en los dispositivos (UTC-6).
+// Se fija aquí para que los workers de Jest la hereden al arrancar.
+process.env.TZ = 'America/Mexico_City';
+
 module.exports = {
   preset: 'jest-expo',
   setupFiles: ['<rootDir>/jest.setup.js'],
