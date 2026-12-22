@@ -26,6 +26,7 @@ export type SaveHospitalityScheduleDraftItem = {
   meetingType: HospitalityMeetingType;
   roleKey: HospitalityRoleKey;
   userId: string;
+  automatic?: true;
 };
 
 export type SaveHospitalityScheduleDraftParams = {

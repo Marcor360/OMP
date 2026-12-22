@@ -90,4 +90,14 @@ describeEmulator('hospitality draft revisions', () => {
   it('keeps saving for clients that do not send a revision', async () => {
     await expect(save(managerB, { scheduleId: 'draft' })).resolves.toMatchObject({ ok: true, draftRevision: 1 });
   });
+
+  it('stores which positions the planner filled and forgets it when the pick becomes manual', async () => {
+    const item = { meetingId: 'weekend', meetingDate: dateKey, meetingType: 'weekend', roleKey: 'microphoneOne', userId: memberId };
+    const stored = () => schedules.doc('draft').collection('items').doc('weekend-microphoneOne').get();
+
+    await save(managerA, { scheduleId: 'draft', items: [{ ...item, automatic: true }] });
+    expect((await stored()).get('automatic')).toBe(true);
+    await save(managerA, { scheduleId: 'draft', items: [{ ...item, automatic: 'yes' }] });
+    expect((await stored()).data()).not.toHaveProperty('automatic');
+  });
 });

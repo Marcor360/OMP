@@ -80,6 +80,7 @@ const normalizeItem = (id: string, data: Record<string, unknown>): HospitalitySc
   roleLabel: typeof data.roleLabel === 'string' ? data.roleLabel : '',
   userId: typeof data.userId === 'string' ? data.userId : '',
   userNameSnapshot: typeof data.userNameSnapshot === 'string' ? data.userNameSnapshot : '',
+  ...(data.automatic === true ? { automatic: true as const } : {}),
   status:
     data.status === 'cancelled' || data.status === 'completed' ? data.status : 'scheduled',
   createdBy: typeof data.createdBy === 'string' ? data.createdBy : '',

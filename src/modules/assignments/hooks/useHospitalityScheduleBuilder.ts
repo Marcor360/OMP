@@ -1,5 +1,6 @@
+import { assignRole, type AutomaticRoles, clearAutomatic, countAutomatic, markAutomatic } from '../utils/automatic-assignments';
 import { completePlanningMatch, type PlanningSlot } from '../utils/planning-match';
-import { draftNamespace, latestPlanningDraft, planningDraftKey, readPlanningDraft, restoreSelections, selectionEdits, writePlanningDraft, type DraftLocation } from '../utils/hospitality-local-draft';
+import { draftNamespace, type LocalPlanningDraft, latestPlanningDraft, planningDraftKey, readPlanningDraft, restoreSelections, selectionEdits, writePlanningDraft, type DraftLocation } from '../utils/hospitality-local-draft';
 import { meetingStartMinute, programReservations } from '@/functions/src/shared/participation';
 import { unavailableUserIdsOn } from '@/functions/src/shared/unavailability';
 import { isHospitalityMicrophonesControlledReader } from '../utils/meeting-readers';
@@ -65,6 +66,9 @@ export type HospitalityPlanningRow = {
   automatic?: Partial<Record<HospitalityRoleKey, true>>;
   // Conserva el doc.id de Firestore; nunca se deriva de la celda renderizada.
   assignmentItemIds: Partial<Record<HospitalityRoleKey, string>>;
+  automatic?: AutomaticRoles;
+  /** Personas que ya vienen del programa de la reunión (presidente y lector). */
+  meetingSelections?: Partial<Record<HospitalityRoleKey, string>>;
 };
 
 export type HospitalityWeekGroup = {
@@ -158,7 +162,7 @@ export const buildRowsFromMeetings = (
       item.meetingId
         ? `${item.meetingId}-${item.roleKey}`
         : `${item.meetingDate}-${item.meetingType}-${item.roleKey}`,
-      { userId: item.userId, itemId: item.id },
+      { userId: item.userId, itemId: item.id, automatic: item.automatic },
     ])
   );
 
@@ -167,21 +171,26 @@ export const buildRowsFromMeetings = (
     const meetingDate = formatDateKey(toDate(meeting.meetingDate ?? meeting.startDate));
     const assignments: Partial<Record<HospitalityRoleKey, string>> = {};
     const assignmentItemIds: Partial<Record<HospitalityRoleKey, string>> = {};
+    const automatic: AutomaticRoles = {};
+    const meetingSelections: Partial<Record<HospitalityRoleKey, string>> = {};
 
     rolesForMeetingType(meetingType, optionalRoles).forEach((roleKey) => {
       const selected = selectedByKey.get(`${meeting.id}-${roleKey}`)
         ?? selectedByKey.get(`${meetingDate}-${meetingType}-${roleKey}`);
       assignments[roleKey] = selected?.userId;
       assignmentItemIds[roleKey] = selected?.itemId;
+      if (selected?.automatic) automatic[roleKey] = true;
     });
 
-    if (includeProgramSelections) assignments.chairman ??= meeting.chairmanUserId;
+    if (includeProgramSelections) meetingSelections.chairman = meeting.chairmanUserId;
     const readerRole = meetingType === 'weekend' ? 'watchtowerReader' : 'midweekBibleStudyReader';
     for (const section of includeProgramSelections ? meeting.sections ?? [] : []) {
       if (section.isEnabled === false) continue;
       const reader = section.assignments.find(isHospitalityMicrophonesControlledReader);
-      assignments[readerRole] ??= reader?.assignees.find(person => person.assigneeUserId)?.assigneeUserId;
+      meetingSelections[readerRole] ??= reader?.assignees.find(person => person.assigneeUserId)?.assigneeUserId;
     }
+    assignments.chairman ??= meetingSelections.chairman;
+    assignments[readerRole] ??= meetingSelections[readerRole];
     return {
       program: programReservations(meeting.sections, meetingStartMinute(meeting.startDate ? toDate(meeting.startDate) : undefined)),
       meetingId: meeting.id,
@@ -193,6 +202,8 @@ export const buildRowsFromMeetings = (
         : undefined,
       assignments,
       assignmentItemIds,
+      automatic,
+      meetingSelections,
     };
   });
 };
@@ -284,6 +295,7 @@ export const buildItemsFromRows = (params: {
         meetingType: row.meetingType,
         roleKey,
         userId,
+        ...(row.automatic?.[roleKey] ? { automatic: true as const } : {}),
       }];
     })
   );
@@ -410,6 +422,8 @@ export function useHospitalityScheduleBuilder() {
     schedule?: HospitalitySchedule | null;
     optionalRoles?: HospitalityOptionalRoles;
     autoFill?: boolean;
+    /** Selecciones en pantalla cuyos puestos automáticos se vuelven a repartir con datos recientes. */
+    redoFrom?: LocalPlanningDraft;
   }) => {
     if (!congregationId || !namespace || !canEdit) return;
     const request = ++loadSequence.current;
@@ -440,8 +454,8 @@ export function useHospitalityScheduleBuilder() {
           ? getHospitalityScheduleItems({ congregationId, scheduleId: params.schedule.id })
           : Promise.resolve([]),
         getPlanningAvailability(congregationId, rangeStart, rangeEnd, params?.schedule?.id),
-        params?.schedule?.status === 'published' ? null : readPlanningDraft(key),
-        params?.autoFill && params?.schedule?.status !== 'published' ? getActiveCongregationUsers(congregationId, { forceServer: true }) : null,
+        params?.redoFrom ?? (params?.schedule?.status === 'published' ? null : readPlanningDraft(key)),
+        (params?.autoFill || params?.redoFrom) && params?.schedule?.status !== 'published' ? getActiveCongregationUsers(congregationId, { forceServer: true }) : null,
       ]);
       if (request !== loadSequence.current) return;
       const baseTitle = params?.schedule?.title ?? t('hospitality.scheduleTitle');
@@ -470,9 +484,11 @@ export function useHospitalityScheduleBuilder() {
       loadedDraft.current = params?.schedule?.status === 'published' ? null : { key, location, baseTitle, baseOptions, base: nextRows };
       const restored = restoreSelections(nextRows, local?.edits ?? []);
       // An existing local draft (including intentional clears) is restored, never silently regenerated.
-      const autoGenerate = Boolean(params?.autoFill && refreshedUsers && !local && !params?.schedule);
+      const redo = Boolean(params?.redoFrom && refreshedUsers);
+      const autoGenerate = redo || Boolean(params?.autoFill && refreshedUsers && !local && !params?.schedule);
+      const fixedRows = redo ? clearAutomatic(restored.rows) : restored.rows;
       const generatedRows = autoGenerate
-        ? fillHospitalityVacancies(restored.rows, refreshedUsers!, effectiveOptionalRoles, nextOutgoing, nextHistory)
+        ? markAutomatic(fixedRows, fillHospitalityVacancies(fixedRows, refreshedUsers!, effectiveOptionalRoles, nextOutgoing, nextHistory))
         : restored.rows;
       setRows(generatedRows);
       if (local) {
@@ -488,11 +504,15 @@ export function useHospitalityScheduleBuilder() {
       if (autoGenerate) {
         const savedAt = Date.now();
         const edits = selectionEdits(nextRows, generatedRows);
-        if (edits.length > 0) {
+        // Un conflicto significa que una selección local no se conservó: ese aviso va primero.
+        const readyNotice = !redo ? t('hospitality.autoDraftReady', { count: edits.length })
+          : restored.conflicts ? null
+            : t('hospitality.redoAutomaticReady', { count: countAutomatic(generatedRows, row => rolesForMeetingType(row.meetingType, effectiveOptionalRoles)) });
+        if (redo || edits.length > 0) {
           try {
             await writePlanningDraft(key, { ...location, edits, baseTitle, baseOptions,
               title: title, optionalRoles: effectiveOptionalRoles, savedAt });
-            if (request === loadSequence.current) setDraftNotice(t('hospitality.autoDraftReady', { count: edits.length }));
+            if (readyNotice && request === loadSequence.current) setDraftNotice(readyNotice);
           } catch {
             if (request === loadSequence.current) setDraftNotice(t('hospitality.localFailed'));
           }
@@ -604,7 +624,7 @@ export function useHospitalityScheduleBuilder() {
   };
   const setRoleUser = (rowId: string, roleKey: HospitalityRoleKey, userId?: string) => {
     updateSelections(rows.map(row => row.meetingId === rowId
-      ? { ...row, assignments: { ...row.assignments, [roleKey]: userId } } : row));
+      ? assignRole(row, roleKey, userId) : row));
   };
 
   const saveDraft = useCallback(async (): Promise<SaveDraftOutcome> => {
@@ -841,6 +861,33 @@ export function useHospitalityScheduleBuilder() {
     await publishNow();
   }, [canPublishSchedule, publishNow, t]);
 
+  const automaticCount = useMemo(
+    () => isPublishedView ? 0 : countAutomatic(rows, row => rolesForMeetingType(row.meetingType, optionalRoles)),
+    [isPublishedView, optionalRoles, rows]
+  );
+
+  const redoAutomatic = async () => {
+    const loaded = loadedDraft.current;
+    if (!loaded || !canEdit || isPublishedView || automaticCount === 0) return;
+    const confirmed = await confirmAlert({
+      title: t('hospitality.redoAutomaticConfirmTitle'),
+      message: t('hospitality.redoAutomaticConfirmMsg', { count: automaticCount }),
+      confirmLabel: t('hospitality.redoAutomaticConfirmAction'),
+      cancelLabel: t('common.cancel'),
+    });
+    if (!confirmed || loadedDraft.current !== loaded) return;
+    const { location, base, baseTitle, baseOptions } = loaded;
+    await loadRows({
+      forceMeetingsFromServer: true,
+      rangeStart: location.start,
+      rangeEnd: location.end,
+      schedule: selectedSchedule?.startDate === location.start && selectedSchedule.endDate === location.end
+        ? selectedSchedule : null,
+      optionalRoles,
+      redoFrom: { ...location, baseTitle, baseOptions, title, optionalRoles, edits: selectionEdits(base, rows), savedAt: Date.now() },
+    });
+  };
+
   const pickerRow = pickerTarget ? rows.find((row) => row.meetingId === pickerTarget.rowId) : undefined;
   const pickerSelectedUserId = pickerRow && pickerTarget ? pickerRow.assignments[pickerTarget.roleKey] : undefined;
   const pickerDisabledReasons = useMemo(() => {
@@ -939,7 +986,9 @@ export function useHospitalityScheduleBuilder() {
     if (!pickerRow || !pickerTarget) return;
     if (user && pickerDisabledReasons[user.uid]) return;
     setPickerTarget(null);
-    if (user?.uid === pickerSelectedUserId) return;
+    // Elegir a mano a la misma persona que propuso el planificador la deja fija.
+    const confirmsAutomatic = Boolean(user && pickerRow.automatic?.[pickerTarget.roleKey]) && !isPublishedView;
+    if (user?.uid === pickerSelectedUserId && !confirmsAutomatic) return;
     if (isPublishedView) {
       if (user) void confirmSubstitution(pickerRow, pickerTarget.roleKey, user);
       return;
@@ -994,7 +1043,7 @@ export function useHospitalityScheduleBuilder() {
     weekGroups: groupRowsByWeek(rows, locale),
     users,
     usersById,
-    progress: { completeMeetings, totalMeetings: rows.length, missingAssignments, vacancies, canPublish: canPublishSchedule, windowErrors: windowValidation.errors, rowProgress },
+    progress: { completeMeetings, totalMeetings: rows.length, missingAssignments, automaticCount, vacancies, canPublish: canPublishSchedule, windowErrors: windowValidation.errors, rowProgress },
     picker: {
       visible: Boolean(pickerTarget),
       roleKey: pickerTarget?.roleKey,
@@ -1016,8 +1065,9 @@ export function useHospitalityScheduleBuilder() {
       save: handleSave,
       publish: () => void requestPublish(),
       fillVacancies: () => {
-        if (canEdit && !isPublishedView) updateSelections(fillHospitalityVacancies(rows, users, optionalRoles, outgoingByDate, history));
+        if (canEdit && !isPublishedView) updateSelections(markAutomatic(rows, fillHospitalityVacancies(rows, users, optionalRoles, outgoingByDate, history)));
       },
+      redoAutomatic: () => void redoAutomatic(),
       generateMeetings: handleGenerateMeetings,
       archiveSchedule: (schedule: HospitalitySchedule) => void handleArchiveSchedule(schedule),
     },
