@@ -24,7 +24,7 @@
     "docs:errors": "node scripts/generate-error-docs.mjs",
     "check:indexes": "node scripts/check-collection-group-indexes.mjs",
     "quality:check": "bash scripts/quality-checks.sh",
-    "validate": "npm run check:indexes && npm run lint && npm run typecheck && npm test -- --runInBand && npm --prefix functions run lint && npm --prefix functions run build && npm --prefix functions test -- --runInBand && npx expo-doctor",
+    "validate": "npm run check:indexes && npm run lint && npm run typecheck && npm test -- --runInBand && npm --prefix functions run lint && npm --prefix functions run build && npm --prefix functions test -- --runInBand && npm --prefix functions-auth-gen1 run build && npm --prefix functions-auth-gen1 test && npx expo-doctor",
     "deploy:rules": "npm run build:rules && node scripts/firebase-deploy-retry.js --only firestore:rules,firestore:indexes",
     "deploy:functions": "node scripts/firebase-deploy-retry.js --only functions",
     "deploy:all": "npm run deploy:rules && npm run deploy:functions",

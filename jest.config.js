@@ -6,7 +6,7 @@ module.exports = {
     '<rootDir>/src/**/__tests__/**/*.test.tsx',
     '<rootDir>/app/**/__tests__/**/*.test.tsx',
   ],
-  testPathIgnorePatterns: ['<rootDir>/functions/', '<rootDir>/node_modules/'],
+  testPathIgnorePatterns: ['<rootDir>/functions/', '<rootDir>/functions-auth-gen1/', '<rootDir>/node_modules/'],
   moduleNameMapper: {
     '^@/(.*)$': '<rootDir>/$1',
   },
