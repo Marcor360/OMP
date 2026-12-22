@@ -44,6 +44,9 @@ export function validateEasFirebaseEnvironment(
 
   const googleServicesFile = env.GOOGLE_SERVICES_JSON?.trim();
   const isIOS = env.EAS_BUILD_PLATFORM === 'ios';
+  if (env.EXPO_PUBLIC_FIREBASE_APPCHECK_NATIVE === '1' && !isIOS && !googleServicesFile) {
+    throw new Error('Native App Check requires GOOGLE_SERVICES_JSON on Android EAS builds.');
+  }
   if (profile === 'production' && !isIOS && !googleServicesFile) {
     throw new Error('GOOGLE_SERVICES_JSON is required for production Android EAS builds.');
   }

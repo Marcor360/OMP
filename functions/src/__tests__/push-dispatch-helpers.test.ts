@@ -3,6 +3,7 @@ import type { ExpoPushReceipt } from 'expo-server-sdk';
 import {
   durableBackoffMs,
   canClaimPushDispatch,
+  classifyPushRequestFailure,
   isPermanentExpoResult,
   isTransientTransportError,
   sanitizePushError,
@@ -26,6 +27,18 @@ describe('push dispatch hardening helpers', () => {
     expect(isTransientTransportError({ statusCode: 503 })).toBe(true);
     expect(isTransientTransportError(new Error('network timeout'))).toBe(true);
     expect(isTransientTransportError({ statusCode: 400 })).toBe(false);
+  });
+
+  it('retries rejected Expo credentials instead of discarding the notification', () => {
+    const expected = { errorClass: 'expo_unauthorized', retryable: true };
+    expect(classifyPushRequestFailure(Object.assign(new Error('denied'), { code: 'UNAUTHORIZED' }))).toEqual(expected);
+    expect(classifyPushRequestFailure({ statusCode: 401 })).toEqual(expected);
+    expect(classifyPushRequestFailure({ statusCode: 403 })).toEqual(expected);
+  });
+
+  it('keeps transport failures and malformed requests apart', () => {
+    expect(classifyPushRequestFailure({ statusCode: 503 })).toEqual({ errorClass: 'transport', retryable: true });
+    expect(classifyPushRequestFailure({ statusCode: 400 })).toEqual({ errorClass: 'transport_permanent', retryable: false });
   });
 
   it('uses bounded exponential backoff', () => {

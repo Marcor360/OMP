@@ -29,6 +29,12 @@ describe('EAS Firebase environment isolation', () => {
     expect(() => validateEasFirebaseEnvironment({ ...env, GOOGLE_SERVICES_JSON: '/fixture' }, service('other-project'))).toThrow(/different/);
     expect(() => validateEasFirebaseEnvironment({ ...env, GOOGLE_SERVICES_JSON: '/fixture' }, service('omp-staging-test'))).not.toThrow();
   });
+  it('requires the Android Firebase file when native App Check is linked', () => {
+    const native = { ...env, EXPO_PUBLIC_FIREBASE_APPCHECK_NATIVE: '1' };
+    expect(() => validateEasFirebaseEnvironment(native, noFile)).toThrow(/Native App Check requires/);
+    expect(() => validateEasFirebaseEnvironment({ ...native, EAS_BUILD_PLATFORM: 'ios' }, noFile)).not.toThrow();
+    expect(() => validateEasFirebaseEnvironment({ ...native, GOOGLE_SERVICES_JSON: '/fixture' }, service('omp-staging-test'))).not.toThrow();
+  });
   it('protects the production target and requires matching Android credentials', () => {
     const prod = { ...env, EAS_BUILD_PROFILE: 'production' };
     expect(() => validateEasFirebaseEnvironment(prod, noFile)).toThrow(/declared production/);

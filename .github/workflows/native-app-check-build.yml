@@ -1,0 +1,63 @@
+name: Android build with native App Check
+
+# Comprueba que el módulo nativo opcional compila. No firma, publica ni contacta Firebase.
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/native-app-check-build.yml'
+      - 'react-native.config.js'
+      - 'src/lib/firebase/play-integrity-provider.android.ts'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-app-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      CI: 'true'
+      EXPO_PUBLIC_FIREBASE_APPCHECK_NATIVE: '1'
+      GOOGLE_SERVICES_JSON: ./google-services.json
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: npm ci
+      - name: Write synthetic Firebase file
+        run: |
+          cat > google-services.json <<'JSON'
+          {
+            "project_info": { "project_number": "1", "project_id": "demo-omp", "storage_bucket": "demo-omp.invalid" },
+            "client": [{
+              "client_info": {
+                "mobilesdk_app_id": "1:1:android:1",
+                "android_client_info": { "package_name": "com.marcor360.omp" }
+              },
+              "oauth_client": [],
+              "api_key": [{ "current_key": "synthetic" }],
+              "services": { "appinvite_service": { "other_platform_oauth_client": [] } }
+            }],
+            "configuration_version": "1"
+          }
+          JSON
+      - run: npx expo prebuild --platform android --no-install
+      - name: Assemble debug APK
+        working-directory: android
+        run: ./gradlew :app:assembleDebug -PreactNativeArchitectures=x86_64 --no-daemon
+      - name: Verify Play Integrity provider is linked
+        run: |
+          unzip -q android/app/build/outputs/apk/debug/app-debug.apk 'classes*.dex' -d dex
+          grep -lq 'io/invertase/firebase/appcheck' dex/*.dex
+          grep -lq 'com/google/firebase/appcheck/playintegrity' dex/*.dex

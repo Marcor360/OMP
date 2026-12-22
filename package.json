@@ -32,6 +32,8 @@
   "dependencies": {
     "@expo/vector-icons": "^15.0.3",
     "@react-native-async-storage/async-storage": "2.2.0",
+    "@react-native-firebase/app": "27.2.0",
+    "@react-native-firebase/app-check": "27.2.0",
     "@react-navigation/native": "^7.3.18",
     "expo": "~57.0.34",
     "expo-application": "~57.0.3",
@@ -88,6 +90,9 @@
   },
   "private": true,
   "overrides": {
+    "@react-native-firebase/app": {
+      "firebase": "$firebase"
+    },
     "brace-expansion@<1.1.18": "^1.1.18",
     "postcss@<8.5.25": "^8.5.25"
   },

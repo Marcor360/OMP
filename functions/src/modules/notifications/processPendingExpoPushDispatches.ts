@@ -6,18 +6,18 @@ import { onSchedule } from 'firebase-functions/v2/scheduler';
 
 import { adminDb } from '../../config/firebaseAdmin.js';
 import { logOperationalMetric } from '../../shared/observability.js';
+import { expoPushSecrets, getExpoClient } from './expo-push-client.js';
 import {
   MAX_DURABLE_PUSH_ATTEMPTS,
   PUSH_DISPATCH_LEASE_MS,
   canClaimPushDispatch,
+  classifyPushRequestFailure,
   durableBackoffMs,
   expoErrorCode,
   isPermanentExpoResult,
-  isTransientTransportError,
   sanitizePushError,
 } from './push-dispatch.helpers.js';
 
-const expo = new Expo();
 const BATCH_SIZE = 100;
 
 type ClaimedDispatch = {
@@ -131,7 +131,7 @@ const processDispatch = async (doc: QueryDocumentSnapshot): Promise<void> => {
     },
   };
   try {
-    const [ticket]: ExpoPushTicket[] = await expo.sendPushNotificationsAsync([message]);
+    const [ticket]: ExpoPushTicket[] = await getExpoClient().sendPushNotificationsAsync([message]);
     if (!ticket) throw new Error('Expo returned no push ticket');
     if (ticket.status === 'ok') {
       await Promise.all([
@@ -157,16 +157,23 @@ const processDispatch = async (doc: QueryDocumentSnapshot): Promise<void> => {
     }
     await reschedule(doc, dispatch.attempts, code, ticket.message);
   } catch (error) {
-    if (isTransientTransportError(error)) {
-      await reschedule(doc, dispatch.attempts, 'transport', error);
+    const { errorClass, retryable } = classifyPushRequestFailure(error);
+    logger.error('Expo push request failed', {
+      congregationId: dispatch.congregationId,
+      notificationId: dispatch.notificationId,
+      errorClass,
+      error: sanitizePushError(error),
+    });
+    if (retryable) {
+      await reschedule(doc, dispatch.attempts, errorClass, error);
       return;
     }
-    await doc.ref.set({ status: 'permanent_error', leaseUntil: FieldValue.delete(), lastErrorClass: 'transport_permanent', lastErrorMessage: sanitizePushError(error), updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+    await doc.ref.set({ status: 'permanent_error', leaseUntil: FieldValue.delete(), lastErrorClass: errorClass, lastErrorMessage: sanitizePushError(error), updatedAt: FieldValue.serverTimestamp() }, { merge: true });
   }
 };
 
 export const processPendingExpoPushDispatches = onSchedule(
-  { schedule: 'every 1 minutes', region: 'us-central1', timeoutSeconds: 240, memory: '512MiB', maxInstances: 1 },
+  { schedule: 'every 1 minutes', region: 'us-central1', timeoutSeconds: 240, memory: '512MiB', maxInstances: 1, secrets: expoPushSecrets() },
   async () => {
     const startedAt = Date.now();
     const now = Timestamp.now();
