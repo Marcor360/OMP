@@ -27,7 +27,6 @@ const DEFAULT_DEPARTMENT_ORDER: Partial<Record<ServiceDepartment, number>> = {
 type ActiveUser = {
   uid: string;
   displayName: string;
-  email?: string;
   servicePosition?: ServicePosition;
   serviceDepartment?: ServiceDepartment;
   serviceAssignments: StoredServiceAssignment[];
@@ -39,7 +38,6 @@ type DesiredAssignment = {
   position: ServicePosition;
   userId: string;
   displayName: string;
-  email?: string;
   title: string;
   parentAssignmentId: string | null;
   level: number;
@@ -180,7 +178,6 @@ export const computeDesiredAssignments = (
       position: assignment.position,
       userId: user.uid,
       displayName: user.displayName,
-      email: user.email,
       title: assignment.label,
       parentAssignmentId,
       level: positionLevel(assignment.position),
@@ -220,7 +217,6 @@ export const reconcileOrgChartProjection = async (
       return {
         uid: docSnap.id,
         displayName: typeof data.displayName === 'string' ? data.displayName : '',
-        email: typeof data.email === 'string' ? data.email : undefined,
         servicePosition: data.servicePosition as ServicePosition | undefined,
         serviceDepartment: data.serviceDepartment as ServiceDepartment | undefined,
         serviceAssignments: Array.isArray(data.serviceAssignments)
@@ -249,6 +245,8 @@ export const reconcileOrgChartProjection = async (
 
   const existingDeptIds = new Set(deptSnap.docs.map((docSnap) => docSnap.id));
   const now = FieldValue.serverTimestamp();
+  // Toda la congregacion lee estos documentos: se borra el correo que guardaban versiones anteriores.
+  const withoutEmail = { email: FieldValue.delete() };
   type WriteOperation = (batch: FirebaseFirestore.WriteBatch) => void;
   const operations: WriteOperation[] = [];
 
@@ -298,10 +296,9 @@ export const reconcileOrgChartProjection = async (
       updatedAt: now,
       updatedBy: 'system',
     };
-    if (assignment.email) base.email = assignment.email;
 
     if (existingById.has(assignment.id)) {
-      operations.push((batch) => batch.set(asgCol.doc(assignment.id), base, { merge: true }));
+      operations.push((batch) => batch.set(asgCol.doc(assignment.id), { ...base, ...withoutEmail }, { merge: true }));
       updated += 1;
     } else {
       operations.push((batch) => batch.set(asgCol.doc(assignment.id), { ...base, createdAt: now, createdBy: 'system' }));
@@ -315,7 +312,7 @@ export const reconcileOrgChartProjection = async (
     const data = docSnap.data();
     if (data.isActive !== true) continue;
     if (desiredIds.has(docSnap.id)) continue;
-    operations.push((batch) => batch.set(asgCol.doc(docSnap.id), { isActive: false, updatedAt: now, updatedBy: 'system' }, { merge: true }));
+    operations.push((batch) => batch.set(asgCol.doc(docSnap.id), { isActive: false, updatedAt: now, updatedBy: 'system', ...withoutEmail }, { merge: true }));
     deactivated += 1;
   }
 

@@ -45,7 +45,6 @@ export interface DepartmentAssignment {
   departmentName: string;
   userId: string;
   displayName: string;
-  email?: string;
   position: OrganizationPosition;
   title: string;
   parentAssignmentId?: string | null;
