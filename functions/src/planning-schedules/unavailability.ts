@@ -18,7 +18,7 @@ export async function readUnavailability(
 }
 
 export async function assertAvailable(
-  transaction: Transaction, congregation: DocumentReference,
+  transaction: Transaction | undefined, congregation: DocumentReference,
   entries: readonly { uid: string; date: string; name: string }[],
 ): Promise<void> {
   const periods = await readUnavailability(congregation, entries.map(entry => entry.uid), transaction);

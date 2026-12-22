@@ -61,6 +61,35 @@ describeEmulator('meeting writes under retries and concurrent edits', () => {
       data: { congregationId, meetingId: meeting.id, requestId, assignmentData: { title } },
     } as Parameters<typeof createMeetingAssignmentByManager.run>[0]);
 
+  it('rejects adding an absent person to a part but keeps other parts editable', async () => {
+    const date = Timestamp.fromDate(new Date('2027-01-13T18:00:00Z'));
+    const section = (...people: string[]) => [{
+      sectionKey: 'livingAsChristians', title: 'Vida cristiana', order: 0, isEnabled: true,
+      assignments: people.map((person, index) => ({
+        assignmentKey: `part-${index}`, title: `Parte ${index}`, assignmentScope: 'internal',
+        assignees: [{ id: `a-${index}`, assigneeType: 'registeredUser', assigneeUserId: person, assigneeNameSnapshot: person }],
+      })),
+    }];
+    const save = (...people: string[]) => updateMeetingByManager.run({
+      auth: authenticate(),
+      data: { congregationId, meetingId: meeting.id, scope: 'assignments', meetingData: { sections: section(...people) } },
+    } as Parameters<typeof updateMeetingByManager.run>[0]);
+    const absence = congregation.collection('unavailability').doc('absent');
+    await absence.set({ periods: [{ startDate: '2027-01-13', endDate: '2027-01-14' }] });
+    try {
+      await meeting.update({ meetingDate: date, startDate: date, endDate: date });
+      await expect(save('absent')).rejects.toMatchObject({
+        code: 'failed-precondition', message: 'absent no está disponible en esa fecha (2027-01-13).',
+      });
+      await meeting.update({ sections: section('absent') });
+      await expect(save('absent', 'other')).resolves.toEqual({ ok: true });
+      await meeting.update({ sections: [], meetingDate: Timestamp.fromDate(new Date('2027-01-15T18:00:00Z')) });
+      await expect(save('absent')).resolves.toEqual({ ok: true });
+    } finally {
+      await absence.delete();
+    }
+  });
+
   it('returns one assignment for concurrent retries and rejects changed data for the same request', async () => {
     const [first, second] = await Promise.all([create(), create()]);
 
