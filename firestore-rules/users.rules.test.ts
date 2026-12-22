@@ -390,6 +390,15 @@ describe('sensitive user writes', () => {
     }));
   });
 
+  it('keeps meeting part authorizations read-only for clients without blocking preferences', async () => {
+    await testEnv.withSecurityRulesDisabled((context) =>
+      updateDoc(doc(context.firestore(), 'users/member'), { meetingParts: ['living'] }));
+    const ownRef = doc(authedDb('member'), 'users/member');
+    await assertSucceeds(updateDoc(ownRef, { platformNotifications: false, updatedAt: Timestamp.now() }));
+    await assertFails(updateDoc(ownRef, { meetingParts: ['treasures'], updatedAt: Timestamp.now() }));
+    await assertFails(updateDoc(doc(authedDb('supervisor'), 'users/member'), { meetingParts: [], updatedAt: Timestamp.now() }));
+  });
+
   it('rejects legacy role aliases even for superadmin writes', async () => {
     await assertFails(setDoc(doc(authedDb('root'), 'users/legacy-admin'), {
       ...userDoc({ uid: 'legacy-admin', role: 'user', congregationId: 'c1' }),
