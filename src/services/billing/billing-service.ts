@@ -98,11 +98,13 @@ const normalizePrivateBilling = (value: unknown): CongregationPrivateBillingStat
   };
 };
 
-const normalizeExemption = (value: unknown): BillingExemption | undefined => {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) return undefined;
-  const data = value as Record<string, unknown>;
+const getActiveExemption = (
+  congregationData: Record<string, unknown>
+): BillingExemption | undefined => {
+  if (!isBillingExemptionActive(congregationData)) return undefined;
+  const data = congregationData.billingExemption as Record<string, unknown>;
   return {
-    exempt: data.exempt === true,
+    exempt: true,
     reason: typeof data.reason === 'string' ? data.reason : undefined,
     grantedBy: typeof data.grantedBy === 'string' ? data.grantedBy : undefined,
     grantedAt: data.grantedAt,
@@ -119,9 +121,7 @@ export const getCongregationBillingSummary = async (
   const data = await billingRepository.getCongregationDoc(congregationId);
   if (!data) return null;
 
-  const billingExemption = isBillingExemptionActive(data)
-    ? normalizeExemption(data.billingExemption)
-    : undefined;
+  const billingExemption = getActiveExemption(data);
   const billing = normalizeBilling(data.billing);
 
   if (billingExemption) {
