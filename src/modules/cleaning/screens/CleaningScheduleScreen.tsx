@@ -29,6 +29,7 @@ import {
   publishCleaningSchedule,
   saveCleaningScheduleItems,
 } from '@/src/services/cleaning/cleaning-schedule-service';
+import { timestampToDate } from '@/src/services/meetings/meeting.mapper';
 import { getMeetingsByWeek } from '@/src/services/meetings/meetings-service';
 import { type AppColors as AppColorSet, useAppColors } from '@/src/styles';
 import {
@@ -62,22 +63,7 @@ const addDaysKey = (dateKey: string, days: number): string => {
   return formatDateKey(date);
 };
 
-const toDate = (value: unknown): Date => {
-  if (value instanceof Date && !Number.isNaN(value.getTime())) return value;
-  if (
-    typeof value === 'object' &&
-    value !== null &&
-    'toDate' in value &&
-    typeof (value as { toDate?: unknown }).toDate === 'function'
-  ) {
-    return (value as { toDate: () => Date }).toDate();
-  }
-  if (typeof value === 'string' || typeof value === 'number') {
-    const parsed = new Date(value);
-    if (!Number.isNaN(parsed.getTime())) return parsed;
-  }
-  return new Date();
-};
+const toDate = (value: unknown): Date => timestampToDate(value) ?? new Date();
 
 const getMeetingType = (meeting: Meeting): CleaningScheduleMeetingType =>
   meeting.type === 'midweek' || meeting.meetingCategory === 'midweek' ? 'midweek' : 'weekend';

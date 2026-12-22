@@ -16,6 +16,7 @@ import {
 import {
   convertLegacyMidweekSectionsToProgramSections,
 } from '@/src/services/meetings/meeting-program-utils';
+import { parseDateKey } from '@/src/utils/dates/date-key';
 
 const isMeetingType = (value: unknown): value is MeetingType =>
   value === 'internal' ||
@@ -152,7 +153,9 @@ export const timestampToDate = (value: unknown): Date | null => {
   }
 
   if (typeof value === 'string' || typeof value === 'number') {
-    const converted = new Date(value);
+    // new Date('2026-12-06') es medianoche UTC: en México todavía es el día anterior.
+    const calendarDay = typeof value === 'string' ? parseDateKey(value) : null;
+    const converted = calendarDay ?? new Date(value);
     return Number.isNaN(converted.getTime()) ? null : converted;
   }
 
