@@ -16,6 +16,7 @@ import { CongregationAccessState } from '@/src/types/congregation-access';
 import { AppUser, UserRole } from '@/src/types/user';
 import { formatFirestoreError } from '@/src/utils/errors/errors';
 import { createLogger } from '@/src/utils/logger';
+import { getErrorText } from '@/src/utils/errors/error-text';
 
 // Motivo estructurado detras de profileError, para que la UI (InvalidSessionScreen)
 // no tenga que adivinar la causa a partir de un mensaje humano.
@@ -107,21 +108,21 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
       setCongregationAccess(null);
 
       if (!profile) {
-        const errorMsg = 'No se encontro el perfil del usuario autenticado.';
+        const errorMsg = getErrorText('SES-002');
         userLogger.warn(errorMsg);
         setProfileError(errorMsg);
         setProfileErrorKind('not-found');
         return;
       }
       if (!profile.isActive) {
-        const errorMsg = 'Tu cuenta esta inactiva. Contacta a un administrador.';
+        const errorMsg = getErrorText('SES-003');
         userLogger.warn(errorMsg);
         setProfileError(errorMsg);
         setProfileErrorKind('inactive');
         return;
       }
       if (!profile.congregationId) {
-        const errorMsg = 'Tu cuenta no tiene congregacion asignada.';
+        const errorMsg = getErrorText('SES-004');
         userLogger.warn(errorMsg);
         setProfileError(errorMsg);
         setProfileErrorKind('no-congregation');
@@ -133,7 +134,7 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
       setCongregationAccess(accessState);
       if (accessState.isBlocked) {
         userLogger.warn(accessState.message);
-        setProfileError(accessState.message);
+        setProfileError(formatFirestoreError(accessState));
         setProfileErrorKind(null);
         return;
       }

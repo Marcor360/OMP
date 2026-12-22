@@ -78,7 +78,7 @@ export default function LoginScreen() {
       if (mappedError.target === 'email') {
         setErrors((current) => ({ ...current, email: t(mappedError.messageKey) }));
       } else {
-        setAuthErrorMessage(t(mappedError.messageKey));
+        setAuthErrorMessage(mappedError.message);
       }
     } finally {
       setIsLoggingIn(false);

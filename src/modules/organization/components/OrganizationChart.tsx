@@ -28,6 +28,7 @@ import {
 import { type AppColors as AppColorSet, useAppColors } from '@/src/styles';
 import { formatFirestoreError, isPermissionDeniedError } from '@/src/utils/errors/errors';
 import { showAlert } from '@/src/utils/ui/alerts';
+import { getErrorText } from '@/src/utils/errors/error-text';
 
 const noop = (): void => undefined;
 
@@ -46,7 +47,7 @@ export function OrganizationChart() {
 
   const handleRegenerate = useCallback(async () => {
     if (!canManage) {
-      showAlert('Error', 'Solo el coordinador o el secretario pueden generar el organigrama.');
+      showAlert('Error', getErrorText('PER-014'));
       return;
     }
 
@@ -59,7 +60,7 @@ export function OrganizationChart() {
       showAlert(
         'Error',
         isPermissionDeniedError(requestError)
-          ? 'Solo el coordinador o el secretario pueden generar el organigrama.'
+          ? getErrorText('PER-014')
           : formatFirestoreError(requestError)
       );
     } finally {
@@ -86,7 +87,7 @@ export function OrganizationChart() {
       showAlert(
         'Error',
         isPermissionDeniedError(requestError)
-          ? 'No tienes permisos para modificar el organigrama.'
+          ? getErrorText('PER-014')
           : formatFirestoreError(requestError)
       );
     } finally {
@@ -96,11 +97,11 @@ export function OrganizationChart() {
 
   const handleSeedDefaultDepartments = async () => {
     if (!congregationId) {
-      showAlert('Error', 'No se pudo identificar la congregacion del usuario.');
+      showAlert('Error', getErrorText('SES-004'));
       return;
     }
     if (!canManage) {
-      showAlert('Error', 'No tienes permisos para crear departamentos del organigrama.');
+      showAlert('Error', getErrorText('PER-014'));
       return;
     }
 
@@ -113,8 +114,8 @@ export function OrganizationChart() {
       showAlert(
         'Error',
         isPermissionDeniedError(requestError)
-          ? 'No tienes permisos para crear departamentos del organigrama.'
-          : 'No se pudieron crear los departamentos base.'
+          ? getErrorText('PER-014')
+          : getErrorText('ORG-002')
       );
     } finally {
       setSaving(false);
@@ -126,7 +127,7 @@ export function OrganizationChart() {
   }
 
   if (!canView) {
-    return <ErrorState message="No tienes acceso al organigrama congregacional." />;
+    return <ErrorState message={getErrorText('PER-016')} />;
   }
 
   if (orgChart.error) {

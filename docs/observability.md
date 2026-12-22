@@ -27,6 +27,8 @@ consultas desde el dispositivo porque podrían revelar hábitos de uso.
 
 ## Errores de cliente
 
+Los códigos visibles, sus causas y soluciones están en [errores.md](errores.md).
+
 El límite de errores de la aplicación muestra un código estable al usuario y
 escribe el detalle únicamente en desarrollo. Antes de enviar errores de cliente
 a un proveedor externo se debe aprobar el proveedor, el aviso de privacidad, la

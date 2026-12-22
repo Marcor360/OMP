@@ -16,6 +16,7 @@ import {
   normalizeText,
 } from './meeting-form.mapper';
 import { MeetingFormErrors } from './meeting-form.validators';
+import { getErrorText } from '@/src/utils/errors/error-text';
 
 type MeetingPublishFlowProps = {
   mode: Mode;
@@ -88,22 +89,20 @@ export const useMeetingPublishFlow = ({
   const { t } = useI18n();
   const persistMeeting = async (intent: SaveIntent): Promise<string | null> => {
     if (!congregationId) {
-      showPanelErrors(['No se encontro la congregacion del usuario actual.']);
+      showPanelErrors([getErrorText('SES-004')]);
       return null;
     }
 
     const validation = validateTopLevel();
     if (!validation.isValid || !validation.startDate || !validation.endDate) {
-      showPanelErrors(['Corrige los campos marcados antes de guardar.']);
+      showPanelErrors([getErrorText('REU-017')]);
       setCurrentStep('basic');
       return null;
     }
 
     const actorUid = normalizeText(authUid ?? uid ?? '');
     if (!actorUid) {
-      showPanelErrors([
-        'Tu sesion no tiene un UID valido para guardar. Cierra sesion e inicia nuevamente.',
-      ]);
+      showPanelErrors([getErrorText('SES-001')]);
       return null;
     }
 
@@ -151,7 +150,7 @@ export const useMeetingPublishFlow = ({
     try {
       const meetingId = await persistMeeting(intent);
       if (!meetingId || !congregationId) {
-        setSaveError('No se pudo guardar la reunion. Revisa los campos e intenta nuevamente.');
+        setSaveError(getErrorText('REU-010'));
         scrollToTop();
         return;
       }

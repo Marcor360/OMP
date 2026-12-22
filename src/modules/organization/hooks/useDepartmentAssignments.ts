@@ -8,7 +8,8 @@ import {
   getDepartmentAssignments,
   getDepartments,
 } from '@/src/modules/organization/services/organizationService';
-import { isPermissionDeniedError } from '@/src/utils/errors/errors';
+import { formatFirestoreError, isPermissionDeniedError } from '@/src/utils/errors/errors';
+import { getErrorText } from '@/src/utils/errors/error-text';
 
 export const useDepartmentAssignments = (congregationId: string | null) => {
   const [departments, setDepartments] = useState<Department[]>([]);
@@ -21,7 +22,7 @@ export const useDepartmentAssignments = (congregationId: string | null) => {
       setDepartments([]);
       setAssignments([]);
       setLoading(false);
-      setError('No se pudo identificar la congregacion del usuario.');
+      setError(getErrorText('SES-004'));
       return;
     }
 
@@ -35,11 +36,7 @@ export const useDepartmentAssignments = (congregationId: string | null) => {
       setDepartments(loadedDepartments);
       setAssignments(loadedAssignments);
     } catch (requestError) {
-      setError(
-        isPermissionDeniedError(requestError)
-          ? 'No se pudo leer el organigrama. Verifica que tu usuario este activo y pertenezca a esta congregacion.'
-          : 'No se pudo cargar el organigrama.'
-      );
+      setError(isPermissionDeniedError(requestError) ? getErrorText('ORG-001') : formatFirestoreError(requestError));
       setDepartments([]);
       setAssignments([]);
     } finally {

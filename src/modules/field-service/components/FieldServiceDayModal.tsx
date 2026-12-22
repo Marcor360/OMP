@@ -34,6 +34,7 @@ import {
   validateTimeInput,
 } from '@/src/modules/field-service/utils/field-service-dates';
 import type { SaveDayInput } from '@/src/modules/field-service/types/field-service.types';
+import { getErrorText } from '@/src/utils/errors/error-text';
 
 // ─── Props ────────────────────────────────────────────────────────────────────
 
@@ -112,13 +113,13 @@ export function FieldServiceDayModal({
     }
 
     if (hours === 0 && mins === 0) {
-      setValidationError('Ingresa al menos 1 minuto');
+      setValidationError(getErrorText('INF-005'));
       return;
     }
 
     const inputTotal = hours * 60 + mins;
     if (existingMinutes > 0 && saveMode === 'add' && existingMinutes + inputTotal > 1440) {
-      setValidationError('La suma supera el máximo de 24 horas por día');
+      setValidationError(getErrorText('INF-006'));
       return;
     }
 
