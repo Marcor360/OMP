@@ -157,6 +157,8 @@ export function OrganizationChart() {
                   setDepartmentModalOpen(true);
                 }}
                 activeOpacity={0.8}
+                accessibilityRole="button"
+                accessibilityLabel={t('departmentEditor.newTitle')}
               >
                 <Ionicons name="business-outline" size={18} color={colors.primary} />
               </TouchableOpacity>
@@ -165,6 +167,7 @@ export function OrganizationChart() {
                 onPress={handleRegenerate}
                 disabled={saving}
                 activeOpacity={0.8}
+                accessibilityRole="button"
               >
                 <Ionicons name="sync-outline" size={18} color={colors.onPrimary} />
                 <ThemedText style={styles.primaryHeaderButtonText}>
@@ -196,6 +199,7 @@ export function OrganizationChart() {
                   style={[styles.emptyButton, saving && styles.disabledButton]}
                   onPress={handleRegenerate}
                   disabled={saving}
+                  accessibilityRole="button"
                 >
                   <ThemedText style={styles.emptyButtonText}>{t('organizationChart.generate')}</ThemedText>
                 </TouchableOpacity>
@@ -203,6 +207,7 @@ export function OrganizationChart() {
                   style={[styles.secondaryButton, saving && styles.disabledButton]}
                   onPress={handleSeedDefaultDepartments}
                   disabled={saving}
+                  accessibilityRole="button"
                 >
                   <ThemedText style={styles.secondaryButtonText}>{t('organizationChart.createBaseDepartments')}</ThemedText>
                 </TouchableOpacity>
@@ -220,6 +225,7 @@ export function OrganizationChart() {
                 style={[styles.emptyButton, saving && styles.disabledButton]}
                 onPress={handleRegenerate}
                 disabled={saving}
+                accessibilityRole="button"
               >
                 <ThemedText style={styles.emptyButtonText}>{t('organizationChart.generate')}</ThemedText>
               </TouchableOpacity>

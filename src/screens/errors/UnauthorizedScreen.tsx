@@ -18,7 +18,7 @@ export function UnauthorizedScreen() {
       <View style={styles.iconWrap}>
         <Ionicons name="lock-closed" size={48} color={colors.error} />
       </View>
-      <ThemedText style={styles.title}>{t('errors.unauthorized.title')}</ThemedText>
+      <ThemedText style={styles.title} heading={1}>{t('errors.unauthorized.title')}</ThemedText>
       <ThemedText style={styles.description}>
         {t('errors.unauthorized.description')}
       </ThemedText>
@@ -26,6 +26,7 @@ export function UnauthorizedScreen() {
         style={styles.button}
         onPress={() => router.replace('/(protected)/(tabs)')}
         activeOpacity={0.8}
+        accessibilityRole="button"
       >
         <Ionicons name="home-outline" size={18} color={colors.onPrimary} />
         <ThemedText style={styles.buttonText}>{t('errors.unauthorized.goHome')}</ThemedText>

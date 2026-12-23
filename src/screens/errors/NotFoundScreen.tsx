@@ -19,12 +19,13 @@ export function NotFoundScreen() {
       <View style={styles.iconWrap}>
         <Ionicons name="search-outline" size={40} color={colors.textDisabled} />
       </View>
-      <ThemedText style={styles.title}>{t('errors.notFound.title')}</ThemedText>
+      <ThemedText style={styles.title} heading={1}>{t('errors.notFound.title')}</ThemedText>
       <ThemedText style={styles.description}>{t('errors.notFound.description')}</ThemedText>
       <TouchableOpacity
         style={styles.button}
         onPress={() => router.replace('/(protected)/(tabs)')}
         activeOpacity={0.8}
+        accessibilityRole="button"
       >
         <Ionicons name="home-outline" size={18} color={colors.onPrimary} />
         <ThemedText style={styles.buttonText}>{t('errors.notFound.goHome')}</ThemedText>

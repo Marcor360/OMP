@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ScrollView, StyleSheet, Switch, TextInput, TouchableOpacity, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
+import { accessibilityStateProps } from '@/src/lib/accessibility-state';
 import { useTourTarget } from '@/src/features/guided-tour/hooks/use-tour-target';
 import { ThemedText } from '@/src/components/themed-text';
 import { DatePickerModal } from '@/src/components/forms/DatePickerModal';
@@ -82,7 +83,7 @@ export function HospitalityScheduleSetup(props: Props) {
             style={[styles.dayOption, selected === index && styles.dayOptionSelected]}
             onPress={() => onChange(index)}
             accessibilityRole="button"
-            accessibilityState={{ selected: selected === index }}
+            {...accessibilityStateProps({ selected: selected === index })}
           >
             <ThemedText style={[styles.dayText, selected === index && styles.dayTextSelected]}>
               {props.weekdayLabel(weekday)}
@@ -97,13 +98,13 @@ export function HospitalityScheduleSetup(props: Props) {
     <View style={styles.stack}>
       <View {...setupTarget} style={styles.panel}>
         <ThemedText style={styles.title}>{props.labels.workList}</ThemedText>
-        <TextInput style={styles.input} value={props.title} onChangeText={props.onTitleChange} placeholder={props.labels.titlePlaceholder} placeholderTextColor={colors.textDisabled} />
+        <TextInput accessibilityLabel={props.labels.titlePlaceholder} style={styles.input} value={props.title} onChangeText={props.onTitleChange} placeholder={props.labels.titlePlaceholder} placeholderTextColor={colors.textDisabled} />
         <View style={styles.dateRow}>
-          <TouchableOpacity style={[styles.input, styles.dateInput]} onPress={() => setDatePickerTarget('start')}>
+          <TouchableOpacity style={[styles.input, styles.dateInput]} onPress={() => setDatePickerTarget('start')} accessibilityRole="button">
             <ThemedText style={styles.dateLabel}>{props.labels.startDate}</ThemedText>
             <ThemedText style={styles.dateValue}>{props.startDate}</ThemedText>
           </TouchableOpacity>
-          <TouchableOpacity style={[styles.input, styles.dateInput]} onPress={() => setDatePickerTarget('end')}>
+          <TouchableOpacity style={[styles.input, styles.dateInput]} onPress={() => setDatePickerTarget('end')} accessibilityRole="button">
             <ThemedText style={styles.dateLabel}>{props.labels.endDate}</ThemedText>
             <ThemedText style={styles.dateValue}>{props.endDate}</ThemedText>
           </TouchableOpacity>
@@ -111,22 +112,22 @@ export function HospitalityScheduleSetup(props: Props) {
         <View style={styles.switches}>
           <View style={styles.switchRow}>
             <ThemedText style={styles.label}>{props.labels.microphoneThree}</ThemedText>
-            <Switch value={props.optionalRoles.microphoneThree} onValueChange={(value) => props.onOptionalRolesChange({ ...props.optionalRoles, microphoneThree: value })} trackColor={{ false: colors.border, true: `${colors.primary}60` }} thumbColor={props.optionalRoles.microphoneThree ? colors.primary : colors.textDisabled} />
+            <Switch accessibilityLabel={props.labels.microphoneThree} value={props.optionalRoles.microphoneThree} onValueChange={(value) => props.onOptionalRolesChange({ ...props.optionalRoles, microphoneThree: value })} trackColor={{ false: colors.border, true: `${colors.primary}60` }} thumbColor={props.optionalRoles.microphoneThree ? colors.primary : colors.textDisabled} />
           </View>
           <View style={styles.switchRow}>
             <ThemedText style={styles.label}>{props.labels.attendantExtra}</ThemedText>
-            <Switch value={props.optionalRoles.attendantExtra} onValueChange={(value) => props.onOptionalRolesChange({ ...props.optionalRoles, attendantExtra: value })} trackColor={{ false: colors.border, true: `${colors.primary}60` }} thumbColor={props.optionalRoles.attendantExtra ? colors.primary : colors.textDisabled} />
+            <Switch accessibilityLabel={props.labels.attendantExtra} value={props.optionalRoles.attendantExtra} onValueChange={(value) => props.onOptionalRolesChange({ ...props.optionalRoles, attendantExtra: value })} trackColor={{ false: colors.border, true: `${colors.primary}60` }} thumbColor={props.optionalRoles.attendantExtra ? colors.primary : colors.textDisabled} />
           </View>
         </View>
         <View style={styles.days}>{dayPicker('midweek', props.midweekDay, props.onMidweekDayChange)}{dayPicker('weekend', props.weekendDay, props.onWeekendDayChange)}</View>
         <View style={styles.actions}>
           {props.canPublish ? (
-            <TouchableOpacity style={styles.secondaryButton} onPress={props.onGenerate} disabled={props.busy}>
+            <TouchableOpacity style={styles.secondaryButton} onPress={props.onGenerate} disabled={props.busy} accessibilityRole="button">
               <Ionicons name="calendar-number-outline" size={16} color={colors.primary} />
               <ThemedText style={styles.secondaryText}>{props.generating ? props.labels.generating : props.labels.generate}</ThemedText>
             </TouchableOpacity>
           ) : null}
-          <TouchableOpacity style={styles.secondaryButton} onPress={props.onLoad} disabled={props.busy}>
+          <TouchableOpacity style={styles.secondaryButton} onPress={props.onLoad} disabled={props.busy} accessibilityRole="button">
             <Ionicons name="refresh-outline" size={16} color={colors.primary} />
             <ThemedText style={styles.secondaryText}>{props.labels.load}</ThemedText>
           </TouchableOpacity>
@@ -153,7 +154,7 @@ export function HospitalityScheduleSetup(props: Props) {
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
           {props.schedules.map((schedule) => (
             <View key={schedule.id} style={[styles.chip, props.selectedScheduleId === schedule.id && styles.chipSelected]}>
-              <TouchableOpacity style={styles.chipOpen} onPress={() => props.onOpenSchedule(schedule)}>
+              <TouchableOpacity style={styles.chipOpen} onPress={() => props.onOpenSchedule(schedule)} accessibilityRole="button">
                 <ThemedText style={styles.chipTitle} numberOfLines={1}>{schedule.title}</ThemedText>
                 <ThemedText style={styles.chipMeta}>{schedule.startDate} – {schedule.endDate}</ThemedText>
                 <ThemedText style={[styles.chipStatus, schedule.status === 'published' && styles.published]}>{schedule.status === 'published' ? props.labels.published : props.labels.draft}</ThemedText>

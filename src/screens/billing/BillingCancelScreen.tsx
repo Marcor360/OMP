@@ -29,6 +29,7 @@ export function BillingCancelScreen() {
         <TouchableOpacity
           style={styles.button}
           onPress={() => router.replace('/(protected)/billing' as never)}
+          accessibilityRole="button"
         >
           <ThemedText style={styles.buttonText}>{t('billing.cancel.back')}</ThemedText>
         </TouchableOpacity>

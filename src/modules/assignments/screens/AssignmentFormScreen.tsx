@@ -11,6 +11,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Timestamp } from 'firebase/firestore';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
+import { accessibilityStateProps } from '@/src/lib/accessibility-state';
 import { LoadingState } from '@/src/components/common/LoadingState';
 import { DatePickerModal } from '@/src/components/forms/DatePickerModal';
 import { PageHeader } from '@/src/components/layout/PageHeader';
@@ -470,6 +471,7 @@ export function AssignmentFormScreen() {
             <TouchableOpacity
               style={styles.chip}
               onPress={() => router.push('/(protected)/meetings/manage' as never)}
+              accessibilityRole="button"
             >
               <ThemedText style={styles.chipText}>{t('assignments.goToMeetings')}</ThemedText>
             </TouchableOpacity>
@@ -499,7 +501,7 @@ export function AssignmentFormScreen() {
                 style={[styles.chip, targetMode === 'person' && styles.chipActive]}
                 onPress={() => setTargetMode('person')}
                 accessibilityRole="button"
-                accessibilityState={{ selected: targetMode === 'person' }}
+                {...accessibilityStateProps({ selected: targetMode === 'person' })}
                 activeOpacity={0.8}
               >
                 <ThemedText
@@ -515,7 +517,7 @@ export function AssignmentFormScreen() {
                 style={[styles.chip, targetMode === 'cleaningGroup' && styles.chipActive]}
                 onPress={() => setTargetMode('cleaningGroup')}
                 accessibilityRole="button"
-                accessibilityState={{ selected: targetMode === 'cleaningGroup' }}
+                {...accessibilityStateProps({ selected: targetMode === 'cleaningGroup' })}
                 activeOpacity={0.8}
               >
                 <ThemedText
@@ -539,7 +541,7 @@ export function AssignmentFormScreen() {
                 style={[styles.chip, title === item.value && styles.chipActive]}
                 onPress={() => setTitle(item.value)}
                 accessibilityRole="button"
-                accessibilityState={{ selected: title === item.value }}
+                {...accessibilityStateProps({ selected: title === item.value })}
                 activeOpacity={0.8}
                 disabled={!canEditForm}
               >
@@ -561,6 +563,7 @@ export function AssignmentFormScreen() {
             multiline
             numberOfLines={4}
             editable={canEditForm}
+            accessibilityLabel={t('forms.assignment.description')}
           />
         </Field>
 
@@ -569,8 +572,8 @@ export function AssignmentFormScreen() {
             style={styles.selectTrigger}
             onPress={() => setDatePickerVisible(true)}
             accessibilityRole="button"
-            accessibilityLabel={t('common.datePickerDefaultTitle')}
-            accessibilityHint={formatDateLabel(selectedDueDate)}
+            accessibilityLabel={`${t('forms.assignment.date')} ${formatDateLabel(selectedDueDate)}`}
+            accessibilityHint={t('common.datePickerDefaultTitle')}
             disabled={!canEditForm}
             activeOpacity={0.8}
           >
@@ -589,7 +592,7 @@ export function AssignmentFormScreen() {
                   style={[styles.chip, meetingId === meeting.id && styles.chipActive]}
                   onPress={() => setMeetingId(meeting.id)}
                 accessibilityRole="button"
-                accessibilityState={{ selected: meetingId === meeting.id }}
+                {...accessibilityStateProps({ selected: meetingId === meeting.id })}
                   activeOpacity={0.8}
                   disabled={!canEditForm || mode === 'edit'}
                 >
@@ -613,7 +616,7 @@ export function AssignmentFormScreen() {
                   style={[styles.chip, cleaningGroupId === group.id && styles.chipActive]}
                   onPress={() => setCleaningGroupId(group.id)}
                 accessibilityRole="button"
-                accessibilityState={{ selected: cleaningGroupId === group.id }}
+                {...accessibilityStateProps({ selected: cleaningGroupId === group.id })}
                   activeOpacity={0.8}
                   disabled={!canEditForm}
                 >
@@ -641,7 +644,7 @@ export function AssignmentFormScreen() {
                 style={[styles.chip, personAssignmentMode === 'user' && styles.chipActive]}
                 onPress={() => setPersonAssignmentMode('user')}
                 accessibilityRole="button"
-                accessibilityState={{ selected: personAssignmentMode === 'user' }}
+                {...accessibilityStateProps({ selected: personAssignmentMode === 'user' })}
                 activeOpacity={0.8}
                 disabled={!canEditForm}
               >
@@ -661,6 +664,8 @@ export function AssignmentFormScreen() {
                 }}
                 activeOpacity={0.8}
                 disabled={!canEditForm}
+                accessibilityRole="button"
+                {...accessibilityStateProps({ selected: personAssignmentMode === 'manual' })}
               >
                 <ThemedText
                   style={[
@@ -686,6 +691,7 @@ export function AssignmentFormScreen() {
                   placeholder={t('forms.assignment.manualName')}
                   placeholderTextColor={colors.textDisabled}
                   editable={canEditForm}
+                  accessibilityLabel={t('forms.assignment.assignee')}
                 />
                 {errors.manualAssigneeName ? (
                   <ThemedText style={styles.errorText}>{errors.manualAssigneeName}</ThemedText>
@@ -730,7 +736,7 @@ export function AssignmentFormScreen() {
           accessibilityLabel={mode === 'create'
             ? t('forms.assignment.createAction')
             : t('forms.saveChanges')}
-          accessibilityState={{ busy: saving, disabled: saving || !canSave }}
+          {...accessibilityStateProps({ busy: saving, disabled: saving || !canSave })}
           disabled={saving || !canSave}
           activeOpacity={0.8}
         >

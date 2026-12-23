@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { accessibilityStateProps } from '@/src/lib/accessibility-state';
 import { useI18n } from '@/src/i18n/index';
 
 import { useAppColors } from '@/src/styles';
@@ -249,6 +250,7 @@ export function AddMembersToCleaningGroupModal({
 
   return (
     <Modal
+      accessibilityLabel={t('cleaning.addMembersModalTitle')}
       visible={visible}
       animationType="slide"
       transparent
@@ -265,14 +267,14 @@ export function AddMembersToCleaningGroupModal({
           <View style={styles.handle} />
 
           <View style={styles.header}>
-            <Text style={styles.title}>{t('cleaning.addMembersModalTitle')}</Text>
+            <Text style={styles.title} accessibilityRole="header">{t('cleaning.addMembersModalTitle')}</Text>
             <TouchableOpacity
               style={styles.closeBtn}
               onPress={closePicker}
               disabled={confirming}
               accessibilityRole="button"
               accessibilityLabel={t('cleaning.closeAddMembersModal')}
-              accessibilityState={{ disabled: confirming }}
+              {...accessibilityStateProps({ disabled: confirming })}
               hitSlop={{ top: 8, right: 8, bottom: 8, left: 8 }}
             >
               <Ionicons name="close" size={22} color={colors.textMuted} />
@@ -304,7 +306,7 @@ export function AddMembersToCleaningGroupModal({
             <View style={styles.center}>
               <Ionicons name="alert-circle-outline" size={32} color={colors.error} />
               <Text style={styles.centerText}>{error}</Text>
-              <TouchableOpacity style={styles.retryBtn} onPress={refresh}>
+              <TouchableOpacity style={styles.retryBtn} onPress={refresh} accessibilityRole="button">
                 <Text style={styles.retryText}>{t('common.retry')}</Text>
               </TouchableOpacity>
             </View>
@@ -333,7 +335,7 @@ export function AddMembersToCleaningGroupModal({
                 ) : error ? (
                   <View style={styles.loadMoreError}>
                     <Text style={styles.centerText}>{error}</Text>
-                    <TouchableOpacity style={styles.retryBtn} onPress={loadMore}>
+                    <TouchableOpacity style={styles.retryBtn} onPress={loadMore} accessibilityRole="button">
                       <Text style={styles.retryText}>{t('common.retry')}</Text>
                     </TouchableOpacity>
                   </View>
@@ -348,6 +350,7 @@ export function AddMembersToCleaningGroupModal({
               style={styles.cancelBtn}
               onPress={closePicker}
               disabled={confirming}
+              accessibilityRole="button"
             >
               <Text style={styles.cancelText}>{t('common.cancel')}</Text>
             </TouchableOpacity>

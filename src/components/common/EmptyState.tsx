@@ -33,7 +33,7 @@ export function EmptyState({
       <ThemedText style={styles.title}>{title}</ThemedText>
       {description ? <ThemedText style={styles.description}>{description}</ThemedText> : null}
       {actionLabel && onAction ? (
-        <TouchableOpacity style={styles.button} onPress={onAction} activeOpacity={0.8}>
+        <TouchableOpacity style={styles.button} onPress={onAction} activeOpacity={0.8} accessibilityRole="button">
           <ThemedText style={styles.buttonText}>{actionLabel}</ThemedText>
         </TouchableOpacity>
       ) : null}

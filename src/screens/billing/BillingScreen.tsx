@@ -3,6 +3,7 @@ import * as WebBrowser from 'expo-web-browser';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Platform, StyleSheet, TouchableOpacity, View } from 'react-native';
 
+import { describeBillingStatus } from '@/src/utils/billing/billing-status-label';
 import { useTourTarget } from '@/src/features/guided-tour/hooks/use-tour-target';
 import { ErrorState } from '@/src/components/common/ErrorState';
 import { LoadingState } from '@/src/components/common/LoadingState';
@@ -232,7 +233,7 @@ export function BillingScreen() {
           </View>
           <View style={[styles.statusBadge, isExempt && styles.exemptBadge]}>
             <ThemedText style={[styles.statusText, isExempt && styles.exemptText]}>
-              {isExempt ? t('billing.exempt') : billingStatus ?? t('billing.noStatus')}
+              {describeBillingStatus(t, summary?.billing, isExempt).label}
             </ThemedText>
           </View>
         </View>
@@ -304,6 +305,7 @@ export function BillingScreen() {
         <TouchableOpacity
           style={styles.invoiceLink}
           onPress={() => void openExternalUrl(summary?.privateBilling?.lastInvoiceUrl as string)}
+          accessibilityRole="button"
         >
           <Ionicons name="document-text-outline" size={18} color={colors.primary} />
           <ThemedText style={styles.invoiceLinkText}>{t('billing.lastInvoice')}</ThemedText>
@@ -313,7 +315,7 @@ export function BillingScreen() {
 
       {canPay && !isExempt ? (
         <View style={styles.section}>
-          <ThemedText style={styles.sectionTitle}>{t('billing.choosePlan')}</ThemedText>
+          <ThemedText style={styles.sectionTitle} heading={2}>{t('billing.choosePlan')}</ThemedText>
           {BILLING_PLANS.map((plan) => (
             <TouchableOpacity
               key={plan}
@@ -321,6 +323,7 @@ export function BillingScreen() {
               disabled={Boolean(actionLoading)}
               onPress={() => void handleCheckout(plan)}
               activeOpacity={0.82}
+              accessibilityRole="button"
             >
               <View style={styles.planCopy}>
                 <ThemedText style={styles.planName}>{BILLING_PLAN_LABELS[plan]}</ThemedText>
@@ -362,6 +365,7 @@ export function BillingScreen() {
             Boolean(actionLoading)
           }
           onPress={() => void handlePortal()}
+          accessibilityRole="button"
         >
           {actionLoading === 'portal' ? (
             <ActivityIndicator color={colors.onPrimary} />
@@ -379,6 +383,7 @@ export function BillingScreen() {
             disabled={Boolean(actionLoading)}
             onPress={handleToggleExemption}
             activeOpacity={0.82}
+            accessibilityRole="button"
           >
             {actionLoading === 'exemption' ? (
               <ActivityIndicator color={isExempt ? colors.error : colors.primary} />
@@ -454,7 +459,7 @@ const createStyles = (colors: AppColors) =>
       backgroundColor: colors.successLight,
     },
     statusText: {
-      color: colors.warningDark,
+      color: colors.warning,
       fontSize: 12,
       fontWeight: '800',
     },

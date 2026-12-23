@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import { StyleSheet, TextInput, TouchableOpacity, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
+import { accessibilityStateProps } from '@/src/lib/accessibility-state';
 import { UserSelectField } from '@/src/components/forms/UserSelectField';
 import { ThemedText } from '@/src/components/themed-text';
 import { ActiveCongregationUser } from '@/src/services/users/active-users-service';
@@ -73,7 +74,7 @@ export function ParticipantSelectorField({
       <View style={styles.rowBetween}>
         <ThemedText style={styles.title}>{title ?? t('meetings.part.participant')}</ThemedText>
         {canRemove && onRemove ? (
-          <TouchableOpacity onPress={onRemove} disabled={disabled} style={styles.removeButton}>
+          <TouchableOpacity onPress={onRemove} disabled={disabled} style={styles.removeButton} accessibilityRole="button">
             <Ionicons name="trash-outline" size={16} color={colors.error} />
             <ThemedText style={styles.removeText}>{t('meetings.participantSelector.remove')}</ThemedText>
           </TouchableOpacity>
@@ -86,6 +87,8 @@ export function ParticipantSelectorField({
           onPress={() => updateMode('user')}
           activeOpacity={0.8}
           disabled={disabled}
+          accessibilityRole="button"
+          {...accessibilityStateProps({ selected: currentMode === 'user' })}
         >
           <ThemedText style={[styles.modeText, currentMode === 'user' && styles.modeTextActive]}>
             {t('meetings.participantSelector.modeUser')}
@@ -98,6 +101,8 @@ export function ParticipantSelectorField({
             onPress={() => updateMode('manual')}
             activeOpacity={0.8}
             disabled={disabled}
+            accessibilityRole="button"
+            {...accessibilityStateProps({ selected: currentMode === 'manual' })}
           >
             <ThemedText style={[styles.modeText, currentMode === 'manual' && styles.modeTextActive]}>
               {t('meetings.participantSelector.modeManual')}
@@ -110,6 +115,7 @@ export function ParticipantSelectorField({
         <View style={styles.fieldWrap}>
           <ThemedText style={styles.label}>{t('meetings.participantSelector.labelManual')}</ThemedText>
           <TextInput
+            accessibilityLabel={t('meetings.participantSelector.labelManual')}
             style={[styles.input, error && styles.inputError]}
             value={participant.displayName}
             onChangeText={(nextName) =>

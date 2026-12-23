@@ -139,7 +139,7 @@ function TerritorySection({
     <View style={styles.section}>
       <View style={styles.sectionHeader}>
         <View style={styles.sectionTitleWrap}>
-          <ThemedText style={styles.sectionTitle}>{title}</ThemedText>
+          <ThemedText style={styles.sectionTitle} heading={2}>{title}</ThemedText>
           <ThemedText style={styles.sectionSubtitle}>{subtitle}</ThemedText>
         </View>
         <Ionicons name="map-outline" size={20} color={colors.primary} />

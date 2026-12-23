@@ -1,6 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { ActivityIndicator, Pressable, StyleSheet } from 'react-native';
 
+import { accessibilityStateProps } from '@/src/lib/accessibility-state';
 import { ThemedText } from '@/src/components/themed-text';
 import { type AppColors, useAppColors } from '@/src/styles';
 
@@ -30,7 +31,7 @@ export function AuthButton({ label, onPress, variant = 'primary', icon, busy = f
       disabled={disabled || busy}
       accessibilityRole="button"
       accessibilityLabel={label}
-      accessibilityState={{ disabled: disabled || busy, busy }}
+      {...accessibilityStateProps({ disabled: disabled || busy, busy })}
     >
       {busy ? (
         <ActivityIndicator color={foreground} />

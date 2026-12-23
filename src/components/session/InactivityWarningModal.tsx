@@ -29,6 +29,7 @@ export function InactivityWarningModal({
 
   return (
     <Modal
+      accessibilityLabel={t('session.inactivity.title')}
       animationType="fade"
       navigationBarTranslucent
       onRequestClose={onExtendSession}
@@ -43,7 +44,7 @@ export function InactivityWarningModal({
               <Ionicons name="time-outline" size={28} color={colors.warning} />
             </View>
             <View style={styles.headerText}>
-              <ThemedText style={styles.title}>{t('session.inactivity.title')}</ThemedText>
+              <ThemedText style={styles.title} accessibilityRole="header">{t('session.inactivity.title')}</ThemedText>
               <ThemedText style={styles.countdown}>
                 {t('session.inactivity.countdown', { seconds: Math.max(0, secondsLeft) })}
               </ThemedText>

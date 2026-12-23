@@ -50,7 +50,7 @@ export function InvalidSessionScreen({ reason }: InvalidSessionScreenProps) {
         <Ionicons name="person-remove-outline" size={46} color={colors.error} />
       </View>
 
-      <ThemedText style={styles.title}>{copy.title}</ThemedText>
+      <ThemedText style={styles.title} heading={1}>{copy.title}</ThemedText>
       <ThemedText style={styles.description}>{copy.description}</ThemedText>
 
       <View style={styles.actions}>
@@ -60,6 +60,7 @@ export function InvalidSessionScreen({ reason }: InvalidSessionScreenProps) {
             onPress={refreshProfile}
             disabled={loadingProfile}
             activeOpacity={0.85}
+            accessibilityRole="button"
           >
             {loadingProfile ? (
               <ActivityIndicator color={colors.primary} />
@@ -78,6 +79,7 @@ export function InvalidSessionScreen({ reason }: InvalidSessionScreenProps) {
           style={styles.button}
           onPress={() => void logout()}
           activeOpacity={0.85}
+          accessibilityRole="button"
         >
           <Ionicons name="log-out-outline" size={18} color={colors.onPrimary} />
           <ThemedText style={styles.buttonText}>{t('errors.invalidSession.logout')}</ThemedText>

@@ -3,6 +3,7 @@ import { StyleSheet, TextInput, TouchableOpacity, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
 import { isElderOrServant } from '@/functions/src/shared/privileges';
+import { accessibilityStateProps } from '@/src/lib/accessibility-state';
 import { UserSelectField } from '@/src/components/forms/UserSelectField';
 import { ThemedText } from '@/src/components/themed-text';
 import { useI18n } from '@/src/i18n/index';
@@ -86,6 +87,7 @@ export function WeekendSessionsEditor({
           onPress={addSession}
           activeOpacity={0.8}
           disabled={disabled}
+          accessibilityRole="button"
         >
           <Ionicons name="add-outline" size={15} color={colors.onPrimary} />
           <ThemedText style={styles.addSessionButtonText}>{t('meetings.weekend.addSession')}</ThemedText>
@@ -101,6 +103,7 @@ export function WeekendSessionsEditor({
                 style={styles.removeSessionButton}
                 onPress={() => removeSession(session.id)}
                 disabled={disabled}
+                accessibilityRole="button"
               >
                 <Ionicons name="trash-outline" size={14} color={colors.error} />
                 <ThemedText style={styles.removeSessionText}>{t('meetings.weekend.removeSession')}</ThemedText>
@@ -114,6 +117,7 @@ export function WeekendSessionsEditor({
             <View style={styles.fieldWrap}>
               <ThemedText style={styles.label}>{t('meetings.weekend.talkTitle')}</ThemedText>
               <TextInput
+                accessibilityLabel={t('meetings.weekend.talkTitle')}
                 style={styles.input}
                 value={session.publicTalk.discourseTitle}
                 onChangeText={(nextValue) =>
@@ -139,6 +143,8 @@ export function WeekendSessionsEditor({
                   onPress={() => updateSession(session.id, (current) => setSpeakerMode(current, 'manual'))}
                   disabled={disabled}
                   activeOpacity={0.8}
+                  accessibilityRole="button"
+                  {...accessibilityStateProps({ selected: session.publicTalk.speaker.mode === 'manual' })}
                 >
                   <ThemedText
                     style={[
@@ -157,6 +163,8 @@ export function WeekendSessionsEditor({
                   onPress={() => updateSession(session.id, (current) => setSpeakerMode(current, 'user'))}
                   disabled={disabled}
                   activeOpacity={0.8}
+                  accessibilityRole="button"
+                  {...accessibilityStateProps({ selected: session.publicTalk.speaker.mode === 'user' })}
                 >
                   <ThemedText
                     style={[
@@ -174,6 +182,7 @@ export function WeekendSessionsEditor({
               <View style={styles.fieldWrap}>
                 <ThemedText style={styles.label}>{t('meetings.weekend.manualName')}</ThemedText>
                 <TextInput
+                  accessibilityLabel={t('meetings.weekend.manualName')}
                   style={styles.input}
                   value={session.publicTalk.speaker.manualName}
                   onChangeText={(nextValue) =>
@@ -232,6 +241,7 @@ export function WeekendSessionsEditor({
             <View style={styles.fieldWrap}>
               <ThemedText style={styles.label}>{t('meetings.weekend.studyTheme')}</ThemedText>
               <TextInput
+                accessibilityLabel={t('meetings.weekend.studyTheme')}
                 style={styles.input}
                 value={session.watchtowerStudy.theme}
                 onChangeText={(nextValue) =>

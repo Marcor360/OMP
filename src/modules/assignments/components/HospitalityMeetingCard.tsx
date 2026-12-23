@@ -1,6 +1,7 @@
 import { StyleSheet, TouchableOpacity, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
+import { accessibilityStateProps } from '@/src/lib/accessibility-state';
 import { ThemedText } from '@/src/components/themed-text';
 import {
   type HospitalityPlanningRow,
@@ -66,8 +67,8 @@ export function HospitalityMeetingCard({
         style={styles.header}
         onPress={onToggle}
         accessibilityRole="button"
-        accessibilityLabel={`${formatDate(row.meetingDate)}, ${row.meetingType === 'midweek' ? midweekLabel : weekendLabel}`}
-        accessibilityState={{ expanded }}
+        accessibilityLabel={`${formatDate(row.meetingDate)}, ${row.meetingType === 'midweek' ? midweekLabel : weekendLabel}, ${assigned}/${roles.length}`}
+        {...accessibilityStateProps({ expanded })}
       >
         <View style={styles.headerText}>
           <ThemedText style={styles.date}>{formatDate(row.meetingDate)}</ThemedText>
@@ -93,6 +94,7 @@ export function HospitalityMeetingCard({
             const selectedName = userId ? usersById.get(userId)?.displayName : undefined;
             const conflict = conflictFor(row, roleKey);
             const choiceReason = selectedName && !conflict ? choiceReasonFor?.(row, roleKey) : undefined;
+            const assignee = selectedName ?? (published ? awaitingLabel : unassignedLabel);
             return (
               <TouchableOpacity
                 key={roleKey}
@@ -100,13 +102,13 @@ export function HospitalityMeetingCard({
                 onPress={() => onSelectRole(row, roleKey)}
                 disabled={disabled}
                 accessibilityRole="button"
-                accessibilityLabel={`${roleLabel(roleKey)}, ${formatDate(row.meetingDate)}`}
+                accessibilityLabel={[roleLabel(roleKey), formatDate(row.meetingDate), assignee, conflict].filter(Boolean).join(', ')}
                 accessibilityHint={choiceReason}
               >
                 <View style={styles.roleText}>
                   <ThemedText style={styles.roleTitle}>{roleLabel(roleKey)}</ThemedText>
                   <ThemedText style={[styles.assignee, !selectedName && styles.unassigned]} numberOfLines={1}>
-                    {selectedName ?? (published ? awaitingLabel : unassignedLabel)}
+                    {assignee}
                   </ThemedText>
                   {conflict ? <ThemedText style={styles.conflict}>{conflict}</ThemedText> : null}
                   {choiceReason ? <ThemedText style={styles.choiceReason}>{choiceReason}</ThemedText> : null}

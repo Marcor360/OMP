@@ -8,6 +8,7 @@ import {
 import { useRouter } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
+import { accessibilityStateProps } from '@/src/lib/accessibility-state';
 import { MidweekMeetingCard } from '@/src/components/cards/MidweekMeetingCard';
 import { useI18n } from '@/src/i18n/index';
 import { EmptyState } from '@/src/components/common/EmptyState';
@@ -134,6 +135,7 @@ export function MidweekMeetingsListScreen() {
               style={styles.addButton}
               onPress={() => router.push('/(protected)/meetings/create?type=midweek' as never)}
               activeOpacity={0.8}
+              accessibilityRole="button"
             >
               <Ionicons name="add" size={18} color={colors.onPrimary} />
               <ThemedText style={styles.addButtonText}>{t('meetings.management.action.newMidweek')}</ThemedText>
@@ -143,16 +145,16 @@ export function MidweekMeetingsListScreen() {
       </View>
 
       <View style={styles.weekNavRow}>
-        <TouchableOpacity style={styles.weekNavButton} onPress={goToPreviousWeek} activeOpacity={0.8}>
+        <TouchableOpacity style={styles.weekNavButton} onPress={goToPreviousWeek} activeOpacity={0.8} accessibilityRole="button">
           <Ionicons name="chevron-back-outline" size={16} color={colors.textMuted} />
           <ThemedText style={styles.weekNavButtonText}>{t('meetings.midweekList.previous')}</ThemedText>
         </TouchableOpacity>
 
-        <TouchableOpacity style={styles.weekCurrentButton} onPress={goToCurrentWeek} activeOpacity={0.8}>
+        <TouchableOpacity style={styles.weekCurrentButton} onPress={goToCurrentWeek} activeOpacity={0.8} accessibilityRole="button">
           <ThemedText style={styles.weekCurrentText}>{weekLabel}</ThemedText>
         </TouchableOpacity>
 
-        <TouchableOpacity style={styles.weekNavButton} onPress={goToNextWeek} activeOpacity={0.8}>
+        <TouchableOpacity style={styles.weekNavButton} onPress={goToNextWeek} activeOpacity={0.8} accessibilityRole="button">
           <ThemedText style={styles.weekNavButtonText}>{t('meetings.midweekList.next')}</ThemedText>
           <Ionicons name="chevron-forward-outline" size={16} color={colors.textMuted} />
         </TouchableOpacity>
@@ -165,6 +167,8 @@ export function MidweekMeetingsListScreen() {
             style={[styles.filterChip, filter === item && styles.filterChipActive]}
             onPress={() => setFilter(item)}
             activeOpacity={0.8}
+            accessibilityRole="button"
+            {...accessibilityStateProps({ selected: filter === item })}
           >
             <ThemedText style={[styles.filterText, filter === item && styles.filterTextActive]}>
               {t(`meetings.midweekList.filter.${item}`)}

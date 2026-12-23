@@ -85,6 +85,7 @@ export function SystemAnnouncementModal({
 
   return (
     <Modal
+      accessibilityLabel={announcement.title}
       animationType="fade"
       navigationBarTranslucent
       onRequestClose={onClose}
@@ -110,7 +111,7 @@ export function SystemAnnouncementModal({
               <ThemedText style={[styles.kicker, { color: accentColor }]}>
                 {t(`system.announcements.${config.label}`)}
               </ThemedText>
-              <ThemedText style={styles.title}>{announcement.title}</ThemedText>
+              <ThemedText style={styles.title} accessibilityRole="header">{announcement.title}</ThemedText>
             </View>
           </View>
 

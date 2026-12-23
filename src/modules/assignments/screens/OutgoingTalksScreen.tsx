@@ -8,6 +8,7 @@ import {
   View,
 } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { accessibilityStateProps } from '@/src/lib/accessibility-state';
 import { useTourTarget } from '@/src/features/guided-tour/hooks/use-tour-target';
 import { type I18nContextType, useI18n } from '@/src/i18n/index';
 
@@ -343,7 +344,7 @@ export function OutgoingTalksScreen() {
       </View>
       {talk.notes ? <ThemedText style={styles.hintText}>{talk.notes}</ThemedText> : null}
       <View style={styles.actions}>
-        <TouchableOpacity style={styles.secondaryButton} onPress={() => startEdit(talk)}>
+        <TouchableOpacity style={styles.secondaryButton} onPress={() => startEdit(talk)} accessibilityRole="button">
           <ThemedText style={styles.secondaryText}>{t('assignments.editBtn')}</ThemedText>
         </TouchableOpacity>
         {talk.status === 'scheduled' ? (
@@ -351,12 +352,14 @@ export function OutgoingTalksScreen() {
             <TouchableOpacity
               style={styles.secondaryButton}
               onPress={() => void updateStatus(talk, 'cancelled')}
+              accessibilityRole="button"
             >
               <ThemedText style={styles.secondaryText}>{t('assignments.cancelBtn')}</ThemedText>
             </TouchableOpacity>
             <TouchableOpacity
               style={styles.secondaryButton}
               onPress={() => void updateStatus(talk, 'completed')}
+              accessibilityRole="button"
             >
               <ThemedText style={styles.secondaryText}>{t('assignments.completeBtn')}</ThemedText>
             </TouchableOpacity>
@@ -379,11 +382,11 @@ export function OutgoingTalksScreen() {
           <View style={styles.listHeader}>
             <View {...formTarget} style={styles.section}>
               <View style={styles.sectionHeader}>
-                <ThemedText style={styles.sectionTitle}>
+                <ThemedText style={styles.sectionTitle} heading={2}>
                   {editingTalk ? t('assignments.editOutgoingTalk') : t('assignments.registerOutgoingTalk')}
                 </ThemedText>
                 {editingTalk ? (
-                  <TouchableOpacity style={styles.iconButton} onPress={resetForm}>
+                  <TouchableOpacity style={styles.iconButton} onPress={resetForm} accessibilityRole="button" accessibilityLabel={t('common.cancel')}>
                     <Ionicons name="close-outline" size={18} color={colors.textPrimary} />
                   </TouchableOpacity>
                 ) : null}
@@ -429,6 +432,7 @@ export function OutgoingTalksScreen() {
                   onChangeText={setDestinationCongregationName}
                   placeholder={t('assignments.destCongPlaceholder')}
                   placeholderTextColor={colors.textDisabled}
+                  accessibilityLabel={t('assignments.destCongLabel')}
                 />
               </Field>
 
@@ -441,6 +445,7 @@ export function OutgoingTalksScreen() {
                       onChangeText={setTalkDate}
                       placeholder="2026-05-09"
                       placeholderTextColor={colors.textDisabled}
+                      accessibilityLabel={t('assignments.dateLabel')}
                     />
                   </Field>
                 </View>
@@ -452,6 +457,7 @@ export function OutgoingTalksScreen() {
                       onChangeText={setTalkTime}
                       placeholder="10:00"
                       placeholderTextColor={colors.textDisabled}
+                      accessibilityLabel={t('assignments.timeLabel')}
                     />
                   </Field>
                 </View>
@@ -465,6 +471,7 @@ export function OutgoingTalksScreen() {
                   multiline
                   placeholder={t('assignments.optional')}
                   placeholderTextColor={colors.textDisabled}
+                  accessibilityLabel={t('assignments.notesLabel')}
                 />
               </Field>
 
@@ -478,6 +485,8 @@ export function OutgoingTalksScreen() {
                           key={option}
                           style={[styles.chip, selected && styles.chipActive]}
                           onPress={() => setStatus(option)}
+                          accessibilityRole="button"
+                          {...accessibilityStateProps({ selected: selected })}
                         >
                           <ThemedText style={[styles.chipText, selected && styles.chipTextActive]}>
                             {getStatusLabel(option, t)}
@@ -495,6 +504,7 @@ export function OutgoingTalksScreen() {
                 style={[styles.primaryButton, saving && styles.disabled]}
                 onPress={handleSave}
                 disabled={saving}
+                accessibilityRole="button"
               >
                 {saving ? (
                   <ActivityIndicator color={colors.onPrimary} />
@@ -505,7 +515,7 @@ export function OutgoingTalksScreen() {
                 )}
               </TouchableOpacity>
             </View>
-            <ThemedText style={styles.sectionTitle}>{t('assignments.scheduledTalks')}</ThemedText>
+            <ThemedText style={styles.sectionTitle} heading={2}>{t('assignments.scheduledTalks')}</ThemedText>
           </View>
         }
         ListEmptyComponent={<ThemedText style={styles.hintText}>{t('assignments.noTalks')}</ThemedText>}

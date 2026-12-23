@@ -289,35 +289,35 @@ export const buildNotificationMessage = (params: {
 
   if (params.category === 'cleaning') {
     return {
-      title: 'Nueva asignacion',
-      body: `Se te asigno limpieza para la fecha ${safeDate}.`,
+      title: 'Nueva asignación',
+      body: `Se te asignó limpieza para la fecha ${safeDate}.`,
     };
   }
 
   if (params.category === 'hospitality') {
     return {
-      title: 'Nueva asignacion',
-      body: `Se te asigno hospitalidad para la fecha ${safeDate}.`,
+      title: 'Nueva asignación',
+      body: `Se te asignó hospitalidad para la fecha ${safeDate}.`,
     };
   }
 
   if (params.meetingType === 'midweek') {
     return {
-      title: 'Nueva asignacion',
-      body: `Se te asigno una participacion en plataforma entre semana para la fecha ${safeDate}.`,
+      title: 'Nueva asignación',
+      body: `Se te asignó una participación en plataforma en la reunión entre semana para la fecha ${safeDate}.`,
     };
   }
 
   if (params.meetingType === 'weekend') {
     return {
-      title: 'Nueva asignacion',
-      body: `Se te asigno una participacion en plataforma fin de semana para la fecha ${safeDate}.`,
+      title: 'Nueva asignación',
+      body: `Se te asignó una participación en plataforma en la reunión de fin de semana para la fecha ${safeDate}.`,
     };
   }
 
   return {
-    title: 'Nueva asignacion',
-    body: `Se te asigno una participacion en plataforma para la fecha ${safeDate}.`,
+    title: 'Nueva asignación',
+    body: `Se te asignó una participación en plataforma para la fecha ${safeDate}.`,
   };
 };
 
