@@ -25,8 +25,9 @@ import {
   logFirestoreListenerDestroyed,
 } from '@/src/services/firebase/firestore-debug';
 import type { UserRepository, UsersPage } from '@/src/services/repositories/ports/user-repository.port';
-import { getDocumentCacheFirst } from '@/src/services/repositories/firestore-cache-first';
+import { getDocumentCacheFirst, invalidateCacheEntry } from '@/src/services/repositories/firestore-cache-first';
 import {
+  clearSessionCacheByPrefix,
   getSessionCachedValue,
   runSingleFlight,
   setSessionCachedValue,
@@ -312,8 +313,8 @@ export const firestoreUserRepository: UserRepository = {
   },
 
   // Una transacción falla sin conexión, en vez de dejar el cambio en espera sin avisar.
-  updateOwnPhone: (uid, phone) =>
-    runTransaction(db, async (transaction) => {
+  updateOwnPhone: async (uid, phone) => {
+    await runTransaction(db, async (transaction) => {
       transaction.update(userDocRef(uid), {
         phone: phone ?? deleteField(),
         updatedAt: serverTimestamp(),
@@ -321,7 +322,10 @@ export const firestoreUserRepository: UserRepository = {
         updatedByName: deleteField(),
         updatedByEmail: deleteField(),
       });
-    }),
+    });
+    await invalidateCacheEntry(`users/${uid}`);
+    clearSessionCacheByPrefix('query:users/');
+  },
 
   subscribeToUser: (
     uid: string,
