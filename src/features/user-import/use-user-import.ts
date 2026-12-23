@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 
 import type { UserImportEntry, UserImportItem, UserImportPreview, UserImportResult } from '@/functions/src/shared/user-import';
 import { readExcelFile } from '@/src/features/user-import/file-picker';
+import { withoutCompletedItems } from '@/src/features/user-import/pending-items';
 import { applyUserImport, previewUserImport } from '@/src/services/users/user-import-service';
 import { formatFirestoreError } from '@/src/utils/errors/errors';
 
@@ -11,10 +12,6 @@ export type UserImportState =
   | { step: 'review'; entries: UserImportEntry[]; items: UserImportItem[]; seats?: UserImportPreview['seats'] }
   | { step: 'applying'; done: number; total: number }
   | { step: 'results'; results: UserImportResult[]; pending: UserImportEntry[]; error?: string };
-
-/** Alta que si llego al servidor aunque la respuesta se perdiera. */
-const wasAlreadyCreated = ({ action, errors }: UserImportItem): boolean =>
-  action === 'create' && errors.length > 0 && errors.every(({ code }) => code === 'duplicateUser');
 
 const useLeaveWarning = (isActive: boolean): void => {
   useEffect(() => {
@@ -50,7 +47,7 @@ export const useUserImport = (congregationId: string) => {
 
   const reviewPending = (pending: UserImportEntry[]): Promise<void> => review(async () => {
     const { items, seats } = await previewUserImport(pending);
-    return { step: 'review', entries: pending, items: items.filter((item) => !wasAlreadyCreated(item)), seats };
+    return { step: 'review', entries: pending, items: withoutCompletedItems(items, pending), seats };
   });
 
   const apply = async (entries: UserImportEntry[], items: UserImportItem[], confirmDeletes: boolean): Promise<void> => {
