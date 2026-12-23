@@ -1,4 +1,5 @@
 import { resolveMeetingPart, type MeetingPart } from '@/functions/src/shared/meeting-parts';
+import { reachesMonthlyLimit } from '@/functions/src/shared/monthly-limits';
 import type { ActiveCongregationUser } from '@/src/services/users/active-users-service';
 import {
   createEmptyMeetingAssignee,
@@ -14,8 +15,8 @@ import { completePlanningMatch, type PlanningSlot } from './planning-match';
 
 export type MeetingPartHistoryEntry = { uid: string; date: string; part?: MeetingPart };
 
-/** noAuthorized: nadie activo tiene la marca. notAppointed: la tienen, pero no son ancianos ni siervos ministeriales. unavailable: quienes la tienen no estan libres. capacity: hay mas partes que personas. */
-export type MeetingPartVacancyReason = 'noAuthorized' | 'notAppointed' | 'unavailable' | 'capacity';
+/** noAuthorized: nadie activo tiene la marca. notAppointed: la tienen, pero no son ancianos ni siervos ministeriales. monthlyLimit: quienes estan libres alcanzaron su maximo de partes del mes. unavailable: quienes la tienen no estan libres. capacity: hay mas partes que personas. */
+export type MeetingPartVacancyReason = 'noAuthorized' | 'notAppointed' | 'monthlyLimit' | 'unavailable' | 'capacity';
 export type MeetingPartVacancy = { assignmentKey: string; title: string; reason: MeetingPartVacancyReason };
 
 export type MeetingPartsProposal = {
@@ -113,12 +114,17 @@ export function proposeMeetingParts(params: {
   const restDays = buildRestDays(params.meetingDate, params.history);
 
   const month = params.meetingDate.slice(0, 7);
+  const partsThisMonth = new Map<string, number>();
+  for (const { uid, date, part } of params.history) {
+    if (part && date.startsWith(month)) partsThisMonth.set(uid, (partsThisMonth.get(uid) ?? 0) + 1);
+  }
+  const free = (part: MeetingPart) => authorized(part).filter((user) => !taken.has(user.uid));
   const planningSlots: PlanningSlot[] = slots.map(({ assignment, part }) => ({
     id: assignment.assignmentKey,
     meeting: params.meetingDate,
     month,
-    candidates: authorized(part)
-      .filter((user) => !taken.has(user.uid))
+    candidates: free(part)
+      .filter((user) => !reachesMonthlyLimit(user.monthlyLimits, 'meetingParts', partsThisMonth.get(user.uid) ?? 0))
       .map((user) => user.uid)
       .sort((left, right) => descending(restDays(left, part), restDays(right, part))
         || descending(restDays(left), restDays(right)) || left.localeCompare(right)),
@@ -150,7 +156,8 @@ export function proposeMeetingParts(params: {
       title: assignment.title,
       reason: !marked(part).length ? 'noAuthorized'
         : !authorized(part).length ? 'notAppointed'
-        : !planningSlots[index].candidates.length ? 'unavailable' : 'capacity',
+        : !free(part).length ? 'unavailable'
+        : !planningSlots[index].candidates.length ? 'monthlyLimit' : 'capacity',
     }]),
   };
 }

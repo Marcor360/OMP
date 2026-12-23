@@ -4,7 +4,8 @@ import { getMeetingsByWeek } from '@/src/services/meetings/meetings-service';
 import { formatDateKey } from '@/src/utils/dates/date-key';
 
 const DAYS_BEFORE = 56;
-const DAYS_AFTER = 28;
+// Cubre el mes completo de la reunion: el maximo mensual cuenta tambien las fechas posteriores.
+const DAYS_AFTER = 31;
 
 const shiftDays = (date: Date, days: number): Date =>
   new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);

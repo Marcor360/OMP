@@ -1,6 +1,7 @@
-import { enforceParticipationLimits } from './planning-schedules/participation-limits.js';
+import { enforceMonthlyTalkLimit } from './planning-schedules/monthly-limits.js';
 import { hasPublishedWeekendAssignment } from './planning-schedules/talk-conflicts.js';
 import { assertAvailable } from './planning-schedules/unavailability.js';
+import { readMonthlyLimits } from './shared/monthly-limits.js';
 import { readParticipation } from './shared/participation.js';
 import { FieldValue, Timestamp, type DocumentReference, type Transaction } from 'firebase-admin/firestore';
 import { HttpsError, onCall, type CallableRequest } from 'firebase-functions/v2/https';
@@ -348,10 +349,13 @@ const writeOutgoingTalk = async (params: {
       await assertAvailable(transaction, collectionRef.parent!,
         [{ uid: speaker.uid, date: payload.talkDate, name: speaker.displayName }]);
     }
-    if (payload.status === 'scheduled' && profile && !keepsAssignment) {
-      if (!profile.roles.includes('speaker')) throw new HttpsError('failed-precondition', 'El perfil no autoriza salidas a discursar.');
-      await enforceParticipationLimits(transaction, collectionRef.parent!,
-        [{ uid: speaker.uid, date: payload.talkDate, profile }], { talkId: ref.id });
+    if (payload.status === 'scheduled' && !keepsAssignment) {
+      if (profile && !profile.roles.includes('speaker')) throw new HttpsError('failed-precondition', 'El perfil no autoriza salidas a discursar.');
+      if (profile?.exhausted) throw new HttpsError('failed-precondition', `La asignación supera la frecuencia autorizada (${payload.talkDate}).`);
+      await enforceMonthlyTalkLimit(transaction, collectionRef.parent!, {
+        id: ref.id, uid: speaker.uid, date: payload.talkDate, limits: readMonthlyLimits(profileSnap.get('monthlyLimits')),
+      });
+      if (profile?.once) transaction.update(profileSnap.ref, { 'participation.exhausted': true });
     }
     transaction.set(ref, payload, { merge: true });
   });

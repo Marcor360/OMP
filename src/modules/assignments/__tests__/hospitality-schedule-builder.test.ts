@@ -1,3 +1,4 @@
+import { createParticipationTally } from '@/src/modules/assignments/utils/planning-fairness';
 import { restoreSelections, selectionEdits } from '../utils/hospitality-local-draft';
 import type { ParticipationRole } from "@/functions/src/shared/participation";
 import {
@@ -208,4 +209,12 @@ it('explains every fair choice of the engine without contradicting it', () => {
   expect(reasons).toHaveLength(27);
   expect(reasons).not.toContain('balance');
   expect(reasons).not.toContain('outdated');
+});
+
+it('does not spend the schedule limit on outgoing talks', () => {
+  const tally = createParticipationTally([
+    { uid: 'a', date: '2027-01-02', talk: true }, { uid: 'a', date: '2026-12-20' }, { uid: 'b', date: '2027-01-02' },
+  ]);
+  expect([tally.count('a', '2027-01'), tally.count('b', '2027-01')]).toEqual([0, 1]);
+  expect(tally.lastDate('a')).toBe('2027-01-02');
 });

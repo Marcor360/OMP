@@ -8,6 +8,7 @@ import {
   View,
 } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { reachesMonthlyLimit } from '@/functions/src/shared/monthly-limits';
 import { useTourTarget } from '@/src/features/guided-tour/hooks/use-tour-target';
 import { type I18nContextType, useI18n } from '@/src/i18n/index';
 
@@ -125,12 +126,12 @@ export function OutgoingTalksScreen() {
       const lastDate = new Map<string, string>();
       for (const entry of availability.history) {
         if (entry.weekend && entry.date >= week.weekStartDate && entry.date <= week.weekEndDate) busy.add(entry.uid);
-        if (entry.date.slice(0, 7) === talkDate.slice(0, 7)) counts.set(entry.uid, (counts.get(entry.uid) ?? 0) + 1);
+        if (entry.talk && entry.date.slice(0, 7) === talkDate.slice(0, 7)) counts.set(entry.uid, (counts.get(entry.uid) ?? 0) + 1);
         if (entry.date > (lastDate.get(entry.uid) ?? '')) lastDate.set(entry.uid, entry.date);
       }
       unavailableUserIdsOn(availability.unavailable, talkDate).forEach((uid) => busy.add(uid));
       const candidates = eligibleSpeakers.filter(user => user.participation && !busy.has(user.uid)
-        && (counts.get(user.uid) ?? 0) < user.participation.monthlyLimit);
+        && !reachesMonthlyLimit(user.monthlyLimits, 'outgoingTalks', counts.get(user.uid) ?? 0));
       candidates.sort((a, b) => (counts.get(a.uid) ?? 0) - (counts.get(b.uid) ?? 0)
         || (lastDate.get(a.uid) ?? '').localeCompare(lastDate.get(b.uid) ?? '') || a.uid.localeCompare(b.uid));
       if (candidates.length) setSpeakerUserId(current => current || candidates[0].uid);

@@ -1,4 +1,5 @@
 import type { MeetingPart } from '@/functions/src/shared/meeting-parts';
+import type { MonthlyLimits } from '@/functions/src/shared/monthly-limits';
 import { httpsCallable } from 'firebase/functions';
 
 import { functions } from '@/src/lib/firebase/app';
@@ -35,6 +36,7 @@ export type CreateUserByAdminPayload = {
   serviceDepartment?: UserServiceDepartment;
   serviceAssignments?: UserServiceAssignment[];
   meetingParts?: MeetingPart[];
+  monthlyLimits?: MonthlyLimits;
   privileges?: UserPrivileges;
   responsibilities?: UserResponsibilities;
   permissions?: UserPermissions;

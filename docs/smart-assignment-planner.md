@@ -45,10 +45,11 @@ El programa de limpieza no usa este motor: reparte grupos, no personas, y por es
 En **Asignaciones de la reunión**, **Proponer personas** llena las partes vacías del programa. No guarda nada: el encargado revisa y guarda como siempre.
 
 - **Quién puede tener cada parte:** se marca en cada perfil (`users/{uid}.meetingParts`) y solo lo cambia un administrador mediante Cloud Functions. No se deduce del rol del sistema. Es un campo separado de `participation`, porque crear un `participation` sin roles quitaría a la persona de limpieza y hospitalidad.
+- **Máximo mensual:** `users/{uid}.monthlyLimits.meetingParts`, aparte del de las listas de acomodadores. Sin valor no hay tope. La propuesta no lo supera y el servidor rechaza a quien se agregue por encima; bajarlo después no bloquea otras correcciones.
 - **Partes que se dirigen:** todas salvo la lectura de la Biblia y Seamos mejores maestros requieren, además de la marca, ser anciano o siervo ministerial según el privilegio del perfil. Las listas para elegir a mano solo muestran a esas personas y el servidor rechaza a cualquier otra que se agregue (`functions/src/shared/meeting-parts.ts`, `requiresElderOrServant`). Lo guardado antes de esta regla no bloquea otras correcciones.
 - **Discurso público:** se propone solo si alguien tiene la marca. Sin marcas no cuenta como parte vacía, porque el discursante suele venir de otra congregación.
 - **Creación:** las reuniones del planificador nacen con el programa completo (`functions/src/shared/meeting-program-templates.ts`). Las que se crearon vacías lo reciben al publicar el programa de acomodadores y micrófonos.
-- **Reparto:** nadie recibe dos partes ni una parte además de otro puesto en la misma reunión. Se prefiere a quien lleva más tiempo sin esa parte (8 semanas atrás y 4 adelante). En fin de semana se excluye a quien sale a discursar.
+- **Reparto:** nadie recibe dos partes ni una parte además de otro puesto en la misma reunión. Se prefiere a quien lleva más tiempo sin esa parte (8 semanas atrás y 31 días adelante). En fin de semana se excluye a quien sale a discursar.
 - **Ausencias:** no se propone a quien tiene registrada esa fecha. Al guardar, el servidor rechaza a la persona ausente que se agrega; no bloquea por ausencias registradas después de asignarla.
 - **Qué no propone:** ayudantes y secciones dinámicas. Presidente y lectores siguen en hospitalidad.
 - **Alcance de la marca:** limita la propuesta, no la selección manual.

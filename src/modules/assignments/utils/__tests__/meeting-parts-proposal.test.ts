@@ -53,6 +53,17 @@ describe('resolveMeetingPart', () => {
 });
 
 describe('proposeMeetingParts', () => {
+  it('respects the monthly limit of parts and explains it', () => {
+    const limited = servant('a', ['treasures']);
+    limited.monthlyLimits = { meetingParts: 1 };
+    const part = only('treasuresOfTheBible');
+    const inMonth: MeetingPartHistoryEntry[] = [{ uid: 'a', date: '2027-01-27', part: 'living' }];
+    expect(propose(part, [limited], inMonth).vacancies).toEqual([expect.objectContaining({ reason: 'monthlyLimit' })]);
+    expect(propose(part, [limited], [{ uid: 'a', date: '2026-12-30', part: 'living' }]).filled).toBe(1);
+    expect(propose(part, [limited], [{ uid: 'a', date: '2027-01-27' }]).filled).toBe(1);
+    expect(propose(part, [servant('a', ['treasures'])], inMonth).filled).toBe(1);
+  });
+
   it('needs an explicit mark: neither role nor privilege is enough', () => {
     const result = propose(only('treasuresOfTheBible'), [
       user('elder', undefined, { isElder: true, role: 'admin' }), user('off', ['treasures'], { isActive: false }),

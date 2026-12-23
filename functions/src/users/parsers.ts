@@ -1,4 +1,5 @@
 import { readMeetingParts } from '../shared/meeting-parts.js';
+import { readMonthlyLimits } from '../shared/monthly-limits.js';
 import { readParticipation } from '../shared/participation.js';
 import { HttpsError } from 'firebase-functions/v2/https';
 import { SYSTEM_ACTOR_LABEL } from '../user-protection.js';
@@ -580,6 +581,7 @@ export const parseCreateUserPayload = (raw: unknown): CreateUserPayload => {
     serviceAssignments,
     ...(data.participation !== undefined ? { participation: parseParticipation(data.participation) } : {}),
     ...(data.meetingParts !== undefined ? { meetingParts: parseMeetingParts(data.meetingParts) } : {}),
+    ...(data.monthlyLimits !== undefined ? { monthlyLimits: parseMonthlyLimits(data.monthlyLimits) } : {}),
     privileges,
     responsibilities,
     permissions,
@@ -679,6 +681,7 @@ export const parseUpdateUserPayload = (raw: unknown): UpdateUserPayload => {
     permissions,
     ...(nested.participation !== undefined ? { participation: parseParticipation(nested.participation) } : {}),
     ...(nested.meetingParts !== undefined ? { meetingParts: parseMeetingParts(nested.meetingParts) } : {}),
+    ...(nested.monthlyLimits !== undefined ? { monthlyLimits: parseMonthlyLimits(nested.monthlyLimits) } : {}),
     privilegesProvided: privilegesProvided || legacyPrivilegesProvided,
     responsibilitiesProvided,
     permissionsProvided,
@@ -720,6 +723,12 @@ export const parseUidFromPayload = (raw: unknown): string => {
 
 function parseMeetingParts(value: unknown) {
   const result = readMeetingParts(value);
+  if (!result) throw new HttpsError('invalid-argument', 'Perfil de participación inválido.');
+  return result;
+}
+
+function parseMonthlyLimits(value: unknown) {
+  const result = readMonthlyLimits(value);
   if (!result) throw new HttpsError('invalid-argument', 'Perfil de participación inválido.');
   return result;
 }

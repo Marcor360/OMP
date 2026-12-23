@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { getFirestore, Timestamp } from 'firebase-admin/firestore';
+import { FieldValue, getFirestore, Timestamp } from 'firebase-admin/firestore';
 
 import { notifyMeetingPublicationAndChanges } from '../meetings-notifications.js';
 import { deleteExpiredPlanningLists } from '../maintenance/expired-planning-lists.js';
@@ -219,6 +219,65 @@ describeEmulator('assignment engine integrity', () => {
     expect(await assigneeOf('m', 'microphoneOne')).toBe(first);
     await call(archiveHospitalityScheduleByManager, { scheduleId: 's' });
     await expect(save(without(first))).resolves.toEqual({ ok: true });
+  });
+
+  describe('máximos mensuales separados', () => {
+    const setProfile = (id: string, data: Record<string, unknown>) => db.collection('users').doc(id).update(data);
+    /** Dos domingos del mismo mes, siempre futuros. */
+    const sameMonth = (): [string, string] => {
+      const week = [1, 2, 3].find((weeks) => sunday(weeks).slice(0, 7) === sunday(weeks + 1).slice(0, 7))!;
+      return [sunday(week), sunday(week + 1)];
+    };
+    afterEach(() => Promise.all(people.map((id) => setProfile(id, {
+      participation: FieldValue.delete(), monthlyLimits: FieldValue.delete(),
+    }))));
+
+    it('las listas de acomodadores y las salidas a discursar no se descuentan entre sí', async () => {
+      const [one, two] = sameMonth();
+      await setProfile(first, {
+        participation: { roles: ['microphone', 'speaker'], monthlyLimit: 1 }, monthlyLimits: { outgoingTalks: 1 },
+      });
+      await seedMeeting('m', two);
+      await seedSchedule('s', 'draft', [two, two], [{ meetingId: 'm', date: two, role: 'microphoneOne', user: first }]);
+      await talk(first, one);
+      await expect(call(publishHospitalityScheduleByManager, { scheduleId: 's', syncMeetings: false }))
+        .resolves.toMatchObject({ ok: true });
+    });
+
+    it('rechaza la salida que supera el máximo y sin máximo no limita', async () => {
+      const [one, two] = sameMonth();
+      await setProfile(first, { monthlyLimits: { outgoingTalks: 1 } });
+      await talk(first, one);
+      await expect(talk(first, two)).rejects.toMatchObject({ code: 'failed-precondition' });
+      await talk(second, one);
+      await expect(talk(second, two)).resolves.toMatchObject({ outgoingTalkId: expect.any(String) });
+    });
+
+    it('rechaza la parte que supera el máximo, sin bloquear lo que ya estaba guardado', async () => {
+      const [one, two] = sameMonth();
+      const conductor = (user?: string) => [{
+        sectionKey: 'weekendAssignments', title: 'Fin de semana', order: 1, isEnabled: true,
+        assignments: [{
+          assignmentKey: 'conductor', sectionKey: 'weekendAssignments', title: 'Conductor del Estudio de La Atalaya',
+          roleLabel: 'Conductor', order: 1, assignmentScope: 'internal',
+          assignees: user ? [{ id: 'a', assigneeType: 'registeredUser', assigneeUserId: user, assigneeNameSnapshot: user }] : [],
+        }],
+      }];
+      const save = (meetingId: string, user?: string) => call(updateMeetingByManager, {
+        meetingId, scope: 'assignments', meetingData: { sections: conductor(user) },
+      });
+      await seedMeeting('uno', one, { sections: conductor() });
+      await seedMeeting('dos', two, { sections: conductor() });
+      await setProfile(first, { monthlyLimits: { meetingParts: 1 } });
+
+      await expect(save('uno', first)).resolves.toEqual({ ok: true });
+      await expect(save('dos', first)).rejects.toMatchObject({ code: 'failed-precondition' });
+      await expect(save('dos', second)).resolves.toEqual({ ok: true });
+      await setProfile(first, { monthlyLimits: FieldValue.delete() });
+      await expect(save('dos', first)).resolves.toEqual({ ok: true });
+      await setProfile(first, { monthlyLimits: { meetingParts: 1 } });
+      await expect(save('dos', first)).resolves.toEqual({ ok: true });
+    });
   });
 
   describe('borradores y archivado', () => {

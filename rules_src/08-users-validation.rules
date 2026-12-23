@@ -33,6 +33,7 @@
         'department',
         'participation',
         'meetingParts',
+        'monthlyLimits',
         'privileges',
         'responsibilities',
         'permissions',

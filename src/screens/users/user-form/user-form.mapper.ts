@@ -1,4 +1,5 @@
 import type { MeetingPart } from '@/functions/src/shared/meeting-parts';
+import type { MonthlyLimits } from '@/functions/src/shared/monthly-limits';
 import type { Participation } from '@/functions/src/shared/participation';
 import type { CreateUserByAdminPayload } from '@/src/services/users/admin-users-service';
 import type {
@@ -158,6 +159,7 @@ type BuildUserPayloadParams = {
   serviceAssignments: UserServiceAssignment[];
   participation?: Participation;
   meetingParts?: MeetingPart[];
+  monthlyLimits?: MonthlyLimits;
   privileges: UserPrivileges;
   responsibilities: UserResponsibilities;
   permissions: AppUser['permissions'];
@@ -207,6 +209,7 @@ export const toCreatePayload = (params: BuildUserPayloadParams): CreateUserByAdm
     serviceAssignments: params.serviceAssignments,
     ...(params.isAdmin && params.participation ? { participation: params.participation } : {}),
     ...(params.isAdmin && params.meetingParts ? { meetingParts: params.meetingParts } : {}),
+    ...(params.isAdmin && params.monthlyLimits ? { monthlyLimits: params.monthlyLimits } : {}),
     privileges: params.privileges,
     responsibilities: params.responsibilities,
     permissions: params.role === 'supervisor' ? params.permissions : undefined,
@@ -239,6 +242,7 @@ export const toUpdatePayload = (params: BuildUserPayloadParams): UpdateUserDTO =
     serviceAssignments: params.serviceAssignments,
     ...(params.isAdmin && params.participation ? { participation: params.participation } : {}),
     ...(params.isAdmin && params.meetingParts ? { meetingParts: params.meetingParts } : {}),
+    ...(params.isAdmin && params.monthlyLimits ? { monthlyLimits: params.monthlyLimits } : {}),
     privileges: params.privileges,
     responsibilities: params.responsibilities,
     permissions: params.role === 'supervisor' ? params.permissions : undefined,
