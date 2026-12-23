@@ -1334,10 +1334,10 @@ export const en = {
     vacancyReasons: {
       noAuthorized: 'No active person is authorized for:',
       participationLimit: 'Authorized people reached their monthly limit or one-time opportunity:',
-      unavailable: 'Authorized people are not available that day:',
-      meetingConflict: 'Authorized people already have another position or part in the same meeting:',
-      outgoingTalk: 'Authorized people have an outgoing talk that weekend:',
-      capacity: 'Covering it would leave another position empty; assign it manually if you prefer:',
+      unavailable: 'The authorized people who could still take part are not available that day:',
+      meetingConflict: 'The remaining authorized people already have another position or part in the same meeting:',
+      outgoingTalk: 'The remaining authorized people have an outgoing talk that weekend:',
+      available: 'People are available; fill the vacancies or choose them by hand:',
     },
     choiceReasons: {
       onlyCandidate: 'Only one available',

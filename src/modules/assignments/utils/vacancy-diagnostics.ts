@@ -24,9 +24,10 @@ export type VacancyRow = {
  * - unavailable: los restantes marcaron que no están disponibles ese dia.
  * - meetingConflict: los restantes ya ocupan otro puesto, presiden o tienen parte incompatible.
  * - outgoingTalk: los restantes tienen discurso fuera ese fin de semana.
- * - capacity: hay candidatos validos, pero cubrir este puesto dejaria otro vacio.
+ * - available: alguien puede cubrirlo ahora; no ocurre justo despues de completar los vacios, porque el
+ *   planificador nunca deja un puesto que una persona libre podia tomar.
  */
-export type VacancyReason = 'noAuthorized' | 'participationLimit' | 'unavailable' | 'meetingConflict' | 'outgoingTalk' | 'capacity';
+export type VacancyReason = 'noAuthorized' | 'participationLimit' | 'unavailable' | 'meetingConflict' | 'outgoingTalk' | 'available';
 
 export type VacancyDiagnostic = {
   meetingId: string;
@@ -87,7 +88,7 @@ export function explainHospitalityVacancies(params: {
       if (!pool.length) return { role, reason: 'meetingConflict' as const };
       const away = row.meetingType === 'weekend' ? params.outgoing[row.meetingDate] : undefined;
       if (away && pool.every(user => away.has(user.uid))) return { role, reason: 'outgoingTalk' as const };
-      return { role, reason: 'capacity' as const };
+      return { role, reason: 'available' as const };
     })
     .map(({ role, reason }) => ({ meetingId: row.meetingId, meetingDate: row.meetingDate, roleKey: role, reason })));
 }
