@@ -1,7 +1,10 @@
 import { defineConfig } from '@playwright/test';
 
+import { LOCAL_ONLY_BROWSER_ARGS } from './support/emulator-guard';
+
 export default defineConfig({
   testDir: '.',
+  globalSetup: './support/emulator-guard.ts',
   testMatch: '**/*.spec.ts',
   fullyParallel: true,
   workers: 2,
@@ -14,6 +17,7 @@ export default defineConfig({
     baseURL: 'http://127.0.0.1:8081',
     browserName: 'chromium',
     trace: 'retain-on-failure',
+    launchOptions: { args: LOCAL_ONLY_BROWSER_ARGS },
   },
   webServer: {
     command: 'npx expo start --web --port 8081 --clear',
