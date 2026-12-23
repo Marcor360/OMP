@@ -220,7 +220,7 @@ export function BillingScreen() {
 
   return (
     <ScreenContainer refreshing={loading} onRefresh={refresh}>
-      <PageHeader title={t('billing.title')} subtitle={t('billing.subtitle')} showBack />
+      <PageHeader title={t('billing.title')} subtitle={t('billing.subtitle')} showBack style={styles.header} />
 
       <View style={styles.summary}>
         <View style={styles.summaryHeader}>
@@ -413,6 +413,9 @@ function Metric({ label, value }: { label: string; value: string }) {
 
 const createStyles = (colors: AppColors) =>
   StyleSheet.create({
+    header: {
+      marginBottom: 16,
+    },
     summary: {
       borderWidth: 1,
       borderColor: colors.border,

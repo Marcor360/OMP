@@ -180,7 +180,11 @@ export function MidweekMeetingsListScreen() {
       <FlatList
         data={filteredMeetings}
         keyExtractor={(meeting) => meeting.id}
-        renderItem={({ item }) => <MidweekMeetingCard meeting={item} />}
+        renderItem={({ item }) => (
+          <View style={styles.cardRow}>
+            <MidweekMeetingCard meeting={item} />
+          </View>
+        )}
         ItemSeparatorComponent={() => <View style={styles.separator} />}
         ListHeaderComponent={listHeader}
         contentContainerStyle={styles.listContent}
@@ -282,6 +286,7 @@ const createStyles = (colors: AppColorSet) =>
       paddingHorizontal: 16,
       paddingVertical: 10,
       gap: 8,
+      marginBottom: 12,
       borderBottomWidth: 1,
       borderBottomColor: colors.border,
       flexWrap: 'wrap',
@@ -302,6 +307,9 @@ const createStyles = (colors: AppColorSet) =>
     filterTextActive: { color: colors.onPrimary },
     listContent: {
       paddingBottom: 32,
+    },
+    cardRow: {
+      paddingHorizontal: 16,
     },
     separator: {
       height: 10,

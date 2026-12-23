@@ -34,7 +34,7 @@ export function EventButton({ label, accessibilityLabel, onPress, disabled, sele
       style={({ pressed }) => [eventFieldStyles.input, {
         borderColor: selected || primary ? colors.primary : colors.border,
         backgroundColor: primary ? colors.primary : selected ? colors.primary + '18' : colors.surface,
-        justifyContent: 'center', opacity: disabled || pressed ? 0.58 : 1,
+        justifyContent: 'center', maxWidth: '100%', opacity: disabled || pressed ? 0.58 : 1,
       }]}
     >
       <ThemedText style={{ color: primary ? colors.onPrimary : colors.textPrimary, fontWeight: '700' }}>{label}</ThemedText>

@@ -607,9 +607,11 @@ const createStyles = (colors: ReturnType<typeof useAppColors>) =>
       gap: 8,
       borderWidth: 1,
       borderRadius: 10,
+      paddingHorizontal: 12,
       paddingVertical: 12,
     },
     reportSubmitText: {
+      flexShrink: 1,
       fontSize: 14,
       fontWeight: '700',
     },

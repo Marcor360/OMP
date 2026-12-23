@@ -200,12 +200,10 @@ const normalizeSections = (value: unknown): MidweekMeetingSection[] => {
     });
   });
 
-  const completed = MIDWEEK_KNOWN_SECTION_IDS.map((id, index) => {
-    const current = byId.get(id);
-    const fallbackSection = fallback[index];
-
-    return current ?? fallbackSection;
-  });
+  // Solo las secciones obligatorias tienen plantilla; una opcional ausente se omite.
+  const completed = MIDWEEK_KNOWN_SECTION_IDS.flatMap(
+    (id) => byId.get(id) ?? fallback.find((section) => section.id === id) ?? []
+  );
 
   byId.forEach((section, sectionId) => {
     const isKnown = MIDWEEK_KNOWN_SECTION_IDS.includes(sectionId);

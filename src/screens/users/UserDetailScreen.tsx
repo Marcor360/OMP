@@ -430,6 +430,7 @@ const createStyles = (colors: AppColorSet) =>
       fontSize: 20,
       fontWeight: '700',
       color: colors.textPrimary,
+      textAlign: 'center',
     },
     email: {
       fontSize: 14,

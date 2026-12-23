@@ -186,7 +186,7 @@ const createStyles = (colors: AppColorSet) => StyleSheet.create({
   title: { color: colors.textPrimary, fontSize: 16, fontWeight: '800' },
   input: { minHeight: 44, borderWidth: 1, borderColor: colors.border, borderRadius: 10, paddingHorizontal: 12, color: colors.textPrimary, backgroundColor: colors.backgroundLight, outlineStyle: 'none' } as never,
   dateRow: { flexDirection: 'row', gap: 10, flexWrap: 'wrap' },
-  dateInput: { flex: 1, minWidth: 150 },
+  dateInput: { flex: 1, minWidth: 130, justifyContent: 'center', paddingVertical: 6 },
   dateLabel: { color: colors.textMuted, fontSize: 10, fontWeight: '700' },
   dateValue: { color: colors.textPrimary, fontSize: 13, fontWeight: '800' },
   switches: { gap: 8 },

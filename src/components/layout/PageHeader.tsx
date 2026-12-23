@@ -3,6 +3,7 @@ import {
   View,
   StyleSheet,
   TouchableOpacity,
+  useWindowDimensions,
   type ViewStyle,
 } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -18,6 +19,8 @@ interface PageHeaderProps {
   fallbackRoute?: string;
   actions?: React.ReactNode;
   rightAction?: React.ReactNode;
+  /** Por debajo de este ancho, las acciones pasan a su propia fila bajo el título. */
+  stackActionsBelow?: number;
   style?: ViewStyle;
 }
 
@@ -28,12 +31,15 @@ export function PageHeader({
   fallbackRoute,
   actions,
   rightAction,
+  stackActionsBelow = 0,
   style,
 }: PageHeaderProps) {
   const router = useRouter();
   const colors = useAppColors();
   const styles = createStyles(colors);
   const i18n = useOptionalI18n();
+  const { width } = useWindowDimensions();
+  const stackActions = width < stackActionsBelow;
   const headerAction = actions ?? rightAction;
   const handleBack = () => {
     if (router.canGoBack?.()) {
@@ -45,8 +51,8 @@ export function PageHeader({
   };
 
   return (
-    <View style={[styles.container, style]}>
-      <View style={styles.left}>
+    <View style={[styles.container, stackActions && styles.containerStacked, style]}>
+      <View style={[styles.left, !stackActions && styles.leftInline]}>
         {showBack && (
           <TouchableOpacity
             style={styles.backButton}
@@ -59,7 +65,7 @@ export function PageHeader({
           </TouchableOpacity>
         )}
         <View style={styles.titleBlock}>
-          <ThemedText style={styles.title} numberOfLines={1}>
+          <ThemedText style={styles.title} numberOfLines={2}>
             {title}
           </ThemedText>
           {subtitle ? (
@@ -69,7 +75,7 @@ export function PageHeader({
           ) : null}
         </View>
       </View>
-      {headerAction ? <View style={styles.actions}>{headerAction}</View> : null}
+      {headerAction ? <View style={stackActions ? styles.actionsStacked : styles.actions}>{headerAction}</View> : null}
     </View>
   );
 }
@@ -87,11 +93,18 @@ const createStyles = (colors: AppColorSet) =>
       borderBottomColor: colors.border,
       minHeight: 60,
     },
+    containerStacked: {
+      flexDirection: 'column',
+      alignItems: 'stretch',
+      gap: 12,
+    },
     left: {
       flexDirection: 'row',
       alignItems: 'center',
-      flex: 1,
       gap: 8,
+    },
+    leftInline: {
+      flex: 1,
     },
     backButton: {
       padding: 4,
@@ -116,5 +129,8 @@ const createStyles = (colors: AppColorSet) =>
       alignItems: 'center',
       gap: 8,
       marginLeft: 8,
+    },
+    actionsStacked: {
+      alignItems: 'flex-start',
     },
   });

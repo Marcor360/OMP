@@ -123,13 +123,13 @@ function PlannerScreen() {
 
           {state.draftNotice ? <ThemedText accessibilityLiveRegion="polite">{state.draftNotice}</ThemedText> : null}
           {builder.rows.length > 0 && !state.isPublishedView && (
-            <View>
+            <View style={styles.vacancyPanel}>
               <TouchableOpacity accessibilityRole="button" disabled={busy || !progress.missingAssignments} style={styles.eligibilityButton} onPress={actions.fillVacancies}>
                 <ThemedText style={styles.eligibilityButtonText}>{t(progress.missingAssignments ? 'hospitality.fillVacancies' : 'hospitality.allFilled')}</ThemedText>
               </TouchableOpacity>
               {progress.missingAssignments > 0 && <ThemedText>{t('hospitality.fillHelp')}</ThemedText>}
               {progress.automaticCount > 0 && (
-                <TouchableOpacity accessibilityRole="button" disabled={busy} style={[styles.eligibilityButton, styles.redoButton]} onPress={actions.redoAutomatic}>
+                <TouchableOpacity accessibilityRole="button" disabled={busy} style={styles.eligibilityButton} onPress={actions.redoAutomatic}>
                   <ThemedText style={styles.eligibilityButtonText}>{t('hospitality.redoAutomatic', { count: progress.automaticCount })}</ThemedText>
                 </TouchableOpacity>
               )}
@@ -272,7 +272,7 @@ const createStyles = (colors: AppColorSet) => StyleSheet.create({
   eligibilityCopy: { flex: 1, minWidth: 220, gap: 2 },
   eligibilityTitle: { color: colors.textPrimary, fontSize: 13, fontWeight: '800' },
   eligibilityText: { color: colors.textSecondary, fontSize: 11 },
+  vacancyPanel: { gap: 10 },
   eligibilityButton: { minHeight: 36, paddingHorizontal: 12, borderWidth: 1, borderColor: colors.warning, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
-  redoButton: { marginTop: 8 },
   eligibilityButtonText: { color: colors.warning, fontSize: 11, fontWeight: '800' },
 });

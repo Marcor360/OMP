@@ -153,9 +153,11 @@ const createStyles = (colors: AppColorSet) =>
     metaRow: {
       flexDirection: 'row',
       alignItems: 'center',
+      flexShrink: 1,
       gap: 4,
     },
     meta: {
+      flexShrink: 1,
       fontSize: 12,
       color: colors.textMuted,
     },

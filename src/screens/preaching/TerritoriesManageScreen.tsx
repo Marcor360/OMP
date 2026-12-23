@@ -93,7 +93,7 @@ export function TerritoriesManageScreen() {
 
   return (
     <ScreenContainer>
-      <PageHeader title={t('territories.manageTitle')} showBack />
+      <PageHeader title={t('territories.manageTitle')} showBack style={styles.header} />
 
       <View style={styles.tabs}>
         <TabButton
@@ -730,6 +730,9 @@ function AssignmentPicker({
 
 const createStyles = (colors: AppColorSet) =>
   StyleSheet.create({
+    header: {
+      marginBottom: 16,
+    },
     tabs: {
       flexDirection: 'row',
       flexWrap: 'wrap',

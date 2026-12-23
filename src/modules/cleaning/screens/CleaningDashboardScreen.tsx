@@ -178,6 +178,7 @@ export function CleaningDashboardScreen() {
       flexDirection: 'row',
       gap: 8,
       paddingHorizontal: 18,
+      marginTop: 16,
       marginBottom: 18,
     },
     searchRow: {
@@ -200,6 +201,7 @@ export function CleaningDashboardScreen() {
     },
     filterRow: {
       flexDirection: 'row',
+      flexWrap: 'wrap',
       paddingHorizontal: 18,
       gap: 8,
       marginBottom: 16,
@@ -257,6 +259,7 @@ export function CleaningDashboardScreen() {
           { count: stats.totalGroups }
         )}
         showBack
+        stackActionsBelow={480}
         actions={
           canManage ? (
             <View style={styles.headerActions}>

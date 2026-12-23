@@ -58,6 +58,8 @@ export function TerritoriesScreen() {
           month: getLocalizedMonthLabel(monthId, language),
         })}
         showBack
+        stackActionsBelow={400}
+        style={styles.header}
         actions={
           canManage ? (
             <TouchableOpacity
@@ -159,6 +161,9 @@ function TerritorySection({
 
 const createStyles = (colors: AppColorSet) =>
   StyleSheet.create({
+    header: {
+      marginBottom: 16,
+    },
     manageButton: {
       minHeight: 36,
       flexDirection: 'row',

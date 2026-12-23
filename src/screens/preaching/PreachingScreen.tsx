@@ -178,7 +178,7 @@ export function PreachingScreen() {
       onRefresh={refresh}
       contentStyle={styles.content}
     >
-      <PageHeader title={t('tabs.preaching')} showBack />
+      <PageHeader title={t('tabs.preaching')} showBack style={styles.header} />
 
       <View style={styles.hero}>
         <View style={styles.heroIcon}>
@@ -411,6 +411,9 @@ const createStyles = (colors: AppColorSet) =>
       width: '100%',
       maxWidth: 720,
       alignSelf: 'center',
+    },
+    header: {
+      marginBottom: 16,
     },
     hero: {
       flexDirection: 'row',
