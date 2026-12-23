@@ -1338,10 +1338,10 @@ export const es = {
     vacancyReasons: {
       noAuthorized: 'Nadie activo tiene autorización para:',
       participationLimit: 'Los autorizados alcanzaron su máximo mensual o su oportunidad única:',
-      unavailable: 'Los autorizados no están disponibles ese día:',
-      meetingConflict: 'Los autorizados ya tienen otro puesto o una parte en la misma reunión:',
-      outgoingTalk: 'Los autorizados tienen discurso fuera ese fin de semana:',
-      capacity: 'Cubrirlo dejaría vacío otro puesto; asígnalo manualmente si lo prefieres:',
+      unavailable: 'Los autorizados que aún podían participar no están disponibles ese día:',
+      meetingConflict: 'Los autorizados que quedaban ya tienen otro puesto o una parte en la misma reunión:',
+      outgoingTalk: 'Los autorizados que quedaban tienen discurso fuera ese fin de semana:',
+      available: 'Hay personas disponibles; completa los puestos vacíos o elígelas a mano:',
     },
     choiceReasons: {
       onlyCandidate: 'Único disponible',
