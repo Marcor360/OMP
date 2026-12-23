@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { getFirestore, Timestamp } from 'firebase-admin/firestore';
 
 import { notifyMeetingPublicationAndChanges } from '../meetings-notifications.js';
+import { deleteExpiredPlanningLists } from '../maintenance/expired-planning-lists.js';
 import { updateMeetingByManager } from '../meetings-management.js';
 import { createOutgoingTalkByManager } from '../outgoing-talks.js';
 import {
@@ -243,18 +244,36 @@ describeEmulator('assignment engine integrity', () => {
       })).rejects.toMatchObject({ code: 'invalid-argument' });
     });
 
-    it('archivar una lista publicada borra todo su historial, incluido lo ya cumplido', async () => {
+    it('archivar una lista publicada conserva en el historial lo que ya se cumplió', async () => {
       const past = sunday(-2);
       const next = sunday(1);
       await seedSchedule('s', 'published', [past, next], [
         { meetingId: 'past', date: past, role: 'microphoneOne', user: first },
         { meetingId: 'next', date: next, role: 'microphoneOne', user: second },
       ]);
-      await expect(call(archiveHospitalityScheduleByManager, { scheduleId: 's' })).resolves.toMatchObject({ cancelledItems: 2 });
+      await expect(call(archiveHospitalityScheduleByManager, { scheduleId: 's' })).resolves.toMatchObject({ cancelledItems: 1 });
       const { history } = await call(getHospitalityPlanningAvailability, { startDate: today, endDate: next }) as {
         history: { uid: string; date: string }[];
       };
-      expect(history).toEqual([]);
+      expect(history).toEqual([expect.objectContaining({ uid: first, date: past })]);
+    });
+
+    it('la limpieza mensual borra la lista tres meses después de su mes, con su historial', async () => {
+      await seedSchedule('enero', 'archived', ['2027-01-03', '2027-01-31'], [
+        { meetingId: 'm', date: '2027-01-31', role: 'microphoneOne', user: first },
+      ]);
+      await seedSchedule('febrero', 'archived', ['2027-01-31', '2027-02-01'], [
+        { meetingId: 'm', date: '2027-01-31', role: 'microphoneOne', user: first },
+      ]);
+      await seedSchedule('borrador', 'draft', ['2027-01-03', '2027-01-31'], []);
+      const ids = async () => (await schedules.get()).docs.map(({ id }) => id).sort();
+
+      await deleteExpiredPlanningLists(new Date('2027-04-30T12:00:00.000Z'));
+      expect(await ids()).toEqual(['borrador', 'enero', 'febrero']);
+      await expect(deleteExpiredPlanningLists(new Date('2027-05-01T07:00:00.000Z'))).resolves.toMatchObject({ errors: 0 });
+      expect(await ids()).toEqual(['borrador', 'febrero']);
+      expect((await schedules.doc('enero').collection('items').get()).empty).toBe(true);
+      expect((await schedules.doc('febrero').collection('items').get()).size).toBe(1);
     });
 
     it('archivar a la vez que se cubre un puesto no deja asignaciones activas en la lista archivada', async () => {
