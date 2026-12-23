@@ -69,10 +69,9 @@ export function useNotificationSetup({
       congregationId,
       (unreadCount) => {
         void syncNativeUnreadNotifications(unreadCount);
-      },
-      () => {
-        void syncNativeUnreadNotifications(0);
       }
+      // Sin onError a propósito: un fallo de lectura no significa cero no leídas,
+      // y sincronizar 0 borraría los avisos del teléfono.
     );
 
     return () => {

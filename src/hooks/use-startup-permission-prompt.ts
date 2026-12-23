@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useRef } from 'react';
-import { Linking } from 'react-native';
+import { Linking, Platform } from 'react-native';
 
 import {
   getPushNotificationPermissionStatus,
@@ -11,7 +11,12 @@ import { canUseRemotePushNotifications } from '@/src/utils/runtime';
 import { useI18n } from '@/src/i18n/index';
 import { confirmAlert } from '@/src/utils/ui/alerts';
 
-const STARTUP_PERMISSION_PROMPT_KEY = '@omp/startup-permission-prompt-v1';
+// v2 en Android: v1 quedó en 'exhausted' sin que el sistema llegara a preguntar
+// (Android 13+ informa 'denied' antes del primer diálogo).
+const STARTUP_PERMISSION_PROMPT_KEY =
+  Platform.OS === 'android'
+    ? '@omp/startup-permission-prompt-v2'
+    : '@omp/startup-permission-prompt-v1';
 
 type StartupPromptFlag = 'accepted' | 'declined_once' | 'exhausted';
 
@@ -116,7 +121,8 @@ export function useStartupPermissionPrompt({
         return;
       }
 
-      if (result === 'denied') {
+      // 'undetermined' aquí es un primer rechazo: Ajustes de OMP aún permite pedirlo.
+      if (result !== 'unavailable') {
         await AsyncStorage.setItem(userPromptKey, 'exhausted');
       }
     };
