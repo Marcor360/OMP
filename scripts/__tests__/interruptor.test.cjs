@@ -25,6 +25,7 @@ case "$*" in
 esac`,
   curl: `echo "curl $4 $5" >> "$CALLS"
 case "$4 $5" in
+  *"$FAIL_ON"*) exit 22 ;;
   GET*) jq -n --arg r "$(cat "$CLOUD/rules")" '{rulesetName: $r}' ;;
   POST*) name=$(jq -r '.source.files[0].content' | grep -q 'if false' && echo cerradas || echo carpeta); jq -n --arg n "$name" '{name: $n}' ;;
   PATCH*) jq -j .release.rulesetName > "$CLOUD/rules" ;;
@@ -127,6 +128,18 @@ test('encender respeta lo publicado mientras OMP estaba apagado', (t) => {
   assert.deepEqual(omp.cloud(), {
     services: 'stripewebhook,,\nfuncion-nueva,,\n', jobs: 'tarea-diaria ENABLED\ntarea-nueva ENABLED\n', rules: 'nuevas',
   });
+});
+
+test('si no se pueden leer las reglas, encender se detiene y conserva el inventario', (t) => {
+  const omp = createSandbox(t);
+  omp.run('apagar', { input: 'APAGAR\n' });
+  const failed = omp.run('encender', { failOn: 'GET ' });
+  assert.notEqual(failed.status, 0);
+  assert.doesNotMatch(failed.output, /OMP está encendido|se conservan/);
+  assert.equal(omp.cloud().rules, 'cerradas');
+
+  assert.equal(omp.run('encender').status, 0);
+  assert.deepEqual(omp.cloud(), ON);
 });
 
 test('sin inventario, encender muestra qué reanudaría y pide confirmación', (t) => {

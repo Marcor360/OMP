@@ -123,11 +123,14 @@ turn_off() {
 
 # Enciende solo lo que apagó el interruptor. Lo que ya no existe se omite.
 restore_state() {
+  local rules
   echo "Encendiendo el panel y las funciones (tarda unos minutos)..."
   list_services | awk 'NR == FNR { exists[$1]; next } $1 in exists' - "$STATE/services" | scale_services
   echo "Reanudando las tareas programadas..."
   list_jobs PAUSED | awk 'NR == FNR { paused[$1]; next } $1 in paused' - "$STATE/jobs" | switch_jobs resume
-  if [ "$(current_rules)" = "$(cat "$STATE/closed-rules")" ]; then
+  # Aparte del if: dentro, un fallo al leerlas no detendría el script y se perdería el inventario.
+  rules=$(current_rules)
+  if [ "$rules" = "$(cat "$STATE/closed-rules")" ]; then
     echo "Abriendo el acceso a los datos..."
     release_rules "$(cat "$STATE/rules")"
   else
@@ -137,12 +140,14 @@ restore_state() {
 }
 
 turn_on_everything() {
+  local rules
   echo "No hay inventario de lo que estaba encendido. Tareas en pausa que se reanudarían:"
   list_jobs PAUSED
   confirm "Se encenderá todo y se publicarán las reglas de esta carpeta." ENCENDER
   list_services | awk '{ print $1, "auto" }' | scale_services
   list_jobs PAUSED | switch_jobs resume
-  release_rules "$(create_rules <"$ROOT/firestore.rules")"
+  rules=$(create_rules <"$ROOT/firestore.rules")
+  release_rules "$rules"
 }
 
 back_up() {
