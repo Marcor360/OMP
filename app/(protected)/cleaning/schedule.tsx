@@ -1,3 +1,5 @@
-import { CleaningScheduleScreen } from '@/src/modules/cleaning/screens/CleaningScheduleScreen';
+import { lazyScreen } from '@/src/components/navigation/lazy-screen';
 
-export default CleaningScheduleScreen;
+export default lazyScreen(
+  () => import('@/src/modules/cleaning/screens/CleaningScheduleScreen').then((module) => module.CleaningScheduleScreen)
+);

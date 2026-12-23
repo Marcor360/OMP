@@ -1,3 +1,5 @@
-import { NotificationsScreen } from '@/src/features/notifications/screens/NotificationsScreen';
+import { lazyScreen } from '@/src/components/navigation/lazy-screen';
 
-export default NotificationsScreen;
+export default lazyScreen(
+  () => import('@/src/features/notifications/screens/NotificationsScreen').then((module) => module.NotificationsScreen)
+);

@@ -1,2 +1,5 @@
-import { ProfileScreen } from '@/src/screens/profile/ProfileScreen';
-export default ProfileScreen;
+import { lazyScreen } from '@/src/components/navigation/lazy-screen';
+
+export default lazyScreen(
+  () => import('@/src/screens/profile/ProfileScreen').then((module) => module.ProfileScreen)
+);

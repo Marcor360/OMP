@@ -1,2 +1,5 @@
-import { MeetingDetailScreen } from '@/src/screens/meetings/MeetingDetailScreen';
-export default MeetingDetailScreen;
+import { lazyScreen } from '@/src/components/navigation/lazy-screen';
+
+export default lazyScreen(
+  () => import('@/src/screens/meetings/MeetingDetailScreen').then((module) => module.MeetingDetailScreen)
+);

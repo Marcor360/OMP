@@ -1,6 +1,6 @@
 import React from 'react';
 import { StyleSheet, TextInput, TouchableOpacity, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 
 import { ParticipantSelectorField } from '@/src/components/meetings/midweek/ParticipantSelectorField';
 import { useI18n } from '@/src/i18n/index';
