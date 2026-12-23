@@ -90,7 +90,8 @@
           }
         }
       ],
-      "./plugins/withAndroidR8Optimization"
+      "./plugins/withAndroidR8Optimization",
+      "./plugins/withAndroidReleaseSigning"
     ],
     "experiments": {
       "typedRoutes": true,

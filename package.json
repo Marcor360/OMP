@@ -6,7 +6,7 @@
     "start": "expo start",
     "reset-project": "node ./scripts/reset-project.js",
     "android": "expo run:android",
-    "android:prebuild": "expo prebuild --platform android --clean --no-install",
+    "android:prebuild": "node scripts/android-prebuild.cjs",
     "android:check-r8": "node scripts/check-android-r8.cjs",
     "android:release": "npm run android:prebuild && npm run android:check-r8 && expo run:android --variant release",
     "ios": "expo run:ios",

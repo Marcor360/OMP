@@ -122,6 +122,19 @@ npm run android:prebuild
 npm run android:check-r8
 ```
 
+`npm run android:prebuild` borra y recrea `android/`. Si encuentra una llave de firma (`.jks`, `.keystore`) o datos de firma en `android/gradle.properties`, se detiene sin borrar nada.
+
+La llave de subida vive fuera del repositorio. Configúrala una vez en `~/.gradle/gradle.properties` (en Windows, `%USERPROFILE%\.gradle\gradle.properties`), con rutas absolutas y `/`:
+
+```properties
+OMP_UPLOAD_STORE_FILE=C:/Users/tu-usuario/omp-signing/upload.jks
+OMP_UPLOAD_STORE_PASSWORD=...
+OMP_UPLOAD_KEY_ALIAS=...
+OMP_UPLOAD_KEY_PASSWORD=...
+```
+
+`plugins/withAndroidReleaseSigning.js` usa esa llave en release; sin ella, release firma con la llave debug y Play rechaza el AAB. EAS Build usa sus propias credenciales.
+
 Cada AAB que se suba a Play necesita un `versionCode` mayor que el anterior. Sube también `android/app/build/outputs/mapping/release/mapping.txt` para desofuscar los errores.
 
 ### Web
@@ -515,7 +528,7 @@ Configúralos con Firebase Secrets. Nunca confirmes `.env`, keystores, certifica
 | `npm start` | Inicia Expo |
 | `npm run web` | Inicia Web en desarrollo |
 | `npm run android` | Ejecuta Android nativo |
-| `npm run android:prebuild` | Regenera `android/` desde `app.json` (borra la carpeta anterior) |
+| `npm run android:prebuild` | Regenera `android/` desde `app.json`; se detiene si hay una llave de firma dentro |
 | `npm run android:check-r8` | Verifica que `android/` compila release con R8 |
 | `npm run android:release` | Regenera `android/`, verifica R8 y ejecuta la variante release |
 | `npm run ios` | Ejecuta iOS nativo |
