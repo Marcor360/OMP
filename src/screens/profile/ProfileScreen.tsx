@@ -3,6 +3,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 
+import { GuidedTourCenter } from '@/src/features/guided-tour/GuidedTour';
 import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
 import { getServiceAssignmentLabel } from '@/src/utils/users/user-labels';
 import { StatusBadge, useStatusColors } from '@/src/components/common/StatusBadge';
@@ -142,6 +143,8 @@ export function ProfileScreen() {
             </View>
           )}
         </View>
+
+        <GuidedTourCenter />
 
         <ProfileSection title={t('profile.section.personal')}>
           <InfoRow icon="person-outline" label={t('profile.field.name')} value={appUser?.displayName ?? '--'} />
