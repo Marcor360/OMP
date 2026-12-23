@@ -15,6 +15,7 @@ import { PageHeader } from '@/src/components/layout/PageHeader';
 import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
 import { PreachingReportModal } from '@/src/components/preaching/PreachingReportModal';
 import { ThemedText } from '@/src/components/themed-text';
+import { useGuidedTour } from '@/src/features/guided-tour/GuidedTour';
 import { useUser } from '@/src/context/user-context';
 import { usePreachingReport } from '@/src/hooks/usePreachingReport';
 import { useI18n } from '@/src/i18n/index';
@@ -52,6 +53,7 @@ export function PreachingScreen() {
   const { width } = useWindowDimensions();
   const { language, t } = useI18n();
   const colors = useAppColors();
+  const tour = useGuidedTour();
   const styles = createStyles(colors);
   const useTwoColumns = width >= 768;
   const { appUser, congregationId, loadingProfile, profileError } = useUser();
@@ -249,7 +251,7 @@ export function PreachingScreen() {
       ) : null}
 
       <TouchableOpacity
-        style={styles.primaryButton}
+        style={[styles.primaryButton, tour?.active?.id === 'report' && { borderWidth: 3, borderColor: colors.textPrimary }]}
         onPress={() => setModalVisible(true)}
         activeOpacity={0.85}
       >
