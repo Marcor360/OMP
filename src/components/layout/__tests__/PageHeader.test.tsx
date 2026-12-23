@@ -18,7 +18,7 @@ const headerDirection = async (width: number, stackActionsBelow?: number) => {
     <PageHeader title="Limpieza" actions={<Text>Nuevo</Text>} stackActionsBelow={stackActionsBelow} />
   );
   const root = toJSON() as unknown as { props: { style: ViewStyle } };
-  return StyleSheet.flatten(root.props.style).flexDirection;
+  return StyleSheet.flatten(root.props.style)?.flexDirection;
 };
 
 it('moves the actions below the title only under the given width', async () => {
