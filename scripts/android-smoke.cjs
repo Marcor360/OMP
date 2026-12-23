@@ -11,6 +11,8 @@ const PACKAGE = android.package;
 const CONTINUE = /^(Continuar|Continue)$/;
 const EMAIL = /^(Correo electrónico|Email address)$/;
 const PASSWORD = /^(Contraseña|Password)$/;
+/** El rótulo y el campo comparten nombre; solo el campo recibe el foco. */
+const INPUT = { isInput: true };
 const BACK = '4';
 
 const adb = (...args) => execFileSync('adb', args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
@@ -21,6 +23,7 @@ const parseNodes = (xml) => Array.from(xml.matchAll(/<node [^>]*>/g), ([node]) =
   const attribute = (name) => new RegExp(` ${name}="([^"]*)"`).exec(node)?.[1] ?? '';
   const [left, top, right, bottom] = (attribute('bounds').match(/\d+/g) ?? []).map(Number);
   return {
+    isInput: attribute('class') === 'android.widget.EditText',
     texts: ['text', 'content-desc', 'hint'].map(attribute),
     x: Math.round((left + right) / 2),
     y: Math.round((top + bottom) / 2),
@@ -37,12 +40,12 @@ const readScreen = () => {
   }
 };
 
-const waitFor = async (pattern, seconds = 30) => {
+const waitFor = async (pattern, { seconds = 30, isInput = false } = {}) => {
   const deadline = Date.now() + seconds * 1000;
   let nodes = [];
   while (Date.now() < deadline) {
     nodes = readScreen();
-    const found = nodes.find(({ texts }) => texts.some((text) => pattern.test(text)));
+    const found = nodes.find((node) => (node.isInput || !isInput) && node.texts.some((text) => pattern.test(text)));
     if (found) return found;
     await sleep(1000);
   }
@@ -96,18 +99,18 @@ async function main([apk, output = 'android-smoke']) {
   adb('logcat', '-c');
   await step('El primer arranque pregunta el idioma', async () => {
     open();
-    const button = await waitFor(CONTINUE, 90);
+    const button = await waitFor(CONTINUE, { seconds: 90 });
     capture('1-idioma');
     tap(button);
   });
   await step('Muestra el inicio de sesión', async () => {
-    await waitFor(EMAIL);
+    await waitFor(EMAIL, INPUT);
     capture('2-login');
   });
   await step('El teclado no tapa la contraseña', async () => {
-    tap(await waitFor(EMAIL));
+    tap(await waitFor(EMAIL, INPUT));
     await waitUntil(keyboardIsOpen, 'El teclado no se abrió.');
-    await waitFor(PASSWORD, 10);
+    await waitFor(PASSWORD, INPUT);
     capture('3-teclado');
   });
   await step('Atrás cierra el teclado y después sale de la app', async () => {
@@ -120,7 +123,7 @@ async function main([apk, output = 'android-smoke']) {
   await step('Al abrir de nuevo recuerda el idioma', async () => {
     adb('shell', 'am', 'force-stop', PACKAGE);
     open();
-    await waitFor(EMAIL, 60);
+    await waitFor(EMAIL, { ...INPUT, seconds: 60 });
     capture('4-segundo-arranque');
   });
   await step('No hubo cierres inesperados', () => {
