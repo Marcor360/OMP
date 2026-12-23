@@ -109,19 +109,18 @@
         allow get, list: if canAccessCongregationData(congregationId);
 
         allow create: if validTerritoryCreate(request.resource.data, congregationId)
-          && canCreateTerritories()
-          && canAccessCongregationData(congregationId);
+          && canWriteTerritoryModule(congregationId, 'create');
 
         allow update: if validTerritoryUpdate(request.resource.data, congregationId)
           && resource.data.congregationId == congregationId
           && (
-            (resource.data.status == 'active' && request.resource.data.status == 'inactive' && canDeactivateTerritories())
-            || (
-              request.resource.data.status == resource.data.status
-              && canEditTerritories()
-            )
+            request.resource.data.status == resource.data.status
+            || (resource.data.status == 'active' && request.resource.data.status == 'inactive')
           )
-          && canAccessCongregationData(congregationId);
+          && canWriteTerritoryModule(
+            congregationId,
+            request.resource.data.status == resource.data.status ? 'edit' : 'delete'
+          );
 
         allow delete: if false;
       }
@@ -130,13 +129,11 @@
         allow get, list: if canAccessCongregationData(congregationId);
 
         allow create: if validPreachingGroupCreate(request.resource.data, congregationId)
-          && canManagePreachingGroups()
-          && canAccessCongregationData(congregationId);
+          && canWriteTerritoryModule(congregationId, 'manage');
 
         allow update: if validPreachingGroupUpdate(request.resource.data, congregationId)
           && resource.data.congregationId == congregationId
-          && canManagePreachingGroups()
-          && canAccessCongregationData(congregationId);
+          && canWriteTerritoryModule(congregationId, 'manage');
 
         allow delete: if false;
       }
@@ -145,13 +142,11 @@
         allow get, list: if canAccessCongregationData(congregationId);
 
         allow create: if validMonthlyTerritoryAssignmentCreate(request.resource.data, congregationId, monthId)
-          && canManageTerritorySchedule()
-          && canAccessCongregationData(congregationId);
+          && canWriteTerritoryModule(congregationId, 'assign');
 
         allow update: if validMonthlyTerritoryAssignmentUpdate(request.resource.data, congregationId, monthId)
           && resource.data.congregationId == congregationId
-          && canManageTerritorySchedule()
-          && canAccessCongregationData(congregationId);
+          && canWriteTerritoryModule(congregationId, 'assign');
 
         allow delete: if false;
       }
@@ -160,14 +155,11 @@
         allow get, list: if canAccessCongregationData(congregationId);
 
         allow create: if validTerritoryScheduleCreate(request.resource.data, scheduleId)
-          && canManageTerritorySchedule()
-          && canAccessCongregationData(congregationId);
+          && canWriteTerritoryModule(congregationId, 'assign');
 
         allow update: if validTerritoryScheduleUpdate(request.resource.data, scheduleId)
-          && canManageTerritorySchedule()
-          && canAccessCongregationData(congregationId);
+          && canWriteTerritoryModule(congregationId, 'assign');
 
-        allow delete: if canManageTerritorySchedule()
-          && canAccessCongregationData(congregationId);
+        allow delete: if canWriteTerritoryModule(congregationId, 'assign');
       }
 
