@@ -8,7 +8,7 @@ Aplicación multiplataforma para la organización interna, administración y coo
 
 `Web` · `Android` · `iOS` · `Expo` · `React Native` · `Firebase` · `Stripe`
 
-**Versión actual:** `1.55.1`
+**Versión actual:** `1.56.0`
 
 **Estado:** beta avanzada en estabilización
 
@@ -53,9 +53,9 @@ El producto administra información por congregación. Toda operación congregac
 | Dato | Valor |
 | --- | --- |
 | Nombre | OMP Suite |
-| Versión en el repositorio | `1.55.1` |
-| Android `versionCode` | `15501` |
-| iOS `buildNumber` | `1.55.1` |
+| Versión en el repositorio | `1.56.0` |
+| Android `versionCode` | `15600` |
+| iOS `buildNumber` | `1.56.0` |
 | Referencia de release EAS | Android `15400` · iOS `1.54.0` |
 | Android package | `com.marcor360.omp` |
 | iOS bundle identifier | `com.marcor360.omp` |
@@ -635,7 +635,7 @@ Perfiles disponibles:
 - `preview`: APK interno; bloqueado mientras no exista un proyecto Firebase aparte de producción (usa la prueba interna de Play);
 - `production`: build de tienda con incremento remoto automático.
 
-`eas.json` usa `appVersionSource: remote`. La referencia local de la versión 1.55.1 es Android `15501` e iOS `1.55.1`; el perfil `production` incrementa el número de build remoto automáticamente. Antes de publicar, confirma el número que EAS asignará.
+`eas.json` usa `appVersionSource: remote`. La referencia local de la versión 1.56.0 es Android `15600` e iOS `1.56.0`; el perfil `production` incrementa el número de build remoto automáticamente. Antes de publicar, confirma el número que EAS asignará.
 
 ### Web
 
@@ -658,16 +658,16 @@ MAJOR.MINOR.PATCH
 - `MINOR`: funciones nuevas compatibles;
 - `PATCH`: correcciones compatibles.
 
-Estado de la versión `1.55.1`:
+Estado de la versión `1.56.0`:
 
 ```text
-package.json:                    1.55.1
-package-lock.json:               1.55.1
-app.json → expo.version:         1.55.1
-app.json → ios.buildNumber:      1.55.1
-app.json → android.versionCode:  15501
-android versionName:             1.55.1
-android versionCode:             15501
+package.json:                    1.56.0
+package-lock.json:               1.56.0
+app.json → expo.version:         1.56.0
+app.json → ios.buildNumber:      1.56.0
+app.json → android.versionCode:  15600
+android versionName:             1.56.0
+android versionCode:             15600
 ```
 
 Los nombres de lanzamiento son opcionales y no reemplazan la versión técnica. Pueden usarse en notas de release con el formato `OMP 1.54.0 — Nombre`.
