@@ -64,6 +64,33 @@ Playwright. El emulador puede solicitar el valor de App Check durante el
 descubrimiento de funciones. Usa exclusivamente configuración de prueba con
 `demo-omp`.
 
+### Pruebas e2e por rol
+
+`e2e/fixtures.ts` es la única infraestructura de Playwright. Cada prueba crea su
+propia congregación en los emuladores, así que no comparten datos ni orden.
+
+```ts
+test('...', async ({ environment, openSession }) => {
+  const { congregationId, members } = await seedMembers(environment, ['admin', 'preachingManager', 'user']);
+  const manager = await openSession(members.preachingManager, { path: '/preaching/manager' });
+  const user = await openSession(members.user, { mobile: true });
+});
+```
+
+- `PROFILES` (`e2e/support/profiles.ts`): un perfil por rol y responsabilidad. Los
+  permisos del cargo los calcula la función real; no se siembran.
+- `openSession`: inicia sesión por la interfaz en un navegador aislado por persona.
+- `callAs` y `asMember`: Functions y Firestore con la identidad real del miembro.
+- `asServer`, `readDocument` y `readCollection` omiten las reglas. Úsalos solo para
+  preparar o verificar datos, nunca para la operación que se está probando.
+
+Para una sola suite: agrega su nombre al comando, por ejemplo `... --workers=2 roles`.
+
+Las pruebas no pueden llegar a producción: se detienen si el proyecto no es
+`demo-omp`, si un emulador no es local, si la terminal tiene las variables de
+despliegue o si los emuladores no responden, y el navegador solo resuelve
+direcciones locales (`e2e/support/emulator-guard.ts`).
+
 ## Firestore Rules
 
 Comando:

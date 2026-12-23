@@ -302,6 +302,7 @@ function DashboardContent() {
             {workspaceAreas.map((area) => (
               <TouchableOpacity
                 key={area.key}
+                testID={`workspace-area:${area.key}`}
                 accessibilityRole="button"
                 accessibilityHint={area.access === 'draft' ? t('dashboard.workspaceDraftOnly') : undefined}
                 style={styles.workspaceAction}

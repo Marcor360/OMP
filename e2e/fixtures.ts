@@ -1,17 +1,18 @@
-import { test as base, expect, type Page } from '@playwright/test';
+import { test as base, expect, type BrowserContext, type Page } from '@playwright/test';
 import { initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing';
 import { doc, setDoc } from 'firebase/firestore';
-import { readFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 
-export const projectId = 'demo-omp';
-export const authOrigin = 'http://127.0.0.1:9099';
-export type AdminScenario = {
-  uid: string;
-  email: string;
-  password: string;
-  congregationId: string;
-};
+import { createAccount, E2E_PASSWORD, type Credentials } from './support/congregation';
+import { assertEmulatorTarget, authOrigin, firestoreEmulator, projectId, readRules } from './support/emulator-guard';
+
+export { authOrigin, projectId };
+export * from './support/congregation';
+export { PROFILES, type MemberProfile, type ProfileName } from './support/profiles';
+
+export type AdminScenario = Credentials;
+/** Abre una sesión propia, en un navegador aislado, para cada persona. */
+export type OpenSession = (member: Credentials, options?: { mobile?: boolean; path?: string }) => Promise<Page>;
 
 export const seedActor = async (
   environment: RulesTestEnvironment,
@@ -20,14 +21,8 @@ export const seedActor = async (
 ): Promise<AdminScenario> => {
   const suffix = randomUUID();
   const congregationId = `e2e-congregation-${suffix}`;
-  const credentials = { email: `e2e-${suffix}@example.invalid`, password: 'E2e-pass-2026!' };
-  const response = await fetch(`${authOrigin}/identitytoolkit.googleapis.com/v1/accounts:signUp?key=fake-api-key`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ ...credentials, returnSecureToken: true }),
-  });
-  if (!response.ok) throw new Error(`Auth emulator seed failed (${response.status}): ${await response.text()}`);
-  const { localId } = await response.json() as { localId: string };
+  const credentials = { email: `e2e-${suffix}@example.invalid`, password: E2E_PASSWORD };
+  const localId = await createAccount(credentials.email);
   await environment.withSecurityRulesDisabled(async (context) => {
     const database = context.firestore();
     await setDoc(doc(database, 'users', localId), {
@@ -62,13 +57,14 @@ export const seedActor = async (
   return { ...credentials, congregationId, uid: localId };
 };
 
-export const test = base.extend<{ adminScenario: AdminScenario }, { environment: RulesTestEnvironment }>({
+export const test = base.extend<{ adminScenario: AdminScenario; openSession: OpenSession }, { environment: RulesTestEnvironment }>({
   // Playwright requires a destructured fixture dependency argument.
   // eslint-disable-next-line no-empty-pattern
   environment: [async ({}, provide) => {
+    assertEmulatorTarget();
     const environment = await initializeTestEnvironment({
       projectId,
-      firestore: { host: '127.0.0.1', port: 9085, rules: await readFile('firestore.rules', 'utf8') },
+      firestore: { ...firestoreEmulator, rules: await readRules() },
     });
     try {
       await provide(environment);
@@ -78,6 +74,19 @@ export const test = base.extend<{ adminScenario: AdminScenario }, { environment:
   }, { scope: 'worker' }],
   adminScenario: async ({ environment }, provide) => {
     await provide(await seedActor(environment));
+  },
+  openSession: async ({ browser }, provide) => {
+    const contexts: BrowserContext[] = [];
+    await provide(async (member, { mobile = false, path } = {}) => {
+      const context = await browser.newContext(mobile ? { viewport: { width: 390, height: 844 } } : {});
+      contexts.push(context);
+      const page = await context.newPage();
+      await page.addInitScript(() => localStorage.setItem('omp_welcome_notice_dismissed_v1', '1'));
+      await login(page, member);
+      if (path) await page.goto(path);
+      return page;
+    });
+    await Promise.all(contexts.map((context) => context.close()));
   },
 });
 
