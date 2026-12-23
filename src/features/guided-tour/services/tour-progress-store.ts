@@ -152,6 +152,12 @@ export function createTourProgressStore(
     },
     /** Envía ya los cambios pendientes: al salir, terminar o ir a segundo plano. */
     flush,
+    /** Al recuperar la conexión: envía lo pendiente y consulta la cuenta si aún no respondió. */
+    retry: async () => {
+      if (!state.isLoaded) return;
+      await activeSync;
+      if (state.hasPendingChanges || !state.isAccountChecked) await sync();
+    },
     /** Reintenta lo pendiente y trae lo que cambió en otros dispositivos. */
     refresh: async () => {
       if (!state.isLoaded) return;

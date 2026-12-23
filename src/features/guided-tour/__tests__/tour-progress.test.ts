@@ -41,6 +41,12 @@ describe('avance', () => {
     expect(getResumeStepId(progress, intro)).toBe('b');
   });
 
+  it('resumes at the missing step after reaching the end without seeing it', () => {
+    const seen = ['b', 'c'].reduce(
+      (progress, id, index) => completeStep(progress, intro, id, tours, index + 1), emptyTourProgress());
+    expect(getResumeStepId(seen, intro)).toBe('a');
+  });
+
   it('completes only when every step was seen, and only counts available tours', () => {
     const partial = completeStep(emptyTourProgress(), intro, 'c', tours, 1);
     expect(getTourStatus(partial, intro)).toBe('in_progress');

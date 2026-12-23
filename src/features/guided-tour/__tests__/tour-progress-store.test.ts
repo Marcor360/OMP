@@ -165,3 +165,15 @@ it('limits rereads when returning to the learning center', async () => {
   await store.refresh();
   expect(account.repository.read).toHaveBeenCalledTimes(2);
 });
+
+it('checks the account again when the connection returns, and only until it answers', async () => {
+  const account = createAccount();
+  account.repository.read.mockRejectedValueOnce(new Error('offline'));
+  const store = createStore(account);
+  await store.load();
+  expect(store.getSnapshot().isAccountChecked).toBe(false);
+  await store.retry();
+  expect(store.getSnapshot().isAccountChecked).toBe(true);
+  await store.retry();
+  expect(account.repository.read).toHaveBeenCalledTimes(2);
+});

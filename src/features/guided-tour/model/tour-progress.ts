@@ -39,9 +39,12 @@ export function getResumeStepId(progress: TourProgress, tour: Tour): string {
   const steps = getStepsToRun(progress, tour);
   const status = getTourStatus(progress, tour);
   if (status === 'in_progress' || status === 'skipped') {
-    const lastStep = progress.tours[tour.id]?.lastStep;
-    if (steps.some((step) => step.id === lastStep)) return lastStep as string;
-    return (getPendingSteps(progress, tour)[0] ?? steps[0]).id;
+    const pending = getPendingSteps(progress, tour);
+    const lastStep = steps.find((step) => step.id === progress.tours[tour.id]?.lastStep);
+    // Si llegó al final dejando pasos sin ver, continúa en el primero que falta.
+    const reachedEnd = lastStep === steps[steps.length - 1] && !pending.includes(lastStep);
+    if (lastStep && !reachedEnd) return lastStep.id;
+    return (pending[0] ?? steps[0]).id;
   }
   return steps[0].id;
 }

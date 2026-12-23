@@ -98,11 +98,11 @@ function TourSession({ uid, user, registry, children }: {
   useEffect(() => {
     void store.load();
     const handleVisibility = () => {
-      if (document.visibilityState === 'hidden') void store.flush();
+      void (document.visibilityState === 'hidden' ? store.flush() : store.retry());
     };
-    const handleOnline = () => void store.flush();
+    const handleOnline = () => void store.retry();
     const subscription = AppState.addEventListener('change', (next) => {
-      if (next !== 'active') void store.flush();
+      void (next === 'active' ? store.retry() : store.flush());
     });
     if (Platform.OS === 'web') {
       document.addEventListener('visibilitychange', handleVisibility);
