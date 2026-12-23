@@ -222,7 +222,7 @@ export function AssignmentsScreen() {
             </View>
           </>
         }
-        ListEmptyComponent={error ? <ErrorState message={error} onRetry={() => void reload(true)} /> : partialError ? null :
+        ListEmptyComponent={error ? <ErrorState message={error} onRetry={() => void reload(true)} /> : partialError ? undefined :
           <View style={styles.emptyWrap}>
             <EmptyState
               icon="list-outline"

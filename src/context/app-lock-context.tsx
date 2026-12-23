@@ -31,7 +31,7 @@ export function AppLockProvider({ children }: { children: React.ReactNode }) {
   const [isAppLocked, setIsAppLocked] = useState<boolean>(
     () => isMobile && !isCurrentlyLocallyUnlocked()
   );
-  const appStateRef = useRef<AppStateStatus>(AppState.currentState);
+  const appStateRef = useRef<AppStateStatus>((AppState.currentState ?? 'unknown') as AppStateStatus);
 
   useEffect(() => {
     if (!isMobile) return;

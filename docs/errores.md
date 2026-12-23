@@ -150,6 +150,8 @@ Busca aquí el código que reporte el usuario. El texto sale en español o en in
 | `PLA-017` | Las fechas de la ausencia no son válidas. | El rango está invertido, ya terminó o queda demasiado lejos. | Elige una fecha final igual o posterior a la inicial, que no haya pasado y dentro de los próximos dos años. |
 | `PLA-018` | Esa persona ya tiene 20 ausencias registradas. | Se limita a 20 ausencias vigentes por persona. | Elimina una que ya no haga falta o une fechas cercanas. |
 | `PLA-019` | No puedes cambiar las ausencias de esa persona. | Solo administradores y encargados de reuniones, asignaciones o acomodadores pueden marcar ausencias ajenas, y solo en su congregación. | Pide a un administrador o a un encargado de asignaciones que lo haga. |
+| `PLA-020` | Hay asignaciones fuera de las fechas de la lista. | Se cambiaron las fechas de la lista sin volver a cargar sus reuniones. | Vuelve a cargar las reuniones del periodo y guarda otra vez. |
+| `PLA-021` | Ese puesto pertenece a una lista publicada. | El editor de la reunión no puede quitar a quien está confirmado en la lista publicada. | Abre la lista en el planificador y usa Sustituir. |
 
 ## Salidas a discursar (DIS)
 
