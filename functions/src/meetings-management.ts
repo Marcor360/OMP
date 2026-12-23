@@ -16,6 +16,7 @@ import {
   meetingAssignmentDeletionOperationId,
   meetingDeletionOperationId,
 } from './modules/meetings/meeting-deletion.js';
+import { assertPublishedPostsKept } from './planning-schedules/published-posts.js';
 import { assertAvailable } from './planning-schedules/unavailability.js';
 import { assertMeetingVersion, updateMeetingFromSnapshot } from './modules/meetings/meeting-version.js';
 import { assertAdministrativeBillingAccess } from './users/authorization.js';
@@ -1073,6 +1074,7 @@ export const updateMeetingByManager = onCall(
         sections,
       });
       await assertNewLeadersAppointed({ congregationId, currentSections, sections });
+      await assertPublishedPostsKept({ congregationId, meetingId, currentSections, sections });
 
       await updateMeetingFromSnapshot(meetingSnap, {
         sections: toFirestoreSectionsPayload(sections),

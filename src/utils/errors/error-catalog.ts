@@ -750,6 +750,19 @@ export const ERROR_CATALOG = defineErrors({
     why: 'Solo administradores y encargados de reuniones, asignaciones o acomodadores pueden marcar ausencias ajenas, y solo en su congregación.',
   },
 
+  'PLA-020': {
+    match: ['Hay asignaciones fuera del periodo de la lista. Vuelve a cargar las reuniones.'],
+    es: { cause: 'Hay asignaciones fuera de las fechas de la lista.', fix: 'Vuelve a cargar las reuniones del periodo y guarda otra vez.' },
+    en: { cause: 'Some assignments fall outside the schedule dates.', fix: 'Reload the meetings for the period and save again.' },
+    why: 'Se cambiaron las fechas de la lista sin volver a cargar sus reuniones.',
+  },
+  'PLA-021': {
+    match: ['Los puestos de una lista publicada solo se cambian con Sustituir, desde la lista.'],
+    es: { cause: 'Ese puesto pertenece a una lista publicada.', fix: 'Abre la lista en el planificador y usa Sustituir.' },
+    en: { cause: 'That role belongs to a published schedule.', fix: 'Open the schedule in the planner and use Substitute.' },
+    why: 'El editor de la reunión no puede quitar a quien está confirmado en la lista publicada.',
+  },
+
   // ─── Salidas a discursar ────────────────────────────────────────────────────
   'DIS-001': {
     match: ['Salida a discursar no encontrada.'],
