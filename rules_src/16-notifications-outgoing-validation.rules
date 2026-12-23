@@ -46,7 +46,7 @@
             && currentUid() in resource.data.userIds
           )
         )
-        && sameCongregation(congregationId);
+        && canAccessCongregationData(congregationId);
     }
 
     function validOutgoingTalkStatus(status) {

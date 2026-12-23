@@ -6,6 +6,7 @@ import { isSystemPrincipalUser } from '../user-protection.js';
 import { assertAssignmentUniqueness } from './assignment-uniqueness.js';
 import {
   assertAdministrativeBillingAccess,
+  assertCanManageAccount,
   assertDelegatedCreateIsSafe,
   assertDelegatedUpdateIsSafe,
   assertUserPermission,
@@ -251,6 +252,7 @@ export const updateUserByAdmin = onCall(
     if (target.role === 'admin' && requester.role !== 'admin') {
       throw new HttpsError('permission-denied', 'Solo un administrador puede modificar a otro administrador.');
     }
+    await assertCanManageAccount({ ...requester, uid: requesterUid }, { ...target, uid: payload.uid });
 
     const currentRole = target.role === 'admin' || target.role === 'supervisor' || target.role === 'user'
       ? target.role
@@ -495,7 +497,9 @@ export const updateUserPasswordByAdmin = onCall(
 
     const requester = await getRequesterProfile(requesterUid);
     await assertAdministrativeBillingAccess(requester.congregationId);
-    assertUserPermission(requester, 'edit');
+    if (requester.role !== 'admin') {
+      throw new HttpsError('permission-denied', 'Solo un administrador puede cambiar contrasenas.');
+    }
 
     const payload = parseUpdatePasswordPayload(request.data);
 
@@ -516,12 +520,7 @@ export const updateUserPasswordByAdmin = onCall(
       throw new HttpsError('permission-denied', 'No puedes modificar usuarios de otra congregacion.');
     }
 
-    if (target.role === 'admin' && requester.role !== 'admin') {
-      throw new HttpsError(
-        'permission-denied',
-        'Solo un administrador puede cambiar la contrasena de otro administrador.'
-      );
-    }
+    await assertCanManageAccount({ ...requester, uid: requesterUid }, { ...target, uid: payload.uid });
 
     const operationId = `user-password:${payload.uid}:${requesterUid}:${Date.now()}`;
     await deleteAllPasskeys(payload.uid);
@@ -590,6 +589,7 @@ export const disableUserByAdmin = onCall(
     if (target.role === 'admin' && requester.role !== 'admin') {
       throw new HttpsError('permission-denied', 'Solo un administrador puede desactivar a otro administrador.');
     }
+    await assertCanManageAccount({ ...requester, uid: requesterUid }, { ...target, uid });
 
     const operationId = `user-disable:${uid}:${requesterUid}:${Date.now()}`;
     await runReversibleUserMutation({
@@ -665,6 +665,7 @@ export const deleteUserByAdmin = onCall(
         'Este usuario fue creado por el sistema principal y no se puede eliminar.'
       );
     }
+    await assertCanManageAccount({ ...requester, uid: request.auth.uid }, { ...target, uid });
 
     const preflight = await preflightUserDeletion(target.congregationId, uid);
     if (preflight.active.length > 0) {

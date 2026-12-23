@@ -37,8 +37,10 @@
       // -----------------------------------------------------------------------
       // PERSONS
       // -----------------------------------------------------------------------
+      // Telefonos, correos y notas: mismo criterio que el perfil completo de usuarios.
       match /persons/{personId} {
-        allow get, list: if canAccessCongregationData(congregationId);
+        allow get, list: if canReadUsers()
+          && canAccessCongregationData(congregationId);
 
         allow create: if canManagePersons()
           && canAccessCongregationData(congregationId)
@@ -76,13 +78,6 @@
 
           allow delete: if false;
         }
-      }
-
-      // Autoriza la consulta collectionGroup acotada por congregationId usada por
-      // el panel de asignaciones. Las escrituras siguen cerradas en cada ruta.
-      match /{parentPath=**}/assignments/{assignmentId} {
-        allow get, list: if isActive()
-          && resource.data.congregationId == myCongregationId();
       }
 
       // -----------------------------------------------------------------------

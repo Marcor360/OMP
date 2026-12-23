@@ -7,7 +7,7 @@ import {
   assertSucceeds,
   initializeTestEnvironment,
 } from '@firebase/rules-unit-testing';
-import { collection, deleteDoc, doc, getDoc, getDocs, setDoc, updateDoc } from 'firebase/firestore';
+import { Timestamp, collection, deleteDoc, doc, getDoc, getDocs, setDoc, updateDoc } from 'firebase/firestore';
 
 /**
  * Aislamiento entre congregaciones: un administrador y un usuario activos de la
@@ -121,6 +121,17 @@ describe('tenant isolation between congregations', () => {
 
   it.each(['persons/p1', 'assignments/a1'])('still lets the admin of B delete its own %s', async (path) => {
     await assertSucceeds(deleteDoc(tenantDoc('adminB', 'B', path)));
+  });
+
+  it('keeps contact records of persons away from members without user permissions', async () => {
+    await assertFails(getDoc(tenantDoc('userB', 'B', 'persons/p1')));
+    await assertSucceeds(getDoc(tenantDoc('adminB', 'B', 'persons/p1')));
+  });
+
+  it.each(['userB', 'adminB'])('denies %s forging audit entries', async (uid) => {
+    await assertFails(setDoc(tenantDoc(uid, 'B', 'changeLogs/forged'), {
+      congregationId: 'B', actorUserId: uid, action: 'delete', entityType: 'user', entityId: 'x', createdAt: Timestamp.now(),
+    }));
   });
 
   it('denies reading and editing user profiles of another congregation', async () => {
