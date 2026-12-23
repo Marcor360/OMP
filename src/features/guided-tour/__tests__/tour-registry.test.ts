@@ -89,7 +89,16 @@ describe('permisos', () => {
       ({ role: 'supervisor', permissions: { usuarios } }) as Partial<AppUser>;
     expect(stepsFor('users-admin', permissions({ view: true }))).toEqual(['list']);
     expect(stepsFor('users-admin', permissions({ view: true, create: true }))).toEqual(['list', 'create']);
-    expect(stepsFor('users-admin', { role: 'admin' })).toEqual(['list', 'create', 'role', 'permissions']);
+    expect(stepsFor('users-admin', { role: 'admin' })).toEqual(['list', 'edit', 'create', 'role', 'permissions', 'participation']);
+    expect(stepsFor('users-admin', permissions({ view: true, edit: true }))).toEqual(['list', 'edit']);
+  });
+
+  it('offers the bulk upload only to administrators on the web', () => {
+    const available = (role: AppUser['role'], platform: 'web' | 'android') =>
+      resolveAvailableTours(TOUR_REGISTRY, { ...buildAccess({ role }), platform }).some(({ id }) => id === 'users-import');
+    expect(available('admin', 'web')).toBe(true);
+    expect(available('admin', 'android')).toBe(false);
+    expect(available('supervisor', 'web')).toBe(false);
   });
 
   it('teaches an assistant to prepare drafts, not to publish', () => {
@@ -97,8 +106,8 @@ describe('permisos', () => {
       role: 'supervisor',
       serviceAssignments: [{ position, department: 'acomodadores_microfonos' }],
     }) as Partial<AppUser>;
-    expect(stepsFor('planner', assigned('auxiliar'))).toEqual(['setup', 'draft']);
-    expect(stepsFor('planner', assigned('encargado'))).toEqual(['setup', 'publish']);
+    expect(stepsFor('planner', assigned('auxiliar'))).toEqual(['setup', 'load', 'draft']);
+    expect(stepsFor('planner', assigned('encargado'))).toEqual(['setup', 'load', 'publish']);
   });
 
   it('combines several responsibilities without duplicates', () => {

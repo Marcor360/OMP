@@ -11,6 +11,7 @@ import { useUser } from '@/src/context/user-context';
 import { ImportButton } from '@/src/features/user-import/components/ImportButton';
 import { ImportResults } from '@/src/features/user-import/components/ImportResults';
 import { ImportReview } from '@/src/features/user-import/components/ImportReview';
+import { useTourTarget } from '@/src/features/guided-tour/hooks/use-tour-target';
 import { pickExcelFile } from '@/src/features/user-import/file-picker';
 import { useTemplateDownload } from '@/src/features/user-import/use-template-download';
 import { useUserImport } from '@/src/features/user-import/use-user-import';
@@ -25,6 +26,7 @@ export function UserImportScreen() {
   const { appUser, congregationId } = useUser();
   const { state, chooseFile, reviewPending, apply, restart } = useUserImport(congregationId ?? '');
   const template = useTemplateDownload();
+  const startTarget = useTourTarget('userImport.start');
   const styles = createStyles(useAppColors());
 
   const chooseExcel = () => pickExcelFile((file) => void chooseFile(file));
@@ -63,7 +65,7 @@ export function UserImportScreen() {
             {template.error ? (
               <ActionErrorBanner message={template.error} dismissLabel={t('common.close')} onDismiss={template.clearError} />
             ) : null}
-            <View style={styles.actions}>
+            <View {...startTarget} style={styles.actions}>
               <ImportButton
                 label={t(template.isDownloading ? 'users.import.downloading' : 'users.import.download')}
                 variant="secondary"

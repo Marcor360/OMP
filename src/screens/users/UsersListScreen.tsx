@@ -48,6 +48,7 @@ export function UsersListScreen() {
   const colors = useAppColors();
   const countTarget = useTourTarget('users.count');
   const createTarget = useTourTarget('users.create');
+  const openTarget = useTourTarget('users.open');
   const styles = createStyles(colors);
   const { t } = useI18n();
   const template = useTemplateDownload();
@@ -238,8 +239,8 @@ export function UsersListScreen() {
       <FlatList
         data={users}
         keyExtractor={(item) => item.uid}
-        renderItem={({ item }) => (
-          <View style={styles.cardRow}>
+        renderItem={({ item, index }) => (
+          <View {...(index === 0 ? openTarget : undefined)} style={styles.cardRow}>
             <UserCard user={item} />
           </View>
         )}
