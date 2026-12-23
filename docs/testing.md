@@ -42,7 +42,7 @@ Prioridad para ampliar pruebas:
 
 ## Navegadores
 
-`e2e/cross-browser.spec.ts` reúne lo que depende del navegador: rutas directas, recarga, teclado, foco de los diálogos, ancho de teléfono y pérdida de conexión. Se ejecuta en Chromium con `npm run test:e2e` y en Firefox y WebKit con `npm run test:e2e:browsers` (antes, `npx playwright install firefox webkit`). Las reglas de negocio se prueban solo en Chromium.
+`e2e/cross-browser.spec.ts` reúne lo que depende del navegador: rutas directas, recarga, teclado, foco de los diálogos, ancho de teléfono y pérdida de conexión. Se ejecuta en Chromium con `npm run test:e2e` y en Firefox y WebKit con `npm run test:e2e:browsers` (antes, `npx playwright install firefox webkit`). Las reglas de negocio se prueban solo en Chromium. Al cambiar de página, WebKit informa como error la escucha de Firestore interrumpida; la prueba descarta solo ese mensaje.
 
 WebKit de Playwright no es Safari: la instalación en iPhone, los avisos push y la entrada con huella se comprueban en un dispositivo.
 

@@ -17,7 +17,8 @@ permissions:
 
 concurrency:
   group: android-release-smoke-${{ github.ref }}
-  cancel-in-progress: true
+  # Tarda más que los demás: un cambio nuevo espera a que termine en lugar de descartarlo.
+  cancel-in-progress: false
 
 jobs:
   android:
