@@ -7,6 +7,8 @@ set -Eeuo pipefail
 PROJECT=ormeprassig-public
 REGION=us-central1
 BACKUP_BUCKET="gs://$PROJECT-respaldo"
+# Lo que estaba encendido antes de apagar. Vive en la carpeta personal de Cloud Shell.
+STATE="$HOME/.omp-interruptor"
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 CLOSED_RULES='rules_version = "2";
 service cloud.firestore {
@@ -28,36 +30,66 @@ billing_status() {
   gcloud billing projects describe "$PROJECT" --format='value(billingEnabled)'
 }
 
+# Una línea por servicio: nombre y escala (auto o instancias fijas).
 # Incluye el panel y las funciones Gen2: todas son servicios de Cloud Run.
+list_services() {
+  gcloud run services list --region "$REGION" --format='csv[no-heading](
+    metadata.name,
+    metadata.annotations["run.googleapis.com/scalingMode"],
+    metadata.annotations["run.googleapis.com/manualInstanceCount"])' |
+    awk -F, 'NF { print $1, ($2 == "manual" ? $3 : "auto") }'
+}
+
+# $1: ENABLED o PAUSED.
+list_jobs() {
+  gcloud scheduler jobs list --location "$REGION" --filter="state=$1" --format='value(name.basename())'
+}
+
+# Recibe líneas "nombre escala".
 scale_services() {
-  local names
-  names=$(gcloud run services list --region "$REGION" --format='value(metadata.name)')
-  [ -n "$names" ] || return 0
-  xargs -P 5 -I{} gcloud run services update {} --region "$REGION" --scaling="$1" --quiet <<<"$names"
+  xargs -r -P 5 -L 1 bash -c 'gcloud run services update "$1" --region "$0" --scaling="$2" --quiet' "$REGION"
 }
 
-# $1: pause o resume. $2: estado actual de las tareas que cambian.
+# $1: pause o resume. Recibe un nombre por línea.
 switch_jobs() {
-  local names
-  names=$(gcloud scheduler jobs list --location "$REGION" --filter="state=$2" --format='value(name.basename())')
-  [ -n "$names" ] || return 0
-  xargs -I{} gcloud scheduler jobs "$1" {} --location "$REGION" --quiet <<<"$names"
+  xargs -r -I{} gcloud scheduler jobs "$1" {} --location "$REGION" --quiet
 }
 
+# $1: método. $2: recurso. El resto son opciones de curl.
 rules_api() {
   curl -sS --fail-with-body -X "$1" "https://firebaserules.googleapis.com/v1/projects/$PROJECT/$2" \
     -H "Authorization: Bearer $(gcloud auth print-access-token)" \
     -H "X-Goog-User-Project: $PROJECT" \
-    -H 'Content-Type: application/json' \
-    --data @-
+    -H 'Content-Type: application/json' "${@:3}"
 }
 
-# Publica en Firestore las reglas recibidas por la entrada estándar.
-publish_rules() {
-  local ruleset
-  ruleset=$(jq -Rs '{source: {files: [{name: "firestore.rules", content: .}]}}' | rules_api POST rulesets | jq -er .name)
-  jq -n --arg name "projects/$PROJECT/releases/cloud.firestore" --arg ruleset "$ruleset" \
-    '{release: {name: $name, rulesetName: $ruleset}}' | rules_api PATCH releases/cloud.firestore >/dev/null
+current_rules() {
+  rules_api GET releases/cloud.firestore | jq -er .rulesetName
+}
+
+# Guarda las reglas recibidas por la entrada estándar y muestra su nombre. No las publica.
+create_rules() {
+  jq -Rs '{source: {files: [{name: "firestore.rules", content: .}]}}' |
+    rules_api POST rulesets --data @- | jq -er .name
+}
+
+release_rules() {
+  jq -n --arg name "projects/$PROJECT/releases/cloud.firestore" --arg ruleset "$1" \
+    '{release: {name: $name, rulesetName: $ruleset}}' |
+    rules_api PATCH releases/cloud.firestore --data @- >/dev/null
+}
+
+# Si OMP ya está cerrado por un apagado anterior, conserva su inventario: ahora todo aparece apagado.
+save_state() {
+  local rules
+  rules=$(current_rules)
+  [ "$rules" != "$(cat "$STATE/closed-rules" 2>/dev/null)" ] || return 0
+  rm -rf "$STATE"
+  mkdir -p "$STATE"
+  echo "$rules" >"$STATE/rules"
+  list_services >"$STATE/services"
+  list_jobs ENABLED >"$STATE/jobs"
+  create_rules <<<"$CLOSED_RULES" >"$STATE/closed-rules"
 }
 
 show_status() {
@@ -78,13 +110,39 @@ show_status() {
 }
 
 turn_off() {
+  echo "Guardando qué está encendido..."
+  save_state
   echo "Cerrando el acceso a los datos..."
-  publish_rules <<<"$CLOSED_RULES"
+  release_rules "$(cat "$STATE/closed-rules")"
   echo "Pausando las tareas programadas..."
-  switch_jobs pause ENABLED
+  list_jobs ENABLED | switch_jobs pause
   echo "Apagando el panel y las funciones (tarda unos minutos)..."
-  scale_services 0
+  list_services | awk '{ print $1, 0 }' | scale_services
   echo "OMP está apagado. No se borró ningún dato."
+}
+
+# Enciende solo lo que apagó el interruptor. Lo que ya no existe se omite.
+restore_state() {
+  echo "Encendiendo el panel y las funciones (tarda unos minutos)..."
+  list_services | awk 'NR == FNR { exists[$1]; next } $1 in exists' - "$STATE/services" | scale_services
+  echo "Reanudando las tareas programadas..."
+  list_jobs PAUSED | awk 'NR == FNR { paused[$1]; next } $1 in paused' - "$STATE/jobs" | switch_jobs resume
+  if [ "$(current_rules)" = "$(cat "$STATE/closed-rules")" ]; then
+    echo "Abriendo el acceso a los datos..."
+    release_rules "$(cat "$STATE/rules")"
+  else
+    echo "Se publicaron otras reglas mientras OMP estaba apagado: se conservan."
+  fi
+  rm -rf "$STATE"
+}
+
+turn_on_everything() {
+  echo "No hay inventario de lo que estaba encendido. Tareas en pausa que se reanudarían:"
+  list_jobs PAUSED
+  confirm "Se encenderá todo y se publicarán las reglas de esta carpeta." ENCENDER
+  list_services | awk '{ print $1, "auto" }' | scale_services
+  list_jobs PAUSED | switch_jobs resume
+  release_rules "$(create_rules <"$ROOT/firestore.rules")"
 }
 
 back_up() {
@@ -147,12 +205,7 @@ case "${1:-}" in
       echo "(docs/apagar-y-encender.md) y repite: bash scripts/interruptor.sh encender"
       exit 0
     fi
-    echo "Encendiendo el panel y las funciones (tarda unos minutos)..."
-    scale_services auto
-    echo "Reanudando las tareas programadas..."
-    switch_jobs resume PAUSED
-    echo "Abriendo el acceso a los datos..."
-    publish_rules <"$ROOT/firestore.rules"
+    if [ -s "$STATE/closed-rules" ]; then restore_state; else turn_on_everything; fi
     echo "OMP está encendido."
     ;;
   *)
