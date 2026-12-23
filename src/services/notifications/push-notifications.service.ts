@@ -2,8 +2,10 @@ import Constants from 'expo-constants';
 import * as Device from 'expo-device';
 import { Platform } from 'react-native';
 
+import { loadExpoNotifications } from '@/src/services/notifications/expo-notifications-module';
 import { firestorePushTokenRepository } from '@/src/services/repositories/firestore/firestore-push-token-repository';
 import type { PushTokenRepository } from '@/src/services/repositories/ports/push-token-repository.port';
+import { translateActive } from '@/src/i18n/translate';
 import { PermissionStatus } from '@/src/types/permissions.types';
 import {
   canUseRemotePushNotifications,
@@ -31,29 +33,22 @@ export type PushNotificationRegistrationResult =
     };
 
 const DEFAULT_CHANNEL_ID = 'default';
-type NotificationsModule = typeof import('expo-notifications');
-
-let notificationsModulePromise: Promise<NotificationsModule | null> | null = null;
 let notificationHandlerConfigured = false;
 const pushTokenRepository: PushTokenRepository = firestorePushTokenRepository;
 
-const loadExpoNotifications = async (): Promise<NotificationsModule | null> => {
-  if (!canUseRemotePushNotifications) {
-    return null;
-  }
+type ExpoPermission = { status: string; granted: boolean; canAskAgain: boolean };
 
-  notificationsModulePromise ??= import('expo-notifications').catch(() => null);
-  return notificationsModulePromise;
-};
-
-const mapExpoStatus = (
-  raw: 'granted' | 'denied' | 'undetermined' | string
-): PermissionStatus => {
-  switch (raw) {
+/**
+ * Android 13+ responde `denied` también antes de preguntar por primera vez, porque
+ * las notificaciones nacen apagadas. Mientras el sistema permita mostrar su diálogo
+ * el permiso sigue sin decidirse; solo sin `canAskAgain` hay que ir a Ajustes.
+ */
+const mapExpoPermission = ({ status, granted, canAskAgain }: ExpoPermission): PermissionStatus => {
+  switch (status) {
     case 'granted':
       return 'granted';
     case 'denied':
-      return 'denied';
+      return canAskAgain && !granted ? 'undetermined' : 'denied';
     case 'undetermined':
       return 'undetermined';
     default:
@@ -118,7 +113,7 @@ const ensureDefaultNotificationChannel = async (): Promise<void> => {
   if (!Notifications) return;
 
   await Notifications.setNotificationChannelAsync(DEFAULT_CHANNEL_ID, {
-    name: 'Notificaciones',
+    name: translateActive('permission.notifications.title'),
     importance: Notifications.AndroidImportance.HIGH,
     sound: 'default',
     vibrationPattern: [0, 250, 250, 250],
@@ -136,8 +131,7 @@ export const getPushNotificationPermissionStatus =
       const Notifications = await loadExpoNotifications();
       if (!Notifications) return 'unavailable';
 
-      const { status } = await Notifications.getPermissionsAsync();
-      return mapExpoStatus(status);
+      return mapExpoPermission(await Notifications.getPermissionsAsync());
     } catch {
       return 'unavailable';
     }
@@ -154,7 +148,7 @@ export const requestPushNotificationPermission =
       const Notifications = await loadExpoNotifications();
       if (!Notifications) return 'unavailable';
 
-      const { status } = await Notifications.requestPermissionsAsync({
+      const permission = await Notifications.requestPermissionsAsync({
         ios: {
           allowAlert: true,
           allowBadge: true,
@@ -162,7 +156,7 @@ export const requestPushNotificationPermission =
         },
       });
 
-      return mapExpoStatus(status);
+      return mapExpoPermission(permission);
     } catch {
       return 'denied';
     }

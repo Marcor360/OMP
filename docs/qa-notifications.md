@@ -16,6 +16,9 @@ No usar Expo Go como prueba final. Validar en development build o release.
 | Caso | Rol | Plataforma | Resultado esperado |
 | --- | --- | --- | --- |
 | Registrar token nuevo | Usuario normal | Android fisico | Se crea subdocumento propio de push token |
+| Primera apertura | Usuario normal | Android 13+ recien instalado | "Permitir" abre el dialogo del sistema, no Ajustes |
+| Icono del aviso | Usuario normal | Android fisico | Silueta de OMP en la barra, no un cuadro solido |
+| Aviso tocado y rebloqueo | Usuario normal | Android/iOS | Se abre una sola vez; desbloquear despues no lo reabre |
 | Token invalido | Usuario normal | Android fisico | Backend desactiva token ante `DeviceNotRegistered` |
 | Notificacion de reunion | Usuario destinatario | Android/iOS | Llega push y deep link abre pantalla correcta |
 | Notificacion de limpieza | Usuario asignado | Android/iOS | Llega solo a la congregacion correcta |
