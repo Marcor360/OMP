@@ -15,14 +15,14 @@ export function PreachingManagerScreen() {
 
   if (loadingProfile) return <LoadingState message={t('fieldService.managerPanel.loadingReports')} />;
 
-  if (!appUser || !appUser.isActive || !isPreachingManager(appUser)) {
-    return <ErrorState message={t('fieldService.managerPanel.noPermissions')} />;
-  }
-
   return (
     <ScreenContainer scrollable={false} padded={false}>
       <PageHeader title={t('fieldService.managerPanel.title')} showBack />
-      <PreachingManagerPanel congregationId={congregationId} enabled />
+      {appUser?.isActive && isPreachingManager(appUser) ? (
+        <PreachingManagerPanel congregationId={congregationId} enabled />
+      ) : (
+        <ErrorState denied message={t('fieldService.managerPanel.noPermissions')} />
+      )}
     </ScreenContainer>
   );
 }

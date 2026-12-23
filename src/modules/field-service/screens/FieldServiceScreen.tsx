@@ -19,6 +19,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { capitalizeFirst } from '@/src/utils/capitalize-first';
 import { TourScrollView } from '@/src/features/guided-tour/components/TourScrollView';
 import { useTourTarget } from '@/src/features/guided-tour/hooks/use-tour-target';
 import { useI18n } from '@/src/i18n/index';
@@ -241,7 +242,7 @@ export function FieldServiceScreen() {
             </View>
             <View style={styles.monthCardInfo}>
               <Text style={styles.monthCardLabel}>
-                {isCurrentMonth ? t('fieldService.thisMonth') : visibleMonthLabel}
+                {isCurrentMonth ? t('fieldService.thisMonth') : capitalizeFirst(visibleMonthLabel)}
               </Text>
               <Text style={styles.monthCardTotal}>
                 {formatMinutes(visibleMonthSummary.totalMinutes)}
@@ -283,6 +284,7 @@ export function FieldServiceScreen() {
             onPress={() => setModalVisible(true)}
             activeOpacity={0.8}
             accessibilityLabel={t('fieldService.a11y.editSelectedDay')}
+            accessibilityRole="button"
           >
             <View style={styles.selectedDayRow}>
               <Ionicons
@@ -292,11 +294,11 @@ export function FieldServiceScreen() {
               />
               <View style={styles.selectedDayText}>
                 <Text style={styles.selectedDayDate}>
-                  {parseLocalDate(selectedDate).toLocaleDateString(getActiveLocale(), {
+                  {capitalizeFirst(parseLocalDate(selectedDate).toLocaleDateString(getActiveLocale(), {
                     weekday: 'long',
                     day: 'numeric',
                     month: 'long',
-                  })}
+                  }))}
                 </Text>
                 <Text style={[
                   styles.selectedDayMinutes,
@@ -319,7 +321,7 @@ export function FieldServiceScreen() {
               </View>
               <View style={styles.reportHeaderText}>
                 <Text style={styles.reportTitle}>{t('fieldService.monthlyReport')}</Text>
-                <Text style={styles.reportMonthText}>{reportMonthLabel}</Text>
+                <Text style={styles.reportMonthText}>{capitalizeFirst(reportMonthLabel)}</Text>
               </View>
             </View>
 
@@ -362,16 +364,17 @@ export function FieldServiceScreen() {
               disabled={!monthlyReportStatus.canSubmit}
               activeOpacity={0.85}
               accessibilityLabel={t('fieldService.prepareReport', { month: reportMonthLabel })}
+              accessibilityRole="button"
             >
               <Ionicons
                 name="paper-plane-outline"
                 size={16}
-                color={monthlyReportStatus.canSubmit ? '#fff' : colors.textDisabled}
+                color={monthlyReportStatus.canSubmit ? colors.onPrimary : colors.textDisabled}
               />
               <Text
                 style={[
                   styles.reportSubmitText,
-                  { color: monthlyReportStatus.canSubmit ? '#fff' : colors.textDisabled },
+                  { color: monthlyReportStatus.canSubmit ? colors.onPrimary : colors.textDisabled },
                 ]}
               >
                 {monthlyReportStatus.alreadySent
@@ -504,7 +507,6 @@ const createStyles = (colors: ReturnType<typeof useAppColors>) =>
       fontSize: 12,
       fontWeight: '600',
       color: colors.textMuted,
-      textTransform: 'capitalize',
     },
     monthCardTotal: {
       fontSize: 26,
@@ -553,7 +555,6 @@ const createStyles = (colors: ReturnType<typeof useAppColors>) =>
       fontSize: 14,
       fontWeight: '700',
       color: colors.textPrimary,
-      textTransform: 'capitalize',
     },
     selectedDayMinutes: {
       fontSize: 13,
@@ -591,7 +592,6 @@ const createStyles = (colors: ReturnType<typeof useAppColors>) =>
     reportMonthText: {
       fontSize: 12,
       color: colors.textMuted,
-      textTransform: 'capitalize',
     },
     reportHoursText: {
       fontSize: 13,

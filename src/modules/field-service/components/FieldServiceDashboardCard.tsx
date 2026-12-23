@@ -14,6 +14,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, AppState, AppStateStatus } from 'react-native';
 import { useRouter } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { capitalizeFirst } from '@/src/utils/capitalize-first';
 import { useI18n } from '@/src/i18n/index';
 
 import { useAppColors } from '@/src/styles';
@@ -85,7 +86,7 @@ function FieldServiceDashboardCardContent() {
     return () => sub.remove();
   }, [appUser?.uid, loadData]);
 
-  const monthLabel = formatMonthHeader(monthSummary.year, monthSummary.month);
+  const monthLabel = capitalizeFirst(formatMonthHeader(monthSummary.year, monthSummary.month));
 
   const handlePress = () => {
     router.push('/(protected)/field-service');
@@ -105,7 +106,7 @@ function FieldServiceDashboardCardContent() {
           <Ionicons name="hourglass-outline" size={20} color={colors.primary} />
         </View>
         <View style={styles.headerText}>
-          <Text style={styles.cardTitle}>{t('fieldService.title')}</Text>
+          <Text style={styles.cardTitle}>{t('fieldService.subtitle')}</Text>
           <Text style={styles.cardSubtitle}>{monthLabel}</Text>
         </View>
         <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
@@ -183,7 +184,6 @@ const createStyles = (colors: ReturnType<typeof useAppColors>) =>
       fontSize: 12,
       color: colors.textMuted,
       marginTop: 1,
-      textTransform: 'capitalize',
     },
     totalRow: {
       flexDirection: 'row',

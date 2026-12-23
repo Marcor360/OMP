@@ -39,7 +39,7 @@ export function MidweekMeetingCard({ meeting, onPress }: MidweekMeetingCardProps
   };
 
   return (
-    <TouchableOpacity style={styles.card} onPress={handlePress} activeOpacity={0.8}>
+    <TouchableOpacity style={styles.card} onPress={handlePress} activeOpacity={0.8} accessibilityRole="button">
       <View style={styles.header}>
         <View style={styles.iconWrap}>
           <Ionicons name="book-outline" size={20} color={colors.primary} />

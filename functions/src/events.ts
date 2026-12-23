@@ -40,16 +40,16 @@ const PAGE_SIZE = 400;
 const MEXICO_CITY_OFFSET = '-06:00';
 
 const EVENT_TYPE_LABELS: Record<EventType, string> = {
-  conmemoracion: 'Conmemoracion',
+  conmemoracion: 'Conmemoración',
   asamblea_circuito: 'Asamblea de Circuito',
   asamblea_regional: 'Asamblea Regional',
   visita_superintendente: 'Visita del Superintendente de Circuito',
-  reunion_especial: 'Reunion Especial',
-  capacitacion: 'Capacitacion',
+  reunion_especial: 'Reunión Especial',
+  capacitacion: 'Capacitación',
   personalizado: 'Evento personalizado',
-  reunion_anual_precursores: 'Reunion Anual de Precursores',
-  reunion_precursores_visita_superintendente: 'Reunion con Precursores - Visita del Superintendente',
-  reunion_ancianos_siervos_ministeriales: 'Reunion con Ancianos y Siervos Ministeriales',
+  reunion_anual_precursores: 'Reunión Anual de Precursores',
+  reunion_precursores_visita_superintendente: 'Reunión con Precursores - Visita del Superintendente',
+  reunion_ancianos_siervos_ministeriales: 'Reunión con Ancianos y Siervos Ministeriales',
 };
 
 const EVENT_TYPE_COLORS: Record<EventType, string> = {
@@ -544,8 +544,8 @@ const buildNotificationMessage = (
 
   if (type === 'conmemoracion') {
     return {
-      title: isUpdate ? 'Conmemoracion actualizada' : 'Conmemoracion',
-      body: 'Ya esta disponible la informacion de la Conmemoracion.',
+      title: isUpdate ? 'Conmemoración actualizada' : 'Conmemoración',
+      body: 'Ya está disponible la información de la Conmemoración.',
       url,
     };
   }
@@ -556,8 +556,8 @@ const buildNotificationMessage = (
         ? 'Visita del Superintendente actualizada'
         : 'Visita del Superintendente de Circuito',
       body: sameDay
-        ? `La visita sera el ${startLabel}.`
-        : `La visita sera del ${startLabel} al ${endLabel}.`,
+        ? `La visita será el ${startLabel}.`
+        : `La visita será del ${startLabel} al ${endLabel}.`,
       url,
     };
   }
@@ -565,16 +565,16 @@ const buildNotificationMessage = (
   if (type === 'asamblea_circuito' || type === 'asamblea_regional') {
     return {
       title: isUpdate ? 'Asamblea actualizada' : 'Asamblea',
-      body: 'Ya esta disponible la informacion del evento.',
+      body: 'Ya está disponible la información del evento.',
       url,
     };
   }
 
   return {
-    title: isUpdate ? 'Evento actualizado' : 'Nueva informacion de evento',
+    title: isUpdate ? 'Evento actualizado' : 'Nueva información de evento',
     body: isUpdate
-      ? `Se actualizo ${title ?? EVENT_TYPE_LABELS[type]}.`
-      : 'Se ha agregado un nuevo evento para la congregacion.',
+      ? `Se actualizó ${title ?? EVENT_TYPE_LABELS[type]}.`
+      : 'Se ha agregado un nuevo evento para la congregación.',
     url,
   };
 };

@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
+import { accessibilityStateProps } from '@/src/lib/accessibility-state';
 import { SearchField } from '@/src/components/forms/SearchField';
 import { ThemedText } from '@/src/components/themed-text';
 import { filterPersonCandidates } from '@/src/utils/search/person-search';
@@ -83,13 +84,13 @@ export function UserPickerModal({
   };
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={close}>
+    <Modal accessibilityLabel={title} visible={visible} transparent animationType="slide" onRequestClose={close}>
       <View style={styles.backdrop}>
         <View style={styles.sheet}>
           <View style={styles.handle} />
           <View style={styles.header}>
             <View style={styles.headerText}>
-              <ThemedText style={styles.title}>{title}</ThemedText>
+              <ThemedText style={styles.title} accessibilityRole="header">{title}</ThemedText>
               {subtitle ? <ThemedText style={styles.subtitle}>{subtitle}</ThemedText> : null}
               {note ? <ThemedText style={styles.note}>{note}</ThemedText> : null}
             </View>
@@ -106,7 +107,7 @@ export function UserPickerModal({
           <SearchField value={search} onChangeText={setSearch} placeholder={searchPlaceholder} autoFocus style={styles.searchWrap} />
 
           {allowClear ? (
-            <TouchableOpacity style={styles.clearOption} onPress={() => onSelect(undefined)}>
+            <TouchableOpacity style={styles.clearOption} onPress={() => onSelect(undefined)} accessibilityRole="button">
               <Ionicons name="remove-circle-outline" size={20} color={colors.textMuted} />
               <ThemedText style={styles.clearText}>{clearLabel}</ThemedText>
             </TouchableOpacity>
@@ -130,7 +131,7 @@ export function UserPickerModal({
                   onPress={() => onSelect(item)}
                   accessibilityRole="button"
                   accessibilityLabel={item.displayName}
-                  accessibilityState={{ selected, disabled: Boolean(disabledReason) }}
+                  {...accessibilityStateProps({ selected, disabled: Boolean(disabledReason) })}
                 >
                   <View style={[styles.avatar, selected && styles.avatarSelected]}>
                     <ThemedText style={[styles.avatarText, selected && styles.avatarTextSelected]}>

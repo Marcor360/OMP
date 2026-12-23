@@ -1,3 +1,5 @@
+import { accessibilityStateProps } from '@/src/lib/accessibility-state';
+import { capitalizeFirst } from '@/src/utils/capitalize-first';
 import React, { useMemo, useState } from 'react';
 import {
   Modal,
@@ -165,6 +167,7 @@ export function DatePickerModal({
 
   return (
     <Modal
+      accessibilityLabel={resolvedTitle}
       visible={visible}
       transparent
       animationType="fade"
@@ -175,9 +178,9 @@ export function DatePickerModal({
         <Pressable style={styles.panel} accessible={false} focusable={false}>
           <View style={styles.topRow}>
             <View>
-              <ThemedText style={styles.title}>{resolvedTitle}</ThemedText>
+              <ThemedText style={styles.title} accessibilityRole="header">{resolvedTitle}</ThemedText>
               <ThemedText style={styles.selectedLabel}>
-                {formatSelectedDate(selectedDate, i18n)}
+                {capitalizeFirst(formatSelectedDate(selectedDate, i18n))}
               </ThemedText>
             </View>
             <TouchableOpacity
@@ -198,19 +201,19 @@ export function DatePickerModal({
               disabled={!canGoPreviousMonth}
               accessibilityRole="button"
               accessibilityLabel={i18n?.t('common.datePickerPreviousMonth') ?? 'Mes anterior'}
-              accessibilityState={{ disabled: !canGoPreviousMonth }}
+              {...accessibilityStateProps({ disabled: !canGoPreviousMonth })}
               hitSlop={6}
             >
               <Ionicons name="chevron-back" size={19} color={colors.textPrimary} />
             </TouchableOpacity>
-            <ThemedText style={styles.monthTitle}>{monthLabel}</ThemedText>
+            <ThemedText style={styles.monthTitle}>{capitalizeFirst(monthLabel)}</ThemedText>
             <TouchableOpacity
               style={[styles.navButton, !canGoNextMonth && styles.navButtonDisabled]}
               onPress={() => moveMonth(1)}
               disabled={!canGoNextMonth}
               accessibilityRole="button"
               accessibilityLabel={i18n?.t('common.datePickerNextMonth') ?? 'Mes siguiente'}
-              accessibilityState={{ disabled: !canGoNextMonth }}
+              {...accessibilityStateProps({ disabled: !canGoNextMonth })}
               hitSlop={6}
             >
               <Ionicons name="chevron-forward" size={19} color={colors.textPrimary} />
@@ -247,7 +250,7 @@ export function DatePickerModal({
                     accessibilityLabel={formatCalendarDate(parseDateInput(cell.date), {
                       dateStyle: 'full',
                     }, i18n)}
-                    accessibilityState={{ selected, disabled }}
+                    {...accessibilityStateProps({ selected, disabled })}
                   >
                     <ThemedText
                       style={[
@@ -305,7 +308,6 @@ const createStyles = (colors: AppColorSet) =>
       marginTop: 2,
       fontSize: 12,
       color: colors.textMuted,
-      textTransform: 'capitalize',
     },
     closeButton: {
       width: 32,
@@ -339,7 +341,6 @@ const createStyles = (colors: AppColorSet) =>
       fontSize: 15,
       fontWeight: '800',
       color: colors.textPrimary,
-      textTransform: 'capitalize',
     },
     weekHeader: {
       flexDirection: 'row',

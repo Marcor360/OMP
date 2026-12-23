@@ -1,4 +1,6 @@
-import { FieldValue, type DocumentData, type DocumentSnapshot, type UpdateData } from 'firebase-admin/firestore';
+import {
+  FieldValue, type DocumentData, type DocumentSnapshot, type Transaction, type UpdateData, type WriteBatch,
+} from 'firebase-admin/firestore';
 import { HttpsError } from 'firebase-functions/v2/https';
 
 import { normalizeMeetingSectionsFromDoc } from './meeting-sections.js';
@@ -28,9 +30,11 @@ export const assertMeetingVersion = (snapshot: DocumentSnapshot, expected: unkno
   }
 };
 
+/** `verify` lee y valida en la misma transaccion que guarda. */
 export const updateMeetingFromSnapshot = async (
   snapshot: DocumentSnapshot,
-  changes: UpdateData<DocumentData>
+  changes: UpdateData<DocumentData>,
+  verify?: (transaction: Transaction) => Promise<void>
 ): Promise<void> => {
   const before = snapshot.data() ?? {};
   const after = { ...before, ...changes };
@@ -55,11 +59,11 @@ export const updateMeetingFromSnapshot = async (
   const publicationChanged = before.publicationStatus !== after.publicationStatus;
   const detailsChanged = ['title', 'description', 'location', 'meetingDate', 'startDate', 'endDate', 'notes']
     .some((key) => JSON.stringify(before[key]) !== JSON.stringify(after[key]));
-  try {
-    const batch = snapshot.ref.firestore.batch();
-    batch.update(snapshot.ref, changes, { lastUpdateTime: snapshot.updateTime });
+  const { firestore } = snapshot.ref;
+  const write = (writer: Transaction | WriteBatch) => {
+    (writer as WriteBatch).update(snapshot.ref, changes, { lastUpdateTime: snapshot.updateTime });
     if (changedSections.length || publicationChanged || detailsChanged) {
-      batch.create(snapshot.ref.collection('changeLogs').doc(), {
+      (writer as WriteBatch).create(snapshot.ref.collection('changeLogs').doc(), {
         changedSections: changedSections.slice(0, 50),
         sectionsTruncated: changedSections.length > 50,
         publicationChanged,
@@ -68,7 +72,18 @@ export const updateMeetingFromSnapshot = async (
         createdAt: FieldValue.serverTimestamp(),
       });
     }
-    await batch.commit();
+  };
+  try {
+    if (verify) {
+      await firestore.runTransaction(async (transaction) => {
+        await verify(transaction);
+        write(transaction);
+      });
+    } else {
+      const batch = firestore.batch();
+      write(batch);
+      await batch.commit();
+    }
   } catch (error) {
     const code = (error as { code?: unknown })?.code;
     // Firestore gRPC FAILED_PRECONDITION / NOT_FOUND after a concurrent write or deletion.

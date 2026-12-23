@@ -1,9 +1,14 @@
 import { BrandPalette } from '@/src/styles/palette';
 
+/**
+ * Los tonos de texto cumplen 4.5:1 (WCAG AA) sobre las superficies del tema y
+ * sobre su propio tinte de insignia (`color + '22'`). Lo comprueba
+ * `__tests__/app-colors.test.ts`; el azul de marca queda en `BrandPalette`.
+ */
 const light = {
-  primary: BrandPalette.primaryBlue,
+  primary: '#1D56D8',
   onPrimary: BrandPalette.white,
-  primaryDark: '#1D4ED8',
+  primaryDark: BrandPalette.deepBlue,
   primaryLight: '#3B82F6',
 
   secondary: '#374151',
@@ -21,32 +26,32 @@ const light = {
 
   textPrimary: BrandPalette.darkGray,
   textSecondary: '#374151',
-  textMuted: BrandPalette.mediumGray,
-  textDisabled: '#9CA3AF',
+  textMuted: '#5B6270',
+  textDisabled: '#646C7B',
 
-  success: '#16A34A',
+  success: '#137536',
   successLight: '#DCFCE7',
   successDark: '#166534',
 
-  warning: '#D97706',
+  warning: '#9A4708',
   warningLight: '#FEF3C7',
   warningDark: '#92400E',
 
-  error: '#DC2626',
+  error: '#BE1B1B',
   errorLight: '#FEE2E2',
   errorDark: '#991B1B',
 
-  info: '#2563EB',
+  info: '#1D56D8',
   infoLight: '#DBEAFE',
   infoDark: BrandPalette.deepBlue,
 
   roleAdmin: BrandPalette.deepBlue,
-  roleSupervisor: '#0284C7',
-  roleUser: '#16A34A',
+  roleSupervisor: '#0369A1',
+  roleUser: '#137536',
 
-  priorityLow: BrandPalette.mediumGray,
-  priorityMedium: '#D97706',
-  priorityHigh: '#DC2626',
+  priorityLow: '#5B6270',
+  priorityMedium: '#9A4708',
+  priorityHigh: '#BE1B1B',
   priorityCritical: '#7C3AED',
 
   border: '#E5E7EB',
@@ -54,8 +59,8 @@ const light = {
 
   overlay: 'rgba(17, 24, 39, 0.55)',
 
-  tabActive: BrandPalette.primaryBlue,
-  tabInactive: BrandPalette.mediumGray,
+  tabActive: '#1D56D8',
+  tabInactive: '#5B6270',
   tabBar: BrandPalette.white,
 } as const;
 
@@ -81,7 +86,7 @@ const dark = {
   textPrimary: '#F9FAFB',
   textSecondary: '#E5E7EB',
   textMuted: '#9CA3AF',
-  textDisabled: '#6B7280',
+  textDisabled: '#949CAA',
 
   success: '#22C55E',
   successLight: 'rgba(34, 197, 94, 0.2)',

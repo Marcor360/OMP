@@ -34,8 +34,9 @@ import {
   canManageUsers,
   canViewUsers,
 } from '@/src/utils/permissions/permissions';
-// MÃ³dulo local: Contador de Horas de PredicaciÃ³n (sin Firebase)
+// Módulo local: Contador de Horas de Predicación (sin Firebase)
 import { FieldServiceDashboardCard } from '@/src/modules/field-service/components/FieldServiceDashboardCard';
+import { useDocumentTitle } from '@/src/hooks/use-document-title';
 import { useRefreshOnFocus } from '@/src/hooks/use-refresh-on-focus';
 import { MyCleaningDashboardCard } from '@/src/modules/cleaning/components/MyCleaningDashboardCard';
 import { MyOutgoingTalksCard } from '@/src/modules/assignments/components/MyOutgoingTalksCard';
@@ -81,6 +82,7 @@ function DashboardContent() {
   const isDesktop = Platform.OS === 'web' && width >= 1024;
   const styles = createStyles(colors, isCompact, isDesktop);
   const { t } = useI18n();
+  useDocumentTitle(t('tabs.home'));
 
   const [metrics, setMetrics] = useState<Partial<DashboardMetrics>>({});
   const [recentMeetings, setRecentMeetings] = useState<Meeting[]>([]);
@@ -262,7 +264,7 @@ function DashboardContent() {
             <Ionicons name={role === 'admin' ? 'shield-checkmark-outline' : isSupervisor ? 'people-outline' : 'person-outline'} size={14} color={colors.primary} />
             <ThemedText style={styles.roleText}>{roleLabel}</ThemedText>
           </View>
-          <ThemedText style={styles.greetingName} numberOfLines={1}>
+          <ThemedText style={styles.greetingName} numberOfLines={1} heading={1}>
             {appUser?.displayName?.split(' ')[0] ?? t('dashboard.user')}
           </ThemedText>
           <View style={styles.congregationPill}>
@@ -294,7 +296,7 @@ function DashboardContent() {
         <View {...workspaceTarget} style={styles.workspace}>
           <View style={styles.workspaceHeading}>
             <Ionicons name="grid-outline" size={20} color={colors.primary} />
-            <ThemedText style={styles.workspaceTitle}>{roleLabel}</ThemedText>
+            <ThemedText style={styles.workspaceTitle} heading={2}>{roleLabel}</ThemedText>
           </View>
           <View style={styles.workspaceActions}>
             {workspaceAreas.map((area) => (
@@ -318,11 +320,12 @@ function DashboardContent() {
         <View style={styles.personalWorkspace}>
       <View style={styles.section}>
         <View style={styles.sectionHeader}>
-          <ThemedText style={styles.sectionTitle}>{t('dashboard.pendingAssignments')}</ThemedText>
+          <ThemedText style={styles.sectionTitle} heading={2}>{t('dashboard.pendingAssignments')}</ThemedText>
           <TouchableOpacity
             onPress={() => {
               router.push('/(protected)/(tabs)/assignments');
             }}
+            accessibilityRole="button"
           >
             <ThemedText style={styles.seeAll}>{t('dashboard.seeAll')}</ThemedText>
           </TouchableOpacity>
@@ -402,6 +405,7 @@ function DashboardContent() {
           router.push('/(protected)/(tabs)/preaching');
         }}
         activeOpacity={0.85}
+        accessibilityRole="button"
       >
         <View style={styles.preachingIcon}>
           <Ionicons name="document-text-outline" size={20} color={colors.primary} />
@@ -421,6 +425,7 @@ function DashboardContent() {
           router.push('/(protected)/organization-chart');
         }}
         activeOpacity={0.85}
+        accessibilityRole="button"
       >
         <View style={styles.preachingIcon}>
           <Ionicons name="git-network-outline" size={20} color={colors.primary} />
@@ -456,11 +461,12 @@ function DashboardContent() {
 
       <View {...meetingsTarget} style={styles.section}>
         <View style={styles.sectionHeader}>
-          <ThemedText style={styles.sectionTitle}>{t('dashboard.upcomingMeetings')}</ThemedText>
+          <ThemedText style={styles.sectionTitle} heading={2}>{t('dashboard.upcomingMeetings')}</ThemedText>
           <TouchableOpacity
             onPress={() => {
               router.push('/(protected)/(tabs)/meetings');
             }}
+            accessibilityRole="button"
           >
             <ThemedText style={styles.seeAll}>{t('dashboard.seeAll')}</ThemedText>
           </TouchableOpacity>
@@ -479,11 +485,12 @@ function DashboardContent() {
       {hasManagementWorkspace ? (
       <View style={styles.section}>
         <View style={styles.sectionHeader}>
-          <ThemedText style={styles.sectionTitle}>{t('dashboard.pendingAssignments')}</ThemedText>
+          <ThemedText style={styles.sectionTitle} heading={2}>{t('dashboard.pendingAssignments')}</ThemedText>
           <TouchableOpacity
             onPress={() => {
               router.push('/(protected)/(tabs)/assignments');
             }}
+            accessibilityRole="button"
           >
             <ThemedText style={styles.seeAll}>{t('dashboard.seeAll')}</ThemedText>
           </TouchableOpacity>

@@ -3,6 +3,7 @@ import { FlatList, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
+import { useCongregationName } from '@/src/hooks/use-congregation-name';
 import { useTourTarget } from '@/src/features/guided-tour/hooks/use-tour-target';
 import { EmptyState } from '@/src/components/common/EmptyState';
 import { ErrorState } from '@/src/components/common/ErrorState';
@@ -44,6 +45,7 @@ export function AssignmentsScreen() {
   const styles = createStyles(colors);
   const { appUser, congregationId, loadingProfile, profileError, uid } = useUser();
   const { t } = useI18n();
+  const congregationName = useCongregationName(congregationId);
   const showOutgoingTalks = canManageOutgoingTalks(appUser);
   const canManageHospitality = canManageHospitalityMicrophones(appUser);
   const canCreateAssignments = canManageAssignments(appUser);
@@ -89,10 +91,10 @@ export function AssignmentsScreen() {
   const renderItem = useCallback(
     ({ item }: { item: Assignment }) => (
       <View style={layout.cardRow}>
-        <AssignmentCard assignment={item} onPress={() => openDetail(item)} />
+        <AssignmentCard assignment={item} congregationName={congregationName} onPress={() => openDetail(item)} />
       </View>
     ),
-    [openDetail]
+    [congregationName, openDetail]
   );
 
   const keyExtractor = useCallback((item: Assignment) => item.sourceKey, []);
@@ -113,7 +115,7 @@ export function AssignmentsScreen() {
     <ScreenContainer scrollable={false} padded={false}>
       <PageHeader
         title={t('dashboard.assignments')}
-        subtitle={t('assignments.readOnlyPanel')}
+        subtitle={t('assignments.listSubtitle')}
         showBack
         stackActionsBelow={ACTIONS_ROW_MIN_WIDTH}
         actions={
@@ -132,6 +134,7 @@ export function AssignmentsScreen() {
                 style={styles.createButton}
                 onPress={() => router.push('/(protected)/assignments/outgoing-talks' as never)}
                 activeOpacity={0.8}
+                accessibilityRole="button"
               >
                 <Ionicons name="exit-outline" size={16} color={colors.primary} />
                 <ThemedText style={styles.createButtonText}>{t('assignments.btnOutgoingTalks')}</ThemedText>
@@ -142,6 +145,7 @@ export function AssignmentsScreen() {
                 style={styles.createButton}
                 onPress={() => router.push('/(protected)/assignments/hospitality-microphones' as never)}
                 activeOpacity={0.8}
+                accessibilityRole="button"
               >
                 <Ionicons name="calendar-outline" size={16} color={colors.primary} />
                 <ThemedText style={styles.createButtonText}>{t('assignments.btnPlan')}</ThemedText>
@@ -152,6 +156,7 @@ export function AssignmentsScreen() {
               style={styles.createButton}
               onPress={() => router.push('/(protected)/assignments/readers' as never)}
               activeOpacity={0.8}
+              accessibilityRole="button"
             >
               <Ionicons name="book-outline" size={16} color={colors.primary} />
               <ThemedText style={styles.createButtonText}>{t('assignments.btnReaders')}</ThemedText>
@@ -173,6 +178,7 @@ export function AssignmentsScreen() {
                 style={styles.createButton}
                 onPress={() => router.push('/(protected)/assignments/create' as never)}
                 activeOpacity={0.8}
+                accessibilityRole="button"
               >
                 <Ionicons name="add" size={16} color={colors.primary} />
                 <ThemedText style={styles.createButtonText}>{t('assignments.btnNew')}</ThemedText>

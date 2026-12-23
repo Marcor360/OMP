@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { StyleSheet, TouchableOpacity, View } from 'react-native';
 
+import { accessibilityStateProps } from '@/src/lib/accessibility-state';
 import { ThemedText } from '@/src/components/themed-text';
 import { useI18n } from '@/src/i18n';
 import type { VacancyDiagnostic } from '@/src/modules/assignments/utils/vacancy-diagnostics';
@@ -42,7 +43,7 @@ export function VacancySummary({ vacancies, formatDate, onOpenProfiles }: Props)
         </View>
       ))}
       <View style={styles.actions}>
-        <TouchableOpacity style={styles.button} onPress={() => setShowDates((current) => !current)} accessibilityRole="button" accessibilityState={{ expanded: showDates }}>
+        <TouchableOpacity style={styles.button} onPress={() => setShowDates((current) => !current)} accessibilityRole="button" {...accessibilityStateProps({ expanded: showDates })}>
           <ThemedText style={styles.buttonText}>{t(showDates ? 'hospitality.vacancyHideDates' : 'hospitality.vacancyShowDates')}</ThemedText>
         </TouchableOpacity>
         {groups.some(({ reason }) => reason === 'noAuthorized' || reason === 'participationLimit') ? (

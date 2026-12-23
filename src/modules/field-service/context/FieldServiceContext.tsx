@@ -76,7 +76,7 @@ export const FieldServiceProvider: React.FC<{ children: React.ReactNode }> = ({
     purgeExecutedThisSession: false,
   });
   // Se conserva en estado (no en una ref durante render) para evitar mostrar
-  // brevemente datos del usuario anterior al cambiar de sesiÃ³n.
+  // brevemente datos del usuario anterior al cambiar de sesión.
   const [hydratedUid, setHydratedUid] = useState<string | null>(null);
 
   /**

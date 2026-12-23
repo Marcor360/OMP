@@ -57,7 +57,7 @@ export function MidweekSectionEditor({
     <View style={styles.sectionWrap}>
       <View style={styles.sectionHeader}>
         <View style={styles.sectionTitleWrap}>
-          <ThemedText style={styles.sectionTitle}>{section.title}</ThemedText>
+          <ThemedText style={styles.sectionTitle} heading={2}>{section.title}</ThemedText>
           <ThemedText style={styles.sectionSubtitle}>{t('meetings.part.count', { count: section.items.length })}</ThemedText>
         </View>
 
@@ -66,6 +66,7 @@ export function MidweekSectionEditor({
           onPress={addItem}
           activeOpacity={0.8}
           disabled={disabled}
+          accessibilityRole="button"
         >
           <Ionicons name="add" size={16} color={colors.onPrimary} />
           <ThemedText style={styles.addButtonText}>{t('meetings.part.add')}</ThemedText>

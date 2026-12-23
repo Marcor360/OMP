@@ -42,6 +42,7 @@ export function LanguageSelectorScreen() {
                 ]}
                 onPress={() => handleSelectLanguage(option.code)}
                 activeOpacity={0.7}
+                accessibilityRole="button"
               >
                 <View style={styles.optionLeft}>
                   <View

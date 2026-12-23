@@ -3,6 +3,7 @@ import {
   View,
   StyleSheet,
   TouchableOpacity,
+  Linking,
   Platform,
   Switch,
   useWindowDimensions,
@@ -14,6 +15,7 @@ import * as Application from 'expo-application';
 import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
 
+import { accessibilityStateProps } from '@/src/lib/accessibility-state';
 import { TourScrollView } from '@/src/features/guided-tour/components/TourScrollView';
 import { useTourTarget } from '@/src/features/guided-tour/hooks/use-tour-target';
 import type { TourTargetId } from '@/src/features/guided-tour/model/tour-target-ids';
@@ -35,7 +37,9 @@ import {
   type CongregationBillingSummary,
 } from '@/src/services/billing/billing-service';
 import { type AppColors, useAppColors } from '@/src/styles';
-import { type CongregationBillingState } from '@/src/types/billing';
+import { LEGAL_LINKS } from '@/src/config/legal-links';
+import { showAlert } from '@/src/utils/ui/alerts';
+import { type BillingStatusTone, describeBillingStatus } from '@/src/utils/billing/billing-status-label';
 import { userDocRef } from '@/src/lib/firebase/refs';
 import { isExpoGo } from '@/src/utils/runtime';
 import { canViewBilling } from '@/src/utils/users/billing-permissions';
@@ -72,7 +76,7 @@ const notificationPreferencesFromUser = (user: AppUser | null): NotificationPref
   eventsNotifications: user?.eventsNotifications !== false,
 });
 
-type ChipTone = 'success' | 'warning' | 'error' | 'info' | 'muted';
+type ChipTone = BillingStatusTone;
 type IoniconName = keyof typeof Ionicons.glyphMap;
 
 const getInitials = (name?: string | null): string => {
@@ -192,6 +196,9 @@ export function SettingsScreen() {
   const handleNavigateToLanguage = () => {
     router.push('/(protected)/settings/language');
   };
+
+  const openLegalPage = (url: string) =>
+    Linking.openURL(url).catch(() => showAlert(t('settings.legal.openFailed'), url));
 
   const handleNavigateToAbout = () => {
     router.push('/(protected)/settings/about');
@@ -453,6 +460,18 @@ export function SettingsScreen() {
 
           <Section title={t('settings.section.legal')}>
             <SettingRow
+              icon="shield-checkmark-outline"
+              label={t('settings.legal.privacy')}
+              showArrow
+              onPress={() => void openLegalPage(LEGAL_LINKS.privacy)}
+            />
+            <SettingRow
+              icon="document-text-outline"
+              label={t('settings.legal.terms')}
+              showArrow
+              onPress={() => void openLegalPage(LEGAL_LINKS.terms)}
+            />
+            <SettingRow
               icon="information-circle-outline"
               label={t('settings.legal.about')}
               showArrow
@@ -480,29 +499,6 @@ const toneToColors = (colors: AppColors, tone: ChipTone): { fg: string; bg: stri
   }
 };
 
-const resolveBillingChip = (
-  t: I18nContextType['t'],
-  billing: CongregationBillingState | undefined,
-  exempt: boolean
-): { label: string; tone: ChipTone } => {
-  if (exempt || billing?.status === 'exempt') return { label: t('billing.exempt'), tone: 'info' };
-  if (!billing || !billing.enabled) return { label: t('billing.noActivePlan'), tone: 'muted' };
-  const status = billing.status;
-  if (status === 'active' || status === 'trialing') {
-    return { label: t('billing.status.active'), tone: 'success' };
-  }
-  if (
-    status === 'past_due' ||
-    status === 'payment_action_required' ||
-    status === 'unpaid' ||
-    status === 'incomplete' ||
-    status === 'incomplete_expired'
-  ) {
-    return { label: t('billing.status.pending'), tone: 'warning' };
-  }
-  if (status === 'canceled') return { label: t('billing.status.canceled'), tone: 'error' };
-  return { label: t('billing.noStatus'), tone: 'muted' };
-};
 
 /** Paleta + hoja de estilos memoizada. `colors` es una constante de modulo, asi que la referencia es estable. */
 function useSettingsStyles() {
@@ -548,7 +544,7 @@ function SectionHeader({ title, hint }: { title: string; hint?: string }) {
 
   return (
     <View style={styles.sectionHeader}>
-      <ThemedText style={styles.sectionTitle}>{title}</ThemedText>
+      <ThemedText style={styles.sectionTitle} heading={2}>{title}</ThemedText>
       {hint ? (
         <View style={styles.sectionHint}>
           <Ionicons name="lock-closed-outline" size={14} color={colors.textDisabled} />
@@ -621,7 +617,7 @@ function PlanCard({
       : 0;
   const billing = billingSummary?.billing;
   const isExempt = billingSummary?.billingExemption?.exempt === true;
-  const billingChip = resolveBillingChip(t, billing, isExempt);
+  const billingChip = describeBillingStatus(t, billing, isExempt);
   const nextPayment = formatBillingDate(
     billing?.nextPaymentDate ?? billing?.currentPeriodEnd,
     formatDate
@@ -742,7 +738,7 @@ function Section({ title, tourTarget, children }: {
 
   return (
     <View {...target} style={styles.section}>
-      <ThemedText style={styles.legacySectionTitle}>{title}</ThemedText>
+      <ThemedText style={styles.legacySectionTitle} heading={2}>{title}</ThemedText>
       <View style={styles.sectionCard}>{children}</View>
     </View>
   );
@@ -772,7 +768,7 @@ function SettingRow({
       disabled={!onPress && !showArrow}
       activeOpacity={0.7}
       accessibilityRole={onPress || showArrow ? 'button' : undefined}
-      accessibilityLabel={label}
+      accessibilityLabel={value ? `${label}: ${value}` : label}
     >
       <Ionicons name={icon} size={18} color={colors.primary} />
       <ThemedText style={styles.rowLabel}>{label}</ThemedText>
@@ -813,7 +809,7 @@ function NotificationPreferenceRow({
         activeOpacity={0.7}
         accessibilityRole="switch"
         accessibilityLabel={label}
-        accessibilityState={{ checked: value, disabled }}
+        {...accessibilityStateProps({ checked: value, disabled })}
       >
         <ThemedText style={styles.preferenceLabel}>{label}</ThemedText>
       </TouchableOpacity>

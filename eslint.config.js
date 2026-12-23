@@ -13,8 +13,8 @@ module.exports = defineConfig([
     // Plan: warn → limpiar warnings por dominio → error.
     // No añadir reglas nuevas a esta lista.
     rules: {
-      // Las cargas de datos asÃ­ncronas y cancelables son un uso vÃ¡lido de
-      // effects; esta regla no las distingue de actualizaciones sincrÃ³nicas.
+      // Las cargas de datos asíncronas y cancelables son un uso válido de
+      // effects; esta regla no las distingue de actualizaciones sincrónicas.
       'react-hooks/set-state-in-effect': 'off',
       'react-hooks/static-components': 'error',
       'react-hooks/refs': 'warn',

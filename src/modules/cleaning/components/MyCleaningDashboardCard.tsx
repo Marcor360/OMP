@@ -3,6 +3,7 @@ import { StyleSheet, TouchableOpacity, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
+import { capitalizeFirst } from '@/src/utils/capitalize-first';
 import { ThemedText } from '@/src/components/themed-text';
 import { useAppColors, type AppColors as AppColorSet } from '@/src/styles';
 import { MyCleaningDashboardSummary } from '@/src/modules/cleaning/services/my-cleaning-dashboard-service';
@@ -20,11 +21,11 @@ const formatCleaningDate = (value: string, t: I18nContextType['t']): string => {
   const parsed = new Date(value);
   if (Number.isNaN(parsed.getTime())) return t('cleaning.dashboardCard.noDate');
 
-  return parsed.toLocaleDateString(getActiveLocale(), {
+  return capitalizeFirst(parsed.toLocaleDateString(getActiveLocale(), {
     weekday: 'long',
     day: '2-digit',
     month: 'short',
-  });
+  }));
 };
 
 export function MyCleaningDashboardCard({
@@ -51,6 +52,7 @@ export function MyCleaningDashboardCard({
       activeOpacity={0.88}
       onPress={handlePress}
       disabled={!canOpenDetails || !summary?.groupId}
+      accessibilityRole="button"
     >
       <View style={styles.header}>
         <View style={styles.iconBadge}>
@@ -161,7 +163,6 @@ const createStyles = (colors: AppColorSet) =>
       fontSize: 13,
       color: colors.textSecondary,
       fontWeight: '600',
-      textTransform: 'capitalize',
     },
     statusPill: {
       borderRadius: 999,

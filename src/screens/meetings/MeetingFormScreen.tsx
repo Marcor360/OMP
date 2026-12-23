@@ -11,6 +11,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { getDocFromServer, Timestamp } from 'firebase/firestore';
 
+import { accessibilityStateProps } from '@/src/lib/accessibility-state';
 import { AssignmentCardEditorErrors } from '@/src/components/meetings/midweek/AssignmentCardEditor';
 import { MidweekSectionEditor } from '@/src/components/meetings/midweek/MidweekSectionEditor';
 import { WeekendSessionsEditor } from '@/src/components/meetings/weekend/WeekendSessionsEditor';
@@ -869,13 +870,14 @@ export function MeetingFormScreen() {
             style={[styles.navAction, !canGoBackStep && styles.dim]}
             onPress={goToPreviousStep}
             disabled={!canGoBackStep}
+            accessibilityRole="button"
           >
             <Ionicons name="chevron-back-outline" size={16} color={colors.textPrimary} />
             <ThemedText style={styles.navActionText}>{t('meetings.editor.back')}</ThemedText>
           </TouchableOpacity>
 
           {canGoNextStep ? (
-            <TouchableOpacity style={styles.navAction} onPress={goToNextStep}>
+            <TouchableOpacity style={styles.navAction} onPress={goToNextStep} accessibilityRole="button">
               <ThemedText style={styles.navActionText}>{t('meetings.editor.next')}</ThemedText>
               <Ionicons name="chevron-forward-outline" size={16} color={colors.textPrimary} />
             </TouchableOpacity>
@@ -884,7 +886,7 @@ export function MeetingFormScreen() {
 
         <View style={styles.row}>
           {!isAssignmentEditor ? (
-            <TouchableOpacity style={[styles.secondaryAction, Boolean(savingIntent) && styles.dim]} onPress={() => handleSave('draft')} disabled={Boolean(savingIntent) || !canManage}>
+            <TouchableOpacity style={[styles.secondaryAction, Boolean(savingIntent) && styles.dim]} onPress={() => handleSave('draft')} disabled={Boolean(savingIntent) || !canManage} accessibilityRole="button">
               {savingIntent === 'draft' ? <ActivityIndicator size="small" color={colors.primary} /> : <ThemedText style={styles.secondaryText}>{t('meetings.editor.saveDraft')}</ThemedText>}
             </TouchableOpacity>
           ) : null}
@@ -892,6 +894,7 @@ export function MeetingFormScreen() {
             style={[styles.primaryAction, Boolean(savingIntent) && styles.dim]}
             onPress={() => isAssignmentEditor ? void handleAssignmentSave() : handleSave('published')}
             disabled={Boolean(savingIntent) || partsProposal.proposing || !canManage}
+            accessibilityRole="button"
           >
             {savingIntent === 'published' ? (
               <ActivityIndicator size="small" color={colors.onPrimary} />
@@ -1052,6 +1055,8 @@ function MeetingDateStep({
               style={[styles.chip, meetingType === option && styles.chipActive, mode === 'edit' && styles.dim]}
               onPress={() => onTypeChange(option)}
               disabled={!canManage || mode === 'edit'}
+              accessibilityRole="button"
+              {...accessibilityStateProps({ selected: meetingType === option })}
             >
               <ThemedText style={[styles.chipText, meetingType === option && styles.chipTextActive]}>
                 {t(`meeting.type.${option}`)}
@@ -1067,6 +1072,8 @@ function MeetingDateStep({
             style={[styles.weekNavButton, !canGoToPreviousWeek && styles.dim]}
             onPress={() => onShiftWeek(-1)}
             disabled={!canManage || !canGoToPreviousWeek}
+            accessibilityRole="button"
+            accessibilityLabel={t('meetings.editor.previousWeek')}
           >
             <Ionicons name="chevron-back-outline" size={16} color={colors.textMuted} />
           </TouchableOpacity>
@@ -1074,6 +1081,7 @@ function MeetingDateStep({
             style={styles.weekCurrentButton}
             onPress={onOpenDatePicker}
             disabled={!canManage}
+            accessibilityRole="button"
           >
             <Ionicons name="calendar-outline" size={15} color={colors.primary} />
             <ThemedText style={styles.weekCurrentText}>{selectedWeekLabel}</ThemedText>
@@ -1081,6 +1089,8 @@ function MeetingDateStep({
           <TouchableOpacity
             style={styles.weekNavButton}
             onPress={() => onShiftWeek(1)}
+            accessibilityRole="button"
+            accessibilityLabel={t('meetings.editor.nextWeek')}
             disabled={!canManage}
           >
             <Ionicons name="chevron-forward-outline" size={16} color={colors.textMuted} />
@@ -1174,6 +1184,7 @@ function MeetingBasicInfoStep({
           onChangeText={onTitleChange}
           editable={canManage}
           placeholderTextColor={colors.textDisabled}
+          accessibilityLabel={t('meetings.editor.title')}
         />
       </Field>
 
@@ -1185,18 +1196,19 @@ function MeetingBasicInfoStep({
           editable={canManage}
           multiline
           placeholderTextColor={colors.textDisabled}
+          accessibilityLabel={t('meetings.editor.description')}
         />
       </Field>
 
       <View style={styles.row}>
         <View style={styles.col}>
           <Field label={t('meetings.editor.location')}>
-            <TextInput style={styles.input} value={location} onChangeText={onLocationChange} editable={canManage} placeholderTextColor={colors.textDisabled} />
+            <TextInput style={styles.input} value={location} onChangeText={onLocationChange} editable={canManage} placeholderTextColor={colors.textDisabled} accessibilityLabel={t('meetings.editor.location')} />
           </Field>
         </View>
         <View style={styles.col}>
           <Field label={t('meetings.editor.link')}>
-            <TextInput style={styles.input} value={meetingUrl} onChangeText={onMeetingUrlChange} editable={canManage} autoCapitalize="none" keyboardType="url" placeholderTextColor={colors.textDisabled} />
+            <TextInput style={styles.input} value={meetingUrl} onChangeText={onMeetingUrlChange} editable={canManage} autoCapitalize="none" keyboardType="url" placeholderTextColor={colors.textDisabled} accessibilityLabel={t('meetings.editor.link')} />
           </Field>
         </View>
       </View>
@@ -1217,6 +1229,7 @@ function MeetingBasicInfoStep({
           editable={canManage}
           multiline
           placeholderTextColor={colors.textDisabled}
+          accessibilityLabel={t('meetings.editor.notes')}
         />
       </Field>
     </View>
@@ -1281,7 +1294,7 @@ function MeetingProgramStep({
               const key = `dynamic-${Date.now().toString(36)}`;
               const dynamicSection: MeetingProgramSection = {
                 sectionKey: key,
-                title: 'Seccion dinamica',
+                title: 'Sección dinámica',
                 order: sections.length,
                 sectionType: 'dynamic',
                 isRequired: false,
@@ -1289,7 +1302,8 @@ function MeetingProgramStep({
                 assignments: [],
               };
               onSectionsChange((current) => [...current, dynamicSection].map((section, index) => ({ ...section, order: index })));
-            }} disabled={!canManage}>
+            }} disabled={!canManage}
+            accessibilityRole="button">
               <Ionicons name="add" size={14} color={colors.onPrimary} />
               <ThemedText style={styles.addButtonText}>{t('meetings.editor.dynamic')}</ThemedText>
             </TouchableOpacity>
@@ -1305,6 +1319,7 @@ function MeetingProgramStep({
                     onSectionsChange((current) => [...current, { ...template, order: current.length }]);
                   }}
                   disabled={!canManage}
+                  accessibilityRole="button"
                 >
                   <ThemedText style={styles.templateChipText}>{template.title}</ThemedText>
                 </TouchableOpacity>
@@ -1319,6 +1334,7 @@ function MeetingProgramStep({
               <View key={section.sectionKey} style={styles.sectionWrap}>
                 <View style={styles.sectionTopRow}>
                   <TextInput
+                    accessibilityLabel={t('meetings.editor.sectionTitle')}
                     style={styles.sectionInput}
                     value={section.title}
                     onChangeText={(nextTitle) => onUpdateSection(section.sectionKey, (current) => ({ ...current, title: nextTitle }))}
@@ -1327,16 +1343,16 @@ function MeetingProgramStep({
                   />
 
                   <View style={styles.iconRow}>
-                    <TouchableOpacity style={[styles.iconBtn, index === 0 && styles.dim]} onPress={() => onSectionsChange((current) => moveMeetingSection(current, index, index - 1))} disabled={!canManage || index === 0}>
+                    <TouchableOpacity style={[styles.iconBtn, index === 0 && styles.dim]} onPress={() => onSectionsChange((current) => moveMeetingSection(current, index, index - 1))} disabled={!canManage || index === 0} accessibilityRole="button" accessibilityLabel={t('common.moveUpA11y', { name: section.title })}>
                       <Ionicons name="arrow-up-outline" size={15} color={colors.textPrimary} />
                     </TouchableOpacity>
-                    <TouchableOpacity style={[styles.iconBtn, index === sections.length - 1 && styles.dim]} onPress={() => onSectionsChange((current) => moveMeetingSection(current, index, index + 1))} disabled={!canManage || index === sections.length - 1}>
+                    <TouchableOpacity style={[styles.iconBtn, index === sections.length - 1 && styles.dim]} onPress={() => onSectionsChange((current) => moveMeetingSection(current, index, index + 1))} disabled={!canManage || index === sections.length - 1} accessibilityRole="button" accessibilityLabel={t('common.moveDownA11y', { name: section.title })}>
                       <Ionicons name="arrow-down-outline" size={15} color={colors.textPrimary} />
                     </TouchableOpacity>
-                    <TouchableOpacity style={styles.iconBtn} onPress={() => onUpdateSection(section.sectionKey, (current) => ({ ...current, isEnabled: !current.isEnabled }))} disabled={!canManage || section.isRequired === true}>
+                    <TouchableOpacity style={styles.iconBtn} onPress={() => onUpdateSection(section.sectionKey, (current) => ({ ...current, isEnabled: !current.isEnabled }))} disabled={!canManage || section.isRequired === true} accessibilityRole="button" accessibilityLabel={t(section.isEnabled ? 'common.hideItemA11y' : 'common.showItemA11y', { name: section.title })}>
                       <Ionicons name={section.isEnabled ? 'eye-outline' : 'eye-off-outline'} size={15} color={section.isEnabled ? colors.primary : colors.textMuted} />
                     </TouchableOpacity>
-                    <TouchableOpacity style={styles.iconBtn} onPress={() => onSectionsChange((current) => current.filter((item) => item.sectionKey !== section.sectionKey).map((item, itemIndex) => ({ ...item, order: itemIndex })))} disabled={!canManage || section.isRequired === true}>
+                    <TouchableOpacity style={styles.iconBtn} onPress={() => onSectionsChange((current) => current.filter((item) => item.sectionKey !== section.sectionKey).map((item, itemIndex) => ({ ...item, order: itemIndex })))} disabled={!canManage || section.isRequired === true} accessibilityRole="button" accessibilityLabel={t('common.deleteItemA11y', { name: section.title })}>
                       <Ionicons name="trash-outline" size={15} color={section.isRequired ? colors.textDisabled : colors.error} />
                     </TouchableOpacity>
                   </View>
@@ -1418,6 +1434,8 @@ function MeetingCleaningStep({
               style={[styles.chip, cleaningSelectionMode === option && styles.chipActive]}
               onPress={() => onSelectionModeChange(option)}
               disabled={!canManage}
+              accessibilityRole="button"
+              {...accessibilityStateProps({ selected: cleaningSelectionMode === option })}
             >
               <ThemedText style={[styles.chipText, cleaningSelectionMode === option && styles.chipTextActive]}>
                 {t(`meetings.editor.cleaningMode.${option}`)}
@@ -1443,6 +1461,8 @@ function MeetingCleaningStep({
                   style={[styles.cleaningGroupChip, isSelected && styles.cleaningGroupChipActive]}
                   onPress={() => onToggleCleaningGroup(group.id)}
                   disabled={!canManage}
+                  accessibilityRole="button"
+                  {...accessibilityStateProps({ selected: isSelected })}
                 >
                   <Ionicons
                     name={isSelected ? 'checkmark-circle' : 'ellipse-outline'}
@@ -1565,7 +1585,7 @@ function StepHeading({ title, subtitle }: { title: string; subtitle: string }) {
   const styles = createStyles(useAppColors());
   return (
     <View style={styles.stepHeading}>
-      <ThemedText style={styles.sectionTitle}>{title}</ThemedText>
+      <ThemedText style={styles.sectionTitle} heading={2}>{title}</ThemedText>
       <ThemedText style={styles.stepHeadingSubtitle}>{subtitle}</ThemedText>
     </View>
   );
@@ -1607,7 +1627,7 @@ function MeetingDayChips<Day extends WeekendMeetingDay | MidweekMeetingDay>({
             onPress={() => onChange(value)}
             disabled={!canManage || blocked}
             accessibilityRole="button"
-            accessibilityState={{ selected: isSelected, disabled: !canManage || blocked }}
+            {...accessibilityStateProps({ selected: isSelected, disabled: !canManage || blocked })}
           >
             <ThemedText style={[styles.chipText, isSelected && styles.chipTextActive, blocked && styles.chipTextPast]}>
               {t(`meetings.editor.day.${value}`)} {formatDateInput(date)}
@@ -1709,7 +1729,7 @@ const createStyles = (colors: AppColorSet) =>
     selectedDateBanner: { borderWidth: 1, borderColor: colors.primary + '44', borderRadius: 9, backgroundColor: colors.primary + '10', paddingHorizontal: 10, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 8 },
     selectedDateText: { flex: 1, fontSize: 12, color: colors.primary, fontWeight: '800' },
     warningBox: { borderWidth: 1, borderColor: colors.warning + '55', borderRadius: 10, backgroundColor: colors.warningLight, padding: 10, gap: 8, flexDirection: 'row', alignItems: 'flex-start' },
-    warningText: { flex: 1, color: colors.warningDark, fontSize: 12, fontWeight: '700' },
+    warningText: { flex: 1, color: colors.warning, fontSize: 12, fontWeight: '700' },
     moduleHelp: { borderWidth: 1, borderColor: colors.info + '44', borderRadius: 10, backgroundColor: colors.infoLight, padding: 10, gap: 8, flexDirection: 'row', alignItems: 'center' },
     moduleHelpText: { flex: 1, color: colors.infoDark, fontSize: 12, fontWeight: '700' },
     inputError: { borderColor: colors.error },

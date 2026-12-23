@@ -2,9 +2,11 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import React from 'react';
 import { TextInput, TouchableOpacity, View } from 'react-native';
 
+import { accessibilityStateProps } from '@/src/lib/accessibility-state';
 import { useTourTarget } from '@/src/features/guided-tour/hooks/use-tour-target';
 import type { TourTargetId } from '@/src/features/guided-tour/model/tour-target-ids';
 import { ThemedText } from '@/src/components/themed-text';
+import { useI18n } from '@/src/i18n/index';
 import { useAppColors } from '@/src/styles';
 import {
   createUserFormStyles,
@@ -59,6 +61,8 @@ export function ToggleChip({
       onPress={onPress}
       activeOpacity={0.8}
       disabled={disabled}
+      accessibilityRole="button"
+      {...accessibilityStateProps({ selected: selected })}
     >
       <ThemedText
         style={[
@@ -74,6 +78,7 @@ export function ToggleChip({
 }
 
 export function PasswordInput({
+  label,
   value,
   onChangeText,
   placeholder,
@@ -83,6 +88,7 @@ export function PasswordInput({
   hasError,
   editable,
 }: {
+  label: string;
   value: string;
   onChangeText: (value: string) => void;
   placeholder: string;
@@ -92,6 +98,7 @@ export function PasswordInput({
   hasError: boolean;
   editable: boolean;
 }) {
+  const { t } = useI18n();
   const colors = useAppColors();
   const styles = createUserFormStyles(colors);
 
@@ -102,12 +109,13 @@ export function PasswordInput({
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}
+        accessibilityLabel={label}
         placeholderTextColor={colors.textDisabled}
         secureTextEntry={!visible}
         autoCapitalize="none"
         editable={editable}
       />
-      <TouchableOpacity style={styles.eyeButton} onPress={onToggleVisibility} activeOpacity={0.8}>
+      <TouchableOpacity style={styles.eyeButton} onPress={onToggleVisibility} activeOpacity={0.8} accessibilityRole="button" accessibilityLabel={t(visible ? 'auth.password.hide' : 'auth.password.show')}>
         <Ionicons
           name={visible ? 'eye-off-outline' : 'eye-outline'}
           size={18}
@@ -120,6 +128,8 @@ export function PasswordInput({
           onPress={onCopy}
           activeOpacity={0.8}
           disabled={!value.trim()}
+          accessibilityRole="button"
+          accessibilityLabel={t('common.copyItemA11y', { name: label })}
         >
           <Ionicons name="copy-outline" size={18} color={colors.textMuted} />
         </TouchableOpacity>

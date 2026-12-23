@@ -289,6 +289,8 @@ export function UserDetailScreen() {
               style={styles.editBtn}
               onPress={() => router.push({ pathname: '/(protected)/users/edit/[id]', params: { id: user.uid } })}
               activeOpacity={0.8}
+              accessibilityRole="button"
+              accessibilityLabel={t('common.edit')}
             >
               <Ionicons name="pencil-outline" size={18} color={colors.primary} />
             </TouchableOpacity>
@@ -298,7 +300,7 @@ export function UserDetailScreen() {
 
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.avatarSection}>
-          <View style={[styles.avatar, { backgroundColor: roleColor[user.role] + '33' }]}>
+          <View style={[styles.avatar, { backgroundColor: roleColor[user.role] + '22' }]}>
             <ThemedText style={[styles.initials, { color: roleColor[user.role] }]}>{initials}</ThemedText>
           </View>
           <ThemedText style={styles.name}>{user.displayName}</ThemedText>
@@ -334,6 +336,7 @@ export function UserDetailScreen() {
                 onPress={handleToggleStatus}
                 disabled={toggling}
                 activeOpacity={0.8}
+                accessibilityRole="button"
               >
                 <Ionicons
                   name={user.status === 'active' ? 'ban-outline' : 'checkmark-circle-outline'}
@@ -368,6 +371,7 @@ export function UserDetailScreen() {
                 onPress={handleDeleteUser}
                 disabled={deleting}
                 activeOpacity={0.8}
+                accessibilityRole="button"
               >
                 <Ionicons name="trash-outline" size={18} color={colors.error} />
                 <ThemedText style={styles.deleteBtnText}>

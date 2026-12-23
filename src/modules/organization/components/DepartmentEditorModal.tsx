@@ -65,21 +65,21 @@ export function DepartmentEditorModal({
   };
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} onShow={resetForm}>
+    <Modal accessibilityLabel={t(department ? 'departmentEditor.editTitle' : 'departmentEditor.newTitle')} visible={visible} transparent animationType="fade" onRequestClose={onClose} onShow={resetForm}>
       <View style={styles.overlay}>
         <View style={styles.modal}>
           <View style={styles.header}>
-            <ThemedText style={styles.title}>
+            <ThemedText style={styles.title} accessibilityRole="header">
               {t(department ? 'departmentEditor.editTitle' : 'departmentEditor.newTitle')}
             </ThemedText>
-            <TouchableOpacity style={styles.iconButton} onPress={onClose}>
+            <TouchableOpacity style={styles.iconButton} onPress={onClose} accessibilityRole="button" accessibilityLabel={t('common.close')}>
               <Ionicons name="close-outline" size={22} color={colors.textPrimary} />
             </TouchableOpacity>
           </View>
 
           <View style={styles.content}>
             <Field label={t('departmentEditor.name')}>
-              <TextInput value={name} onChangeText={setName} style={styles.input} placeholderTextColor={colors.textDisabled} />
+              <TextInput value={name} onChangeText={setName} style={styles.input} placeholderTextColor={colors.textDisabled} accessibilityLabel={t('departmentEditor.name')} />
             </Field>
             <Field label={t('departmentEditor.description')}>
               <TextInput
@@ -88,10 +88,11 @@ export function DepartmentEditorModal({
                 style={[styles.input, styles.textArea]}
                 multiline
                 placeholderTextColor={colors.textDisabled}
+                accessibilityLabel={t('departmentEditor.description')}
               />
             </Field>
             <Field label={t('departmentEditor.order')}>
-              <TextInput value={order} onChangeText={setOrder} keyboardType="numeric" style={styles.input} />
+              <TextInput value={order} onChangeText={setOrder} keyboardType="numeric" style={styles.input} accessibilityLabel={t('departmentEditor.order')} />
             </Field>
 
             <ToggleRow label={t('departmentEditor.active')} value={isActive} onValueChange={setIsActive} />
@@ -100,10 +101,10 @@ export function DepartmentEditorModal({
           </View>
 
           <View style={styles.actions}>
-            <TouchableOpacity style={[styles.button, styles.cancelButton]} onPress={onClose} disabled={saving}>
+            <TouchableOpacity style={[styles.button, styles.cancelButton]} onPress={onClose} disabled={saving} accessibilityRole="button">
               <ThemedText style={styles.cancelText}>{t('common.cancel')}</ThemedText>
             </TouchableOpacity>
-            <TouchableOpacity style={[styles.button, styles.saveButton]} onPress={save} disabled={saving}>
+            <TouchableOpacity style={[styles.button, styles.saveButton]} onPress={save} disabled={saving} accessibilityRole="button">
               <ThemedText style={styles.saveText}>{t(saving ? 'common.saving' : 'common.save')}</ThemedText>
             </TouchableOpacity>
           </View>
@@ -136,7 +137,7 @@ function ToggleRow({
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
       <ThemedText style={{ color: colors.textPrimary, fontSize: 13, fontWeight: '700' }}>{label}</ThemedText>
-      <Switch value={value} onValueChange={onValueChange} />
+      <Switch accessibilityLabel={label} value={value} onValueChange={onValueChange} />
     </View>
   );
 }

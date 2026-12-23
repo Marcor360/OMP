@@ -85,6 +85,7 @@ export function AssignmentCardEditor({
     });
   };
 
+  const partName = assignment.title.trim() || t('meetings.part.title', { number: assignment.order + 1 });
   const durationValue =
     typeof assignment.durationMinutes === 'number' && Number.isFinite(assignment.durationMinutes)
       ? String(assignment.durationMinutes)
@@ -112,6 +113,8 @@ export function AssignmentCardEditor({
             style={[styles.iconAction, !canMoveUp && styles.disabled]}
             onPress={onMoveUp}
             disabled={isDisabled || !canMoveUp}
+            accessibilityRole="button"
+            accessibilityLabel={t('common.moveUpA11y', { name: partName })}
           >
             <Ionicons name="arrow-up-outline" size={16} color={colors.textPrimary} />
           </TouchableOpacity>
@@ -119,10 +122,18 @@ export function AssignmentCardEditor({
             style={[styles.iconAction, !canMoveDown && styles.disabled]}
             onPress={onMoveDown}
             disabled={isDisabled || !canMoveDown}
+            accessibilityRole="button"
+            accessibilityLabel={t('common.moveDownA11y', { name: partName })}
           >
             <Ionicons name="arrow-down-outline" size={16} color={colors.textPrimary} />
           </TouchableOpacity>
-          <TouchableOpacity style={styles.iconAction} onPress={onRemove} disabled={isDisabled}>
+          <TouchableOpacity
+            style={styles.iconAction}
+            onPress={onRemove}
+            disabled={isDisabled}
+            accessibilityRole="button"
+            accessibilityLabel={t('common.deleteItemA11y', { name: partName })}
+          >
             <Ionicons name="trash-outline" size={16} color={colors.error} />
           </TouchableOpacity>
         </View>
@@ -136,6 +147,7 @@ export function AssignmentCardEditor({
             value={assignment.title}
             onChangeText={(next) => updateField('title', next)}
             placeholder={t('meetings.part.namePlaceholder')}
+            accessibilityLabel={t('meetings.part.name')}
             placeholderTextColor={colors.textDisabled}
             editable={!isDisabled}
           />
@@ -149,6 +161,7 @@ export function AssignmentCardEditor({
             value={assignment.theme ?? ''}
             onChangeText={(next) => updateField('theme', next)}
             placeholder={t('meetings.part.themePlaceholder')}
+            accessibilityLabel={t('meetings.part.theme')}
             placeholderTextColor={colors.textDisabled}
             editable={!isDisabled}
           />
@@ -174,6 +187,7 @@ export function AssignmentCardEditor({
               updateField('durationMinutes', parsed);
             }}
             placeholder="5"
+            accessibilityLabel={t('meetings.part.duration')}
             placeholderTextColor={colors.textDisabled}
             keyboardType="number-pad"
             editable={!isDisabled}
@@ -192,6 +206,7 @@ export function AssignmentCardEditor({
               style={styles.addParticipantBtn}
               onPress={addParticipant}
               disabled={isDisabled}
+              accessibilityRole="button"
             >
               <Ionicons name="add" size={16} color={colors.onPrimary} />
               <ThemedText style={styles.addParticipantText}>

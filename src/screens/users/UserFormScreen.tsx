@@ -71,6 +71,7 @@ export function UserFormScreen() {
           onPress={actions.handleSave}
           disabled={state.saving || !state.canEdit}
           activeOpacity={0.8}
+          accessibilityRole="button"
         >
           {state.saving ? (
             <ActivityIndicator color={colors.onPrimary} />

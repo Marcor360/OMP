@@ -38,30 +38,35 @@ const countParts = (sections: NormalizedMeetingSection[]) => {
   return parts;
 };
 
-/** Solo revisa a quien recibe una parte mas: bajar el maximo despues no impide corregir la reunion. */
-export async function assertMeetingPartLimits(params: {
+/**
+ * Solo revisa a quien recibe una parte mas: bajar el maximo despues no impide corregir la reunion.
+ * Si la reunion cambia de mes, todas sus partes cuentan como nuevas en el mes de destino.
+ */
+export async function assertMeetingPartLimits(transaction: Transaction, params: {
   congregation: DocumentReference;
   meetingId: string;
+  currentDate: Date | undefined;
   meetingDate: Date;
   currentSections: NormalizedMeetingSection[];
   sections: NormalizedMeetingSection[];
 }): Promise<void> {
-  const current = countParts(params.currentSections);
+  const month = formatDateKey(params.meetingDate).slice(0, 7);
+  const sameMonth = params.currentDate && formatDateKey(params.currentDate).startsWith(month);
+  const current = countParts(sameMonth ? params.currentSections : []);
   const next = countParts(params.sections);
   const added = [...next.keys()].filter((uid) => next.get(uid)!.count > (current.get(uid)?.count ?? 0));
   if (!added.length) return;
 
-  const profiles = await adminDb.getAll(...added.map((uid) => adminDb.collection('users').doc(uid)));
+  const profiles = await transaction.getAll(...added.map((uid) => adminDb.collection('users').doc(uid)));
   const limited = profiles.map((profile) => ({ uid: profile.id, limits: readMonthlyLimits(profile.get('monthlyLimits')) }))
     .filter(({ limits }) => reachesMonthlyLimit(limits, 'meetingParts', Infinity));
   if (!limited.length) return;
 
-  const month = formatDateKey(params.meetingDate).slice(0, 7);
   const [year, monthNumber] = month.split('-').map(Number);
-  // Un dia de margen por la zona horaria; el mes exacto se compara abajo.
-  const meetings = await params.congregation.collection('meetings')
-    .where('startDate', '>=', Timestamp.fromDate(new Date(year, monthNumber - 1, 0)))
-    .where('startDate', '<', Timestamp.fromDate(new Date(year, monthNumber, 2))).get();
+  // startDate puede ser el lunes de esa semana; el mes exacto se compara abajo con la fecha de la reunion.
+  const meetings = await transaction.get(params.congregation.collection('meetings')
+    .where('startDate', '>=', Timestamp.fromDate(new Date(year, monthNumber - 1, -6)))
+    .where('startDate', '<', Timestamp.fromDate(new Date(year, monthNumber, 2))));
   const others = meetings.docs.filter((meeting) => {
     const date = resolveMeetingDate(meeting.data());
     return meeting.id !== params.meetingId && date && formatDateKey(date.toDate()).startsWith(month);

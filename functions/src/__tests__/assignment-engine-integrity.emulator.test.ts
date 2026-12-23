@@ -253,6 +253,47 @@ describeEmulator('assignment engine integrity', () => {
       await expect(talk(second, two)).resolves.toMatchObject({ outgoingTalkId: expect.any(String) });
     });
 
+    it('no supera el máximo de partes con guardados simultáneos, semanas entre dos meses ni al mover la reunión', async () => {
+      const [one, two] = sameMonth();
+      const withConductor = (user?: string) => ({ sections: [{
+        sectionKey: 'weekendAssignments', title: 'Fin de semana', order: 1, isEnabled: true,
+        assignments: [{
+          assignmentKey: 'conductor', sectionKey: 'weekendAssignments', title: 'Conductor del Estudio de La Atalaya',
+          roleLabel: 'Conductor', order: 1, assignmentScope: 'internal',
+          assignees: user ? [{ id: 'a', assigneeType: 'registeredUser', assigneeUserId: user, assigneeNameSnapshot: user }] : [],
+        }],
+      }] });
+      const save = (meetingId: string) => call(updateMeetingByManager, {
+        meetingId, scope: 'assignments', meetingData: withConductor(first),
+      });
+      await setProfile(first, { monthlyLimits: { meetingParts: 1 } });
+
+      for (let round = 0; round < 4; round += 1) {
+        await seedMeeting('uno', one, withConductor());
+        await seedMeeting('dos', two, withConductor());
+        const results = await Promise.allSettled([save('uno'), save('dos')]);
+        expect(results.map(({ status }) => status).sort()).toEqual(['fulfilled', 'rejected']);
+      }
+
+      // La semana empieza en el mes anterior, pero la reunión es de este mes.
+      const firstDay = `${two.slice(0, 7)}-01`;
+      await seedMeeting('uno', firstDay, { ...withConductor(first), startDate: at(addDaysToDateKey(firstDay, -5)) });
+      await seedMeeting('dos', two, withConductor());
+      await expect(save('dos')).rejects.toMatchObject({ code: 'failed-precondition' });
+
+      // Al pasar a un mes donde ya cumplió su máximo, la parte cuenta como nueva.
+      const otherMonth = [3, 4, 5, 6, 7].map(sunday).find((date) => date.slice(0, 7) > two.slice(0, 7))!;
+      await seedMeeting('tres', otherMonth, withConductor(first));
+      const move = (date: string) => call(updateMeetingByManager, {
+        meetingId: 'tres', meetingData: { title: 'Reunión', startDate: at(date), endDate: at(date), meetingDate: at(date) },
+      });
+      await meetings.doc('dos').delete();
+      await expect(move(two)).rejects.toMatchObject({
+        code: 'failed-precondition', message: expect.stringContaining('máximo de partes'),
+      });
+      await expect(move(addDaysToDateKey(otherMonth, 0))).resolves.toEqual({ ok: true });
+    });
+
     it('rechaza la parte que supera el máximo, sin bloquear lo que ya estaba guardado', async () => {
       const [one, two] = sameMonth();
       const conductor = (user?: string) => [{

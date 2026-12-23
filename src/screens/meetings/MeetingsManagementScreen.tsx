@@ -4,6 +4,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Timestamp } from 'firebase/firestore';
 
+import { accessibilityStateProps } from '@/src/lib/accessibility-state';
 import { useTourTarget } from '@/src/features/guided-tour/hooks/use-tour-target';
 import { MeetingCard } from '@/src/components/cards/MeetingCard';
 import { EmptyState } from '@/src/components/common/EmptyState';
@@ -255,13 +256,13 @@ export function MeetingsManagementScreen() {
             />
 
             <View {...createTarget} style={styles.actionBar}>
-              <TouchableOpacity style={styles.createButton} onPress={() => router.push('/(protected)/meetings/create?type=weekend' as never)}>
+              <TouchableOpacity style={styles.createButton} onPress={() => router.push('/(protected)/meetings/create?type=weekend' as never)} accessibilityRole="button">
                 <Ionicons name="add-outline" size={16} color={colors.onPrimary} />
                 <ThemedText style={styles.createButtonText}>
                   {t('meetings.management.action.newWeekend')}
                 </ThemedText>
               </TouchableOpacity>
-              <TouchableOpacity style={styles.createButton} onPress={() => router.push('/(protected)/meetings/create?type=midweek' as never)}>
+              <TouchableOpacity style={styles.createButton} onPress={() => router.push('/(protected)/meetings/create?type=midweek' as never)} accessibilityRole="button">
                 <Ionicons name="add-outline" size={16} color={colors.onPrimary} />
                 <ThemedText style={styles.createButtonText}>
                   {t('meetings.management.action.newMidweek')}
@@ -276,7 +277,7 @@ export function MeetingsManagementScreen() {
                   style={[styles.filterChip, publicationFilter === filterOption && styles.filterChipActive]}
                   onPress={() => setPublicationFilter(filterOption)}
                   accessibilityRole="button"
-                  accessibilityState={{ selected: publicationFilter === filterOption }}
+                  {...accessibilityStateProps({ selected: publicationFilter === filterOption })}
                 >
                   <ThemedText style={[styles.filterChipText, publicationFilter === filterOption && styles.filterChipTextActive]}>
                     {filterOption === 'all'
@@ -296,7 +297,7 @@ export function MeetingsManagementScreen() {
           if (item.kind === 'section') {
             return (
               <View style={styles.sectionHeading}>
-                <ThemedText style={styles.sectionTitle}>{item.title}</ThemedText>
+                <ThemedText style={styles.sectionTitle} heading={2}>{item.title}</ThemedText>
                 {item.description ? (
                   <ThemedText style={styles.sectionDescription}>{item.description}</ThemedText>
                 ) : null}
@@ -312,7 +313,7 @@ export function MeetingsManagementScreen() {
               {meeting.cleaningSyncPending ? (
                 <TouchableOpacity
                   accessibilityRole="button"
-                  accessibilityState={{ busy: retryingCleaning === meeting.id, disabled: retryingCleaning !== null }}
+                  {...accessibilityStateProps({ busy: retryingCleaning === meeting.id, disabled: retryingCleaning !== null })}
                   disabled={retryingCleaning !== null}
                   style={styles.smallAction}
                   onPress={() => void retryCleaning(meeting.id)}
@@ -321,13 +322,13 @@ export function MeetingsManagementScreen() {
                 </TouchableOpacity>
               ) : null}
               <View style={[styles.meetingActions, item.isPast && styles.pastMeetingActions]}>
-              <TouchableOpacity style={styles.smallAction} onPress={() => router.push(`/(protected)/meetings/${meeting.id}` as never)}>
+              <TouchableOpacity style={styles.smallAction} onPress={() => router.push(`/(protected)/meetings/${meeting.id}` as never)} accessibilityRole="button">
                 <Ionicons name="eye-outline" size={15} color={colors.textPrimary} />
                 <ThemedText style={styles.smallActionText}>
                   {t('meetings.management.row.view')}
                 </ThemedText>
               </TouchableOpacity>
-              <TouchableOpacity style={styles.smallAction} onPress={() => router.push(`/(protected)/meetings/edit/${meeting.id}` as never)}>
+              <TouchableOpacity style={styles.smallAction} onPress={() => router.push(`/(protected)/meetings/edit/${meeting.id}` as never)} accessibilityRole="button">
                 <Ionicons name="pencil-outline" size={15} color={colors.textPrimary} />
                 <ThemedText style={styles.smallActionText}>
                   {t('meetings.management.row.edit')}
@@ -337,6 +338,7 @@ export function MeetingsManagementScreen() {
                 <TouchableOpacity
                   style={styles.smallAction}
                   onPress={() => router.push(`/(protected)/meetings/edit/${meeting.id}?source=assignments` as never)}
+                  accessibilityRole="button"
                 >
                   <Ionicons name="people-outline" size={15} color={colors.textPrimary} />
                   <ThemedText style={styles.smallActionText}>
@@ -344,7 +346,7 @@ export function MeetingsManagementScreen() {
                   </ThemedText>
                 </TouchableOpacity>
               ) : null}
-              <TouchableOpacity style={styles.publishAction} onPress={() => void togglePublication(meeting)}>
+              <TouchableOpacity style={styles.publishAction} onPress={() => void togglePublication(meeting)} accessibilityRole="button">
                 <Ionicons name={meeting.publicationStatus === 'published' ? 'close-circle-outline' : 'send-outline'} size={15} color={meeting.publicationStatus === 'published' ? colors.error : colors.successDark} />
                 <ThemedText style={[styles.publishActionText, { color: meeting.publicationStatus === 'published' ? colors.error : colors.successDark }]}>
                   {meeting.publicationStatus === 'awaiting_assignments'
@@ -356,6 +358,7 @@ export function MeetingsManagementScreen() {
                 style={[styles.deleteAction, deletingMeetingId === meeting.id && styles.actionDisabled]}
                 onPress={() => void deleteMeetingWithConfirmation(meeting)}
                 disabled={Boolean(deletingMeetingId)}
+                accessibilityRole="button"
               >
                 <Ionicons
                   name={deletingMeetingId === meeting.id ? 'hourglass-outline' : 'trash-outline'}

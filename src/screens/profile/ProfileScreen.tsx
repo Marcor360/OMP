@@ -3,6 +3,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 
+import { useDocumentTitle } from '@/src/hooks/use-document-title';
 import { TourScrollView } from '@/src/features/guided-tour/components/TourScrollView';
 import { useTourTarget } from '@/src/features/guided-tour/hooks/use-tour-target';
 import type { TourTargetId } from '@/src/features/guided-tour/model/tour-target-ids';
@@ -48,6 +49,7 @@ export function ProfileScreen() {
   const { roleColor, userStatusColor } = useStatusColors();
   const styles = createStyles(colors);
   const { t } = useI18n();
+  useDocumentTitle(t('tabs.profile'));
   const congregationId = appUser?.congregationId ?? null;
   const [congregationState, setCongregationState] = useState({
     congregationId: null as string | null,
@@ -134,12 +136,12 @@ export function ProfileScreen() {
     <ScreenContainer scrollable={false}>
       <TourScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.avatarSection}>
-          <View style={[styles.avatar, { backgroundColor: roleColor[appUser?.role ?? 'user'] + '33' }]}>
+          <View style={[styles.avatar, { backgroundColor: roleColor[appUser?.role ?? 'user'] + '22' }]}>
             <ThemedText style={[styles.initials, { color: roleColor[appUser?.role ?? 'user'] }]}>
               {initials}
             </ThemedText>
           </View>
-          <ThemedText style={styles.name}>{appUser?.displayName ?? t('profile.defaultUser')}</ThemedText>
+          <ThemedText style={styles.name} heading={1}>{appUser?.displayName ?? t('profile.defaultUser')}</ThemedText>
           <ThemedText style={styles.email}>{appUser?.email ?? '--'}</ThemedText>
           {appUser && (
             <View style={styles.badges}>
@@ -195,7 +197,7 @@ export function ProfileScreen() {
           <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
         </TouchableOpacity>
 
-        <TouchableOpacity {...logoutTarget} style={styles.logoutBtn} onPress={handleLogout} activeOpacity={0.8}>
+        <TouchableOpacity {...logoutTarget} style={styles.logoutBtn} onPress={handleLogout} activeOpacity={0.8} accessibilityRole="button">
           <Ionicons name="log-out-outline" size={20} color={colors.error} />
           <ThemedText style={styles.logoutText}>{t('profile.logout.title')}</ThemedText>
         </TouchableOpacity>
@@ -245,7 +247,7 @@ function ProfileSection({
 
   return (
     <View {...target} style={styles.section}>
-      <ThemedText style={styles.sectionTitle}>{title}</ThemedText>
+      <ThemedText style={styles.sectionTitle} heading={2}>{title}</ThemedText>
       <View style={styles.card}>{children}</View>
     </View>
   );
