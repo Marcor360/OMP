@@ -1,12 +1,14 @@
 {
   "name": "omp",
   "main": "expo-router/entry",
-  "version": "1.55.0",
+  "version": "1.55.1",
   "scripts": {
     "start": "expo start",
     "reset-project": "node ./scripts/reset-project.js",
     "android": "expo run:android",
-    "android:release": "expo run:android --variant release",
+    "android:prebuild": "expo prebuild --platform android --clean --no-install",
+    "android:check-r8": "node scripts/check-android-r8.cjs",
+    "android:release": "npm run android:prebuild && npm run android:check-r8 && expo run:android --variant release",
     "ios": "expo run:ios",
     "web": "expo start --web",
     "build:web": "expo export --platform web && node scripts/copy-web-htaccess.js",

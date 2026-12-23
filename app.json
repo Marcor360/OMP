@@ -2,14 +2,14 @@
   "expo": {
     "name": "OMP",
     "slug": "omp",
-    "version": "1.55.0",
+    "version": "1.55.1",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "ormeprassig",
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
-      "buildNumber": "1.55.0",
+      "buildNumber": "1.55.1",
       "infoPlist": {
         "UIBackgroundModes": [
           "remote-notification"
@@ -42,7 +42,7 @@
         "android.permission.SCHEDULE_EXACT_ALARM"
       ],
       "package": "com.marcor360.omp",
-      "versionCode": 15500
+      "versionCode": 15501
     },
     "web": {
       "bundler": "metro",
