@@ -337,7 +337,7 @@ export function AddMembersToCleaningGroupModal({
                       <Text style={styles.retryText}>{t('common.retry')}</Text>
                     </TouchableOpacity>
                   </View>
-                ) : null
+                ) : undefined
               }
             />
           )}

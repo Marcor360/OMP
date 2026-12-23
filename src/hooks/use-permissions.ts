@@ -38,7 +38,7 @@ export function usePermissions(): UsePermissionsResult {
       void registerExpoPushTokenForUser({ userId: uid, congregationId });
     }
   }, [congregationId, uid]);
-  const appStateRef = useRef<AppStateStatus>(AppState.currentState);
+  const appStateRef = useRef<AppStateStatus>((AppState.currentState ?? 'unknown') as AppStateStatus);
 
   const fetchAll = useCallback(async () => {
     if (!canUseRemotePushNotifications) {
