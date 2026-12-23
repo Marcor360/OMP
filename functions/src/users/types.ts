@@ -140,9 +140,17 @@ export type CreateUserPayload = {
   permissions?: UserPermissions;
 };
 
+export type NameParts = {
+  firstName: string;
+  middleName?: string;
+  lastName: string;
+  secondLastName?: string;
+};
+
 export type UpdateUserPayload = {
   uid: string;
   displayName?: string;
+  nameParts?: NameParts;
   role?: Role;
   isActive?: boolean;
   phone?: string;
