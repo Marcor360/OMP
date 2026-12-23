@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react';
 import { ActivityIndicator, SectionList, StyleSheet, TouchableOpacity, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
+import { capitalizeFirst } from '@/src/utils/capitalize-first';
 import { useTourTarget } from '@/src/features/guided-tour/hooks/use-tour-target';
 import { EmptyState } from '@/src/components/common/EmptyState';
 import { getPrivilegeLabels } from '@/src/utils/users/user-labels';
@@ -63,7 +64,7 @@ export function PreachingManagerPanel({ congregationId, enabled }: PreachingMana
 
   if (!enabled) {
     return (
-      <ErrorState message={t('fieldService.managerPanel.noPermissions')} />
+      <ErrorState denied message={t('fieldService.managerPanel.noPermissions')} />
     );
   }
 
@@ -179,7 +180,7 @@ export function PreachingManagerPanel({ congregationId, enabled }: PreachingMana
             </TouchableOpacity>
             <View style={styles.monthTitleWrap}>
               <ThemedText style={styles.monthLabel}>{t('fieldService.managerPanel.selectedMonth')}</ThemedText>
-              <ThemedText style={styles.monthTitle}>{monthlyName}</ThemedText>
+              <ThemedText style={styles.monthTitle}>{capitalizeFirst(monthlyName)}</ThemedText>
             </View>
             <TouchableOpacity
               style={styles.monthButton}
@@ -240,7 +241,7 @@ function SectionTitle({ title, count }: { title: string; count: number }) {
 
   return (
     <View style={styles.sectionHeader}>
-      <ThemedText style={styles.sectionTitle}>{title}</ThemedText>
+      <ThemedText style={styles.sectionTitle} heading={2}>{title}</ThemedText>
       <ThemedText style={styles.sectionCount}>{count}</ThemedText>
     </View>
   );
@@ -326,7 +327,6 @@ const createStyles = (colors: AppColorSet) =>
       fontSize: 16,
       color: colors.textPrimary,
       fontWeight: '800',
-      textTransform: 'capitalize',
     },
     loadingBox: {
       flexDirection: 'row',

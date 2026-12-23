@@ -3,6 +3,7 @@ import { FlatList, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
+import { capitalizeFirst } from '@/src/utils/capitalize-first';
 import { useTourTarget } from '@/src/features/guided-tour/hooks/use-tour-target';
 import { MeetingCard } from '@/src/components/cards/MeetingCard';
 import { EmptyState } from '@/src/components/common/EmptyState';
@@ -79,7 +80,7 @@ export function MeetingsListScreen() {
 
   const loadMeetings = useCallback(
     async (forceServer = false) => {
-      // Evitar llamadas concurrentes (protecciÃ³n contra re-entrancia)
+      // Evitar llamadas concurrentes (protección contra re-entrancia)
       if (loadingRef.current) return;
       loadingRef.current = true;
 
@@ -180,7 +181,7 @@ export function MeetingsListScreen() {
               </ThemedText>
               <View style={styles.headerActions}>
                 {canManage ? (
-                  <TouchableOpacity {...manageTarget} style={styles.manageButton} onPress={() => router.push('/(protected)/meetings/manage')}>
+                  <TouchableOpacity {...manageTarget} style={styles.manageButton} onPress={() => router.push('/(protected)/meetings/manage')} accessibilityRole="button">
                     <Ionicons name="shield-checkmark-outline" size={16} color={colors.primary} />
                     <ThemedText style={styles.manageButtonText}>
                       {t('meetings.list.manage')}
@@ -205,8 +206,9 @@ export function MeetingsListScreen() {
                   }))
                 }
                 activeOpacity={0.8}
+                accessibilityRole="button"
               >
-                <ThemedText style={styles.groupTitle}>{group.label}</ThemedText>
+                <ThemedText style={styles.groupTitle}>{capitalizeFirst(group.label)}</ThemedText>
                 <View style={styles.groupRight}>
                   <ThemedText style={styles.groupCount}>{group.meetings.length}</ThemedText>
                   <Ionicons
@@ -251,7 +253,7 @@ const createStyles = (colors: AppColorSet) =>
     manageButtonText: { color: colors.primary, fontWeight: '700', fontSize: 12 },
     groupWrap: { borderWidth: 1, borderColor: colors.border, borderRadius: 12, overflow: 'hidden', backgroundColor: colors.surface },
     groupHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 10, backgroundColor: colors.backgroundLight },
-    groupTitle: { fontSize: 14, fontWeight: '800', color: colors.textSecondary, flex: 1, textTransform: 'capitalize' },
+    groupTitle: { fontSize: 14, fontWeight: '800', color: colors.textSecondary, flex: 1 },
     groupRight: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     groupCount: { fontSize: 12, color: colors.textMuted, fontWeight: '700' },
     cardsWrap: { padding: 10, gap: 8 },

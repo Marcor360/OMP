@@ -10,6 +10,7 @@ import { useRouter } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { ThemedText } from '@/src/components/themed-text';
 import { type AppColors as AppColorSet, useAppColors } from '@/src/styles';
+import { useDocumentTitle } from '@/src/hooks/use-document-title';
 import { useOptionalI18n } from '@/src/i18n/index';
 
 interface PageHeaderProps {
@@ -35,6 +36,7 @@ export function PageHeader({
   style,
 }: PageHeaderProps) {
   const router = useRouter();
+  useDocumentTitle(title);
   const colors = useAppColors();
   const styles = createStyles(colors);
   const i18n = useOptionalI18n();
@@ -65,7 +67,7 @@ export function PageHeader({
           </TouchableOpacity>
         )}
         <View style={styles.titleBlock}>
-          <ThemedText style={styles.title} numberOfLines={2}>
+          <ThemedText style={styles.title} numberOfLines={2} heading={1}>
             {title}
           </ThemedText>
           {subtitle ? (
@@ -107,8 +109,10 @@ const createStyles = (colors: AppColorSet) =>
       flex: 1,
     },
     backButton: {
-      padding: 4,
-      marginRight: 4,
+      padding: 10,
+      marginLeft: -10,
+      marginVertical: -6,
+      marginRight: -2,
     },
     titleBlock: {
       flex: 1,

@@ -172,7 +172,7 @@ export function UnavailabilityScreen() {
                   : <ThemedText style={styles.primaryText}>{t('unavailability.save')}</ThemedText>}
               </TouchableOpacity>
             </View>
-            <ThemedText style={styles.sectionTitle}>
+            <ThemedText style={styles.sectionTitle} heading={2}>
               {t(canManage ? 'unavailability.listManager' : 'unavailability.listOwn')}
             </ThemedText>
           </View>

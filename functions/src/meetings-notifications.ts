@@ -98,18 +98,18 @@ const buildNotificationMessage = (params: {
 }): { title: string; body: string } => {
   const meetingLabel =
     params.meetingType === 'midweek'
-      ? 'reunion Vida y Ministerio Cristianos'
-      : 'reunion del fin de semana';
+      ? 'reunión Vida y Ministerio Cristianos'
+      : 'reunión del fin de semana';
 
   if (params.kind === 'publish' || params.kind === 'update') {
     return {
-      title: 'Tienes una nueva asignacion',
+      title: 'Tienes una nueva asignación',
       body: `${params.assignmentTitle} en la ${meetingLabel} del ${params.meetingDateLabel}.`,
     };
   }
 
   return {
-    title: 'Recordatorio de asignacion',
+    title: 'Recordatorio de asignación',
     body: `Recordatorio: ${params.assignmentTitle} en la ${meetingLabel} del ${params.meetingDateLabel}.`,
   };
 };

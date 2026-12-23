@@ -15,6 +15,8 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { accessibilityStateProps } from '@/src/lib/accessibility-state';
+import { useReduceMotion } from '@/src/features/guided-tour/hooks/use-reduce-motion';
 import { useTourTarget } from '@/src/features/guided-tour/hooks/use-tour-target';
 import { useI18n } from '@/src/i18n/index';
 import { type AppColors as AppColorSet, useAppColors } from '@/src/styles';
@@ -70,6 +72,7 @@ export function MobileSideMenu({ visibleTabs }: MobileSideMenuProps) {
   const { width } = useWindowDimensions();
   const [isOpen, setIsOpen] = useState(false);
   const drawerWidth = Math.min(360, Math.round(width * 0.88));
+  const reduceMotion = useReduceMotion();
   const [slideX] = useState(() => new Animated.Value(-drawerWidth));
   const styles = useMemo(
     () => createStyles(colors, insets.top, insets.bottom, drawerWidth),
@@ -84,11 +87,11 @@ export function MobileSideMenu({ visibleTabs }: MobileSideMenuProps) {
 
     Animated.timing(slideX, {
       toValue: 0,
-      duration: 220,
+      duration: reduceMotion ? 0 : 220,
       easing: Easing.out(Easing.cubic),
       useNativeDriver: true,
     }).start();
-  }, [drawerWidth, isOpen, slideX]);
+  }, [drawerWidth, isOpen, reduceMotion, slideX]);
 
   const openMenu = () => {
     slideX.setValue(-drawerWidth);
@@ -98,7 +101,7 @@ export function MobileSideMenu({ visibleTabs }: MobileSideMenuProps) {
   const closeMenu = () => {
     Animated.timing(slideX, {
       toValue: -drawerWidth,
-      duration: 180,
+      duration: reduceMotion ? 0 : 180,
       easing: Easing.in(Easing.cubic),
       useNativeDriver: true,
     }).start(() => setIsOpen(false));
@@ -130,7 +133,7 @@ export function MobileSideMenu({ visibleTabs }: MobileSideMenuProps) {
           {...menuTarget}
           accessibilityRole="button"
           accessibilityLabel={t('navigation.openMenu')}
-          accessibilityState={{ expanded: isOpen }}
+          {...accessibilityStateProps({ expanded: isOpen })}
           activeOpacity={0.8}
           onPress={openMenu}
           style={styles.menuButton}
@@ -144,7 +147,8 @@ export function MobileSideMenu({ visibleTabs }: MobileSideMenuProps) {
       </View>
 
       <Modal
-        animationType="fade"
+        accessibilityLabel={t('navigation.menu')}
+        animationType={reduceMotion ? 'none' : 'fade'}
         transparent
         visible={isOpen}
         statusBarTranslucent
@@ -163,7 +167,7 @@ export function MobileSideMenu({ visibleTabs }: MobileSideMenuProps) {
             accessibilityViewIsModal
           >
             <View style={styles.drawerHeader}>
-              <Text style={styles.drawerTitle}>OMP</Text>
+              <Text style={styles.drawerTitle} accessibilityRole="header">OMP</Text>
               <TouchableOpacity
                 accessibilityRole="button"
                 accessibilityLabel={t('navigation.closeMenu')}
@@ -190,7 +194,8 @@ export function MobileSideMenu({ visibleTabs }: MobileSideMenuProps) {
                     key={item.tab}
                     accessibilityRole="button"
                     accessibilityLabel={item.label}
-                    accessibilityState={{ selected: isActive }}
+                    {...accessibilityStateProps({ selected: isActive })}
+                    {...(isActive && { 'aria-current': 'page' })}
                     activeOpacity={0.78}
                     onPress={() => handleNavigate(item.href)}
                     style={[styles.menuItem, isActive && styles.menuItemActive]}

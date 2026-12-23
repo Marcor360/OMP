@@ -1,6 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { StyleSheet, TouchableOpacity, View } from 'react-native';
 
+import { accessibilityStateProps } from '@/src/lib/accessibility-state';
 import { ThemedText } from '@/src/components/themed-text';
 import { useI18n } from '@/src/i18n/index';
 import { type AppColors as AppColorSet, useAppColors } from '@/src/styles';
@@ -51,7 +52,7 @@ export function CleaningRotationPanel({
           onPress={onRotate}
           disabled={blocked}
           accessibilityRole="button"
-          accessibilityState={{ disabled: blocked, busy: rotating }}
+          {...accessibilityStateProps({ disabled: blocked, busy: rotating })}
         >
           <Ionicons name="sync-outline" size={16} color={colors.primary} />
           <ThemedText style={styles.buttonText}>

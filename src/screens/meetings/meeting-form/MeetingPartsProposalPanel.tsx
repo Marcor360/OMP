@@ -1,6 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { ActivityIndicator, StyleSheet, TouchableOpacity, View } from 'react-native';
 
+import { accessibilityStateProps } from '@/src/lib/accessibility-state';
 import { ThemedText } from '@/src/components/themed-text';
 import { useI18n } from '@/src/i18n/index';
 import type { MeetingPartsProposal } from '@/src/modules/assignments/utils/meeting-parts-proposal';
@@ -35,7 +36,7 @@ export function MeetingPartsProposalPanel({
       <ThemedText style={styles.help}>{t('assignments.parts.help')}</ThemedText>
       <TouchableOpacity
         accessibilityRole="button"
-        accessibilityState={{ disabled: isDisabled, busy: proposing }}
+        {...accessibilityStateProps({ disabled: isDisabled, busy: proposing })}
         style={[styles.button, isDisabled && styles.dim]}
         onPress={onPropose}
         disabled={isDisabled}

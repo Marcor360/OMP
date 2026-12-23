@@ -40,8 +40,8 @@ export function UserCard({ user, onPress }: UserCardProps) {
   const congregationLabels = getPrivilegeLabels(user.privileges, t);
 
   return (
-    <TouchableOpacity style={styles.card} onPress={handlePress} activeOpacity={0.8}>
-      <View style={[styles.avatar, { backgroundColor: roleColor[user.role] + '33' }]}>
+    <TouchableOpacity style={styles.card} onPress={handlePress} activeOpacity={0.8} accessibilityRole="button">
+      <View style={[styles.avatar, { backgroundColor: roleColor[user.role] + '22' }]}>
         <ThemedText style={[styles.initials, { color: roleColor[user.role] }]}>{initials}</ThemedText>
       </View>
 

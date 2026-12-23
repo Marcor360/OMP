@@ -108,7 +108,7 @@ export function LoginScreen() {
   return (
     <AuthShell>
       <View>
-        <ThemedText style={styles.title} accessibilityRole="header">{t('auth.login.title')}</ThemedText>
+        <ThemedText style={styles.title} heading={1}>{t('auth.login.title')}</ThemedText>
         <ThemedText style={styles.subtitle}>{t('auth.login.subtitle')}</ThemedText>
       </View>
 

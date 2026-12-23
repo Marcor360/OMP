@@ -84,6 +84,7 @@ export function OmpWelcomeNotice() {
 
   return (
     <Modal
+      accessibilityLabel={t('dashboard.welcomeNotice.title')}
       animationType="fade"
       navigationBarTranslucent
       onRequestClose={() => undefined}
@@ -98,7 +99,7 @@ export function OmpWelcomeNotice() {
               <Ionicons name="sparkles-outline" size={22} color={colors.primary} />
             </View>
             <View style={styles.headerText}>
-              <ThemedText style={styles.title}>{t('dashboard.welcomeNotice.title')}</ThemedText>
+              <ThemedText style={styles.title} accessibilityRole="header">{t('dashboard.welcomeNotice.title')}</ThemedText>
             </View>
           </View>
 

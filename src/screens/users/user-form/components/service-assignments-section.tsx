@@ -1,6 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { TouchableOpacity, View } from 'react-native';
 
+import { accessibilityStateProps } from '@/src/lib/accessibility-state';
 import { ThemedText } from '@/src/components/themed-text';
 import { useI18n } from '@/src/i18n/index';
 import { useAppColors } from '@/src/styles';
@@ -39,6 +40,7 @@ export function ServiceAssignmentsSection({
       onPress={actions.addServiceAssignment}
       disabled={addButtonDisabled}
       activeOpacity={0.8}
+      accessibilityRole="button"
     >
       <Ionicons name="add-outline" size={16} color={colors.primary} />
       <ThemedText style={styles.addAssignmentText}>{t('users.form.addPosition')}</ThemedText>
@@ -57,6 +59,8 @@ export function ServiceAssignmentsSection({
                   style={styles.assignmentRemove}
                   onPress={() => actions.removeServiceAssignment(assignment)}
                   disabled={!state.isAdmin}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('common.removePersonA11y', { name: getServiceAssignmentLabel(assignment, t) })}
                 >
                   <Ionicons name="close-outline" size={14} color={colors.textMuted} />
                 </TouchableOpacity>
@@ -86,6 +90,8 @@ export function ServiceAssignmentsSection({
                 }}
                 activeOpacity={0.8}
                 disabled={disabled}
+                accessibilityRole="button"
+                {...accessibilityStateProps({ selected: state.servicePositionDraft === item })}
               >
                 <ThemedText
                   style={[
@@ -123,6 +129,8 @@ export function ServiceAssignmentsSection({
                   }}
                   activeOpacity={0.8}
                   disabled={disabled}
+                  accessibilityRole="button"
+                  {...accessibilityStateProps({ selected: state.serviceDepartmentDraft === item })}
                 >
                   <ThemedText
                     style={[

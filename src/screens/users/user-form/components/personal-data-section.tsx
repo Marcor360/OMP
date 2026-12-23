@@ -33,6 +33,7 @@ export function PersonalDataSection({
             placeholder={t('users.form.firstNamePlaceholder')}
             placeholderTextColor={colors.textDisabled}
             editable={canEdit}
+            accessibilityLabel={t('users.form.firstName')}
           />
         </Field>
 
@@ -44,6 +45,7 @@ export function PersonalDataSection({
             placeholder={t('users.form.middleNamePlaceholder')}
             placeholderTextColor={colors.textDisabled}
             editable={canEdit}
+            accessibilityLabel={t('users.form.middleName')}
           />
         </Field>
 
@@ -55,6 +57,7 @@ export function PersonalDataSection({
             placeholder={t('users.form.lastNamePlaceholder')}
             placeholderTextColor={colors.textDisabled}
             editable={canEdit}
+            accessibilityLabel={t('users.form.lastName')}
           />
         </Field>
 
@@ -66,11 +69,13 @@ export function PersonalDataSection({
             placeholder={t('users.form.secondLastNamePlaceholder')}
             placeholderTextColor={colors.textDisabled}
             editable={canEdit}
+            accessibilityLabel={t('users.form.secondLastName')}
           />
         </Field>
 
         <Field label={t('users.form.initialPassword')} error={errors.password}>
           <PasswordInput
+            label={t('users.form.copy.password')}
             value={state.password}
             onChangeText={actions.setPassword}
             placeholder={t('users.form.passwordHint')}
@@ -88,12 +93,15 @@ export function PersonalDataSection({
               style={styles.copyInput}
               value={state.generatedEmailPreview}
               editable={false}
+              accessibilityLabel={t('users.form.generatedEmail')}
             />
             <TouchableOpacity
               style={styles.copyButton}
               onPress={() => void actions.handleCopyValue(t('users.form.copy.email'), state.generatedEmailPreview)}
               activeOpacity={0.8}
               disabled={!state.generatedEmailPreview.trim()}
+              accessibilityRole="button"
+              accessibilityLabel={t('common.copyItemA11y', { name: t('users.form.copy.email') })}
             >
               <Ionicons name="copy-outline" size={18} color={colors.textMuted} />
             </TouchableOpacity>
@@ -116,11 +124,13 @@ export function PersonalDataSection({
           placeholder={t('users.form.fullNamePlaceholder')}
           placeholderTextColor={colors.textDisabled}
           editable={canEdit}
+          accessibilityLabel={t('users.form.fullName')}
         />
       </Field>
 
-      <Field label={t('users.form.newPassword')} error={errors.newPassword}>
+      <Field label={t('users.form.copy.newPassword')} error={errors.newPassword}>
         <PasswordInput
+          label={t('users.form.copy.newPassword')}
           value={state.newPassword}
           onChangeText={actions.setNewPassword}
           placeholder={t('users.form.newPasswordHint')}

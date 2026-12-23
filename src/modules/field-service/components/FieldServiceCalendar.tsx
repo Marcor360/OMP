@@ -8,15 +8,20 @@
  * - Soporta navegación prev/next mes
  */
 
+import { accessibilityStateProps } from '@/src/lib/accessibility-state';
+import { capitalizeFirst } from '@/src/utils/capitalize-first';
 import React, { useMemo } from 'react';
 import { View, TouchableOpacity, StyleSheet, Text } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
 import { useAppColors } from '@/src/styles';
 import { useI18n } from '@/src/i18n/index';
+import { getActiveLocale } from '@/src/i18n/active-locale';
 import {
+  formatMinutes,
   formatMinutesCompact,
   formatMonthHeader,
+  parseLocalDate,
   WEEK_HEADER_DAYS,
 } from '@/src/modules/field-service/utils/field-service-dates';
 import type { CalendarCell, CalendarMonth } from '@/src/modules/field-service/types/field-service.types';
@@ -55,17 +60,19 @@ export function FieldServiceCalendar({
           onPress={onPrevMonth}
           accessibilityLabel={t('common.datePickerPreviousMonth')}
           hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+          accessibilityRole="button"
         >
           <Ionicons name="chevron-back" size={20} color={colors.textPrimary} />
         </TouchableOpacity>
 
-        <Text style={styles.monthTitle}>{monthLabel}</Text>
+        <Text style={styles.monthTitle}>{capitalizeFirst(monthLabel)}</Text>
 
         <TouchableOpacity
           style={styles.navBtn}
           onPress={onNextMonth}
           accessibilityLabel={t('common.datePickerNextMonth')}
           hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+          accessibilityRole="button"
         >
           <Ionicons name="chevron-forward" size={20} color={colors.textPrimary} />
         </TouchableOpacity>
@@ -119,6 +126,12 @@ const DayCell = React.memo(function DayCell({
   const isDisabled = !cell.isCurrentMonth;
   const compact = formatMinutesCompact(cell.totalMinutes);
 
+  const dateLabel = parseLocalDate(cell.date).toLocaleDateString(getActiveLocale(), {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  });
+
   const handlePress = () => {
     if (isDisabled) return;
     onPress(cell.date);
@@ -133,14 +146,14 @@ const DayCell = React.memo(function DayCell({
         : 'transparent';
 
   const dayNumColor = isSelected
-    ? '#fff'
+    ? colors.onPrimary
     : cell.isToday
       ? colors.primary
       : isDisabled
         ? colors.textDisabled
         : colors.textPrimary;
 
-  const compactColor = isSelected ? '#ffffffCC' : colors.success;
+  const compactColor = isSelected ? colors.onPrimary : colors.success;
 
   return (
     <TouchableOpacity
@@ -152,8 +165,9 @@ const DayCell = React.memo(function DayCell({
       ]}
       onPress={handlePress}
       activeOpacity={isDisabled ? 1 : 0.7}
-      accessibilityLabel={`${cell.date}${cell.hasEntry ? `, ${compact}` : ''}`}
-      accessibilityState={{ selected: isSelected, disabled: isDisabled }}
+      accessibilityLabel={cell.hasEntry ? `${dateLabel}, ${formatMinutes(cell.totalMinutes)}` : dateLabel}
+      {...accessibilityStateProps({ selected: isSelected, disabled: isDisabled })}
+      accessibilityRole="button"
     >
       <Text style={[styles.dayNum, { color: dayNumColor }]}>{cell.day}</Text>
       {cell.hasEntry && compact ? (
@@ -198,7 +212,6 @@ const createStyles = (colors: ReturnType<typeof useAppColors>) =>
       fontSize: 15,
       fontWeight: '700',
       color: colors.textPrimary,
-      textTransform: 'capitalize',
     },
     weekHeader: {
       flexDirection: 'row',

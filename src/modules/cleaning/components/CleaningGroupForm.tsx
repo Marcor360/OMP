@@ -145,6 +145,7 @@ export function CleaningGroupForm({
                     borderColor: selected ? colors.primary : colors.border,
                   },
                 ]}
+                accessibilityRole="button"
               >
                 <Text
                   style={[

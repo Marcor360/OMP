@@ -3,6 +3,7 @@ import { ActivityIndicator, findNodeHandle, ScrollView, StyleSheet, TouchableOpa
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
+import { capitalizeFirst } from '@/src/utils/capitalize-first';
 import { ErrorState } from '@/src/components/common/ErrorState';
 import { LoadingState } from '@/src/components/common/LoadingState';
 import { PageHeader } from '@/src/components/layout/PageHeader';
@@ -192,13 +193,15 @@ export function MeetingDetailScreen() {
         actions={
           canManage ? (
             <View style={styles.headerActions}>
-              <TouchableOpacity style={styles.editBtn} onPress={() => router.push(`/(protected)/meetings/edit/${meeting.id}` as never)}>
+              <TouchableOpacity style={styles.editBtn} onPress={() => router.push(`/(protected)/meetings/edit/${meeting.id}` as never)} accessibilityRole="button" accessibilityLabel={t('common.edit')}>
                 <Ionicons name="pencil-outline" size={18} color={colors.primary} />
               </TouchableOpacity>
               <TouchableOpacity
                 style={[styles.deleteBtn, deleting && styles.dim]}
                 onPress={requestDeleteMeeting}
                 disabled={deleting}
+                accessibilityRole="button"
+                accessibilityLabel={t('common.delete')}
               >
                 {deleting ? (
                   <ActivityIndicator size="small" color={colors.error} />
@@ -213,7 +216,7 @@ export function MeetingDetailScreen() {
 
       <ScrollView ref={scrollViewRef} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.headerWrap}>
-          <ThemedText style={styles.headerDate}>{formatDate(meeting.meetingDate ?? meeting.startDate)}</ThemedText>
+          <ThemedText style={styles.headerDate}>{capitalizeFirst(formatDate(meeting.meetingDate ?? meeting.startDate))}</ThemedText>
           <ThemedText style={styles.headerType}>{t(meeting.type === 'midweek' ? 'meeting.type.midweek' : 'meeting.type.weekend')}</ThemedText>
         </View>
 
@@ -281,7 +284,7 @@ export function MeetingDetailScreen() {
         )}
 
         {(zoomFields.zoomLink || zoomFields.zoomMeetingId || zoomFields.zoomPasscode) ? (
-          <TouchableOpacity style={styles.zoomCopyBtn} onPress={copyZoomData} activeOpacity={0.8}>
+          <TouchableOpacity style={styles.zoomCopyBtn} onPress={copyZoomData} activeOpacity={0.8} accessibilityRole="button">
             <Ionicons name="copy-outline" size={16} color={colors.infoDark} />
             <ThemedText style={styles.zoomCopyText}>{t('meetings.detail.copyZoom')}</ThemedText>
           </TouchableOpacity>
@@ -361,7 +364,7 @@ const createStyles = (colors: AppColorSet) =>
   StyleSheet.create({
     content: { padding: 14, paddingBottom: 28, gap: 12 },
     headerWrap: { paddingHorizontal: 4, gap: 2, alignItems: 'center' },
-    headerDate: { fontSize: 20, fontWeight: '800', color: colors.textPrimary, textTransform: 'capitalize' },
+    headerDate: { fontSize: 20, fontWeight: '800', color: colors.textPrimary },
     headerType: { fontSize: 13, color: colors.textMuted, fontWeight: '600' },
     sectionCard: { borderWidth: 1, borderColor: colors.border, borderRadius: 10, backgroundColor: colors.surface, overflow: 'hidden' },
     sectionBanner: { paddingVertical: 8, paddingHorizontal: 10, alignItems: 'center' },

@@ -63,7 +63,7 @@ export function AssignmentCard({ assignment, onPress }: AssignmentCardProps) {
   };
 
   return (
-    <TouchableOpacity style={styles.card} onPress={handlePress} activeOpacity={0.8}>
+    <TouchableOpacity style={styles.card} onPress={handlePress} activeOpacity={0.8} accessibilityRole="button">
       <View style={[styles.priorityStrip, { backgroundColor: priorityColor[assignment.priority] }]} />
 
       <View style={styles.body}>

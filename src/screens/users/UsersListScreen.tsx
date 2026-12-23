@@ -205,6 +205,7 @@ export function UsersListScreen() {
               style={styles.addButton}
               onPress={() => router.push('/(protected)/users/create')}
               activeOpacity={0.8}
+              accessibilityRole="button"
             >
               <Ionicons name="add" size={20} color={colors.onPrimary} />
               <ThemedText style={styles.addButtonText}>{t('users.action.new')}</ThemedText>
@@ -266,7 +267,7 @@ export function UsersListScreen() {
               <ThemedText style={styles.loadingMoreText}>{t('users.loadingMore')}</ThemedText>
             </View>
           ) : error ? (
-            <TouchableOpacity style={styles.loadMoreError} onPress={() => void loadUsers(false)}>
+            <TouchableOpacity style={styles.loadMoreError} onPress={() => void loadUsers(false)} accessibilityRole="button">
               <ThemedText style={styles.loadMoreErrorText}>{error}</ThemedText>
               <ThemedText style={styles.retryText}>{t('common.retry')}</ThemedText>
             </TouchableOpacity>

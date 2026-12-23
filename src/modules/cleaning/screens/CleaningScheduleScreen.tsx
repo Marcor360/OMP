@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
+import { accessibilityStateProps } from '@/src/lib/accessibility-state';
 import { EmptyState } from '@/src/components/common/EmptyState';
 import { ErrorState } from '@/src/components/common/ErrorState';
 import { DatePickerModal } from '@/src/components/forms/DatePickerModal';
@@ -394,6 +395,7 @@ export function CleaningScheduleScreen() {
             style={styles.iconButton}
             onPress={() => void loadRows()}
             accessibilityLabel={t('cleaning.a11y.reloadMeetings')}
+            accessibilityRole="button"
           >
             <Ionicons name="refresh-outline" size={18} color={colors.primary} />
           </TouchableOpacity>
@@ -407,8 +409,9 @@ export function CleaningScheduleScreen() {
         ListHeaderComponent={
           <View style={styles.topStack}>
             <View style={styles.panel}>
-              <ThemedText style={styles.sectionTitle}>{t('cleaning.scheduleWorkList')}</ThemedText>
+              <ThemedText style={styles.sectionTitle} heading={2}>{t('cleaning.scheduleWorkList')}</ThemedText>
               <TextInput
+                accessibilityLabel={t('cleaning.scheduleTitlePlaceholder')}
                 style={styles.input}
                 value={title}
                 onChangeText={setTitle}
@@ -420,6 +423,7 @@ export function CleaningScheduleScreen() {
                   style={[styles.input, styles.dateInput]}
                   onPress={() => setDatePickerTarget('start')}
                   disabled={saving || publishing || rotation.rotating}
+                  accessibilityRole="button"
                 >
                   <ThemedText style={styles.dateText}>{startDate}</ThemedText>
                   <Ionicons name="calendar-outline" size={17} color={colors.primary} />
@@ -428,6 +432,7 @@ export function CleaningScheduleScreen() {
                   style={[styles.input, styles.dateInput]}
                   onPress={() => setDatePickerTarget('end')}
                   disabled={saving || publishing || rotation.rotating}
+                  accessibilityRole="button"
                 >
                   <ThemedText style={styles.dateText}>{endDate}</ThemedText>
                   <Ionicons name="calendar-outline" size={17} color={colors.primary} />
@@ -438,6 +443,7 @@ export function CleaningScheduleScreen() {
                   style={styles.secondaryButton}
                   onPress={() => void loadRows()}
                   disabled={saving || publishing || rotation.rotating}
+                  accessibilityRole="button"
                 >
                   <Ionicons name="calendar-outline" size={16} color={colors.primary} />
                   <ThemedText style={styles.secondaryButtonText}>{t('cleaning.scheduleLoadMeetings')}</ThemedText>
@@ -446,6 +452,7 @@ export function CleaningScheduleScreen() {
                   style={styles.secondaryButton}
                   onPress={handleSave}
                   disabled={saving || publishing || rotation.rotating}
+                  accessibilityRole="button"
                 >
                   <Ionicons name="save-outline" size={16} color={colors.primary} />
                   <ThemedText style={styles.secondaryButtonText}>
@@ -456,6 +463,7 @@ export function CleaningScheduleScreen() {
                   style={styles.primaryButton}
                   onPress={handlePublish}
                   disabled={saving || publishing || rotation.rotating}
+                  accessibilityRole="button"
                 >
                   <Ionicons name="cloud-upload-outline" size={16} color={colors.onPrimary} />
                   <ThemedText style={styles.primaryButtonText}>
@@ -479,6 +487,8 @@ export function CleaningScheduleScreen() {
                       selectedSchedule?.id === schedule.id && styles.scheduleChipSelected,
                     ]}
                     onPress={() => void openSchedule(schedule)}
+                    accessibilityRole="button"
+                    {...accessibilityStateProps({ selected: selectedSchedule?.id === schedule.id })}
                   >
                     <ThemedText style={styles.scheduleChipTitle} numberOfLines={1}>
                       {schedule.title}
@@ -539,6 +549,7 @@ export function CleaningScheduleScreen() {
                   style={styles.roleButton}
                   onPress={() => setExpandedMeetingId(expanded ? null : item.meetingId)}
                   disabled={rotation.rotating}
+                  accessibilityRole="button"
                 >
                   <View style={styles.roleTextWrap}>
                     <ThemedText style={styles.roleTitle}>{t('cleaning.scheduleAssignedGroup')}</ThemedText>
@@ -561,6 +572,7 @@ export function CleaningScheduleScreen() {
                         setRowGroup(item.meetingId, undefined);
                         setExpandedMeetingId(null);
                       }}
+                      accessibilityRole="button"
                     >
                       <ThemedText style={styles.groupOptionName}>{t('cleaning.scheduleUnassigned')}</ThemedText>
                     </TouchableOpacity>
@@ -572,6 +584,7 @@ export function CleaningScheduleScreen() {
                           setRowGroup(item.meetingId, group.id);
                           setExpandedMeetingId(null);
                         }}
+                        accessibilityRole="button"
                       >
                         <ThemedText style={styles.groupOptionName}>{group.name}</ThemedText>
                         <ThemedText style={styles.groupOptionMeta}>

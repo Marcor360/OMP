@@ -80,7 +80,7 @@ test('opens and navigates the assignment calendar by keyboard on a narrow screen
   await page.setViewportSize({ width: 390, height: 844 });
   await login(page, adminScenario);
   await page.goto('/assignments/create');
-  const openCalendar = page.getByRole('button', { name: 'Seleccionar fecha' });
+  const openCalendar = page.getByRole('button', { name: /^Fecha/ });
   await openCalendar.focus();
   await openCalendar.press('Enter');
 
@@ -106,7 +106,7 @@ test('keeps a draft assignment description when the connection drops and returns
   try {
     await description.fill('Borrador local sin conexión');
     await expect(description).toHaveValue('Borrador local sin conexión');
-    await expect(page.getByText('Asignacion creada correctamente.')).toHaveCount(0);
+    await expect(page.getByText('Asignación creada correctamente.')).toHaveCount(0);
   } finally {
     await context.setOffline(false);
   }
@@ -172,7 +172,7 @@ test('reports a failed assignment write and persists once after reconnecting', a
   await verifyCount(1);
 
   await description.fill('Escritura de prueba');
-  expect(await saveWithDialog()).toContain('Asignacion creada correctamente.');
+  expect(await saveWithDialog()).toContain('Asignación creada correctamente.');
   await verifyCount(1);
 });
 

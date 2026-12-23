@@ -2,6 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
 import { StyleSheet, TextInput, TouchableOpacity, View } from 'react-native';
 
+import { accessibilityStateProps } from '@/src/lib/accessibility-state';
 import { useTourTarget } from '@/src/features/guided-tour/hooks/use-tour-target';
 import { ErrorState } from '@/src/components/common/ErrorState';
 import { LoadingState } from '@/src/components/common/LoadingState';
@@ -89,7 +90,12 @@ export function TerritoriesManageScreen() {
 
   if (loading) return <LoadingState message={t('territoriesManagement.loading')} />;
   if (!appUser || !canManageAny) {
-    return <ErrorState message={t('territoriesManagement.noPermission')} />;
+    return (
+      <ScreenContainer>
+        <PageHeader title={t('territories.manageTitle')} showBack style={styles.header} />
+        <ErrorState denied message={t('territoriesManagement.noPermission')} />
+      </ScreenContainer>
+    );
   }
   if (error) return <ErrorState message={error} />;
 
@@ -224,7 +230,7 @@ function TabButton({ label, active, onPress }: { label: string; active: boolean;
   const colors = useAppColors();
   const styles = createStyles(colors);
   return (
-    <TouchableOpacity style={[styles.tabButton, active && styles.tabButtonActive]} onPress={onPress}>
+    <TouchableOpacity style={[styles.tabButton, active && styles.tabButtonActive]} onPress={onPress} accessibilityRole="button" {...accessibilityStateProps({ selected: active })}>
       <ThemedText style={[styles.tabText, active && styles.tabTextActive]}>{label}</ThemedText>
     </TouchableOpacity>
   );
@@ -251,13 +257,13 @@ function TerritoryCatalogSection({
   const descriptionTooLong = draft.description.length > TERRITORY_DESCRIPTION_MAX_LENGTH;
 
   if (!canManage) {
-    return <ErrorState message={t('territoriesManagement.catalogNoPermission')} />;
+    return <ErrorState denied message={t('territoriesManagement.catalogNoPermission')} />;
   }
 
   return (
     <View style={styles.stack}>
       <View style={styles.section}>
-        <ThemedText style={styles.sectionTitle}>
+        <ThemedText style={styles.sectionTitle} heading={2}>
           {draft.id
             ? t('territoriesManagement.editTerritory')
             : t('territoriesManagement.newTerritory')}
@@ -267,6 +273,7 @@ function TerritoryCatalogSection({
           value={draft.number}
           onChangeText={(number) => setDraft((current) => ({ ...current, number }))}
           placeholder={t('territories.number')}
+          accessibilityLabel={t('territories.number')}
           placeholderTextColor={colors.textDisabled}
           keyboardType="number-pad"
           editable={!draft.id}
@@ -276,6 +283,7 @@ function TerritoryCatalogSection({
           value={draft.description}
           onChangeText={(description) => setDraft((current) => ({ ...current, description }))}
           placeholder={t('territories.description')}
+          accessibilityLabel={t('territories.description')}
           placeholderTextColor={colors.textDisabled}
           multiline
           maxLength={TERRITORY_DESCRIPTION_MAX_LENGTH + 20}
@@ -290,6 +298,7 @@ function TerritoryCatalogSection({
             await onSave(draft);
             setDraft(emptyTerritoryDraft());
           }}
+          accessibilityRole="button"
         >
           <Ionicons name="save-outline" size={18} color={colors.onPrimary} />
           <ThemedText style={styles.primaryButtonText}>
@@ -308,10 +317,10 @@ function TerritoryCatalogSection({
               <ThemedText style={styles.cardSubtitle}>{territory.description}</ThemedText>
             </View>
             <View style={styles.cardActions}>
-              <TouchableOpacity style={styles.iconButton} onPress={() => setDraft({ id: territory.id, number: String(territory.number), description: territory.description })}>
+              <TouchableOpacity style={styles.iconButton} onPress={() => setDraft({ id: territory.id, number: String(territory.number), description: territory.description })} accessibilityRole="button" accessibilityLabel={t('common.editItemA11y', { name: t('territories.itemTitle', { number: territory.number }) })}>
                 <Ionicons name="create-outline" size={18} color={colors.primary} />
               </TouchableOpacity>
-              <TouchableOpacity style={styles.iconButton} onPress={() => void onDeactivate(territory.id)}>
+              <TouchableOpacity style={styles.iconButton} onPress={() => void onDeactivate(territory.id)} accessibilityRole="button" accessibilityLabel={t('common.archiveItemA11y', { name: t('territories.itemTitle', { number: territory.number }) })}>
                 <Ionicons name="archive-outline" size={18} color={colors.error} />
               </TouchableOpacity>
             </View>
@@ -347,7 +356,7 @@ function GroupsSection({
   const assistant = users.find((user) => user.uid === draft.assistantUserId);
 
   if (!canManage) {
-    return <ErrorState message={t('territoriesManagement.groupsNoPermission')} />;
+    return <ErrorState denied message={t('territoriesManagement.groupsNoPermission')} />;
   }
 
   const selectedIds = picker === 'captain'
@@ -371,7 +380,7 @@ function GroupsSection({
   return (
     <View style={styles.stack}>
       <View style={styles.section}>
-        <ThemedText style={styles.sectionTitle}>
+        <ThemedText style={styles.sectionTitle} heading={2}>
           {draft.id
             ? t('territoriesManagement.editGroup')
             : t('territoriesManagement.newGroup')}
@@ -381,6 +390,7 @@ function GroupsSection({
           value={draft.number}
           onChangeText={(number) => setDraft((current) => ({ ...current, number }))}
           placeholder={t('territoriesManagement.groupNumber')}
+          accessibilityLabel={t('territoriesManagement.groupNumber')}
           placeholderTextColor={colors.textDisabled}
           keyboardType="number-pad"
         />
@@ -420,6 +430,7 @@ function GroupsSection({
             const saved = await onSave(draft);
             if (saved) setDraft(emptyGroupDraft());
           }}
+          accessibilityRole="button"
         >
           <Ionicons name="save-outline" size={18} color={colors.onPrimary} />
           <ThemedText style={styles.primaryButtonText}>
@@ -450,10 +461,12 @@ function GroupsSection({
                   assistantUserId: group.assistantUserId ?? '',
                   memberIds: group.memberIds,
                 })}
+                accessibilityRole="button"
+                accessibilityLabel={t('common.editItemA11y', { name: group.name })}
               >
                 <Ionicons name="create-outline" size={18} color={colors.primary} />
               </TouchableOpacity>
-              <TouchableOpacity style={styles.iconButton} onPress={() => void onDeactivate(group.id)}>
+              <TouchableOpacity style={styles.iconButton} onPress={() => void onDeactivate(group.id)} accessibilityRole="button" accessibilityLabel={t('common.archiveItemA11y', { name: group.name })}>
                 <Ionicons name="archive-outline" size={18} color={colors.error} />
               </TouchableOpacity>
             </View>
@@ -606,7 +619,7 @@ function MonthlyAssignmentSection({
   );
 
   if (!canManage) {
-    return <ErrorState message={t('territoriesManagement.assignNoPermission')} />;
+    return <ErrorState denied message={t('territoriesManagement.assignNoPermission')} />;
   }
 
   const toggle = (items: string[], territoryId: string) =>
@@ -649,7 +662,7 @@ function MonthlyAssignmentSection({
   return (
     <View style={styles.stack}>
       <View style={styles.section}>
-        <ThemedText style={styles.sectionTitle}>
+        <ThemedText style={styles.sectionTitle} heading={2}>
           {t('territoriesManagement.tabs.monthly')}
         </ThemedText>
         <ThemedText style={styles.cardSubtitle}>
@@ -680,6 +693,7 @@ function MonthlyAssignmentSection({
         style={[styles.primaryButton, saving && styles.disabledButton]}
         disabled={saving}
         onPress={() => void onSave(buildTargets())}
+        accessibilityRole="button"
       >
         <Ionicons name="calendar-outline" size={18} color={colors.onPrimary} />
         <ThemedText style={styles.primaryButtonText}>
@@ -707,7 +721,7 @@ function AssignmentPicker({
   const styles = createStyles(colors);
   return (
     <View style={styles.section}>
-      <ThemedText style={styles.sectionTitle}>{title}</ThemedText>
+      <ThemedText style={styles.sectionTitle} heading={2}>{title}</ThemedText>
       <View style={styles.chipWrap}>
         {territories.map((territory) => {
           const selected = selectedIds.includes(territory.id);
@@ -718,6 +732,8 @@ function AssignmentPicker({
               style={[styles.chip, selected && styles.chipActive, disabled && styles.disabledButton]}
               disabled={disabled}
               onPress={() => onToggle(territory.id)}
+              accessibilityRole="button"
+              {...accessibilityStateProps({ selected: selected })}
             >
               <ThemedText style={[styles.chipText, selected && styles.chipTextActive]}>
                 {buildTerritoryId(territory.number).replace('territory_', '#')}

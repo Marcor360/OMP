@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
+import { capitalizeFirst } from '@/src/utils/capitalize-first';
 import { ThemedText } from '@/src/components/themed-text';
 import { useI18n } from '@/src/i18n';
 import { getActiveLocale } from '@/src/i18n/active-locale';
@@ -64,7 +65,7 @@ export function MyOutgoingTalksCard({ congregationId, uid, reloadToken }: Props)
             time: talk.talkTime,
             congregation: talk.destinationCongregationName,
           })}>
-            <ThemedText style={styles.date}>{formatTalkDate(talk.talkDate)} · {talk.talkTime}</ThemedText>
+            <ThemedText style={styles.date}>{capitalizeFirst(formatTalkDate(talk.talkDate))} · {talk.talkTime}</ThemedText>
             <ThemedText style={styles.muted}>{talk.destinationCongregationName}</ThemedText>
           </View>
         ))
@@ -87,6 +88,6 @@ const createStyles = (colors: AppColorSet) =>
     heading: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     title: { fontSize: 16, fontWeight: '700', color: colors.textPrimary },
     row: { gap: 2 },
-    date: { fontSize: 14, fontWeight: '600', color: colors.textPrimary, textTransform: 'capitalize' },
+    date: { fontSize: 14, fontWeight: '600', color: colors.textPrimary },
     muted: { fontSize: 13, color: colors.textMuted },
   });

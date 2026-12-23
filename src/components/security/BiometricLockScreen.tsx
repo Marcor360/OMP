@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
+import { accessibilityStateProps } from '@/src/lib/accessibility-state';
 import { AuthButton } from '@/src/components/auth/AuthButton';
 import { AuthShell } from '@/src/components/auth/AuthShell';
 import { ThemedText } from '@/src/components/themed-text';
@@ -113,7 +114,7 @@ export function BiometricLockScreen() {
             disabled={isChecking}
             accessibilityRole="button"
             accessibilityLabel={unlockLabel}
-            accessibilityState={{ disabled: isChecking, busy: isChecking }}
+            {...accessibilityStateProps({ disabled: isChecking, busy: isChecking })}
           >
             <View style={styles.unlockIcon}>
               {isChecking ? (

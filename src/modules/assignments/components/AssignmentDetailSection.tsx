@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { useCongregationName } from '@/src/hooks/use-congregation-name';
 import { ThemedText } from '@/src/components/themed-text';
 import {
   Assignment,
@@ -27,6 +28,7 @@ export function AssignmentDetailSection({ assignment }: AssignmentDetailSectionP
   const colors = useAppColors();
   const styles = createStyles(colors);
   const { formatDateTime, t } = useI18n();
+  const congregationName = useCongregationName(assignment.congregationId);
 
   const assignedPeople = useMemo(
     () => assignment.assignedUsers.map((person) => person.name).join(', ') || t('assignments.detailSection.unassigned'),
@@ -43,7 +45,7 @@ export function AssignmentDetailSection({ assignment }: AssignmentDetailSectionP
         label={t('assignments.detailSection.date')}
         value={formatAssignmentDate(assignment.date, t, formatDateTime)}
       />
-      <InfoRow label={t('assignments.detailSection.congregation')} value={assignment.congregationId} />
+      <InfoRow label={t('assignments.detailSection.congregation')} value={congregationName} />
       <InfoRow label={t('assignments.detailSection.assignedPeople')} value={assignedPeople} />
 
       {showMeetingMeta ? (
