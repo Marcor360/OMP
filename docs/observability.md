@@ -34,18 +34,3 @@ escribe el detalle únicamente en desarrollo. Antes de enviar errores de cliente
 a un proveedor externo se debe aprobar el proveedor, el aviso de privacidad, la
 retención y una lista de campos permitidos. Nunca enviar perfiles, rutas con
 identificadores, tokens ni textos de notificaciones.
-
-## Métricas de uso
-
-`recordHourlyUsage` corre cada hora en punto (hora de México) y guarda en `usageDaily/{AAAA-MM-DD}` cuántas personas usaron OMP en la hora anterior, por congregación:
-
-```ts
-{ date: '2026-12-22'; timeZone: 'America/Mexico_City'; hours: { '19': { [congregationId]: number } } }
-```
-
-- Cuenta a quien renovó su sesión en esa hora (`lastRefreshTime` de Firebase Auth). El cliente no envía nada y no se guarda qué persona fue.
-- Una hora sin uso se guarda como `{}`; una hora ausente no se midió. No hay historial anterior al despliegue.
-- El token dura una hora: quien vuelve antes de que venza cuenta solo en la hora en que se renovó.
-- Auth solo conserva la última renovación: quien renueva otra vez entre la hora en punto y la lectura no cuenta en la hora anterior. Son totales aproximados. Una hora ya medida no se recalcula.
-- Costo por hora: una lectura del documento del día, una de `users` por persona activa y una escritura.
-- Los clientes no tienen acceso a la colección: la lee el panel administrativo con Admin SDK.

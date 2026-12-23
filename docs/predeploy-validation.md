@@ -15,7 +15,6 @@ npm run validate
 - After Functions deploy, confirm these functions exist:
   - `scheduledLegacyRootNotificationsMigration`
   - `scheduledDashboardSummaryRefresh`
-  - `recordHourlyUsage`
   - `refreshDashboardSummaryForCurrentCongregation`
   - `sendExpoPushOnNotificationCreated`
 

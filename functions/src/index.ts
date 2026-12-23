@@ -70,8 +70,6 @@ export {
   scheduledEventsCleanup,
 } from './events.js';
 
-export { recordHourlyUsage } from "./usage-metrics.js";
-
 export {
   scheduledDataCleanup,
 } from "./maintenance/scheduled-data-cleanup.js";
