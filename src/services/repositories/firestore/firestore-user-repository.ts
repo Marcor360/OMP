@@ -1,17 +1,20 @@
 import {
+  deleteField,
   documentId,
   getDocs,
   limit,
   onSnapshot,
   orderBy,
   query as firestoreQuery,
+  runTransaction,
+  serverTimestamp,
   startAfter,
   where,
   type QueryDocumentSnapshot,
 } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 
-import { functions } from '@/src/lib/firebase/app';
+import { db, functions } from '@/src/lib/firebase/app';
 import { isFirebaseErrorCode } from '@/src/lib/firebase/errors';
 import {
   userDocRef,
@@ -307,6 +310,18 @@ export const firestoreUserRepository: UserRepository = {
       return { users, cursor: null, hasMore: false, total: users.length };
     }
   },
+
+  // Una transacción falla sin conexión, en vez de dejar el cambio en espera sin avisar.
+  updateOwnPhone: (uid, phone) =>
+    runTransaction(db, async (transaction) => {
+      transaction.update(userDocRef(uid), {
+        phone: phone ?? deleteField(),
+        updatedAt: serverTimestamp(),
+        updatedBy: uid,
+        updatedByName: deleteField(),
+        updatedByEmail: deleteField(),
+      });
+    }),
 
   subscribeToUser: (
     uid: string,

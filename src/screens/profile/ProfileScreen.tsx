@@ -13,6 +13,7 @@ import { getServiceAssignmentLabel } from '@/src/utils/users/user-labels';
 import { StatusBadge, useStatusColors } from '@/src/components/common/StatusBadge';
 import { ThemedText } from '@/src/components/themed-text';
 import { useUser } from '@/src/context/user-context';
+import { PhoneRow } from '@/src/screens/profile/PhoneRow';
 import { useAuth } from '@/src/context/auth-context';
 import { type AppTranslationKey, useI18n } from '@/src/i18n/index';
 import { getCongregationDisplayName } from '@/src/services/congregations/congregations-service';
@@ -156,7 +157,7 @@ export function ProfileScreen() {
         <ProfileSection title={t('profile.section.personal')} tourTarget="profile.personal">
           <InfoRow icon="person-outline" label={t('profile.field.name')} value={appUser?.displayName ?? '--'} />
           <InfoRow icon="mail-outline" label={t('profile.field.email')} value={appUser?.email ?? '--'} />
-          <InfoRow icon="call-outline" label={t('profile.field.phone')} value={appUser?.phone ?? '--'} />
+          {appUser ? <PhoneRow uid={appUser.uid} phone={appUser.phone} /> : null}
           <InfoRow icon="shield-checkmark-outline" label={t('profile.field.ompAccess')} value={appUser ? t(roleKey[appUser.role]) : '--'} />
           <InfoRow icon="pulse-outline" label={t('profile.field.status')} value={appUser ? t(statusKey[appUser.status]) : '--'} />
         </ProfileSection>
