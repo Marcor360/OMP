@@ -18,6 +18,23 @@ En Cloud Logging se pueden crear métricas basadas en el filtro
 `jsonPayload.metric="notifications.push_dispatch_worker"` y alertas para
 duración anormal, procesados acumulados en cola o errores de Functions.
 
+## Métricas de tareas y cobros
+
+También registran `operational_metric` con `processed`, `failed` y `durationMs`:
+
+| `metric` | Cuenta |
+| --- | --- |
+| `billing.stripe_webhook` | Un evento de Stripe por registro |
+| `billing.payment_reminders` | Congregaciones avisadas |
+| `notifications.meeting_reminders` | Reuniones revisadas |
+| `notifications.territory_reminders` | Avisos escritos |
+| `dashboard.summary_refresh` | Resúmenes actualizados |
+| `maintenance.territories_cleanup` | Asignaciones vencidas borradas |
+
+Un fallo en una congregación se registra como `ERROR` y no detiene a las demás.
+Para alertar basta el filtro
+`jsonPayload.message="operational_metric" AND jsonPayload.failed>0`.
+
 ## Lecturas Firestore
 
 El cliente registra origen de caché y ciclo de listeners solo en desarrollo con

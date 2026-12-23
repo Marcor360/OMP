@@ -711,12 +711,13 @@ La aplicación está en beta avanzada. El código contiene flujos productivos, p
 
 ### Pendiente de despliegue
 
-Los cambios del 21 de diciembre de 2026 (#19 a #35) están en `main` pero no en producción. El script de despliegue exige `OMP_DEPLOY_PROJECT=ormeprassig-public` y `OMP_ALLOW_PRODUCTION_DEPLOY=1`. Orden obligatorio:
+Los cambios fusionados en `main` no llegan solos a producción. El script de despliegue exige `OMP_DEPLOY_PROJECT=ormeprassig-public` y `OMP_ALLOW_PRODUCTION_DEPLOY=1`. Orden obligatorio:
 
-1. `npm run deploy:rules`: reglas e índices nuevos (`hospitalitySchedules` y `cleaningSchedules` por `endDate`, lectura de salidas propias).
-2. Esperar a que los índices nuevos aparezcan como **Habilitado** en la consola de Firestore.
-3. `npm run deploy:functions`: publicación transaccional, conflictos con quien preside, borradores con versión y `getPlanningHealthByManager`.
-4. Publicar la app (web y EAS). La tarjeta de planificación necesita la Function nueva, y la de salidas propias necesita las reglas nuevas.
+1. En el portal de clientes de Stripe, permitir el cambio de plan entre `omp_80`, `omp_150` y `omp_250`: el código ya no abre una segunda suscripción.
+2. Índices y borrado automático (TTL): `node scripts/firebase-deploy-retry.js --only firestore:indexes`. Esperar a que aparezcan como **Habilitado**.
+3. `npm run deploy:functions`.
+4. `npm run deploy:rules`.
+5. Publicar la web y después las apps (EAS).
 
 ### Antes de cada release
 

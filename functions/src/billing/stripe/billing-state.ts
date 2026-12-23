@@ -47,6 +47,8 @@ export type PrivateBillingState = {
   lastInvoiceUrl?: string | null;
   lastStripeEventId?: string;
   lastStripeEventAt?: Timestamp;
+  lastSubscriptionEventAt?: Timestamp;
+  lastInvoiceEventAt?: Timestamp | null;
 };
 
 export type CheckoutPayload = {
@@ -232,34 +234,78 @@ export const getBillingAccessUpdate = (
   };
 };
 
+type BillingEventSource = 'subscription' | 'invoice';
+type BillingEvent = Pick<StripeWebhookEvent, 'id' | 'created'>;
+
+const EVENT_CLOCK = {
+  subscription: 'lastSubscriptionEventAt',
+  invoice: 'lastInvoiceEventAt',
+} as const;
+
 /**
- * Stripe no garantiza el orden de entrega y los reintentos llegan tarde. Un
- * evento atrasado, o de una suscripcion que ya no es la vigente, solo pasa al
- * historial y no cambia el acceso de la congregacion.
+ * Stripe no garantiza el orden de entrega y los reintentos llegan tarde.
+ * - `apply`: es lo mas reciente; cambia el acceso y sus datos.
+ * - `details`: otro tipo de evento mas nuevo ya fijo el acceso, pero este trae
+ *   los datos mas recientes de su tipo (periodo y plan, o ultima factura).
+ * - `ignore`: atrasado, o de una suscripcion que ya no es la vigente.
  */
-export const isStaleBillingEvent = (params: {
+export const resolveBillingEventEffect = (params: {
   billing: BillingState | undefined;
   privateBilling: PrivateBillingState | undefined;
+  source: BillingEventSource;
   subscriptionId: string | null;
   status: string;
-  event?: Pick<StripeWebhookEvent, 'created'>;
-}): boolean => {
-  const { billing, privateBilling, subscriptionId, status, event } = params;
+  event?: BillingEvent;
+}): 'apply' | 'details' | 'ignore' => {
+  const { billing, privateBilling, source, subscriptionId, status, event } = params;
   const currentSubscriptionId = privateBilling?.stripeSubscriptionId;
-  if (!currentSubscriptionId) return false;
+  if (!currentSubscriptionId) return 'apply';
 
-  const lastEventAt = toMillis(privateBilling.lastStripeEventAt);
-  if (event && lastEventAt !== null && getEventTimestamp(event).toMillis() < lastEventAt) return true;
-
+  const isOlderThan = (clock: Timestamp | null | undefined): boolean => {
+    const clockMillis = toMillis(clock);
+    return !!event && clockMillis !== null && getEventTimestamp(event).toMillis() < clockMillis;
+  };
   const currentStatus = billing?.status ?? '';
   const currentEnded = ENDED_BILLING_STATUSES.has(currentStatus);
-  if (currentSubscriptionId !== subscriptionId) {
-    return !currentEnded && !OPEN_BILLING_STATUSES.has(status);
-  }
-  if (currentEnded) return !ENDED_BILLING_STATUSES.has(status);
 
+  if (currentSubscriptionId !== subscriptionId) {
+    // Tras una cancelacion, la suscripcion nueva manda aunque su evento sea anterior.
+    if (currentEnded) return 'apply';
+    return OPEN_BILLING_STATUSES.has(status) && !isOlderThan(privateBilling.lastStripeEventAt)
+      ? 'apply'
+      : 'ignore';
+  }
+
+  if (isOlderThan(privateBilling[EVENT_CLOCK[source]])) return 'ignore';
+  if (ENDED_BILLING_STATUSES.has(status)) return 'apply';
+  if (currentEnded) return 'ignore';
   // 'incomplete' solo es el estado inicial de una suscripcion.
-  return status === 'incomplete' && ['active', 'trialing', 'past_due', 'unpaid'].includes(currentStatus);
+  if (status === 'incomplete' && ['active', 'trialing', 'past_due', 'unpaid'].includes(currentStatus)) {
+    return 'ignore';
+  }
+  return isOlderThan(privateBilling.lastStripeEventAt) ? 'details' : 'apply';
+};
+
+/** Fechas del ultimo evento aplicado. Nunca retroceden, salvo al cambiar de suscripcion. */
+export const getEventClockUpdate = (
+  source: BillingEventSource,
+  privateBilling: PrivateBillingState | undefined,
+  subscriptionId: string | null,
+  event?: BillingEvent
+): Record<string, unknown> => {
+  if (!event) return {};
+  const eventAt = getEventTimestamp(event);
+  const replaced = !!privateBilling?.stripeSubscriptionId && privateBilling.stripeSubscriptionId !== subscriptionId;
+  if (replaced) {
+    return { lastInvoiceEventAt: null, [EVENT_CLOCK[source]]: eventAt, lastStripeEventAt: eventAt };
+  }
+  const statusClock = privateBilling?.lastStripeEventAt;
+  const statusClockMillis = toMillis(statusClock);
+  return {
+    [EVENT_CLOCK[source]]: eventAt,
+    lastStripeEventAt:
+      statusClockMillis !== null && statusClockMillis > eventAt.toMillis() ? statusClock : eventAt,
+  };
 };
 
 export const resolveSubscriptionId = (value: unknown): string | null => {
@@ -385,7 +431,8 @@ const subscriptionToBillingUpdate = (
   subscription: Record<string, unknown>,
   fallback?: Partial<BillingState> & Partial<PrivateBillingState>,
   existingBilling?: BillingState,
-  event?: Pick<StripeWebhookEvent, 'id' | 'created'>
+  event?: BillingEvent,
+  updatesAccess = true
 ): { publicUpdate: Record<string, unknown>; privateUpdate: Record<string, unknown> } => {
   const period = getSubscriptionPeriod(subscription);
   const price = getSubscriptionItems(subscription)[0]?.price;
@@ -406,7 +453,6 @@ const subscriptionToBillingUpdate = (
     publicUpdate: {
       'billing.enabled': true,
       'billing.provider': 'stripe',
-      'billing.status': status,
       'billing.billingDay': BILLING_DAY,
       'billing.billingCycle': BILLING_CYCLE,
       'billing.planKey': planKey ?? null,
@@ -417,14 +463,15 @@ const subscriptionToBillingUpdate = (
       'billing.nextPaymentDate': period.end,
       'billing.cancelAtPeriodEnd': subscription.cancel_at_period_end === true,
       'billing.updatedAt': FieldValue.serverTimestamp(),
-      ...getBillingAccessUpdate(status, existingBilling, getEventTimestamp(event)),
+      ...(updatesAccess
+        ? { 'billing.status': status, ...getBillingAccessUpdate(status, existingBilling, getEventTimestamp(event)) }
+        : {}),
     },
     privateUpdate: {
       stripePriceId: priceId,
       stripeCustomerId: resolveCustomerId(subscription.customer),
       stripeSubscriptionId: subscriptionId,
       lastStripeEventId: event?.id ?? fallback?.lastStripeEventId ?? null,
-      ...(event ? { lastStripeEventAt: getEventTimestamp(event) } : {}),
       updatedAt: FieldValue.serverTimestamp(),
     },
   };
@@ -461,14 +508,17 @@ export const updateCongregationFromSubscription = async (
     }
 
     const billing = (snap.data() as Record<string, unknown>).billing as BillingState | undefined;
-    const stale = isStaleBillingEvent({
+    const privateBilling = privateSnap.data() as PrivateBillingState | undefined;
+    const subscriptionId = asTrimmedString(subscription.id);
+    const effect = resolveBillingEventEffect({
       billing,
-      privateBilling: privateSnap.data() as PrivateBillingState | undefined,
-      subscriptionId: asTrimmedString(subscription.id),
+      privateBilling,
+      source: 'subscription',
+      subscriptionId,
       status: asTrimmedString(subscription.status) ?? 'unknown',
       event,
     });
-    if (stale) {
+    if (effect === 'ignore') {
       logger.info('[billing] stale subscription event ignored', { congregationId, eventId: event?.id });
       return congregationId;
     }
@@ -477,11 +527,16 @@ export const updateCongregationFromSubscription = async (
       subscription,
       fallback,
       billing,
-      event
+      event,
+      effect === 'apply'
     );
     // Las claves 'billing.*' solo son rutas anidadas en update(); set() las guardaria literales.
     transaction.update(ref, publicUpdate);
-    transaction.set(privateRef, privateUpdate, { merge: true });
+    transaction.set(
+      privateRef,
+      { ...privateUpdate, ...getEventClockUpdate('subscription', privateBilling, subscriptionId, event) },
+      { merge: true }
+    );
     return congregationId;
   });
 };

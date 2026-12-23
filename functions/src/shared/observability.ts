@@ -8,12 +8,19 @@ import { logger } from 'firebase-functions/v2';
  */
 export type OperationalMetric =
   | 'notifications.push_dispatch_worker'
-  | 'notifications.push_receipts_worker';
+  | 'notifications.push_receipts_worker'
+  | 'notifications.meeting_reminders'
+  | 'notifications.territory_reminders'
+  | 'billing.stripe_webhook'
+  | 'billing.payment_reminders'
+  | 'dashboard.summary_refresh'
+  | 'maintenance.territories_cleanup';
 
 type MetricValues = {
   durationMs: number;
   processed: number;
   recovered?: number;
+  failed?: number;
 };
 
 const asNonNegativeInteger = (value: number): number =>
@@ -25,5 +32,6 @@ export const logOperationalMetric = (metric: OperationalMetric, values: MetricVa
     durationMs: asNonNegativeInteger(values.durationMs),
     processed: asNonNegativeInteger(values.processed),
     ...(values.recovered === undefined ? {} : { recovered: asNonNegativeInteger(values.recovered) }),
+    ...(values.failed === undefined ? {} : { failed: asNonNegativeInteger(values.failed) }),
   });
 };

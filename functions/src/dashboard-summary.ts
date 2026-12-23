@@ -4,6 +4,8 @@ import { logger } from "firebase-functions/v2";
 import { onSchedule } from "firebase-functions/v2/scheduler";
 import { getVisibleListedUsers, isActiveUserListRecord, sanitizeUserForList } from "./users/list-sanitizers.js";
 import { listCongregationUserDocs } from "./users/assignment-uniqueness.js";
+import { isCongregationAccessBlocked } from "./shared/congregation-access.js";
+import { logOperationalMetric } from "./shared/observability.js";
 import { assertCongregationAccess } from "./users/authorization.js";
 
 const REGION = "us-central1";
@@ -202,7 +204,8 @@ export const refreshDashboardSummaryForCurrentCongregation = onCall(
 
 export const scheduledDashboardSummaryRefresh = onSchedule(
   {
-    schedule: "every 60 minutes",
+    // Cada actualizacion relee usuarios, reuniones y asignaciones: no se hace de madrugada.
+    schedule: "0 6-22 * * *",
     timeZone: TIME_ZONE,
     region: REGION,
     timeoutSeconds: 540,
@@ -210,6 +213,9 @@ export const scheduledDashboardSummaryRefresh = onSchedule(
     maxInstances: 1,
   },
   async () => {
+    const startedAt = Date.now();
+    let processed = 0;
+    let failed = 0;
     const db = getFirestore();
     const congregationsSnap = await db
       .collection("congregations")
@@ -218,14 +224,18 @@ export const scheduledDashboardSummaryRefresh = onSchedule(
       .get();
 
     for (const congregationDoc of congregationsSnap.docs) {
+      if (isCongregationAccessBlocked(congregationDoc.data())) continue;
       try {
         await refreshDashboardSummary(congregationDoc.id);
+        processed += 1;
       } catch (error) {
+        failed += 1;
         logger.error("Failed to refresh dashboard summary", {
           congregationId: congregationDoc.id,
           error,
         });
       }
     }
+    logOperationalMetric("dashboard.summary_refresh", { durationMs: Date.now() - startedAt, processed, failed });
   }
 );

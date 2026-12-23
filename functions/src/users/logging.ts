@@ -44,7 +44,6 @@ export const logCreateUserFailure = (
       ? {
         keys: Object.keys(raw),
         role: raw.role,
-        gender: raw.gender,
         servicePosition: raw.servicePosition,
         serviceDepartment: raw.serviceDepartment,
         serviceAssignments: rawAssignments,

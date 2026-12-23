@@ -116,7 +116,12 @@ billingExemption: {
 
 Si `billingExemption.exempt` es `true`, no se inicia Checkout, no se bloquea acceso y no se envian recordatorios. El cliente muestra estado exento y `billing` conserva el ultimo estado de Stripe para cuando termine la exencion. `billingExemption` guarda `grantedBy` y `grantedAt`, y cada cambio queda en `changeLogs`.
 
-Stripe no garantiza el orden de los eventos. `private/billing.lastStripeEventAt` guarda la fecha del ultimo aplicado: uno anterior, o de una suscripcion que ya no es la vigente, solo pasa al historial. Un evento que quedo a medias se retoma con el reintento de Stripe pasados 5 minutos.
+Stripe no garantiza el orden de los eventos. `private/billing` guarda la fecha del ultimo evento aplicado: `lastStripeEventAt` (el que fijo el acceso), `lastSubscriptionEventAt` y `lastInvoiceEventAt`.
+
+- Uno anterior al ultimo de su tipo, o de una suscripcion que ya no es la vigente, solo pasa al historial.
+- Uno anterior al que fijo el acceso, pero el mas reciente de su tipo, actualiza sus datos (periodo y plan, o ultima factura) sin cambiar el acceso.
+
+Un evento que quedo a medias se retoma con el reintento de Stripe pasados 5 minutos.
 
 Historial de eventos Stripe:
 

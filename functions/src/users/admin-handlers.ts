@@ -458,17 +458,6 @@ export const updateUserByAdmin = onCall(
       requesterUid,
       targetUid: payload.uid,
       updatedKeys: Object.keys(docUpdates),
-      persisted: {
-        role: updatedData?.role,
-        servicePosition: updatedData?.servicePosition,
-        serviceDepartment: updatedData?.serviceDepartment,
-        serviceAssignmentsCount: Array.isArray(updatedData?.serviceAssignments)
-          ? updatedData.serviceAssignments.length
-          : 0,
-        privileges: updatedData?.privileges,
-        isElder: updatedData?.isElder,
-        isMinisterialServant: updatedData?.isMinisterialServant,
-      },
     });
 
     return {

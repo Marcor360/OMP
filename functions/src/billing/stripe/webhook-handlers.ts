@@ -11,6 +11,7 @@ import {
   WEBHOOK_EVENTS_COLLECTION,
   type WebhookClaimResult,
 } from '../webhook-idempotency.js';
+import { logOperationalMetric } from '../../shared/observability.js';
 import { getBillingReminderTargets } from './authorization.js';
 import {
   asTrimmedString,
@@ -18,12 +19,13 @@ import {
   getBillingAccessUpdate,
   getCongregationPrivateBillingRef,
   getCongregationRef,
+  getEventClockUpdate,
   getEventTimestamp,
   getInvoiceUrl,
   getObjectMetadata,
   getSubscriptionItems,
-  isStaleBillingEvent,
   readPrivateBilling,
+  resolveBillingEventEffect,
   resolveCustomerId,
   resolveSubscriptionId,
   getInvoiceSubscriptionId,
@@ -83,7 +85,7 @@ const handleInvoiceStatus = async (
   status: 'active' | 'past_due' | 'payment_action_required',
   lastPaymentStatus: 'paid' | 'payment_failed' | 'action_required',
   event?: Pick<StripeWebhookEvent, 'id' | 'created'>
-): Promise<{ congregationId: string; applied: boolean } | null> => {
+): Promise<{ congregationId: string; paymentPending: boolean } | null> => {
   const subscriptionId = getInvoiceSubscriptionId(invoice);
   if (!subscriptionId) return null;
   const congregationId = await findCongregationBySubscription(subscriptionId);
@@ -105,23 +107,27 @@ const handleInvoiceStatus = async (
     const existingBilling = (snap.data() as Record<string, unknown>).billing as
       | BillingState
       | undefined;
-    const stale = isStaleBillingEvent({
+    const privateBilling = privateSnap.data() as PrivateBillingState | undefined;
+    const effect = resolveBillingEventEffect({
       billing: existingBilling,
-      privateBilling: privateSnap.data() as PrivateBillingState | undefined,
+      privateBilling,
+      source: 'invoice',
       subscriptionId,
       status,
       event,
     });
-    if (stale) {
+    if (effect === 'ignore') {
       logger.info('[billing] stale invoice event ignored', { congregationId, eventId: event?.id });
-      return { congregationId, applied: false };
+      return { congregationId, paymentPending: false };
     }
 
-    transaction.update(ref, {
-      'billing.status': status,
-      'billing.updatedAt': FieldValue.serverTimestamp(),
-      ...getBillingAccessUpdate(status, existingBilling, getEventTimestamp(event)),
-    });
+    if (effect === 'apply') {
+      transaction.update(ref, {
+        'billing.status': status,
+        'billing.updatedAt': FieldValue.serverTimestamp(),
+        ...getBillingAccessUpdate(status, existingBilling, getEventTimestamp(event)),
+      });
+    }
     transaction.set(
       privateRef,
       {
@@ -129,12 +135,13 @@ const handleInvoiceStatus = async (
         lastInvoiceId: asTrimmedString(invoice.id),
         lastInvoiceUrl: getInvoiceUrl(invoice),
         lastStripeEventId: event?.id ?? null,
-        ...(event ? { lastStripeEventAt: getEventTimestamp(event) } : {}),
+        ...getEventClockUpdate('invoice', privateBilling, subscriptionId, event),
         updatedAt: FieldValue.serverTimestamp(),
       },
       { merge: true }
     );
-    return { congregationId, applied: true };
+    const currentStatus = effect === 'apply' ? status : existingBilling?.status ?? '';
+    return { congregationId, paymentPending: !['active', 'trialing'].includes(currentStatus) };
   });
 };
 
@@ -364,6 +371,10 @@ export const stripeWebhook = onRequest(
       return;
     }
 
+    const startedAt = Date.now();
+    const logMetric = (failed: number) => logOperationalMetric('billing.stripe_webhook', {
+      durationMs: Date.now() - startedAt, processed: 1, failed,
+    });
     try {
       let congregationId: string | null = null;
       const eventObject: Record<string, unknown> = { ...event.data.object };
@@ -383,7 +394,7 @@ export const stripeWebhook = onRequest(
             ? handleInvoiceStatus(eventObject, 'past_due', 'payment_failed', event)
             : handleInvoiceStatus(eventObject, 'payment_action_required', 'action_required', event));
         congregationId = result?.congregationId ?? null;
-        if (result?.applied && event.type !== 'invoice.paid') {
+        if (result?.paymentPending && event.type !== 'invoice.paid') {
           await notifyPaymentFailed(result.congregationId, eventObject, event.id);
         }
       }
@@ -393,12 +404,15 @@ export const stripeWebhook = onRequest(
       }
 
       await markWebhookEventProcessed(eventClaimRef);
+      logMetric(0);
       response.json({ received: true });
     } catch (error) {
       // Liberamos la reclamacion para que el reintento de Stripe vuelva a procesar
       // un evento que fallo a mitad de camino.
       await releaseWebhookEvent(eventClaimRef, event.id);
+      logMetric(1);
       logger.error('[billing] webhook processing failed', {
+        eventId: event.id,
         eventType: event.type,
         message: error instanceof Error ? error.message : String(error),
       });
