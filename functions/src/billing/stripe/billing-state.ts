@@ -432,7 +432,8 @@ export const updateCongregationFromSubscription = async (
       (snap.data() as Record<string, unknown>).billing as BillingState | undefined,
       event
     );
-    transaction.set(ref, publicUpdate, { merge: true });
+    // Las claves 'billing.*' solo son rutas anidadas en update(); set() las guardaria literales.
+    transaction.update(ref, publicUpdate);
     transaction.set(privateRef, privateUpdate, { merge: true });
     return congregationId;
   });
