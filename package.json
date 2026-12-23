@@ -97,6 +97,12 @@
     "@react-native-firebase/app": {
       "firebase": "$firebase"
     },
+    "@expo/fingerprint": {
+      "minimatch": "^11.0.13"
+    },
+    "simple-plist": {
+      "plist": "^5.2.2"
+    },
     "brace-expansion@<1.1.18": "^1.1.18",
     "postcss@<8.5.25": "^8.5.25"
   },
