@@ -9,7 +9,7 @@ import { recordUsageHour, USAGE_COLLECTION } from '../usage-metrics.js';
 const describeEmulator = process.env.FIRESTORE_EMULATOR_HOST ? describe : describe.skip;
 
 describeEmulator('recordUsageHour', () => {
-  it('guarda totales por congregación, conserva las demás horas y no duplica al reintentar', async () => {
+  it('guarda totales por congregación, conserva las demás horas y no recalcula una hora ya medida', async () => {
     const [north, south] = [randomUUID(), randomUUID()];
     const uids = [randomUUID(), randomUUID(), randomUUID(), randomUUID()];
     const users = adminDb.collection('users');
@@ -24,10 +24,12 @@ describeEmulator('recordUsageHour', () => {
         day.set({ hours: { '09': { [north]: 5 } } }),
       ]);
 
-      await recordUsageHour(new Date('2031-03-04T17:00:00Z'));
-      const result = await recordUsageHour(new Date('2031-03-04T17:00:05Z'));
+      expect(await recordUsageHour(new Date('2031-03-04T17:00:00Z')))
+        .toEqual({ date: '2031-03-04', hour: '10', activeUsers: 3 });
 
-      expect(result).toEqual({ date: '2031-03-04', hour: '10', activeUsers: 3 });
+      // Al reintentar, todos renovaron ya su sesión en la hora siguiente.
+      listUsers.mockResolvedValue({ users: uids.map((uid) => activeAt(uid, '2031-03-04T17:01:00Z')) });
+      expect(await recordUsageHour(new Date('2031-03-04T17:05:00Z'))).toBeNull();
       expect((await day.get()).get('hours')).toEqual({ '09': { [north]: 5 }, '10': { [north]: 2, [south]: 1 } });
     } finally {
       await Promise.all([day.delete(), ...uids.map((uid) => users.doc(uid).delete())]);

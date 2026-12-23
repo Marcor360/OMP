@@ -46,5 +46,6 @@ identificadores, tokens ni textos de notificaciones.
 - Cuenta a quien renovó su sesión en esa hora (`lastRefreshTime` de Firebase Auth). El cliente no envía nada y no se guarda qué persona fue.
 - Una hora sin uso se guarda como `{}`; una hora ausente no se midió. No hay historial anterior al despliegue.
 - El token dura una hora: quien vuelve antes de que venza cuenta solo en la hora en que se renovó.
-- Costo por hora: una lectura de `users` por persona activa y una escritura.
+- Auth solo conserva la última renovación: quien renueva otra vez entre la hora en punto y la lectura no cuenta en la hora anterior. Son totales aproximados. Una hora ya medida no se recalcula.
+- Costo por hora: una lectura del documento del día, una de `users` por persona activa y una escritura.
 - Los clientes no tienen acceso a la colección: la lee el panel administrativo con Admin SDK.

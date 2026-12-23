@@ -69,15 +69,19 @@ const countByCongregation = async (uids: string[]): Promise<Record<string, numbe
 /**
  * Guarda cuántas personas usaron OMP en la última hora completa, por
  * congregación. Solo se almacenan totales: ningún documento identifica a nadie.
- * Repetir la misma hora escribe el mismo valor, así que un reintento no duplica.
+ * Una hora ya medida no se recalcula: Auth solo conserva la última renovación, así
+ * que una ejecución repetida más tarde contaría de menos.
  */
-export const recordUsageHour = async (now: Date): Promise<{ date: string; hour: string; activeUsers: number }> => {
+export const recordUsageHour = async (now: Date): Promise<{ date: string; hour: string; activeUsers: number } | null> => {
   const usageHour = previousHour(now);
   const { date, hour } = usageHour;
+  const day = adminDb.collection(USAGE_COLLECTION).doc(date);
+  if ((await day.get()).data()?.hours?.[hour]) return null;
+
   const counts = await countByCongregation(await listActiveUids(usageHour));
 
   // Se escribe también en cero: distingue una hora sin uso de una sin medir.
-  await adminDb.collection(USAGE_COLLECTION).doc(date).set(
+  await day.set(
     { date, timeZone: USAGE_TIME_ZONE, hours: { [hour]: counts }, updatedAt: FieldValue.serverTimestamp() },
     { mergeFields: ['date', 'timeZone', `hours.${hour}`, 'updatedAt'] }
   );
@@ -95,6 +99,7 @@ export const recordHourlyUsage = onSchedule(
     retryCount: 2,
   },
   async ({ scheduleTime }) => {
-    logger.info('[recordHourlyUsage] Hora registrada', await recordUsageHour(new Date(scheduleTime)));
+    const recorded = await recordUsageHour(new Date(scheduleTime));
+    logger.info(recorded ? '[recordHourlyUsage] Hora registrada' : '[recordHourlyUsage] Hora ya medida', { ...recorded });
   }
 );
