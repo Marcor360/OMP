@@ -14,7 +14,8 @@ import { useTourTarget } from '@/src/features/guided-tour/hooks/use-tour-target'
 import { type I18nContextType, useI18n } from '@/src/i18n/index';
 
 import { unavailableUserIdsOn } from '@/functions/src/shared/unavailability';
-import { ErrorState } from '@/src/components/common/ErrorState';
+import { ErrorScreen } from '@/src/components/common/ErrorScreen';
+import { DatePickerModal } from '@/src/components/forms/DatePickerModal';
 import { UserSelectField } from '@/src/components/forms/UserSelectField';
 import { LoadingState } from '@/src/components/common/LoadingState';
 import { PageHeader } from '@/src/components/layout/PageHeader';
@@ -40,6 +41,7 @@ import {
 } from '@/src/modules/assignments/utils/outgoing-talks';
 import { getAllUsers } from '@/src/services/users/users-service';
 import { getPlanningAvailability } from '@/src/services/hospitality-microphones/planning-availability';
+import { parseDateKey } from '@/src/utils/dates/date-key';
 import { formatFirestoreError } from '@/src/utils/errors/errors';
 import { assertUserIsFreeForOutgoingTalk, getWeekendAssignedUserIdsForWeek } from '@/src/services/meetings/weekend-assignment-conflict-service';
 import { type AppColors as AppColorSet, useAppColors } from '@/src/styles';
@@ -60,6 +62,9 @@ const getStatusLabel = (status: OutgoingTalkStatus, t: I18nContextType['t']): st
   return t('assignments.statusCompleted');
 };
 
+// También se registran salidas que ya pasaron.
+const EARLIEST_TALK_DATE = '2000-01-01';
+
 const initialDate = (): string => {
   const next = new Date();
   const day = next.getDay();
@@ -73,10 +78,12 @@ export function OutgoingTalksScreen() {
   const formTarget = useTourTarget('outgoingTalks.form');
   const styles = createStyles(colors);
   const { appUser, congregationId, loadingProfile, profileError } = useUser();
-  const { t } = useI18n();
+  const { t, formatDate } = useI18n();
 
   const [talks, setTalks] = useState<OutgoingTalk[]>([]);
   const [users, setUsers] = useState<AppUser[]>([]);
+  const [talksError, setTalksError] = useState<string | null>(null);
+  const [datePickerVisible, setDatePickerVisible] = useState(false);
   const [usersError, setUsersError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -159,11 +166,13 @@ export function OutgoingTalksScreen() {
       (items) => {
         if (!cancelled) {
           setTalks(items);
+          setTalksError(null);
           setLoading(false);
         }
       },
-      () => {
+      (error) => {
         if (!cancelled) {
+          setTalksError(formatFirestoreError(error));
           setLoading(false);
         }
       }
@@ -209,6 +218,19 @@ export function OutgoingTalksScreen() {
     setNotes(talk.notes ?? '');
     setStatus(talk.status);
     setErrors({});
+  };
+
+  const formatDay = (dateKey: string): string => {
+    const date = parseDateKey(dateKey);
+    return date ? formatDate(date, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) : dateKey;
+  };
+
+  const selectTalkDate = (date: string) => {
+    setTalkDate(date);
+    setErrors((current) => ({
+      ...current,
+      talkDate: isWeekendDateKey(date) ? undefined : t('assignments.errorDateWeekend'),
+    }));
   };
 
   const validate = (): boolean => {
@@ -314,7 +336,7 @@ export function OutgoingTalksScreen() {
   }
 
   if (!congregationId) {
-    return <ErrorState message={profileError ?? t('assignments.noActiveCongregation')} />;
+    return <ErrorScreen title={t('assignments.outgoingTalksTitle')} message={profileError ?? t('assignments.noActiveCongregation')} />;
   }
 
   if (!canManage) {
@@ -409,10 +431,10 @@ export function OutgoingTalksScreen() {
                   }}
                 />
 
-                {!speakerUserId && isWeekendDateKey(talkDate) && (
+                {!speakerUserId && eligibleSpeakers.length > 0 && isWeekendDateKey(talkDate) && (
                   <TouchableOpacity accessibilityRole="button" style={styles.chip} disabled={suggesting || saving}
                     onPress={() => void suggestSpeaker()}>
-                    <ThemedText>{t('hospitality.fillVacancies')}</ThemedText>
+                    <ThemedText>{t('assignments.suggestSpeaker')}</ThemedText>
                   </TouchableOpacity>
                 )}
                 {usersError ? <ThemedText style={styles.errorText}>{usersError}</ThemedText> : null}
@@ -440,14 +462,15 @@ export function OutgoingTalksScreen() {
               <View style={styles.row}>
                 <View style={styles.col}>
                   <Field label={t('assignments.dateLabel')} error={errors.talkDate}>
-                    <TextInput
+                    <TouchableOpacity
                       style={[styles.input, errors.talkDate && styles.inputError]}
-                      value={talkDate}
-                      onChangeText={setTalkDate}
-                      placeholder="2026-05-09"
-                      placeholderTextColor={colors.textDisabled}
-                      accessibilityLabel={t('assignments.dateLabel')}
-                    />
+                      onPress={() => setDatePickerVisible(true)}
+                      accessibilityRole="button"
+                      accessibilityLabel={`${t('assignments.dateLabel')} ${formatDay(talkDate)}`}
+                      accessibilityHint={t('common.datePickerDefaultTitle')}
+                    >
+                      <ThemedText>{formatDay(talkDate)}</ThemedText>
+                    </TouchableOpacity>
                   </Field>
                 </View>
                 <View style={styles.col}>
@@ -519,7 +542,16 @@ export function OutgoingTalksScreen() {
             <ThemedText style={styles.sectionTitle} heading={2}>{t('assignments.scheduledTalks')}</ThemedText>
           </View>
         }
-        ListEmptyComponent={<ThemedText style={styles.hintText}>{t('assignments.noTalks')}</ThemedText>}
+        ListEmptyComponent={talksError
+          ? <ThemedText style={styles.errorText} accessibilityRole="alert">{talksError}</ThemedText>
+          : <ThemedText style={styles.hintText}>{t('assignments.noTalks')}</ThemedText>}
+      />
+      <DatePickerModal
+        visible={datePickerVisible}
+        selectedDate={talkDate}
+        minDate={EARLIEST_TALK_DATE}
+        onSelectDate={selectTalkDate}
+        onClose={() => setDatePickerVisible(false)}
       />
     </ScreenContainer>
   );

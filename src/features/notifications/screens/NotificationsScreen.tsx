@@ -5,7 +5,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 
 import { useTourTarget } from '@/src/features/guided-tour/hooks/use-tour-target';
 import { EmptyState } from '@/src/components/common/EmptyState';
-import { ErrorState } from '@/src/components/common/ErrorState';
+import { ErrorScreen } from '@/src/components/common/ErrorScreen';
 import { LoadingState } from '@/src/components/common/LoadingState';
 import { PageHeader } from '@/src/components/layout/PageHeader';
 import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
@@ -131,7 +131,7 @@ export function NotificationsScreen() {
   }
 
   if (error) {
-    return <ErrorState message={error} onRetry={() => void refresh()} />;
+    return <ErrorScreen title={t('notifications.title')} message={error} onRetry={() => void refresh()} />;
   }
 
   return (

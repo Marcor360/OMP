@@ -8,7 +8,7 @@ import { accessibilityStateProps } from '@/src/lib/accessibility-state';
 import { useTourTarget } from '@/src/features/guided-tour/hooks/use-tour-target';
 import { MeetingCard } from '@/src/components/cards/MeetingCard';
 import { EmptyState } from '@/src/components/common/EmptyState';
-import { ErrorState } from '@/src/components/common/ErrorState';
+import { ErrorScreen } from '@/src/components/common/ErrorScreen';
 import { LoadingState } from '@/src/components/common/LoadingState';
 import { PageHeader } from '@/src/components/layout/PageHeader';
 import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
@@ -235,7 +235,7 @@ export function MeetingsManagementScreen() {
   };
 
   if (loading || loadingPermission) return <LoadingState message={t('meetings.management.loading')} />;
-  if (error) return <ErrorState message={error} onRetry={onRefresh} />;
+  if (error) return <ErrorScreen title={t('meetings.management.title')} message={error} onRetry={onRefresh} />;
 
   return (
     <ScreenContainer scrollable={false} padded={false}>

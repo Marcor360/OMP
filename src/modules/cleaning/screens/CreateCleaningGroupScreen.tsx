@@ -21,6 +21,7 @@ import { AddMembersToCleaningGroupModal } from '@/src/modules/cleaning/screens/A
 import { createCleaningGroup } from '@/src/modules/cleaning/services/cleaning-service';
 import { useCleaningCache } from '@/src/modules/cleaning/context/CleaningCacheContext';
 
+import { ErrorScreen } from '@/src/components/common/ErrorScreen';
 import { LoadingState } from '@/src/components/common/LoadingState';
 import { PageHeader } from '@/src/components/layout/PageHeader';
 import { formatFirestoreError } from '@/src/utils/errors/errors';
@@ -37,7 +38,7 @@ export function CreateCleaningGroupScreen() {
   const colors = useAppColors();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { congregationId, loading: permLoading } = useCleaningPermission();
+  const { canManage, congregationId, loading: permLoading } = useCleaningPermission();
   const { refreshAll } = useCleaningCache();
   const { t } = useI18n();
 
@@ -202,6 +203,7 @@ export function CreateCleaningGroupScreen() {
   });
 
   if (permLoading) return <LoadingState message={t('cleaning.verifyingPermissions')} />;
+  if (!canManage) return <ErrorScreen denied title={t('cleaning.createTitle')} message={t('cleaning.noManagePermission')} />;
 
   return (
     <SafeAreaView style={styles.container}>

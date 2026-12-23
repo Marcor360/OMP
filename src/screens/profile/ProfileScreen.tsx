@@ -9,7 +9,7 @@ import { useTourTarget } from '@/src/features/guided-tour/hooks/use-tour-target'
 import type { TourTargetId } from '@/src/features/guided-tour/model/tour-target-ids';
 import { LearningCenterCard } from '@/src/features/guided-tour/components/LearningCenterCard';
 import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
-import { getServiceAssignmentLabel } from '@/src/utils/users/user-labels';
+import { getUserFunctionsLabel } from '@/src/utils/users/user-labels';
 import { StatusBadge, useStatusColors } from '@/src/components/common/StatusBadge';
 import { ThemedText } from '@/src/components/themed-text';
 import { useUser } from '@/src/context/user-context';
@@ -110,9 +110,7 @@ export function ProfileScreen() {
         .toUpperCase()
     : '?';
 
-  const serviceAssignmentsLabel = appUser?.serviceAssignments?.length
-    ? appUser.serviceAssignments.map((assignment) => getServiceAssignmentLabel(assignment, t)).join(', ')
-    : appUser?.department ?? '--';
+  const serviceAssignmentsLabel = getUserFunctionsLabel(appUser, t);
   const privilegesLabel = appUser
     ? joinLabels([
         appUser.isElder || appUser.privileges?.isElder ? t('privilege.elder') : null,

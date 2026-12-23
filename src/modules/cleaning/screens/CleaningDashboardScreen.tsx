@@ -24,7 +24,7 @@ import { CleaningGroupCard } from '@/src/modules/cleaning/components/CleaningGro
 import { CleaningStatsCard } from '@/src/modules/cleaning/components/CleaningStatsCard';
 import { CleaningGroup } from '@/src/modules/cleaning/types/cleaning-group.types';
 import { LoadingState } from '@/src/components/common/LoadingState';
-import { ErrorState } from '@/src/components/common/ErrorState';
+import { ErrorScreen } from '@/src/components/common/ErrorScreen';
 import { EmptyState } from '@/src/components/common/EmptyState';
 import { PageHeader } from '@/src/components/layout/PageHeader';
 import { useRefreshOnFocus } from '@/src/hooks/use-refresh-on-focus';
@@ -247,7 +247,7 @@ export function CleaningDashboardScreen() {
   ];
 
   if (permLoading || loading) return <LoadingState message={t('cleaning.loading')} />;
-  if (error) return <ErrorState message={error} onRetry={refresh} />;
+  if (error) return <ErrorScreen title={t('cleaning.title')} message={error} onRetry={refresh} />;
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
@@ -388,7 +388,7 @@ export function CleaningDashboardScreen() {
               description={
                 search || filter !== 'all'
                   ? t('cleaning.emptySearchDesc')
-                  : t('cleaning.emptyGroupsDesc')
+                  : t(canManage ? 'cleaning.emptyGroupsDesc' : 'cleaning.emptyGroupsReadOnlyDesc')
               }
               icon="sparkles-outline"
             />

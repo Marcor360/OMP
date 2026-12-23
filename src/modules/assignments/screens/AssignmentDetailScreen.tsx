@@ -3,7 +3,7 @@ import { TouchableOpacity } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
-import { ErrorState } from '@/src/components/common/ErrorState';
+import { ErrorScreen } from '@/src/components/common/ErrorScreen';
 import { LoadingState } from '@/src/components/common/LoadingState';
 import { PageHeader } from '@/src/components/layout/PageHeader';
 import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
@@ -74,7 +74,7 @@ export function AssignmentDetailScreen() {
   }
 
   if (error || !assignment) {
-    return <ErrorState message={error ?? t('assignments.errorNotFound')} />;
+    return <ErrorScreen title={t('assignments.detailTitle')} message={error ?? t('assignments.errorNotFound')} />;
   }
 
   const isEditableMeetingAssignment =

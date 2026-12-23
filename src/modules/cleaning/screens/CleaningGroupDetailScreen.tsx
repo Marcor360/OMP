@@ -29,7 +29,7 @@ import {
 } from '@/src/modules/cleaning/services/cleaning-service';
 
 import { LoadingState } from '@/src/components/common/LoadingState';
-import { ErrorState } from '@/src/components/common/ErrorState';
+import { ErrorScreen } from '@/src/components/common/ErrorScreen';
 import { PageHeader } from '@/src/components/layout/PageHeader';
 import { ActionErrorBanner } from '@/src/components/common/ActionErrorBanner';
 import { useToast } from '@/src/context/toast-context';
@@ -387,7 +387,7 @@ export function CleaningGroupDetailScreen({ groupId }: CleaningGroupDetailScreen
 
   if (loading) return <LoadingState message={t('cleaning.loadingGroup')} />;
   if (error || !group) {
-    return <ErrorState message={error ?? t('cleaning.groupNotFound')} onRetry={refresh} />;
+    return <ErrorScreen title={t('cleaning.title')} message={error ?? t('cleaning.groupNotFound')} onRetry={refresh} />;
   }
 
   const isActive = group.isActive;

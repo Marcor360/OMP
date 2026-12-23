@@ -5,7 +5,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import type { UserUnavailablePeriod } from '@/functions/src/shared/unavailability';
 import { useTourTarget } from '@/src/features/guided-tour/hooks/use-tour-target';
 import { EmptyState } from '@/src/components/common/EmptyState';
-import { ErrorState } from '@/src/components/common/ErrorState';
+import { ErrorScreen } from '@/src/components/common/ErrorScreen';
 import { LoadingState } from '@/src/components/common/LoadingState';
 import { DatePickerModal } from '@/src/components/forms/DatePickerModal';
 import { UserSelectField } from '@/src/components/forms/UserSelectField';
@@ -37,8 +37,8 @@ export function UnavailabilityScreen() {
   const usersById = useMemo(() => new Map(users.map((user) => [user.uid, user.displayName])), [users]);
 
   if (loading) return <LoadingState message={t('unavailability.loading')} />;
-  if (!congregationId || !uid) return <ErrorState message={t('dashboard.noCongregation')} />;
-  if (error) return <ErrorState message={error} onRetry={() => void reload()} />;
+  if (!congregationId || !uid) return <ErrorScreen title={t('unavailability.title')} message={t('dashboard.noCongregation')} />;
+  if (error) return <ErrorScreen title={t('unavailability.title')} message={error} onRetry={() => void reload()} />;
 
   const targetUid = selectedUserId ?? uid;
   const personName = (userId: string) =>

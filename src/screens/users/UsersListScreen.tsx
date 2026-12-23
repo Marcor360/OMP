@@ -7,7 +7,7 @@ import { useTourTarget } from '@/src/features/guided-tour/hooks/use-tour-target'
 import { ActionErrorBanner } from '@/src/components/common/ActionErrorBanner';
 import { UserCard } from '@/src/components/cards/UserCard';
 import { EmptyState } from '@/src/components/common/EmptyState';
-import { ErrorState } from '@/src/components/common/ErrorState';
+import { ErrorScreen } from '@/src/components/common/ErrorScreen';
 import { LoadingState } from '@/src/components/common/LoadingState';
 import { PageHeader } from '@/src/components/layout/PageHeader';
 import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
@@ -70,7 +70,7 @@ export function UsersListScreen() {
 
     if (!canViewUsers(appUser)) {
       setUsers([]);
-      setError(t('users.permission.adminOnlyList'));
+      setError(t('users.permission.listDenied'));
       setLoading(false);
       setRefreshing(false);
       return;
@@ -131,7 +131,7 @@ export function UsersListScreen() {
 
     if (!canViewUsers(appUser)) {
       setUsers([]);
-      setError(t('users.permission.adminOnlyList'));
+      setError(t('users.permission.listDenied'));
       setLoading(false);
       return;
     }
@@ -179,7 +179,9 @@ export function UsersListScreen() {
 
   if (loading || loadingProfile) return <LoadingState message={t('users.loading')} />;
   if (error && users.length === 0) {
-    return <ErrorState message={error} onRetry={() => void loadUsers(true, true)} />;
+    return canViewUsers(appUser)
+      ? <ErrorScreen title={t('tabs.users')} message={error} onRetry={() => void loadUsers(true, true)} />
+      : <ErrorScreen denied title={t('tabs.users')} message={error} />;
   }
 
   const canCreateUsers = hasPermission(appUser, 'usuarios', 'create') || hasPermission(appUser, 'usuarios', 'manage');

@@ -11,7 +11,8 @@ import { type AppColors as AppColorSet, useAppColors } from '@/src/styles';
 type Props = {
   vacancies: VacancyDiagnostic[];
   formatDate: (dateKey: string) => string;
-  onOpenProfiles: () => void;
+  /** Ausente si la persona no puede ver usuarios. */
+  onOpenProfiles?: () => void;
 };
 
 /** Resumen corto de lo que falta cubrir: un motivo por línea y las fechas solo si se piden. */
@@ -46,7 +47,7 @@ export function VacancySummary({ vacancies, formatDate, onOpenProfiles }: Props)
         <TouchableOpacity style={styles.button} onPress={() => setShowDates((current) => !current)} accessibilityRole="button" {...accessibilityStateProps({ expanded: showDates })}>
           <ThemedText style={styles.buttonText}>{t(showDates ? 'hospitality.vacancyHideDates' : 'hospitality.vacancyShowDates')}</ThemedText>
         </TouchableOpacity>
-        {groups.some(({ reason }) => reason === 'noAuthorized' || reason === 'participationLimit') ? (
+        {onOpenProfiles && groups.some(({ reason }) => reason === 'noAuthorized' || reason === 'participationLimit') ? (
           <TouchableOpacity style={styles.button} onPress={onOpenProfiles} accessibilityRole="button">
             <ThemedText style={styles.buttonText}>{t('hospitality.vacancyOpenProfiles')}</ThemedText>
           </TouchableOpacity>
