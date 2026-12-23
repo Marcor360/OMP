@@ -2,6 +2,7 @@ import { FieldValue } from 'firebase-admin/firestore';
 
 import { DEFAULT_PLANNING_TIME_ZONE, type PlanningMeetingType } from '../shared/planning-meetings.js';
 import { zonedDateKey, zonedDayRange } from './date-utils.js';
+import { buildProgramSections } from '../shared/meeting-program-templates.js';
 
 export type HospitalityMeetingType = PlanningMeetingType;
 type FirestoreRecord = Record<string, unknown>;
@@ -36,7 +37,7 @@ export const buildPlanningMeetingSkeleton = (params: {
     endDate: range.end,
     meetingDate: range.start,
     assignedUserIds: [],
-    sections: [],
+    sections: buildProgramSections(params.meetingType),
     createdBy: params.requesterUid,
     updatedBy: params.requesterUid,
     createdAt: FieldValue.serverTimestamp(),

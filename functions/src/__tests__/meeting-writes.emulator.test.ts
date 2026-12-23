@@ -75,6 +75,8 @@ describeEmulator('meeting writes under retries and concurrent edits', () => {
       data: { congregationId, meetingId: meeting.id, scope: 'assignments', meetingData: { sections: section(...people) } },
     } as Parameters<typeof updateMeetingByManager.run>[0]);
     const absence = congregation.collection('unavailability').doc('absent');
+    const profiles = ['absent', 'other'].map((person) => db.collection('users').doc(person));
+    await Promise.all(profiles.map((profile) => profile.set({ congregationId, isActive: true, isMinisterialServant: true })));
     await absence.set({ periods: [{ startDate: '2027-01-13', endDate: '2027-01-14' }] });
     try {
       await meeting.update({ meetingDate: date, startDate: date, endDate: date });
@@ -87,6 +89,52 @@ describeEmulator('meeting writes under retries and concurrent edits', () => {
       await expect(save('absent')).resolves.toEqual({ ok: true });
     } finally {
       await absence.delete();
+    }
+  });
+
+  it('lets only elders and ministerial servants of the congregation conduct parts, whatever their system role', async () => {
+    const id = (name: string) => `${congregationId}-${name}`;
+    const people = {
+      publisher: { congregationId, role: 'user' },
+      servant: { congregationId, role: 'user', isMinisterialServant: true },
+      elder: { congregationId, role: 'user', privileges: { isElder: true } },
+      foreign: { congregationId: 'another', role: 'user', isElder: true },
+    };
+    const profile = (name: string) => db.collection('users').doc(id(name));
+    await Promise.all(Object.entries(people).map(([name, data]) => profile(name).set({ ...data, isActive: true })));
+    const sections = (sectionKey: string, title: string, ...assignees: string[]) => [{
+      sectionKey, title: sectionKey, order: 0, isEnabled: true, sectionType: 'predefined', colorToken: 'orange', assignments: [{
+        assignmentKey: 'part', title, assignmentScope: 'internal', durationMinutes: 10, roleLabel: 'Tema',
+        assignees: assignees.map((person) => ({
+          id: person, assigneeType: 'registeredUser', assigneeUserId: person, assigneeNameSnapshot: 'Persona',
+        })),
+      }],
+    }];
+    const save = (value: ReturnType<typeof sections>) => updateMeetingByManager.run({
+      auth: authenticate(),
+      data: { congregationId, meetingId: meeting.id, scope: 'assignments', meetingData: { sections: value } },
+    } as Parameters<typeof updateMeetingByManager.run>[0]);
+    const gems = (...assignees: string[]) => sections('treasuresOfTheBible', 'Busquemos perlas escondidas', ...assignees);
+
+    try {
+      for (const rejected of [uid, id('publisher'), id('foreign')]) {
+        await expect(save(gems(rejected))).rejects.toMatchObject({
+          code: 'failed-precondition',
+          message: 'Persona no puede dirigir "Busquemos perlas escondidas": se requiere anciano o siervo ministerial.',
+        });
+      }
+      await expect(save(gems(id('elder')))).resolves.toEqual({ ok: true });
+      await expect(save(gems(id('servant'), id('publisher')))).resolves.toEqual({ ok: true });
+      expect((await meeting.get()).get('sections')[0]).toMatchObject({
+        sectionType: 'predefined', colorToken: 'orange', assignments: [{ durationMinutes: 10, roleLabel: 'Tema' }],
+      });
+      await expect(save(sections('applyYourselfToTheFieldMinistry', 'Parte 1', id('publisher')))).resolves.toEqual({ ok: true });
+
+      // Lo guardado antes de esta regla no bloquea otras correcciones.
+      await meeting.update({ sections: gems(id('publisher')) });
+      await expect(save(gems(id('publisher')))).resolves.toEqual({ ok: true });
+    } finally {
+      await Promise.all(Object.keys(people).map((name) => profile(name).delete()));
     }
   });
 

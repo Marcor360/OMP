@@ -1,13 +1,9 @@
 /**
  * Pruebas unitarias — Sincronizacion del lector en el sync de hospitalidad
  *
- * Cubre la causa raiz reportada: las reuniones creadas por
- * ensurePlanningMeetingsByManager nacen con sections: [] (sin el slot nativo
- * "Lector" que trae la plantilla normal), asi que applyReaderItemsToSections
- * no encontraba donde colocarlo y el lector se descartaba en silencio.
- * Ahora, si no hay slot nativo, el lector debe autosuficientarse dentro de la
- * seccion hospitalityMicrophones; si el slot nativo si existe, debe rellenarlo
- * sin duplicarse en hospitalityMicrophones.
+ * Las reuniones que crea el planificador nacian con sections: []. Ahora nacen con el
+ * programa completo y publicar completa las antiguas, asi que el lector siempre ocupa
+ * su slot nativo sin duplicarse en hospitalityMicrophones.
  */
 
 import {
@@ -60,30 +56,24 @@ const getAssignments = (section: FirestoreRecord | undefined): FirestoreRecord[]
   Array.isArray(section?.assignments) ? (section!.assignments as FirestoreRecord[]) : [];
 
 describe('applyHospitalityItemsToMeetingSections — sincronizacion del lector', () => {
-  it('coloca al lector dentro de hospitalityMicrophones cuando la reunion nace con sections: []', () => {
-    const meetingData: FirestoreRecord = { sections: [] };
+  it('completa el programa de una reunion que nacio con sections: [] y coloca al lector en su puesto', () => {
+    const sections = applyHospitalityItemsToMeetingSections({ sections: [] }, [chairmanItem, midweekReaderItem], 'midweek');
 
-    const sections = applyHospitalityItemsToMeetingSections(
-      meetingData,
-      [chairmanItem, midweekReaderItem],
-      'midweek'
-    );
+    expect(sections.map((section) => section.sectionKey)).toEqual([
+      'treasuresOfTheBible', 'applyYourselfToTheFieldMinistry', 'livingAsChristians', 'hospitalityMicrophones',
+    ]);
+    const reader = getAssignments(findSection(sections, 'livingAsChristians')).find(({ title }) => title === 'Lector');
+    expect((reader?.assignees as FirestoreRecord[])[0].assigneeUserId).toBe('reader-uid');
+    expect(getAssignments(findSection(sections, 'hospitalityMicrophones')).map(({ assignmentKey }) => assignmentKey))
+      .toEqual(['hospitalityMicrophones-chairman']);
+    expect([...collectAssignedUserIdsFromSections(sections)].sort()).toEqual(['chairman-uid', 'reader-uid']);
+  });
 
-    const hospitalitySection = findSection(sections, 'hospitalityMicrophones');
-    expect(hospitalitySection).toBeDefined();
-    expect(hospitalitySection?.title).toBe('Micrófonos, Acomodadores y Lectores');
-
-    const assignments = getAssignments(hospitalitySection);
-    const readerAssignment = assignments.find(
-      (assignment) => assignment.assignmentKey === 'hospitalityMicrophones-midweekBibleStudyReader'
-    );
-    expect(readerAssignment).toBeDefined();
-    const readerAssignees = readerAssignment?.assignees as FirestoreRecord[];
-    expect(readerAssignees?.[0]?.assigneeUserId).toBe('reader-uid');
-
-    expect(collectAssignedUserIdsFromSections(sections)).toEqual(
-      expect.arrayContaining(['chairman-uid', 'reader-uid'])
-    );
+  it('volver a publicar no duplica secciones ni lectores', () => {
+    const publish = (sections: FirestoreRecord[]) =>
+      applyHospitalityItemsToMeetingSections({ sections }, [microphoneItem, weekendReaderItem], 'weekend');
+    const first = publish([]);
+    expect(publish(first)).toEqual(first);
   });
 
   it('rellena el slot nativo "Lector" (midweek) sin duplicarlo en hospitalityMicrophones', () => {

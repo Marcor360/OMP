@@ -71,7 +71,7 @@ export function explainHospitalityVacancies(params: {
   return ordered.flatMap(row => params.roleKeysFor(row)
     .filter(role => !row.assignments[role])
     .map(role => {
-      let pool = params.users.filter(user => user.isActive && user.participation && isEligibleForHospitalityRole(user, role));
+      let pool = params.users.filter(user => user.isActive && user.participation && isEligibleForHospitalityRole(user, role, row.meetingType));
       if (!pool.length) return { role, reason: 'noAuthorized' as const };
       const month = row.meetingDate.slice(0, 7);
       pool = pool.filter(user => {
