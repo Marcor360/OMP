@@ -1198,8 +1198,6 @@ export const en = {
   },
   // Hospitality
   hospitality: {
-    frequencyOccasional: 'Occasionally · 1',
-    frequencyOften: 'Often · 4',
     frequencyAlways: 'Always · 31',
     usedOnce: 'Participation used · authorize again',
     once: 'Next assignment only',
