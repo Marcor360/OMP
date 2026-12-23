@@ -34,7 +34,7 @@ export const resolvePlanKeyFromData = (
   );
 };
 
-const resolveCongregationActiveUsersLimit = async (transaction: Transaction, congregationId: string): Promise<number> => {
+const resolveActiveUsersLimit = async (transaction: Transaction, congregationId: string): Promise<number> => {
   const db = getFirestore();
   const congregationRef = db.collection('congregations').doc(congregationId);
   const [congregationSnap, privatePlanSnap] = await Promise.all([
@@ -59,6 +59,9 @@ const resolveCongregationActiveUsersLimit = async (transaction: Transaction, con
   );
 };
 
+export const readActiveUsersLimit = (congregationId: string): Promise<number> =>
+  getFirestore().runTransaction((transaction) => resolveActiveUsersLimit(transaction, congregationId), { readOnly: true });
+
 export async function writeActiveProfile(
   ref: DocumentReference, congregationId: string, data: Record<string, unknown>, mode: 'create' | 'update'
 ) {
@@ -72,7 +75,7 @@ export async function writeActiveProfile(
     if (current.get('isActive') !== true) {
       // All admissions contend on one document, including when the active set is empty.
       await transaction.get(lock);
-      const limit = await resolveCongregationActiveUsersLimit(transaction, congregationId);
+      const limit = await resolveActiveUsersLimit(transaction, congregationId);
       const active = db.collection('users').where('congregationId', '==', congregationId).where('isActive', '==', true);
       const total = (await transaction.get(active.count())).data().count;
       if (total >= limit) {

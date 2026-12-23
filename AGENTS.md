@@ -91,6 +91,7 @@ Main paths:
 - `/congregations/{congregationId}/outgoingTalks/{outgoingTalkId}`
 - `/congregations/{congregationId}/unavailability/{userId}`
 - `/congregations/{congregationId}/changeLogs/{changeLogId}`
+- `/congregations/{congregationId}/private/userImport` (bulk user upload lock, written only by the server, see `docs/user-import.md`)
 - `/congregations/{congregationId}/notifications/{notificationId}`
 - `/congregations/{congregationId}/preachingReports/{monthId}/submissions/{userId}`
 - `/dashboardSummary/{congregationId}`
