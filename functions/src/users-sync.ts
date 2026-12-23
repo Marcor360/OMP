@@ -3,6 +3,7 @@ import { getFirestore } from 'firebase-admin/firestore';
 import { logger } from 'firebase-functions/v2';
 import { onDocumentDeleted } from 'firebase-functions/v2/firestore';
 import { unavailabilityRef } from './planning-schedules/unavailability.js';
+import { deleteAllPasskeys } from './users/passkeys.js';
 import { isSystemPrincipalUser } from './user-protection.js';
 
 const isAuthUserNotFound = (error: unknown): boolean => {
@@ -35,7 +36,7 @@ export const deleteAuthUserOnProfileDelete = onDocumentDeleted(
         await unavailabilityRef(getFirestore().collection('congregations').doc(congregationId), uid).delete();
       }
 
-      await getAuth().deleteUser(uid);
+      await Promise.all([deleteAllPasskeys(uid), getAuth().deleteUser(uid)]);
     } catch (error) {
       if (isAuthUserNotFound(error)) {
         return;

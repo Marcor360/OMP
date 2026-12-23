@@ -78,6 +78,8 @@ Main paths:
 
 - `/users/{uid}`
 - `/users/{uid}/pushTokens/{tokenDocId}`
+- `/users/{uid}/passkeys/{passkeyId}` (server-only, see `docs/passkeys.md`)
+- `/webauthnChallenges/{challengeId}` (server-only, TTL)
 - `/congregations/{congregationId}`
 - `/congregations/{congregationId}/persons/{personId}`
 - `/congregations/{congregationId}/meetings/{meetingId}`

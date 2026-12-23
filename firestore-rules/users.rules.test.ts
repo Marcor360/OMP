@@ -281,6 +281,17 @@ describe('push token rules', () => {
     await assertFails(setDoc(doc(db, 'pushInstallationRevocations/synthetic'), { revoked: true }));
   });
 
+  it('keeps passkeys and WebAuthn challenges server-only, even for their owner', async () => {
+    const paths = ['users/member/passkeys/device', 'webauthnChallenges/challenge'];
+    for (const path of paths) {
+      for (const uid of ['member', 'admin']) {
+        await assertFails(getDoc(doc(authedDb(uid), path)));
+        await assertFails(setDoc(doc(authedDb(uid), path), { publicKey: 'forged', uid }));
+        await assertFails(deleteDoc(doc(authedDb(uid), path)));
+      }
+    }
+  });
+
   it('allows only the authenticated user to write their push token document', async () => {
     const ownTokenRef = doc(authedDb('member'), 'users/member/pushTokens/token-1');
     const otherTokenRef = doc(authedDb('admin'), 'users/member/pushTokens/token-2');

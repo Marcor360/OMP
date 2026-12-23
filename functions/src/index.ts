@@ -11,6 +11,15 @@ export {
   deleteUserByAdmin,
 } from './users.js';
 
+export {
+  beginPasskeyLogin,
+  beginPasskeyRegistration,
+  deletePasskey,
+  finishPasskeyLogin,
+  finishPasskeyRegistration,
+  listPasskeys,
+} from './users/passkeys.js';
+
 export { deleteAuthUserOnProfileDelete } from "./users-sync.js";
 
 export {
