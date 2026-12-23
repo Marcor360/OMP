@@ -178,6 +178,50 @@ suite('estado de cobro escrito desde Stripe', () => {
     expect((await ref.collection('billingHistory').doc(`evt_late_${ref.id}`).get()).exists).toBe(true);
   });
 
+  it('aplica el periodo y el plan aunque la factura más reciente llegue antes', async () => {
+    const { ref, subscriptionId } = await seedCongregation({ status: 'past_due', planKey: 'omp_80', activeUsersLimit: 100 });
+    const metadata = { congregationId: ref.id, planKey: 'omp_150' };
+    const periodEnd = nowSeconds() + 30 * DAY_SECONDS;
+
+    await deliver('invoice.paid', { id: 'in_1', subscription: subscriptionId });
+    await deliver('customer.subscription.updated', {
+      id: subscriptionId, status: 'past_due', metadata,
+      items: { data: [{ current_period_start: nowSeconds(), current_period_end: periodEnd }] },
+    }, { created: nowSeconds() - 5 });
+
+    const { data, billing } = await readBilling(ref);
+    expect(billing).toMatchObject({ status: 'active', planKey: 'omp_150', activeUsersLimit: 170 });
+    expect((billing.nextPaymentDate as Timestamp).seconds).toBe(periodEnd);
+    expect(resolveBillingRestriction(data).kind).toBe('none');
+
+    await deliver('customer.subscription.updated', {
+      id: subscriptionId, status: 'active', metadata: { ...metadata, planKey: 'omp_80' },
+    }, { created: nowSeconds() - 60 });
+    expect((await readBilling(ref)).billing.planKey).toBe('omp_150');
+  });
+
+  it('avisa del pago fallido aunque la suscripción más reciente llegue antes', async () => {
+    const { ref, subscriptionId } = await seedCongregation({ status: 'active' });
+    await adminDb.collection('users').add({ congregationId: ref.id, isActive: true, role: 'admin' });
+    await deliver('customer.subscription.updated', {
+      id: subscriptionId, status: 'past_due', metadata: { congregationId: ref.id },
+    });
+    await deliver('invoice.payment_failed', { id: 'in_1', subscription: subscriptionId }, { created: nowSeconds() - 5 });
+
+    expect((await ref.collection('private').doc('billing').get()).get('lastPaymentStatus')).toBe('payment_failed');
+    expect((await ref.collection('notifications').get()).size).toBe(1);
+  });
+
+  it('activa la suscripción nueva aunque la cancelación de la anterior llegue antes', async () => {
+    const { ref, subscriptionId } = await seedCongregation({ status: 'active' });
+    const metadata = { congregationId: ref.id };
+    await deliver('customer.subscription.deleted', { id: subscriptionId, status: 'canceled', metadata });
+    await deliver('customer.subscription.created', { id: `${subscriptionId}_new`, status: 'incomplete', metadata }, { created: nowSeconds() - 30 });
+    await deliver('customer.subscription.updated', { id: `${subscriptionId}_new`, status: 'active', metadata }, { created: nowSeconds() - 20 });
+
+    expect(resolveBillingRestriction((await readBilling(ref)).data).kind).toBe('none');
+  });
+
   it('una factura pagada no reactiva una suscripción cancelada', async () => {
     const { ref, subscriptionId } = await seedCongregation({ status: 'canceled', adminRestricted: true });
     await deliver('invoice.paid', { id: 'in_1', subscription: subscriptionId });
