@@ -70,6 +70,10 @@ import {
   FORM_STEPS,
   FormStepKey,
   MIDWEEK_MEETING_DAY_OPTIONS,
+  WEEKEND_MEETING_DAY_OPTIONS,
+  buildMeetingDayChoices,
+  resolveOpenMeetingDay,
+  type MeetingDayChoice,
   MeetingConflictNotice,
   Mode,
   TYPE_OPTIONS,
@@ -102,6 +106,14 @@ import { MeetingPartsProposalPanel } from '@/src/screens/meetings/meeting-form/M
 import { useMeetingPartsProposal } from '@/src/screens/meetings/meeting-form/useMeetingPartsProposal';
 import { MeetingConflictComparison } from '@/src/screens/meetings/meeting-form/MeetingConflictComparison';
 
+/** La semana actual, o la siguiente si ya pasaron todos los días de este tipo de reunión. */
+const getFirstOpenWeekStart = (meetingType: MeetingProgramType): Date => {
+  const weekStart = getWeekStart(new Date());
+  return resolveMeetingTemplate(meetingType).getMeetingDateRange(weekStart).endDate < getTodayStart()
+    ? moveWeek(weekStart, 1)
+    : weekStart;
+};
+
 export function MeetingFormScreen() {
   const { id, type: typeParam, source } = useLocalSearchParams<{
     id?: string;
@@ -128,7 +140,7 @@ export function MeetingFormScreen() {
     ? canManageAssignments(appUser)
     : canManageMeetings;
   const initialType: MeetingProgramType = typeParam === 'midweek' ? 'midweek' : 'weekend';
-  const initialWeekStart = getWeekStart(new Date());
+  const initialWeekStart = getFirstOpenWeekStart(initialType);
   const operationalBounds = useMemo(() => getOperationalDateBounds(), []);
   const [datePickerVisible, setDatePickerVisible] = useState(false);
   const [expectedUpdatedAt, setExpectedUpdatedAt] = useState<Timestamp>();
@@ -148,9 +160,9 @@ export function MeetingFormScreen() {
     setDescription,
     meetingType,
     setMeetingType,
-    weekendMeetingDay,
+    weekendMeetingDay: chosenWeekendDay,
     setWeekendMeetingDay,
-    midweekMeetingDay,
+    midweekMeetingDay: chosenMidweekDay,
     setMidweekMeetingDay,
     publicationStatus,
     setPublicationStatus,
@@ -390,36 +402,31 @@ export function MeetingFormScreen() {
     [activeMeetingTemplate, selectedWeekStart]
   );
 
-  const selectedWeekendMeetingDate = useMemo(() => {
-    const selectedDate = new Date(resolvedMeetingDateRange.startDate);
-
-    if (weekendMeetingDay === 'sunday') {
-      selectedDate.setDate(selectedDate.getDate() + 1);
-    }
-
-    selectedDate.setHours(0, 0, 0, 0);
-    return selectedDate;
-  }, [resolvedMeetingDateRange.startDate, weekendMeetingDay]);
-
-  const selectedMidweekMeetingDate = useMemo(() => {
-    const selectedDate = new Date(resolvedMeetingDateRange.startDate);
-    const option = MIDWEEK_MEETING_DAY_OPTIONS.find((item) => item.value === midweekMeetingDay);
-
-    if (option) {
-      selectedDate.setDate(selectedDate.getDate() + option.offset);
-    }
-
-    selectedDate.setHours(0, 0, 0, 0);
-    return selectedDate;
-  }, [midweekMeetingDay, resolvedMeetingDateRange.startDate]);
+  const weekendDayChoices = useMemo(
+    () => buildMeetingDayChoices(WEEKEND_MEETING_DAY_OPTIONS, resolvedMeetingDateRange.startDate),
+    [resolvedMeetingDateRange.startDate]
+  );
+  const midweekDayChoices = useMemo(
+    () => buildMeetingDayChoices(MIDWEEK_MEETING_DAY_OPTIONS, resolvedMeetingDateRange.startDate),
+    [resolvedMeetingDateRange.startDate]
+  );
+  // Al editar se respeta el día guardado, aunque ya haya pasado.
+  const weekendMeetingDay = mode === 'create'
+    ? resolveOpenMeetingDay(weekendDayChoices, chosenWeekendDay)
+    : chosenWeekendDay;
+  const midweekMeetingDay = mode === 'create'
+    ? resolveOpenMeetingDay(midweekDayChoices, chosenMidweekDay)
+    : chosenMidweekDay;
 
   const resolvedMeetingDate = useMemo(() => {
-    if (meetingType === 'weekend') {
-      return selectedWeekendMeetingDate;
-    }
-
-    return selectedMidweekMeetingDate;
-  }, [meetingType, selectedMidweekMeetingDate, selectedWeekendMeetingDate]);
+    const selected = meetingType === 'weekend'
+      ? weekendDayChoices.find(({ value }) => value === weekendMeetingDay)
+      : midweekDayChoices.find(({ value }) => value === midweekMeetingDay);
+    return selected?.date ?? resolvedMeetingDateRange.startDate;
+  }, [
+    meetingType, midweekDayChoices, midweekMeetingDay, resolvedMeetingDateRange.startDate,
+    weekendDayChoices, weekendMeetingDay,
+  ]);
 
   useEffect(() => {
     if (!isAssignmentEditor || !congregationId || meetingType !== 'weekend') return;
@@ -600,6 +607,8 @@ export function MeetingFormScreen() {
     if (mode === 'edit') return;
     const defaults = createDefaultSectionsForMeetingType(nextType);
     setMeetingType(nextType);
+    const firstOpenWeek = getFirstOpenWeekStart(nextType);
+    setSelectedWeekStart((current) => current < firstOpenWeek ? firstOpenWeek : current);
     setWeekendMeetingDay('sunday');
     setMidweekMeetingDay('monday');
     setTitle(DEFAULT_TITLE_BY_TYPE[nextType]);
@@ -767,8 +776,9 @@ export function MeetingFormScreen() {
             resolvedMeetingDateRange={resolvedMeetingDateRange}
             weekendMeetingDay={weekendMeetingDay}
             midweekMeetingDay={midweekMeetingDay}
-            selectedWeekendMeetingDate={selectedWeekendMeetingDate}
-            selectedMidweekMeetingDate={selectedMidweekMeetingDate}
+            weekendDayChoices={weekendDayChoices}
+            midweekDayChoices={midweekDayChoices}
+            selectedMeetingDate={resolvedMeetingDate}
             canManage={canManage}
             canGoToPreviousWeek={canGoToPreviousWeek}
             duplicateMeetingHint={duplicateMeetingHint}
@@ -991,8 +1001,9 @@ function MeetingDateStep({
   resolvedMeetingDateRange,
   weekendMeetingDay,
   midweekMeetingDay,
-  selectedWeekendMeetingDate,
-  selectedMidweekMeetingDate,
+  weekendDayChoices,
+  midweekDayChoices,
+  selectedMeetingDate,
   canManage,
   canGoToPreviousWeek,
   duplicateMeetingHint,
@@ -1009,8 +1020,9 @@ function MeetingDateStep({
   resolvedMeetingDateRange: { startDate: Date; endDate: Date };
   weekendMeetingDay: WeekendMeetingDay;
   midweekMeetingDay: MidweekMeetingDay;
-  selectedWeekendMeetingDate: Date;
-  selectedMidweekMeetingDate: Date;
+  weekendDayChoices: MeetingDayChoice<WeekendMeetingDay>[];
+  midweekDayChoices: MeetingDayChoice<MidweekMeetingDay>[];
+  selectedMeetingDate: Date;
   canManage: boolean;
   canGoToPreviousWeek: boolean;
   duplicateMeetingHint: MeetingConflictNotice | null;
@@ -1090,59 +1102,14 @@ function MeetingDateStep({
         </View>
       </Field>
 
-      {meetingType === 'weekend' ? (
-        <Field label={t('meetings.editor.exactDay')}>
-          <View style={styles.chips}>
-            {(['saturday', 'sunday'] as const).map((dayOption) => {
-              const optionDate =
-                dayOption === 'saturday'
-                  ? resolvedMeetingDateRange.startDate
-                  : resolvedMeetingDateRange.endDate;
-
-              return (
-                <TouchableOpacity
-                  key={dayOption}
-                  style={[styles.chip, weekendMeetingDay === dayOption && styles.chipActive]}
-                  onPress={() => onWeekendDayChange(dayOption)}
-                  disabled={!canManage}
-                >
-                  <ThemedText style={[styles.chipText, weekendMeetingDay === dayOption && styles.chipTextActive]}>
-                    {t(`meetings.editor.day.${dayOption}`)} {formatDateInput(optionDate)}
-                  </ThemedText>
-                </TouchableOpacity>
-              );
-            })}
-          </View>
-          <SelectedDateBanner
-            text={`${t(`meetings.editor.day.${weekendMeetingDay}`)} ${formatHumanDate(selectedWeekendMeetingDate)}`}
-          />
-        </Field>
-      ) : (
-        <Field label={t('meetings.editor.exactDay')}>
-          <View style={styles.chips}>
-            {MIDWEEK_MEETING_DAY_OPTIONS.map((dayOption) => {
-              const optionDate = new Date(resolvedMeetingDateRange.startDate);
-              optionDate.setDate(optionDate.getDate() + dayOption.offset);
-
-              return (
-                <TouchableOpacity
-                  key={dayOption.value}
-                  style={[styles.chip, midweekMeetingDay === dayOption.value && styles.chipActive]}
-                  onPress={() => onMidweekDayChange(dayOption.value)}
-                  disabled={!canManage}
-                >
-                  <ThemedText style={[styles.chipText, midweekMeetingDay === dayOption.value && styles.chipTextActive]}>
-                    {t(`meetings.editor.day.${dayOption.value}`)} {formatDateInput(optionDate)}
-                  </ThemedText>
-                </TouchableOpacity>
-              );
-            })}
-          </View>
-          <SelectedDateBanner
-            text={`${t(`meetings.editor.day.${midweekMeetingDay}`)} ${formatHumanDate(selectedMidweekMeetingDate)}`}
-          />
-        </Field>
-      )}
+      <Field label={t('meetings.editor.exactDay')}>
+        {meetingType === 'weekend' ? (
+          <MeetingDayChips choices={weekendDayChoices} selected={weekendMeetingDay} canManage={canManage} onChange={onWeekendDayChange} />
+        ) : (
+          <MeetingDayChips choices={midweekDayChoices} selected={midweekMeetingDay} canManage={canManage} onChange={onMidweekDayChange} />
+        )}
+        <SelectedDateBanner text={formatHumanDate(selectedMeetingDate)} />
+      </Field>
 
       {checkingDuplicate ? (
         <ThemedText style={styles.weekHint}>{t('meetings.editor.checkingDuplicate')}</ThemedText>
@@ -1615,6 +1582,43 @@ function ModuleHelp({ text }: { text: string }) {
   );
 }
 
+function MeetingDayChips<Day extends WeekendMeetingDay | MidweekMeetingDay>({
+  choices,
+  selected,
+  canManage,
+  onChange,
+}: {
+  choices: MeetingDayChoice<Day>[];
+  selected: Day;
+  canManage: boolean;
+  onChange: (day: Day) => void;
+}) {
+  const { t } = useI18n();
+  const styles = createStyles(useAppColors());
+  return (
+    <View style={styles.chips}>
+      {choices.map(({ value, date, isPast }) => {
+        const isSelected = selected === value;
+        const blocked = isPast && !isSelected;
+        return (
+          <TouchableOpacity
+            key={value}
+            style={[styles.chip, isSelected && styles.chipActive, blocked && styles.chipPast]}
+            onPress={() => onChange(value)}
+            disabled={!canManage || blocked}
+            accessibilityRole="button"
+            accessibilityState={{ selected: isSelected, disabled: !canManage || blocked }}
+          >
+            <ThemedText style={[styles.chipText, isSelected && styles.chipTextActive, blocked && styles.chipTextPast]}>
+              {t(`meetings.editor.day.${value}`)} {formatDateInput(date)}
+            </ThemedText>
+          </TouchableOpacity>
+        );
+      })}
+    </View>
+  );
+}
+
 function SelectedDateBanner({ text }: { text: string }) {
   const { t } = useI18n();
   const colors = useAppColors();
@@ -1781,4 +1785,6 @@ const createStyles = (colors: AppColorSet) =>
     primaryAction: { flex: 1, borderRadius: 10, padding: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary, minHeight: 44 },
     primaryText: { color: colors.onPrimary, fontWeight: '800', fontSize: 13 },
     dim: { opacity: 0.55 },
+    chipPast: { borderStyle: 'dashed', backgroundColor: colors.backgroundLight, opacity: 0.6 },
+    chipTextPast: { color: colors.textDisabled, textDecorationLine: 'line-through' },
   });

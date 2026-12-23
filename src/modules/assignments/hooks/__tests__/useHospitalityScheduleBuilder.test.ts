@@ -1,11 +1,11 @@
 import { act, renderHook } from '@testing-library/react-native';
 
 import { getPlanningAvailability } from '@/src/services/hospitality-microphones/planning-availability';
-import { getHospitalityScheduleItems, getHospitalitySchedules } from '@/src/services/hospitality-microphones/hospitality-microphones-service';
+import { ensurePlanningMeetings, getHospitalityScheduleItems, getHospitalitySchedules } from '@/src/services/hospitality-microphones/hospitality-microphones-service';
 import { getMeetingsByWeek } from '@/src/services/meetings/meetings-service';
 import { getActiveCongregationUsers } from '@/src/services/users/active-users-service';
 import { formatDateKey } from '@/src/utils/dates/date-key';
-import { confirmAlert } from '@/src/utils/ui/alerts';
+import { confirmAlert, showAlert } from '@/src/utils/ui/alerts';
 import { useHospitalityScheduleBuilder } from '../useHospitalityScheduleBuilder';
 
 const mockStorage = new Map<string, string>();
@@ -30,7 +30,7 @@ jest.mock('@/src/utils/permissions/permissions', () => ({
 }));
 jest.mock('@/src/utils/ui/alerts', () => ({ confirmAlert: jest.fn(), showAlert: jest.fn() }));
 jest.mock('@/src/services/hospitality-microphones/hospitality-microphones-service', () => ({
-  getHospitalitySchedules: jest.fn(), getHospitalityScheduleItems: jest.fn(),
+  getHospitalitySchedules: jest.fn(), getHospitalityScheduleItems: jest.fn(), ensurePlanningMeetings: jest.fn(),
 }));
 jest.mock('@/src/services/hospitality-microphones/planning-availability', () => ({ getPlanningAvailability: jest.fn() }));
 jest.mock('@/src/services/meetings/meetings-service', () => ({ getMeetingsByWeek: jest.fn() }));
@@ -49,7 +49,7 @@ const availability = (absent: string[] = []) => ({
 const setup = async () => {
   const { result } = await renderHook(() => useHospitalityScheduleBuilder());
   await act(async () => undefined);
-  await act(async () => { await result.current.actions.loadCurrentRange(true); });
+  await act(async () => { await result.current.actions.loadMeetings(); });
   return result;
 };
 
@@ -92,4 +92,51 @@ it('keeps a proposed person fixed after picking them by hand', async () => {
   await act(async () => result.current.picker.open(result.current.rows[0], 'microphoneOne'));
   await act(async () => result.current.picker.select(brother('a') as never));
   expect(result.current.rows[0].automatic).toEqual({ microphoneTwo: true });
+});
+
+describe('crear reuniones por mes', () => {
+  const setPeriod = async (result: Awaited<ReturnType<typeof setup>>, start: string, end: string) => {
+    await act(async () => { result.current.setup.setStartDate(start); result.current.setup.setEndDate(end); });
+    await act(async () => { await result.current.actions.loadMeetings(); });
+  };
+
+  beforeEach(() => {
+    jest.useFakeTimers({ now: new Date(2026, 11, 23, 10), doNotFake: ['setTimeout', 'setImmediate', 'queueMicrotask', 'nextTick'] });
+    jest.mocked(getMeetingsByWeek).mockResolvedValue([]);
+    jest.mocked(ensurePlanningMeetings).mockReset().mockResolvedValue({ createdMidweek: 2, createdWeekend: 1, existing: 0 });
+  });
+  afterEach(() => { jest.useRealTimers(); });
+
+  it('al cargar un periodo vacío pregunta y no crea nada', async () => {
+    const result = await setup();
+    await setPeriod(result, '2026-12-23', '2027-01-31');
+
+    expect(result.current.months.visible).toBe(true);
+    expect(result.current.months.items.map(({ id }) => id)).toEqual(['2026-12', '2027-01']);
+    expect(ensurePlanningMeetings).not.toHaveBeenCalled();
+  });
+
+  it('crea solo el mes elegido, con los días elegidos, y deja el periodo en ese mes', async () => {
+    const result = await setup();
+    await act(async () => result.current.setup.setMidweekDay(2));
+    await setPeriod(result, '2026-12-23', '2027-01-31');
+    expect(result.current.setup.midweekDay).toBe(2);
+
+    await act(async () => { await result.current.actions.createMonths([result.current.months.items[0]]); });
+
+    expect(ensurePlanningMeetings).toHaveBeenCalledTimes(1);
+    expect(ensurePlanningMeetings).toHaveBeenCalledWith(expect.objectContaining({
+      startDate: '2026-12-23', endDate: '2026-12-31', midweekDay: 2, weekendDay: 0, timeZone: 'America/Mexico_City',
+    }));
+    expect(result.current.setup.startDate).toBe('2026-12-23');
+    expect(result.current.setup.endDate).toBe('2026-12-31');
+  });
+
+  it('avisa que ya existían cuando no se creó ninguna', async () => {
+    jest.mocked(ensurePlanningMeetings).mockResolvedValue({ createdMidweek: 0, createdWeekend: 0, existing: 2 });
+    const result = await setup();
+    await setPeriod(result, '2026-12-23', '2026-12-31');
+    await act(async () => { await result.current.actions.createMonths(result.current.months.items); });
+    expect(showAlert).toHaveBeenLastCalledWith('hospitality.scheduleAlreadyExistTitle', 'hospitality.scheduleExistingMsg');
+  });
 });
