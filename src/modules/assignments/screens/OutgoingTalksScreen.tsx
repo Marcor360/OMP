@@ -7,7 +7,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useTourTarget } from '@/src/features/guided-tour/hooks/use-tour-target';
 import { type I18nContextType, useI18n } from '@/src/i18n/index';
 

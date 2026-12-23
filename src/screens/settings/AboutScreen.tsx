@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, StyleSheet, ScrollView } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 
 import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
 import { PageHeader } from '@/src/components/layout/PageHeader';

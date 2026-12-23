@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { StyleSheet, TextInput, TouchableOpacity, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 
 import { UserSelectField } from '@/src/components/forms/UserSelectField';
 import { ThemedText } from '@/src/components/themed-text';

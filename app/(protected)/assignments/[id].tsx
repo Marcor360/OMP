@@ -1,3 +1,5 @@
-import { AssignmentDetailScreen } from '@/src/modules/assignments/screens/AssignmentDetailScreen';
+import { lazyScreen } from '@/src/components/navigation/lazy-screen';
 
-export default AssignmentDetailScreen;
+export default lazyScreen(
+  () => import('@/src/modules/assignments/screens/AssignmentDetailScreen').then((module) => module.AssignmentDetailScreen)
+);

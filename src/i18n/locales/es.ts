@@ -1449,6 +1449,7 @@ export const es = {
   },
   // System
   system: {
+    screenLoadFailed: 'No se pudo abrir esta pantalla. Revisa tu conexión y vuelve a intentarlo.',
     announcements: {
       info: 'Información',
       update: 'Actualización',

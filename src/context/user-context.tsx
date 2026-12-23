@@ -48,6 +48,9 @@ const UserContext = createContext<UserContextType | undefined>(undefined);
 const userLogger = createLogger('UserContext');
 const PROFILE_LOAD_RETRY_DELAYS_MS = [0, 600, 1500] as const;
 
+const isSameProfile = (current: AppUser | null, next: AppUser | null): boolean =>
+  JSON.stringify(current) === JSON.stringify(next);
+
 const wait = (ms: number): Promise<void> =>
   new Promise((resolve) => {
     setTimeout(resolve, ms);
@@ -98,14 +101,19 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
     let cancelled = false;
 
     const isCurrentUser = () => !cancelled && loadedUidRef.current === user.uid;
+    let appliedProfile: AppUser | null = null;
 
     const applyProfile = async (profile: AppUser | null): Promise<void> => {
       // Bootstrap y listener son asincronos: una respuesta de una sesion
       // anterior no puede sobrescribir el perfil del UID actual.
       if (!isCurrentUser()) return;
 
+      const isSameCongregation = profile?.congregationId === appliedProfile?.congregationId;
+      appliedProfile = profile;
       setAppUser(profile);
-      setCongregationAccess(null);
+      // Con la misma congregación se conserva el acceso conocido mientras se
+      // vuelve a comprobar: una congregación pausada no debe abrirse un instante.
+      if (!isSameCongregation) setCongregationAccess(null);
 
       if (!profile) {
         const errorMsg = getErrorText('SES-002');
@@ -186,7 +194,12 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
         // effect siempre lo desmonta antes de montar otro UID/refresco.
         unsubscribeProfile = subscribeToUser(
           user.uid,
-          (nextProfile) => { void applyProfile(nextProfile); },
+          (nextProfile) => {
+            // El listener empieza repitiendo el perfil recién leído. Aplicarlo otra vez
+            // volvía a consultar el acceso y hacía que cada pantalla cargara dos veces.
+            if (isSameProfile(appliedProfile, nextProfile)) return;
+            void applyProfile(nextProfile);
+          },
           (error) => {
             // Un fallo temporal no invalida un perfil que ya era valido.
             if (isCurrentUser()) userLogger.warn('Error temporal escuchando el perfil actual', error);

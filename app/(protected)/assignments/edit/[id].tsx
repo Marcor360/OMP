@@ -1,3 +1,5 @@
-import { AssignmentFormScreen } from '@/src/modules/assignments/screens/AssignmentFormScreen';
+import { lazyScreen } from '@/src/components/navigation/lazy-screen';
 
-export default AssignmentFormScreen;
+export default lazyScreen(
+  () => import('@/src/modules/assignments/screens/AssignmentFormScreen').then((module) => module.AssignmentFormScreen)
+);

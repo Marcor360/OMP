@@ -55,7 +55,8 @@ npm run preview:web
 ```
 
 Firebase Hosting esta deshabilitado para este proyecto. Subir la salida web al
-host externo configurado para OMP.
+host externo configurado para OMP, incluidos los archivos ocultos (`.htaccess` y
+`.well-known`) y `sw.js`. Más detalle: [Carga y web instalable](web-performance.md).
 
 ## Android
 

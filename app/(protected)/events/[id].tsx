@@ -1,3 +1,5 @@
-import { EventDetailScreen } from '@/src/modules/events/screens/EventDetailScreen';
+import { lazyScreen } from '@/src/components/navigation/lazy-screen';
 
-export default EventDetailScreen;
+export default lazyScreen(
+  () => import('@/src/modules/events/screens/EventDetailScreen').then((module) => module.EventDetailScreen)
+);

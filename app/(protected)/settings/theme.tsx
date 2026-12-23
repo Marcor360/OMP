@@ -1,3 +1,5 @@
-import { ThemeSelectorScreen } from '@/src/screens/settings/ThemeSelectorScreen';
+import { lazyScreen } from '@/src/components/navigation/lazy-screen';
 
-export default ThemeSelectorScreen;
+export default lazyScreen(
+  () => import('@/src/screens/settings/ThemeSelectorScreen').then((module) => module.ThemeSelectorScreen)
+);

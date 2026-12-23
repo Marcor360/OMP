@@ -2,7 +2,7 @@ import { TourScrollView } from '@/src/features/guided-tour/components/TourScroll
 import { useUser } from '@/src/context/user-context';
 import { useMemo, useState } from 'react';
 import { useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { StyleSheet, TouchableOpacity, useWindowDimensions, View } from 'react-native';
 
 import { EmptyState } from '@/src/components/common/EmptyState';

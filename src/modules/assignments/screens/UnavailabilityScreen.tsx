@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, StyleSheet, TouchableOpacity, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 
 import type { UserUnavailablePeriod } from '@/functions/src/shared/unavailability';
 import { useTourTarget } from '@/src/features/guided-tour/hooks/use-tour-target';

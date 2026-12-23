@@ -1,3 +1,5 @@
-import { BillingScreen } from '@/src/screens/billing/BillingScreen';
+import { lazyScreen } from '@/src/components/navigation/lazy-screen';
 
-export default BillingScreen;
+export default lazyScreen(
+  () => import('@/src/screens/billing/BillingScreen').then((module) => module.BillingScreen)
+);

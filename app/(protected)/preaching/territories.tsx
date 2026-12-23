@@ -1,3 +1,5 @@
-import { TerritoriesScreen } from '@/src/screens/preaching/TerritoriesScreen';
+import { lazyScreen } from '@/src/components/navigation/lazy-screen';
 
-export default TerritoriesScreen;
+export default lazyScreen(
+  () => import('@/src/screens/preaching/TerritoriesScreen').then((module) => module.TerritoriesScreen)
+);

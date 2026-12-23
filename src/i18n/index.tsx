@@ -10,6 +10,7 @@
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { Platform } from 'react-native';
 
 import { en } from '@/src/i18n/locales/en';
 import { es } from '@/src/i18n/locales/es';
@@ -60,6 +61,8 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     setActiveLocale(language);
+    // Los lectores de pantalla eligen la voz según el idioma de la página.
+    if (Platform.OS === 'web') document.documentElement.lang = language;
   }, [language]);
 
   useEffect(() => {

@@ -1449,6 +1449,7 @@ export const en = {
   },
   // System
   system: {
+    screenLoadFailed: 'This screen could not be opened. Check your connection and try again.',
     announcements: {
       info: 'Information',
       update: 'Update',
