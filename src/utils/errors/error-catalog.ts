@@ -1120,6 +1120,12 @@ export const ERROR_CATALOG = defineErrors({
     en: { cause: 'The exemption value is not valid.', fix: 'Update the app and change the exemption again.' },
     why: 'La app envió un valor distinto de sí o no.',
   },
+  'PAG-009': {
+    match: ['La congregacion ya tiene una suscripcion vigente.'],
+    es: { cause: 'La congregación ya tiene un plan contratado.', fix: 'En Pagos usa «Abrir portal de Stripe» para cambiar de plan, pagar un adeudo o actualizar la tarjeta.' },
+    en: { cause: 'The congregation already has a plan.', fix: 'In Billing, open the Stripe portal to change plans, settle a debt or update the card.' },
+    why: 'Contratar otro plan crearía una segunda suscripción y un cobro doble. No se hizo ningún cargo.',
+  },
 
   // ─── Notificaciones ─────────────────────────────────────────────────────────
   'NOT-001': {
