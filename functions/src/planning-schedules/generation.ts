@@ -1,5 +1,6 @@
 import { FieldValue } from 'firebase-admin/firestore';
 
+import { buildProgramSections } from '../shared/meeting-program-templates.js';
 import { dayRange, formatDateKey } from './date-utils.js';
 
 export type HospitalityMeetingType = 'midweek' | 'weekend';
@@ -29,7 +30,7 @@ export const buildPlanningMeetingSkeleton = (params: {
     endDate: range.end,
     meetingDate: range.start,
     assignedUserIds: [],
-    sections: [],
+    sections: buildProgramSections(params.meetingType),
     createdBy: params.requesterUid,
     updatedBy: params.requesterUid,
     createdAt: FieldValue.serverTimestamp(),

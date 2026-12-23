@@ -18,14 +18,14 @@ describe('UserPickerModal person search', () => {
   });
 
   it('searches only candidates already eligible for the current assignment', () => {
-    const eligible = filterEligibleUsers(users, 'microphoneOne', { attendantDoor: 'ana' });
+    const eligible = filterEligibleUsers(users, 'microphoneOne', 'weekend', { attendantDoor: 'ana' });
     expect(filterPersonCandidates(eligible, 'jos').map((user) => user.uid)).toEqual(['jose']);
     expect(filterPersonCandidates(eligible, 'bloqueado')).toEqual([]);
   });
 
   it('immediately reflects a changed assignment eligibility set', () => {
-    const before = filterEligibleUsers(users, 'audioVideo', {});
-    const after = filterEligibleUsers(users, 'audioVideo', { microphoneOne: 'jose' });
+    const before = filterEligibleUsers(users, 'audioVideo', 'weekend', {});
+    const after = filterEligibleUsers(users, 'audioVideo', 'weekend', { microphoneOne: 'jose' });
     expect(filterPersonCandidates(before, 'jose').map((user) => user.uid)).toEqual(['jose']);
     expect(filterPersonCandidates(after, 'jose')).toEqual([]);
   });

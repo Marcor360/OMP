@@ -99,7 +99,8 @@ export const validateHospitalityRoleEligibility = (params: {
 
     const eligible = isEligibleForHospitalityRole(
       { isElder: user.isElder ?? false, isMinisterialServant: user.isMinisterialServant ?? false },
-      item.roleKey as HospitalityRoleKey
+      item.roleKey as HospitalityRoleKey,
+      item.meetingType
     );
     if (!eligible) {
       errors.push(

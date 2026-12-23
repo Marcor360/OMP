@@ -1,5 +1,23 @@
 import { Timestamp } from 'firebase/firestore';
 
+import {
+  MIDWEEK_SECTION_TEMPLATES,
+  WEEKEND_SECTION_TEMPLATES,
+  type MeetingAssignmentScope,
+  type MeetingColorToken,
+  type MeetingSectionType,
+  type SectionTemplate,
+} from '@/functions/src/shared/meeting-program-templates';
+
+export {
+  MIDWEEK_SECTION_TEMPLATES,
+  WEEKEND_SECTION_TEMPLATES,
+  type MeetingAssignmentScope,
+  type MeetingColorToken,
+  type MeetingSectionType,
+  type SectionTemplate,
+};
+
 export {
   MEETING_PUBLICATION_FLOW,
   canTransitionPublicationStatus,
@@ -7,9 +25,6 @@ export {
 } from '@/src/types/meeting/publication-flow';
 
 export type MeetingProgramType = 'midweek' | 'weekend';
-
-export type MeetingSectionType = 'predefined' | 'dynamic' | 'special';
-export type MeetingAssignmentScope = 'internal' | 'informational';
 
 export type MeetingAssigneeType =
   | 'registeredUser'
@@ -19,14 +34,6 @@ export type MeetingAssigneeType =
 export type MeetingSpecialRoleKey = 'circuitOverseer';
 
 export const SPECIAL_CIRCUIT_OVERSEER_KEY: MeetingSpecialRoleKey = 'circuitOverseer';
-export type MeetingColorToken =
-  | 'blue'
-  | 'indigo'
-  | 'orange'
-  | 'red'
-  | 'green'
-  | 'teal'
-  | 'dark';
 
 export interface MeetingAssignmentAssignee {
   id: string;
@@ -68,24 +75,6 @@ export interface MeetingProgramSection {
   assignments: MeetingProgramAssignment[];
 }
 
-export type SectionTemplate = {
-  sectionKey: string;
-  title: string;
-  sectionType: MeetingSectionType;
-  isRequired?: boolean;
-  isEnabled: boolean;
-  colorToken?: MeetingColorToken;
-  assignmentTemplates: {
-    title: string;
-    roleLabel?: string;
-    assignmentScope: MeetingAssignmentScope;
-    allowCircuitOverseerOption?: boolean;
-    controlledBy?: 'meetingEditor' | 'hospitalityMicrophones';
-    lockedFromMeetingEditor?: boolean;
-    sourceModule?: 'hospitalityMicrophones';
-  }[];
-};
-
 export const MIDWEEK_REQUIRED_SECTION_KEYS = [
   'treasuresOfTheBible',
   'applyYourselfToTheFieldMinistry',
@@ -96,102 +85,6 @@ export const WEEKEND_REQUIRED_SECTION_KEYS = [
   'publicTalk',
   'weekendAssignments',
 ] as const;
-
-export const MIDWEEK_SECTION_TEMPLATES: SectionTemplate[] = [
-  {
-    sectionKey: 'treasuresOfTheBible',
-    title: 'TESOROS DE LA BIBLIA',
-    sectionType: 'predefined',
-    isRequired: true,
-    isEnabled: true,
-    colorToken: 'blue',
-    assignmentTemplates: [
-      { title: 'Punto 1', assignmentScope: 'internal' },
-      { title: 'Punto 2', assignmentScope: 'internal' },
-      { title: 'Lectura de la Biblia', assignmentScope: 'internal' },
-    ],
-  },
-  {
-    sectionKey: 'applyYourselfToTheFieldMinistry',
-    title: 'SEAMOS MEJORES MAESTROS',
-    sectionType: 'predefined',
-    isRequired: true,
-    isEnabled: true,
-    colorToken: 'orange',
-    assignmentTemplates: [
-      { title: 'Parte 1', assignmentScope: 'internal' },
-      { title: 'Parte 2', assignmentScope: 'internal' },
-      { title: 'Parte 3', assignmentScope: 'internal' },
-    ],
-  },
-  {
-    sectionKey: 'livingAsChristians',
-    title: 'NUESTRA VIDA CRISTIANA',
-    sectionType: 'predefined',
-    isRequired: true,
-    isEnabled: true,
-    colorToken: 'red',
-    assignmentTemplates: [
-      { title: 'Parte principal', assignmentScope: 'internal' },
-      {
-        title: 'Estudio biblico de la congregacion',
-        roleLabel: 'Conductor',
-        assignmentScope: 'internal',
-      },
-      {
-        title: 'Lector',
-        roleLabel: 'Lector',
-        assignmentScope: 'internal',
-        controlledBy: 'hospitalityMicrophones',
-        lockedFromMeetingEditor: true,
-        sourceModule: 'hospitalityMicrophones',
-      },
-    ],
-  },
-];
-
-export const WEEKEND_SECTION_TEMPLATES: SectionTemplate[] = [
-  {
-    sectionKey: 'publicTalk',
-    title: 'DISCURSO PUBLICO',
-    sectionType: 'predefined',
-    isRequired: true,
-    isEnabled: true,
-    colorToken: 'blue',
-    assignmentTemplates: [
-      { title: 'Titulo del discurso', assignmentScope: 'informational' },
-      {
-        title: 'Discursante',
-        roleLabel: 'Discursante',
-        assignmentScope: 'informational',
-      },
-      { title: 'Congregacion', assignmentScope: 'informational' },
-    ],
-  },
-  {
-    sectionKey: 'weekendAssignments',
-    title: 'ESTUDIO DE LA ATALAYA',
-    sectionType: 'predefined',
-    isRequired: true,
-    isEnabled: true,
-    colorToken: 'indigo',
-    assignmentTemplates: [
-      {
-        title: 'Conductor del Estudio de la Atalaya',
-        roleLabel: 'Conductor',
-        assignmentScope: 'internal',
-      },
-      {
-        title: 'Lector del Estudio de la Atalaya',
-        roleLabel: 'Lector',
-        assignmentScope: 'internal',
-        controlledBy: 'hospitalityMicrophones',
-        lockedFromMeetingEditor: true,
-        sourceModule: 'hospitalityMicrophones',
-      },
-    ],
-  },
-];
 
 export interface MeetingProgramTypeDefinition {
   type: MeetingProgramType;
@@ -382,6 +275,8 @@ export const normalizeMeetingSections = (
 
       const sectionKey = normalizeText(raw.sectionKey) ?? localId(`section-${sectionIndex}`);
       const assignmentsRaw = Array.isArray(raw.assignments) ? raw.assignments : [];
+      // Las reuniones guardadas antes perdian estos datos: se recuperan de la plantilla.
+      const template = fallback.find((section) => section.sectionKey === sectionKey.split('__')[0]);
 
       return {
         sectionKey,
@@ -390,8 +285,8 @@ export const normalizeMeetingSections = (
         sectionType:
           raw.sectionType === 'predefined' || raw.sectionType === 'dynamic' || raw.sectionType === 'special'
             ? raw.sectionType
-            : 'dynamic',
-        isRequired: raw.isRequired === true,
+            : template?.sectionType ?? 'dynamic',
+        isRequired: typeof raw.isRequired === 'boolean' ? raw.isRequired : template?.isRequired === true,
         isEnabled: raw.isEnabled !== false,
         colorToken:
           raw.colorToken === 'blue' ||
@@ -402,7 +297,7 @@ export const normalizeMeetingSections = (
           raw.colorToken === 'teal' ||
           raw.colorToken === 'dark'
             ? raw.colorToken
-            : undefined,
+            : template?.colorToken,
         assignments: assignmentsRaw.map((assignment, assignmentIndex) =>
           normalizeAssignment(sectionKey, assignment, assignmentIndex)
         ),

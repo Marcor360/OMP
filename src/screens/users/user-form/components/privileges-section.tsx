@@ -1,10 +1,12 @@
-import { meetingParts } from '@/functions/src/shared/meeting-parts';
-import { participationRoles } from '@/functions/src/shared/participation';
+import { meetingParts, requiresElderOrServant } from '@/functions/src/shared/meeting-parts';
+import { isElderOrServant } from '@/functions/src/shared/privileges';
+import { participationRoles, presidesAt } from '@/functions/src/shared/participation';
 import { useI18n } from '@/src/i18n';
 import { View } from 'react-native';
 
 import { ThemedText } from '@/src/components/themed-text';
 import type { UserFormActions, UserFormState } from '@/src/screens/users/user-form/user-form.types';
+import { chairmanMeetingTypes, toggleChairman } from '@/src/screens/users/user-form/chairman-participation';
 import { Field, ToggleChip } from '@/src/screens/users/user-form/components/form-controls';
 import { createUserFormStyles } from '@/src/screens/users/user-form/components/user-form.styles';
 import { useAppColors } from '@/src/styles';
@@ -19,6 +21,7 @@ export function PrivilegesSection({
 }) {
   const { t } = useI18n();
   const profile = state.participation ?? { roles: [], monthlyLimit: 2 };
+  const isAppointed = isElderOrServant(state.privileges);
   const colors = useAppColors();
   const styles = createUserFormStyles(colors);
 
@@ -56,7 +59,16 @@ export function PrivilegesSection({
       {state.isAdmin && (
         <Field label={t('hospitality.participation')}>
           <View style={styles.departmentRow}>
-            {participationRoles.map(role => (
+            {chairmanMeetingTypes.map((meetingType) => (
+              <ToggleChip
+                key={meetingType}
+                label={t(`hospitality.chairmanAt.${meetingType}`)}
+                selected={presidesAt(profile, meetingType)}
+                disabled={state.saving}
+                onPress={() => actions.setParticipation(toggleChairman(profile, meetingType))}
+              />
+            ))}
+            {participationRoles.filter((role) => role !== 'chairman').map(role => (
               <ToggleChip disabled={state.saving} key={role} label={t(`hospitality.participationRoles.${role}`)}
                 selected={profile.roles.includes(role)}
                 onPress={() => actions.setParticipation({ ...profile, roles: profile.roles.includes(role)
@@ -83,7 +95,8 @@ export function PrivilegesSection({
                 key={part}
                 label={t(`assignments.parts.names.${part}`)}
                 selected={state.meetingParts.includes(part)}
-                disabled={state.saving}
+                disabled={state.saving
+                  || (requiresElderOrServant(part) && !isAppointed && !state.meetingParts.includes(part))}
                 onPress={() => actions.toggleMeetingPart(part)}
               />
             ))}

@@ -1,5 +1,13 @@
 import { Timestamp } from 'firebase-admin/firestore';
 
+import type {
+  MeetingAssignmentScope,
+  MeetingColorToken,
+  MeetingSectionType,
+} from '../../shared/meeting-program-templates.js';
+
+export type { MeetingAssignmentScope };
+
 export type NormalizedMeetingType = 'midweek' | 'weekend';
 export type MeetingPublicationStatus = 'draft' | 'awaiting_assignments' | 'published';
 
@@ -16,7 +24,6 @@ export const canTransitionPublicationStatus = (
   from: MeetingPublicationStatus,
   to: MeetingPublicationStatus
 ): boolean => from === to || MEETING_PUBLICATION_FLOW[from].includes(to);
-export type MeetingAssignmentScope = 'internal' | 'informational';
 
 export type MeetingAssigneeType =
   | 'registeredUser'
@@ -42,6 +49,13 @@ export interface NormalizedMeetingAssignment {
   assignmentKey: string;
   sectionKey: string;
   title: string;
+  /** Tema o funcion que se muestra junto a la parte. */
+  roleLabel?: string;
+  startTime?: string;
+  endTime?: string;
+  roomKey?: string;
+  notes?: string;
+  durationMinutes?: number;
   assignmentScope: MeetingAssignmentScope;
   assignees: NormalizedMeetingAssignee[];
   controlledBy?: 'meetingEditor' | 'hospitalityMicrophones';
@@ -53,6 +67,9 @@ export interface NormalizedMeetingSection {
   sectionKey: string;
   title: string;
   order: number;
+  sectionType?: MeetingSectionType;
+  isRequired?: boolean;
+  colorToken?: MeetingColorToken;
   isEnabled: boolean;
   assignments: NormalizedMeetingAssignment[];
 }
@@ -72,6 +89,14 @@ const normalizeText = (value: unknown): string | undefined => {
   const trimmed = value.trim();
   return trimmed.length > 0 ? trimmed : undefined;
 };
+
+const SECTION_TYPES: readonly MeetingSectionType[] = ['predefined', 'dynamic', 'special'];
+const COLOR_TOKENS: readonly MeetingColorToken[] = ['blue', 'indigo', 'orange', 'red', 'green', 'teal', 'dark'];
+const ASSIGNMENT_TEXT_FIELDS = ['roleLabel', 'startTime', 'endTime', 'roomKey', 'notes'] as const;
+
+/** Copia solo los campos con valor: Firestore no acepta undefined. */
+const definedFields = <T extends object, K extends keyof T>(source: T, keys: readonly K[]): Partial<Pick<T, K>> =>
+  Object.fromEntries(keys.filter((key) => source[key] !== undefined).map((key) => [key, source[key]])) as Partial<Pick<T, K>>;
 
 const normalizedComparableText = (value: unknown): string => {
   const text = normalizeText(value) ?? '';
@@ -253,6 +278,13 @@ const normalizeAssignment = (
     assignmentKey,
     sectionKey,
     title: normalizeText(raw.title) ?? `Asignacion ${index + 1}`,
+    ...Object.fromEntries(ASSIGNMENT_TEXT_FIELDS.flatMap((field) => {
+      const text = normalizeText(raw[field]);
+      return text ? [[field, text]] : [];
+    })),
+    ...(typeof raw.durationMinutes === 'number' && Number.isFinite(raw.durationMinutes)
+      ? { durationMinutes: raw.durationMinutes }
+      : {}),
     assignmentScope: normalizeAssignmentScope(raw, assignees),
     assignees,
     controlledBy:
@@ -290,6 +322,13 @@ const normalizeSection = (
       typeof raw.order === 'number' && Number.isFinite(raw.order)
         ? raw.order
         : index,
+    ...(SECTION_TYPES.includes(raw.sectionType as MeetingSectionType)
+      ? { sectionType: raw.sectionType as MeetingSectionType }
+      : {}),
+    ...(typeof raw.isRequired === 'boolean' ? { isRequired: raw.isRequired } : {}),
+    ...(COLOR_TOKENS.includes(raw.colorToken as MeetingColorToken)
+      ? { colorToken: raw.colorToken as MeetingColorToken }
+      : {}),
     isEnabled: raw.isEnabled !== false,
     assignments: assignmentsInput.map((assignment, assignmentIndex) =>
       normalizeAssignment(sectionKey, assignment, assignmentIndex)
@@ -559,11 +598,13 @@ export const toFirestoreSectionsPayload = (
     sectionKey: section.sectionKey,
     title: section.title,
     order: section.order,
+    ...definedFields(section, ['sectionType', 'isRequired', 'colorToken']),
     isEnabled: section.isEnabled,
     assignments: section.assignments.map((assignment) => ({
       assignmentKey: assignment.assignmentKey,
       sectionKey: assignment.sectionKey,
       title: assignment.title,
+      ...definedFields(assignment, [...ASSIGNMENT_TEXT_FIELDS, 'durationMinutes']),
       assignmentScope: assignment.assignmentScope,
       ...(assignment.controlledBy !== undefined ? { controlledBy: assignment.controlledBy } : {}),
       ...(assignment.lockedFromMeetingEditor !== undefined

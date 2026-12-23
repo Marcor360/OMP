@@ -6,18 +6,37 @@ export const participationRoles = [
   'speaker', 'cleaning',
 ] as const;
 export type ParticipationRole = typeof participationRoles[number];
-export type Participation = { roles: ParticipationRole[]; monthlyLimit: number; once?: boolean; exhausted?: boolean };
+export type PlannedMeetingType = 'midweek' | 'weekend';
+export type Participation = {
+  roles: ParticipationRole[];
+  monthlyLimit: number;
+  once?: boolean;
+  exhausted?: boolean;
+  /** Limita el rol chairman a un tipo de reunion. Ausente: preside en ambas, como los perfiles anteriores. */
+  chairmanOnly?: PlannedMeetingType;
+};
 
 export function readParticipation(value: unknown): Participation | undefined {
   if (!value || typeof value !== 'object') return undefined;
-  const { roles, monthlyLimit, once, exhausted } = value as Partial<Participation>;
+  const { roles, monthlyLimit, once, exhausted, chairmanOnly } = value as Partial<Participation>;
   if (!Array.isArray(roles) || !roles.every(role => participationRoles.includes(role))
       || typeof monthlyLimit !== 'number' || !Number.isInteger(monthlyLimit)
-      || (once !== undefined && typeof once !== 'boolean') || monthlyLimit < 1 || monthlyLimit > 31) return undefined;
-  return { roles: [...new Set(roles)], monthlyLimit, ...(once ? { once, ...(exhausted === true ? { exhausted } : {}) } : {}) };
+      || (once !== undefined && typeof once !== 'boolean') || monthlyLimit < 1 || monthlyLimit > 31
+      || (chairmanOnly !== undefined && chairmanOnly !== 'midweek' && chairmanOnly !== 'weekend')) return undefined;
+  return {
+    roles: [...new Set(roles)],
+    monthlyLimit,
+    ...(once ? { once, ...(exhausted === true ? { exhausted } : {}) } : {}),
+    ...(chairmanOnly && roles.includes('chairman') ? { chairmanOnly } : {}),
+  };
 }
 
-export function participationAllows(profile: Participation, role: string): boolean {
+export const presidesAt = (profile: Participation, meetingType: PlannedMeetingType): boolean =>
+  profile.roles.includes('chairman') && (!profile.chairmanOnly || profile.chairmanOnly === meetingType);
+
+/** meetingType solo cambia el resultado de chairman. */
+export function participationAllows(profile: Participation, role: string, meetingType?: PlannedMeetingType): boolean {
+  if (role === 'chairman' && meetingType && !presidesAt(profile, meetingType)) return false;
   return !profile.exhausted && profile.roles.some(group => group === role
     || (group === 'microphone' && role.startsWith('microphone'))
     || (group === 'attendant' && role.startsWith('attendant')));

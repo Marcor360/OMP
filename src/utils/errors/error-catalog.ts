@@ -547,6 +547,12 @@ export const ERROR_CATALOG = defineErrors({
     en: { cause: 'Some marked fields have errors.', fix: 'Correct them before saving.' },
     why: 'Falta un dato obligatorio en los datos básicos de la reunión.',
   },
+  'REU-018': {
+    match: ['{name} no puede dirigir "{title}": se requiere anciano o siervo ministerial.', 'La persona no puede dirigir "{title}": se requiere anciano o siervo ministerial.'],
+    es: { cause: 'La parte "{title}" solo la dirige un anciano o siervo ministerial.', fix: 'Elige a otra persona o corrige el privilegio en su perfil.' },
+    en: { cause: 'Only an elder or ministerial servant can conduct "{title}".', fix: 'Choose someone else or correct the privilege in their profile.' },
+    why: 'El perfil de la persona elegida no tiene marcado ninguno de esos privilegios.',
+  },
 
   // ─── Asignaciones ───────────────────────────────────────────────────────────
   'ASG-001': {
