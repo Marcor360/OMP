@@ -1,7 +1,7 @@
 import React from 'react';
 import { StyleSheet, TouchableOpacity, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 
 import { StatusBadge, useStatusColors } from '@/src/components/common/StatusBadge';
 import { ThemedText } from '@/src/components/themed-text';

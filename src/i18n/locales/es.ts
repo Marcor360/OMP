@@ -1198,8 +1198,6 @@ export const es = {
   },
   // Hospitality
   hospitality: {
-    frequencyOccasional: 'Esporádicamente · 1',
-    frequencyOften: 'Casi siempre · 4',
     frequencyAlways: 'Siempre · 31',
     usedOnce: 'Participación utilizada · habilitar otra vez',
     once: 'Solo la próxima asignación',
@@ -1451,6 +1449,7 @@ export const es = {
   },
   // System
   system: {
+    screenLoadFailed: 'No se pudo abrir esta pantalla. Revisa tu conexión y vuelve a intentarlo.',
     announcements: {
       info: 'Información',
       update: 'Actualización',

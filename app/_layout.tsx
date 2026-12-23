@@ -3,7 +3,7 @@ import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router/react-naviga
 import { Stack, useGlobalSearchParams, usePathname, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
-import 'react-native-reanimated';
+import '@/src/lib/reanimated';
 import { useEffect, useState } from 'react';
 import { AppState, LogBox, Platform, Pressable, Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -20,6 +20,7 @@ import { reconcilePushInstallationOwner, retryPushInstallationRevocations } from
 import { canUseRemotePushNotifications } from '@/src/utils/runtime';
 import { initializePersistentCacheCycle } from '@/src/services/repositories/persistent-cache';
 import { buildPathWithParams, DEFAULT_PROTECTED_ROUTE, getSafeRedirectPath } from '@/src/utils/navigation/redirect';
+import { registerServiceWorker } from '@/src/lib/service-worker';
 import { firebaseConfigMissingKeys, isFirebaseConfigValid } from '@/src/lib/firebase/app';
 import { OfflineBanner } from '@/src/components/system/OfflineBanner';
 import { FatalConfigurationScreen } from '@/src/components/system/FatalConfigurationScreen';
@@ -97,6 +98,7 @@ function RootLayoutNav() {
 
   useEffect(() => {
     configureGlobalNotificationHandler();
+    registerServiceWorker();
   }, []);
 
   const uid = user?.uid ?? null;

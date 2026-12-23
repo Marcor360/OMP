@@ -1,3 +1,5 @@
-import { UnavailabilityScreen } from '@/src/modules/assignments/screens/UnavailabilityScreen';
+import { lazyScreen } from '@/src/components/navigation/lazy-screen';
 
-export default UnavailabilityScreen;
+export default lazyScreen(
+  () => import('@/src/modules/assignments/screens/UnavailabilityScreen').then((module) => module.UnavailabilityScreen)
+);

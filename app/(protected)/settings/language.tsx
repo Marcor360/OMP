@@ -1,3 +1,5 @@
-import { LanguageSelectorScreen } from '@/src/screens/settings/LanguageSelectorScreen';
+import { lazyScreen } from '@/src/components/navigation/lazy-screen';
 
-export default LanguageSelectorScreen;
+export default lazyScreen(
+  () => import('@/src/screens/settings/LanguageSelectorScreen').then((module) => module.LanguageSelectorScreen)
+);

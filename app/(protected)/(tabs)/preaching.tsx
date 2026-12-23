@@ -1,3 +1,5 @@
-import { PreachingScreen } from '@/src/screens/preaching/PreachingScreen';
+import { lazyScreen } from '@/src/components/navigation/lazy-screen';
 
-export default PreachingScreen;
+export default lazyScreen(
+  () => import('@/src/screens/preaching/PreachingScreen').then((module) => module.PreachingScreen)
+);

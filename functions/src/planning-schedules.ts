@@ -1893,6 +1893,8 @@ export const archiveHospitalityScheduleByManager = onCall(
       .doc(payload.congregationId)
       .collection('hospitalitySchedules')
       .doc(payload.scheduleId);
+    const today = zonedDateKey(new Date(), DEFAULT_PLANNING_TIME_ZONE);
+
     return adminDb.runTransaction(async (transaction) => {
       const schedule = await transaction.get(scheduleRef);
       if (!schedule.exists) {
@@ -1901,19 +1903,22 @@ export const archiveHospitalityScheduleByManager = onCall(
       if (normalizeText(schedule.get('congregationId')) !== payload.congregationId) {
         throw new HttpsError('permission-denied', 'La lista no pertenece a esta congregacion.');
       }
-      if (schedule.get('status') === 'published') {
+      const isPublished = schedule.get('status') === 'published';
+      if (isPublished) {
         assertHospitalityManager(requester, payload.congregationId);
       }
       if (schedule.get('status') === 'archived') {
         return { ok: true as const, cancelledItems: 0 };
       }
 
-      // Decision del producto: al archivar se borra tambien el historial de la lista, incluido lo ya cumplido.
+      // Lo ya cumplido de una lista publicada sigue contando para la rotacion y los limites del mes.
+      // scheduledDataCleanup borra la lista tres meses despues de su ultimo mes.
       const items = await transaction.get(scheduleRef.collection('items').where('status', '==', 'scheduled'));
+      const pending = items.docs.filter((item) => !isPublished || item.get('meetingDate') >= today);
       const change = { updatedBy: requesterUid, updatedAt: FieldValue.serverTimestamp() };
       transaction.update(scheduleRef, { status: 'archived', ...change });
-      items.docs.forEach((item) => transaction.update(item.ref, { status: 'cancelled', ...change }));
-      return { ok: true as const, cancelledItems: items.size };
+      pending.forEach((item) => transaction.update(item.ref, { status: 'cancelled', ...change }));
+      return { ok: true as const, cancelledItems: pending.length };
     });
   }
 );

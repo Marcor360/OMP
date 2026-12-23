@@ -1,3 +1,5 @@
-import { OutgoingTalksScreen } from '@/src/modules/assignments/screens/OutgoingTalksScreen';
+import { lazyScreen } from '@/src/components/navigation/lazy-screen';
 
-export default OutgoingTalksScreen;
+export default lazyScreen(
+  () => import('@/src/modules/assignments/screens/OutgoingTalksScreen').then((module) => module.OutgoingTalksScreen)
+);

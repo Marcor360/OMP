@@ -9,7 +9,7 @@ import {
   type DimensionValue,
 } from 'react-native';
 import { serverTimestamp, updateDoc } from 'firebase/firestore';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Application from 'expo-application';
 import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';

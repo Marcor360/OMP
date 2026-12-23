@@ -1,3 +1,5 @@
-import { FieldServiceScreen } from '@/src/modules/field-service';
+import { lazyScreen } from '@/src/components/navigation/lazy-screen';
 
-export default FieldServiceScreen;
+export default lazyScreen(
+  () => import('@/src/modules/field-service/screens/FieldServiceScreen').then((module) => module.FieldServiceScreen)
+);

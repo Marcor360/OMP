@@ -2,6 +2,7 @@ import React from 'react';
 import { act, create } from 'react-test-renderer';
 
 import { UserProvider, useUser } from '@/src/context/user-context';
+import { getCongregationAccessState } from '@/src/services/congregations/congregations-service';
 import type { AppUser } from '@/src/types/user';
 
 let mockCurrentAuthUser: { uid: string; email?: string } | null = null;
@@ -103,5 +104,28 @@ describe('UserProvider current-profile subscription', () => {
     expect(latest?.isSessionValid).toBe(true);
     await act(async () => { renderer.unmount(); });
     expect(mockUnsubscribes.get('u1')).toHaveBeenCalledTimes(1);
+  });
+
+  it('ignores the first listener snapshot when it repeats the loaded profile', async () => {
+    await render();
+    const loadedUser = latest?.appUser;
+    await act(async () => mockSubscriptions.get('u1')!.callback(makeUser('u1')));
+    await flush();
+    expect(latest?.appUser).toBe(loadedUser);
+    expect(getCongregationAccessState).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps a blocked congregation blocked while a profile change is rechecked', async () => {
+    const blocked = { isBlocked: true, message: 'pausada' } as never;
+    jest.mocked(getCongregationAccessState).mockResolvedValueOnce(blocked);
+    await render();
+    expect(latest?.congregationAccess?.isBlocked).toBe(true);
+
+    let resolveAccess!: (value: never) => void;
+    jest.mocked(getCongregationAccessState).mockReturnValueOnce(new Promise((resolve) => { resolveAccess = resolve; }));
+    await act(async () => mockSubscriptions.get('u1')!.callback(makeUser('u1', { displayName: 'Otro' })));
+    expect(latest?.isSessionValid).toBe(false);
+    await act(async () => resolveAccess(blocked));
+    expect(latest?.congregationAccess?.isBlocked).toBe(true);
   });
 });

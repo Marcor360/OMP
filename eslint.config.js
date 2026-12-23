@@ -24,6 +24,18 @@ module.exports = defineConfig([
     },
   },
   {
+    // Importar el paquete completo mete 15 familias de iconos en la app y en la web.
+    files: ['app/**/*.{ts,tsx}', 'src/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': ['error', {
+        paths: [{
+          name: '@expo/vector-icons',
+          message: "Usa import Ionicons from '@expo/vector-icons/Ionicons'.",
+        }],
+      }],
+    },
+  },
+  {
     // React Compiler analiza componentes de ejecución; los harnesses de Jest y
     // los tipos generados de Expo no forman parte del bundle de la aplicación.
     files: ['**/__tests__/**/*.{ts,tsx}', '.expo/**/*.{ts,tsx,d.ts}'],

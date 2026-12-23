@@ -222,7 +222,7 @@ Cada AAB que se suba a Play necesita un `versionCode` mayor que el anterior. Sub
 ### Hospitalidad, micrófonos y lectores
 
 1. En **Usuarios**, un administrador abre el perfil y marca las funciones en **Participación autorizada**. La lectura de La Atalaya y la del estudio bíblico entre semana se autorizan por separado. Para los puestos de hospitalidad y las salidas a discursar también se exige el nombramiento de anciano o siervo ministerial.
-2. El administrador elige un máximo mensual o activa **Solo la próxima asignación**. Guardar un borrador conserva esa oportunidad. Publicar la lista o confirmar una salida a discursar la consume.
+2. El administrador elige un máximo mensual (del 1 al 8, o Siempre) o activa **Solo la próxima asignación**. Guardar un borrador conserva esa oportunidad. Publicar la lista o confirmar una salida a discursar la consume.
 3. En el planificador, el encargado puede elegir hermanos manualmente y pulsar **Completar puestos vacíos**. OMP conserva las selecciones y prioriza a los candidatos autorizados con menos participaciones ese mes. En caso de empate, usa la fecha de participación más antigua del historial consultado.
 4. El encargado revisa las vacantes antes de publicar. Si quedan puestos libres, puede consultar las autorizaciones, los límites y los compromisos de esa reunión. El servidor vuelve a comprobar la elegibilidad al publicar. En cada puesto automático, OMP muestra el motivo de la propuesta; al tocarlo aparece el detalle. Lo elegido a mano no lleva motivo.
 
@@ -230,7 +230,7 @@ El planificador conserva en el dispositivo las selecciones pendientes de la cuen
 
 Un lector queda excluido de micrófonos. El presidente queda excluido de los demás puestos operativos. Una parte identificada en los primeros diez minutos impide servir de acomodador y permite llevar micrófono si las demás condiciones se cumplen. En **Salidas a discursar**, el encargado también puede solicitar una sugerencia para una fecha de fin de semana.
 
-El máximo mensual cuenta puestos del planificador y salidas a discursar. En limpieza, la rotación se hace por grupo y, por diseño, no genera conflictos con otras listas.
+El máximo mensual cuenta puestos del planificador y salidas a discursar, también los de listas vencidas o archivadas. Cada lista se borra con su historial tres meses después de su último mes: la de enero, al terminar abril. En limpieza, la rotación se hace por grupo y, por diseño, no genera conflictos con otras listas.
 
 **Conflictos.** Una salida a discursar bloquea al hermano para toda la reunión de fin de semana de esa semana: presidir, conducir o leer La Atalaya, cualquier parte o un puesto de hospitalidad. El servidor lo rechaza al programar la salida, al guardar la reunión y al publicar la lista de hospitalidad.
 
@@ -532,7 +532,7 @@ Configúralos con Firebase Secrets. Nunca confirmes `.env`, keystores, certifica
 | `npm run android:check-r8` | Verifica que `android/` compila release con R8 |
 | `npm run android:release` | Regenera `android/`, verifica R8 y ejecuta la variante release |
 | `npm run ios` | Ejecuta iOS nativo |
-| `npm run build:web` | Exporta Web a `dist/` y copia `.htaccess` |
+| `npm run build:web` | Exporta Web a `dist/`, copia `.htaccess` y genera `sw.js` |
 | `npm run preview:web` | Sirve `dist/` como SPA |
 | `npm run lint` | Ejecuta ESLint |
 | `npm run typecheck` | Ejecuta TypeScript sin emitir archivos |
