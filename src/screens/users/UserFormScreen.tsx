@@ -62,9 +62,14 @@ export function UserFormScreen() {
 
         <PersonalDataSection mode={mode} state={state} actions={actions} />
         <RolePositionSection state={state} actions={actions} />
-        <ServiceAssignmentsSection state={state} actions={actions} />
-        <PermissionsSection state={state} actions={actions} />
-        <PrivilegesSection state={state} actions={actions} />
+        {/* El servidor solo acepta estos datos de un administrador. */}
+        {state.isAdmin ? (
+          <>
+            <ServiceAssignmentsSection state={state} actions={actions} />
+            <PermissionsSection state={state} actions={actions} />
+            <PrivilegesSection state={state} actions={actions} />
+          </>
+        ) : null}
 
         <TouchableOpacity
           style={[styles.saveButton, (state.saving || !state.canEdit) && styles.saveButtonDisabled]}

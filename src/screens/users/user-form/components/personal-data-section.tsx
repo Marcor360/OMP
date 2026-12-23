@@ -128,7 +128,7 @@ export function PersonalDataSection({
         />
       </Field>
 
-      <Field label={t('users.form.copy.newPassword')} error={errors.newPassword}>
+      {state.isAdmin ? <Field label={t('users.form.copy.newPassword')} error={errors.newPassword}>
         <PasswordInput
           label={t('users.form.copy.newPassword')}
           value={state.newPassword}
@@ -138,9 +138,9 @@ export function PersonalDataSection({
           onToggleVisibility={actions.toggleNewPasswordVisibility}
           onCopy={() => void actions.handleCopyValue(t('users.form.copy.newPassword'), state.newPassword)}
           hasError={Boolean(errors.newPassword)}
-          editable={state.isAdmin}
+          editable
         />
-      </Field>
+      </Field> : null}
     </>
   );
 }
