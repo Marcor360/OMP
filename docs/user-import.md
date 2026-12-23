@@ -11,6 +11,7 @@ Solo web y solo para administradores. En Usuarios, **Carga masiva** ofrece:
 - Estado: Activo, Inactivo o Eliminar. Quitar una fila del archivo no elimina a nadie.
 - La contraseña inicial solo se acepta en usuarios nuevos.
 - Si una fila tiene errores no se aplica ninguna. Un nombre, correo o ID repetido es un error.
+- Hay tres máximos por mes: listas de acomodadores (`participation.monthlyLimit`), salidas a discursar (`monthlyLimits.outgoingTalks`) y partes de la reunión (`monthlyLimits.meetingParts`). Vacíos, los dos últimos valen Siempre.
 - Eliminar exige una confirmación aparte, que el servidor vuelve a comprobar.
 - Los permisos detallados de un supervisor y el grupo de limpieza se administran en el perfil.
 

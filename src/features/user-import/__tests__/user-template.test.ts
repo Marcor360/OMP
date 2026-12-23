@@ -18,7 +18,7 @@ const row = (values: Partial<UserImportRow> = {}): UserImportRow => ({
   status: 'active', firstName: 'José', middleName: '', lastName: 'Peña & <Hijos>', secondLastName: '', phone: '0555123',
   gender: 'masculino', role: 'supervisor', appointment: 'elder', pioneer: 'regular',
   functions: ['encargado:limpieza', 'auxiliar:audio_video'], monthlyLimit: 5, once: true,
-  participation: ['chairmanWeekend', 'microphone'], meetingParts: ['treasures'], ...values,
+  participation: ['chairmanWeekend', 'microphone'], outgoingTalksLimit: 2, meetingPartsLimit: 31, meetingParts: ['treasures'], ...values,
 });
 const template: UserImportTemplate = {
   congregationId: 'c1',
@@ -71,6 +71,8 @@ describe('user template', () => {
     const edited = editCells(file, {
       [cellOf(file, 'status', 3)]: 'eliminar',
       [cellOf(file, 'monthlyLimit', 4)]: '7',
+      [cellOf(file, 'outgoingTalksLimit', 4)]: '',
+      [cellOf(file, 'meetingPartsLimit', 4)]: '3',
       [cellOf(file, 'role', 4)]: 'Administrator',
       [cellOf(file, 'firstName', 9)]: ' Rut ',
       [cellOf(file, 'password', 9)]: '012345',
@@ -81,7 +83,7 @@ describe('user template', () => {
     expect(invalidItems).toEqual([]);
     expect(entries.map(({ line }) => line)).toEqual([3, 4, 9]);
     expect(entries[0].row).toEqual({ ...template.users[0].row, status: 'delete' });
-    expect(entries[1].row).toEqual({ ...template.users[1].row, monthlyLimit: 7, role: 'admin' });
+    expect(entries[1].row).toEqual({ ...template.users[1].row, monthlyLimit: 7, outgoingTalksLimit: 31, meetingPartsLimit: 3, role: 'admin' });
     expect(entries[2]).toMatchObject({
       password: '012345',
       row: { status: 'active', role: 'user', firstName: 'Rut', participation: ['cleaning'], functions: ['auxiliar:predicacion'] },
@@ -96,6 +98,7 @@ describe('user template', () => {
   it('points at the cells it cannot understand', () => {
     const edited = editCells(file, {
       [cellOf(file, 'status', 3)]: '', [cellOf(file, 'gender', 3)]: 'X', [cellOf(file, 'monthlyLimit', 3)]: '40',
+      [cellOf(file, 'meetingPartsLimit', 3)]: 'muchas',
     });
     expect(parseUserTemplate(edited, 'c1').invalidItems).toEqual([expect.objectContaining({
       line: 3,
@@ -103,6 +106,7 @@ describe('user template', () => {
         { code: 'required', field: 'status' },
         { code: 'invalidValue', field: 'gender', value: 'X' },
         { code: 'invalidValue', field: 'monthlyLimit', value: '40' },
+        { code: 'invalidValue', field: 'meetingPartsLimit', value: 'muchas' },
       ],
     })]);
   });

@@ -8,7 +8,6 @@ export const MAX_IMPORT_ENTRIES = 1000;
 /** Filas por llamada al aplicar: cada una puede crear una cuenta en Auth. */
 export const IMPORT_CHUNK_SIZE = 20;
 export const MIN_IMPORT_PASSWORD_LENGTH = 6;
-export const MAX_MONTHLY_LIMIT = 31;
 
 export const importStatuses = ['active', 'inactive', 'delete'] as const;
 export const importRoles = ['admin', 'supervisor', 'user'] as const;
@@ -36,10 +35,13 @@ export interface UserImportRow {
   pioneer: typeof importPioneers[number];
   /** Cargos como `posicion:departamento`, igual que serviceAssignmentKeys. El primero es el principal. */
   functions: string[];
-  /** null: el usuario aun no tiene perfil de participacion. */
+  /** Listas de acomodadores. null: el usuario aun no tiene perfil de participacion. */
   monthlyLimit: number | null;
   once: boolean;
   participation: ImportParticipation[];
+  /** ALWAYS_MONTHLY_LIMIT: sin tope. */
+  outgoingTalksLimit: number;
+  meetingPartsLimit: number;
   meetingParts: MeetingPart[];
 }
 

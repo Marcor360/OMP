@@ -6,7 +6,7 @@ import { toCreateData, toImportRow, toUpdateData } from '../users/user-import/ro
 const row = (values: Partial<UserImportRow> = {}): UserImportRow => ({
   status: 'active', firstName: 'Ana', middleName: '', lastName: 'Ruiz', secondLastName: '', phone: '', gender: 'femenino',
   role: 'user', appointment: 'none', pioneer: 'none', functions: [], monthlyLimit: null, once: false,
-  participation: [], meetingParts: [], ...values,
+  participation: [], outgoingTalksLimit: 31, meetingPartsLimit: 31, meetingParts: [], ...values,
 });
 const user = (uid: string, values: Partial<UserImportRow> = {}, isProtected = false): ImportUser => {
   const data = row({ firstName: uid, ...values });
@@ -157,6 +157,18 @@ describe('profile conversion', () => {
       .toMatchObject({ firstName: 'Pedro', middleName: '', lastName: 'Gómez Díaz', functions: ['encargado:limpieza'] });
   });
 
+  it('keeps each monthly limit separate and sends only the edited one', () => {
+    const current = toImportRow({ ...profile, monthlyLimits: { outgoingTalks: 2 } });
+    expect(current).toMatchObject({ monthlyLimit: 5, outgoingTalksLimit: 2, meetingPartsLimit: 31 });
+    expect(toUpdateData({ ...current, meetingPartsLimit: 3 }, ['meetingPartsLimit'], profile)).toEqual({ monthlyLimits: { meetingParts: 3 } });
+    expect(toUpdateData({ ...current, outgoingTalksLimit: 31 }, ['outgoingTalksLimit'], profile)).toEqual({ monthlyLimits: { outgoingTalks: 31 } });
+  });
+
+  it('stores no limit for new people left at always', () => {
+    expect(toCreateData(created(), 'c')).not.toHaveProperty('monthlyLimits');
+    expect(toCreateData(created({ outgoingTalksLimit: 1 }), 'c')).toMatchObject({ monthlyLimits: { outgoingTalks: 1 } });
+  });
+
   it('omits the participation profile when it was left empty', () => {
     expect(toCreateData(created(), 'c')).not.toHaveProperty('participation');
   });
@@ -170,7 +182,7 @@ describe('payload', () => {
   });
 
   it.each([
-    [undefined], [[]], [[{ line: 1 }]], [[created({ role: 'root' as never })]], [[created({ monthlyLimit: 40 })]],
+    [undefined], [[]], [[{ line: 1 }]], [[created({ role: 'root' as never })]], [[created({ monthlyLimit: 40 })]], [[created({ outgoingTalksLimit: 0 })]], [[created({ meetingPartsLimit: null as never })]],
     [[created({ functions: ['encargado:'] })]], [[created({ functions: ['coordinador:limpieza'] })]],
     [[created({}, { uid: 'a/b' })]], [Array.from({ length: 1001 }, () => created())],
   ])('rejects malformed data %#', (data) => expect(() => parseImportEntries(data)).toThrow('La plantilla de usuarios no es válida'));
