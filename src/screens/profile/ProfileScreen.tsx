@@ -3,7 +3,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 
-import { GuidedTourCenter } from '@/src/features/guided-tour/GuidedTour';
+import { GuidedTourCenter, useGuidedTour } from '@/src/features/guided-tour/GuidedTour';
 import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
 import { getServiceAssignmentLabel } from '@/src/utils/users/user-labels';
 import { StatusBadge, useStatusColors } from '@/src/components/common/StatusBadge';
@@ -37,6 +37,7 @@ const statusKey: Record<UserStatus, AppTranslationKey> = {
 
 export function ProfileScreen() {
   const { appUser } = useUser();
+  const tour = useGuidedTour();
   const { logout } = useAuth();
   const router = useRouter();
   const colors = useAppColors();
@@ -146,7 +147,7 @@ export function ProfileScreen() {
 
         <GuidedTourCenter />
 
-        <ProfileSection title={t('profile.section.personal')}>
+        <ProfileSection title={t('profile.section.personal')} highlighted={tour?.active?.id === 'profile'}>
           <InfoRow icon="person-outline" label={t('profile.field.name')} value={appUser?.displayName ?? '--'} />
           <InfoRow icon="mail-outline" label={t('profile.field.email')} value={appUser?.email ?? '--'} />
           <InfoRow icon="call-outline" label={t('profile.field.phone')} value={appUser?.phone ?? '--'} />
@@ -226,9 +227,11 @@ function InfoRow({
 function ProfileSection({
   title,
   children,
+  highlighted = false,
 }: {
   title: string;
   children: React.ReactNode;
+  highlighted?: boolean;
 }) {
   const colors = useAppColors();
   const styles = createStyles(colors);
@@ -236,7 +239,7 @@ function ProfileSection({
   return (
     <View style={styles.section}>
       <ThemedText style={styles.sectionTitle}>{title}</ThemedText>
-      <View style={styles.card}>{children}</View>
+      <View style={[styles.card, highlighted && { borderColor: colors.primary, borderWidth: 2 }]}>{children}</View>
     </View>
   );
 }
