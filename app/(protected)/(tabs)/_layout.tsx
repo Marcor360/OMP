@@ -3,6 +3,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { GuidedTourProvider, GuidedTourBanner } from '@/src/features/guided-tour/GuidedTour';
 import { MobileSideMenu } from '@/src/components/navigation/MobileSideMenu';
 import { useUser } from '@/src/context/user-context';
 import { useI18n } from '@/src/i18n/index';
@@ -27,8 +28,10 @@ export default function TabsLayout() {
   const hide = (tab: string) => !visible.includes(tab as never);
 
   return (
+    <GuidedTourProvider>
     <View style={styles.root}>
       {useMobileSideMenu ? <MobileSideMenu visibleTabs={visible} /> : null}
+      <GuidedTourBanner />
       <View style={styles.tabsHost}>
         <Tabs
           screenOptions={{
@@ -153,6 +156,7 @@ export default function TabsLayout() {
         </Tabs>
       </View>
     </View>
+    </GuidedTourProvider>
   );
 }
 
