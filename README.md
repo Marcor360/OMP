@@ -754,6 +754,7 @@ Los cambios del 21 de diciembre de 2026 (#19 a #35) están en `main` pero no en 
 | [billing-and-subscriptions.md](docs/billing-and-subscriptions.md) | Billing y Stripe |
 | [congregation-plans.md](docs/congregation-plans.md) | Planes y límites |
 | [deployment.md](docs/deployment.md) | Despliegue general |
+| [apagar-y-encender.md](docs/apagar-y-encender.md) | Pausar OMP y volver a encenderlo |
 | [deployment-mobile.md](docs/deployment-mobile.md) | Builds móviles |
 | [notifications.md](docs/notifications.md) | Arquitectura de notificaciones |
 | [qa-notifications.md](docs/qa-notifications.md) | QA de push |
