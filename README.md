@@ -8,7 +8,7 @@ Aplicación multiplataforma para la organización interna, administración y coo
 
 `Web` · `Android` · `iOS` · `Expo` · `React Native` · `Firebase` · `Stripe`
 
-**Versión actual:** `1.55.0`
+**Versión actual:** `1.55.1`
 
 **Estado:** beta avanzada en estabilización
 
@@ -53,9 +53,9 @@ El producto administra información por congregación. Toda operación congregac
 | Dato | Valor |
 | --- | --- |
 | Nombre | OMP Suite |
-| Versión en el repositorio | `1.55.0` |
-| Android `versionCode` | `15500` |
-| iOS `buildNumber` | `1.55.0` |
+| Versión en el repositorio | `1.55.1` |
+| Android `versionCode` | `15501` |
+| iOS `buildNumber` | `1.55.1` |
 | Referencia de release EAS | Android `15400` · iOS `1.54.0` |
 | Android package | `com.marcor360.omp` |
 | iOS bundle identifier | `com.marcor360.omp` |
@@ -113,7 +113,31 @@ La versión `1.54.8` incorpora el planificador de participación, probado localm
 Esta versión consolida las mejoras entregadas desde `1.45.0` y actualiza los
 manifiestos Web, Android e iOS al mismo release público.
 
-#### Web
+#### Android en local
+
+`android/` no se versiona. Si se generó antes de un cambio en `app.json` o en `plugins/`, Gradle compila con la configuración vieja (por ejemplo, sin R8). Antes de generar un AAB local:
+
+```bash
+npm run android:prebuild
+npm run android:check-r8
+```
+
+`npm run android:prebuild` borra y recrea `android/`. Si encuentra una llave de firma (`.jks`, `.keystore`) o datos de firma en `android/gradle.properties`, se detiene sin borrar nada.
+
+La llave de subida vive fuera del repositorio. Configúrala una vez en `~/.gradle/gradle.properties` (en Windows, `%USERPROFILE%\.gradle\gradle.properties`), con rutas absolutas y `/`:
+
+```properties
+OMP_UPLOAD_STORE_FILE=C:/Users/tu-usuario/omp-signing/upload.jks
+OMP_UPLOAD_STORE_PASSWORD=...
+OMP_UPLOAD_KEY_ALIAS=...
+OMP_UPLOAD_KEY_PASSWORD=...
+```
+
+`plugins/withAndroidReleaseSigning.js` usa esa llave en release; sin ella, release firma con la llave debug y Play rechaza el AAB. EAS Build usa sus propias credenciales.
+
+Cada AAB que se suba a Play necesita un `versionCode` mayor que el anterior. Sube también `android/app/build/outputs/mapping/release/mapping.txt` para desofuscar los errores.
+
+### Web
 
 - la sesión web por inactividad usa una única fuente de tiempo fuera del render,
   evitando trabajo impuro durante la compilación de React;
@@ -504,7 +528,9 @@ Configúralos con Firebase Secrets. Nunca confirmes `.env`, keystores, certifica
 | `npm start` | Inicia Expo |
 | `npm run web` | Inicia Web en desarrollo |
 | `npm run android` | Ejecuta Android nativo |
-| `npm run android:release` | Ejecuta variante release Android |
+| `npm run android:prebuild` | Regenera `android/` desde `app.json`; se detiene si hay una llave de firma dentro |
+| `npm run android:check-r8` | Verifica que `android/` compila release con R8 |
+| `npm run android:release` | Regenera `android/`, verifica R8 y ejecuta la variante release |
 | `npm run ios` | Ejecuta iOS nativo |
 | `npm run build:web` | Exporta Web a `dist/` y copia `.htaccess` |
 | `npm run preview:web` | Sirve `dist/` como SPA |
@@ -609,7 +635,7 @@ Perfiles disponibles:
 - `preview`: APK interno; bloqueado mientras no exista un proyecto Firebase aparte de producción (usa la prueba interna de Play);
 - `production`: build de tienda con incremento remoto automático.
 
-`eas.json` usa `appVersionSource: remote`. La referencia local de la versión 1.55.0 es Android `15500` e iOS `1.55.0`; el perfil `production` incrementa el número de build remoto automáticamente. Antes de publicar, confirma el número que EAS asignará.
+`eas.json` usa `appVersionSource: remote`. La referencia local de la versión 1.55.1 es Android `15501` e iOS `1.55.1`; el perfil `production` incrementa el número de build remoto automáticamente. Antes de publicar, confirma el número que EAS asignará.
 
 ### Web
 
@@ -632,16 +658,16 @@ MAJOR.MINOR.PATCH
 - `MINOR`: funciones nuevas compatibles;
 - `PATCH`: correcciones compatibles.
 
-Estado de la versión `1.55.0`:
+Estado de la versión `1.55.1`:
 
 ```text
-package.json:                    1.55.0
-package-lock.json:               1.55.0
-app.json → expo.version:         1.55.0
-app.json → ios.buildNumber:      1.55.0
-app.json → android.versionCode:  15500
-android versionName:             1.55.0
-android versionCode:             15500
+package.json:                    1.55.1
+package-lock.json:               1.55.1
+app.json → expo.version:         1.55.1
+app.json → ios.buildNumber:      1.55.1
+app.json → android.versionCode:  15501
+android versionName:             1.55.1
+android versionCode:             15501
 ```
 
 Los nombres de lanzamiento son opcionales y no reemplazan la versión técnica. Pueden usarse en notas de release con el formato `OMP 1.54.0 — Nombre`.
