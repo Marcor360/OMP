@@ -22,7 +22,7 @@ correspondiente aqui y corre `npm run build:rules`.
 | `01-auth-current-user.rules` | Autenticacion y usuario actual: `isAuthenticated`, `currentUid`, `currentUserData`, `isSuperAdmin`, etc. |
 | `02-base-validations.rules` | Validaciones base genericas: `hasOnlyKeys`, `hasAllKeys`, `sameKeysOnUpdate`, `preservesCreatedAt` |
 | `03-roles-and-managers.rules` | Estado del usuario actual y gates de "manager" por departamento: `isActive`, `isAdmin`, `isCleaningManager`, `isPreachingManager`, `isMeetingsManager`, etc. |
-| `04-department-permissions.rules` | `hasPermission`, permisos de territorios, `canManageDepartments`, `canManageTerritorySchedule`, `canManagePreachingGroups` |
+| `04-department-permissions.rules` | `hasPermission`, permisos de territorios, `canManageDepartments`, `canWriteTerritoryModule` (territorios, grupos y programa mensual) |
 | `05-billing-access.rules` | `canViewBillingData` — espejo de `functions/src/shared/billing-access.ts` |
 | `06-user-permissions.rules` | `canReadUsers`, `canCreateUsers`, `canEditUsers`, `canDeleteUsers`, `canManageEvents`, `canManagePersons`, `canManageAssignments` |
 | `07-congregation-access.rules` | Alcance de congregacion: `isSameUser`, `myCongregationId`, restricciones de facturacion, `administrativeWritesAllowed`, bloqueos de acceso |

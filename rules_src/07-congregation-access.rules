@@ -95,9 +95,7 @@
     // campo de billing, lo que agotaba el presupuesto de expresiones de
     // escrituras validas en schedules.
     function congregationBillingDataAdministrativeRestricted(data) {
-      return !billingExemptionActive(data)
-        && 'billing' in data
-        && data.billing is map
+      return data.get('billing', null) is map
         && data.billing.get('provider', '') == 'stripe'
         && (
           data.billing.get('adminRestricted', false) == true
@@ -116,7 +114,8 @@
             && data.billing.graceUntil is timestamp
             && data.billing.graceUntil <= request.time
           )
-        );
+        )
+        && !billingExemptionActive(data);
     }
 
     function administrativeWritesAllowed(congregationId) {
