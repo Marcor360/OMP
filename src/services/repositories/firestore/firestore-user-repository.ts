@@ -1,17 +1,20 @@
 import {
+  deleteField,
   documentId,
   getDocs,
   limit,
   onSnapshot,
   orderBy,
   query as firestoreQuery,
+  runTransaction,
+  serverTimestamp,
   startAfter,
   where,
   type QueryDocumentSnapshot,
 } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 
-import { functions } from '@/src/lib/firebase/app';
+import { db, functions } from '@/src/lib/firebase/app';
 import { isFirebaseErrorCode } from '@/src/lib/firebase/errors';
 import {
   userDocRef,
@@ -22,8 +25,9 @@ import {
   logFirestoreListenerDestroyed,
 } from '@/src/services/firebase/firestore-debug';
 import type { UserRepository, UsersPage } from '@/src/services/repositories/ports/user-repository.port';
-import { getDocumentCacheFirst } from '@/src/services/repositories/firestore-cache-first';
+import { getDocumentCacheFirst, invalidateCacheEntry } from '@/src/services/repositories/firestore-cache-first';
 import {
+  clearSessionCacheByPrefix,
   getSessionCachedValue,
   runSingleFlight,
   setSessionCachedValue,
@@ -306,6 +310,21 @@ export const firestoreUserRepository: UserRepository = {
 
       return { users, cursor: null, hasMore: false, total: users.length };
     }
+  },
+
+  // Una transacción falla sin conexión, en vez de dejar el cambio en espera sin avisar.
+  updateOwnPhone: async (uid, phone) => {
+    await runTransaction(db, async (transaction) => {
+      transaction.update(userDocRef(uid), {
+        phone: phone ?? deleteField(),
+        updatedAt: serverTimestamp(),
+        updatedBy: uid,
+        updatedByName: deleteField(),
+        updatedByEmail: deleteField(),
+      });
+    });
+    await invalidateCacheEntry(`users/${uid}`);
+    clearSessionCacheByPrefix('query:users/');
   },
 
   subscribeToUser: (

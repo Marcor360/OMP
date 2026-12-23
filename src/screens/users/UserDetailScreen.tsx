@@ -271,7 +271,7 @@ export function UserDetailScreen() {
 
   const privilegesLabel = getPrivilegeLabels(user.privileges, t).join(', ');
   const createdByLabel = user.createdByName ?? user.createdByEmail ?? user.createdBy ?? '--';
-  const updatedByLabel = user.updatedByName ?? user.updatedByEmail ?? user.updatedBy ?? createdByLabel;
+  const updatedByLabel = user.updatedBy === user.uid ? user.displayName : user.updatedByName ?? user.updatedByEmail ?? user.updatedBy ?? createdByLabel;
   const genderLabels: Record<UserGender, string> = {
 
     masculino: t('users.gender.male'),

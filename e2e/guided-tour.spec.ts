@@ -399,24 +399,58 @@ test('[19] an app update shows only what changed', async ({ page, environment })
   await expect(item(page, 'intro')).toContainText('Completado');
 });
 
-for (const role of ['user', 'supervisor', 'admin'] as const) {
-  test(`[20] completes every tour available to ${role}, finding every element`, async ({ page, environment }) => {
-    test.setTimeout(240_000);
-    const actor = await seedActor(environment, role, role === 'admin' ? {
+const assignedTo = (position: 'encargado' | 'auxiliar', departments: string[]) => ({
+  serviceAssignments: departments.map((department) => ({ position, department })),
+});
+const DEPARTMENTS = ['limpieza', 'discursos', 'reuniones', 'predicacion', 'asignaciones', 'acomodadores_microfonos'];
+
+const PEOPLE = [
+  { name: 'user', role: 'user', profile: {}, shows: ['Tu teléfono'], hides: ['Lista de usuarios', 'Prepara el borrador', 'Carga masiva'] },
+  { name: 'supervisor', role: 'supervisor', profile: {}, shows: ['Tu teléfono'], hides: ['Agregar a una persona', 'Carga masiva'] },
+  {
+    name: 'supervisor in charge',
+    role: 'supervisor',
+    profile: assignedTo('encargado', DEPARTMENTS),
+    shows: ['Prepara el borrador', 'Guardar y publicar'],
+    hides: ['Guardar el borrador', 'Agregar a una persona', 'Carga masiva'],
+  },
+  {
+    name: 'supervisor assistant',
+    role: 'supervisor',
+    profile: assignedTo('auxiliar', DEPARTMENTS),
+    shows: ['Prepara el borrador', 'Guardar el borrador'],
+    hides: ['Guardar y publicar', 'Agregar a una persona', 'Carga masiva'],
+  },
+  {
+    name: 'admin',
+    role: 'admin',
+    profile: {
       privileges: { isElder: true, isRegularPioneer: true },
       serviceAssignments: [{ position: 'coordinador' }, { position: 'encargado', department: 'predicacion' }],
-    } : {});
+    },
+    shows: ['Abrir y editar un perfil', 'Agregar a una persona', 'En qué puede participar', 'Carga masiva', 'Descarga, llena y sube'],
+    hides: ['Guardar el borrador'],
+  },
+] as const;
+
+for (const { name, role, profile, shows, hides } of PEOPLE) {
+  test(`[20] completes every tour available to ${name}, finding every element`, async ({ page, environment }) => {
+    test.setTimeout(240_000);
+    const actor = await seedActor(environment, role, profile);
     await seedProgress(environment, actor.uid, { intro: record(INTRO) });
     await signIn(page, actor);
     await openCenter(page);
     const ids = await shownTours(page);
-    if (role === 'admin') expect(ids).toEqual(expect.arrayContaining(['billing', 'preaching-manager', 'hours', 'events']));
+    if (role === 'admin') expect(ids).toEqual(expect.arrayContaining(['billing', 'preaching-manager', 'hours', 'events', 'users-import']));
 
+    const titles: string[] = [];
     for (const id of ids.slice(1)) {
       await item(page, id!).getByRole('button').last().click();
       await expect(card(page)).toBeVisible();
       while (await card(page).count()) {
-        await expect(spotlight(page), `${id}: ${await card(page).getByRole('heading').textContent()}`).toBeVisible(SLOW);
+        const title = (await card(page).getByRole('heading').textContent())!;
+        titles.push(title);
+        await expect(spotlight(page), `${id}: ${title}`).toBeVisible(SLOW);
         await card(page).getByRole('button', { name: /^(Siguiente|Finalizar)$/ }).click();
       }
       await expect(page.getByTestId('tour-finished')).toContainText('Recorrido completado');
@@ -424,6 +458,8 @@ for (const role of ['user', 'supervisor', 'admin'] as const) {
       await expect(item(page, id!)).toContainText('Completado');
     }
     await expect(page.getByText(`${ids.length} de ${ids.length} recorridos completados`).last()).toBeVisible();
+    expect(titles).toEqual(expect.arrayContaining([...shows]));
+    expect(titles.filter((title) => (hides as readonly string[]).includes(title))).toEqual([]);
   });
 }
 
@@ -507,4 +543,91 @@ test('offers the tour in English', async ({ page, environment }) => {
   await expect(invitation(page)).toContainText('Welcome to OMP!', SLOW);
   await button(page, 'Start tour').click();
   await expect(card(page)).toContainText('Step 1 of 6 — First steps');
+});
+
+test('continues at the same step after a reload and after closing the page', async ({ page, context, environment }) => {
+  await signIn(page, await seedActor(environment, 'user'));
+  await startIntro(page);
+  await next(page);
+  await expect(card(page)).toContainText('Paso 2 de 6');
+
+  await page.reload();
+  await expect(page.getByTestId('tour:home.greeting')).toBeVisible(SLOW);
+  await expect(invitation(page)).toHaveCount(0);
+  await page.close();
+
+  const reopened = await context.newPage();
+  await openCenter(reopened);
+  await button(reopened, 'Continuar: Primeros pasos').click();
+  await expect(card(reopened)).toContainText('Paso 2 de 6');
+});
+
+test('keeps working when the device cannot store the progress', async ({ page, browser, environment }) => {
+  const member = await seedActor(environment, 'user');
+  await page.addInitScript(() => {
+    const setItem = Storage.prototype.setItem;
+    Storage.prototype.setItem = function store(key: string, value: string) {
+      if (key.startsWith('@omp/guided-tour')) throw new DOMException('full', 'QuotaExceededError');
+      setItem.call(this, key, value);
+    };
+  });
+  await signIn(page, member);
+  await startIntro(page);
+  await next(page);
+  await button(page, 'Salir y continuar después').click();
+  await expect.poll(async () => (await readProgress(environment, member.uid))?.tours.intro.lastStep, SLOW).toBe('menu');
+
+  const other = await onNewDevice(browser, member);
+  await openCenter(other.page);
+  await expect(item(other.page, 'intro')).toContainText('En progreso');
+  await other.close();
+});
+
+test('changes language between steps without losing the place', async ({ page, environment }) => {
+  await signIn(page, await seedActor(environment, 'user'));
+  await startIntro(page);
+  await next(page);
+  await button(page, 'Salir y continuar después').click();
+
+  await page.goto('/settings/language');
+  await page.getByText('English', { exact: true }).last().click();
+  await expect(page.getByRole('heading', { name: 'Language', exact: true })).toBeVisible(SLOW);
+  // `login` vuelve a poner español en cada carga; aquí debe quedar lo elegido.
+  await page.addInitScript(() => localStorage.setItem('@omp/language', 'en'));
+  await page.goto('/profile');
+  await page.getByTestId('tour:profile.learning').click();
+  await button(page, /^Continue: /).click();
+  await expect(card(page)).toContainText('Step 2 of 6');
+});
+
+test('fits the screen in Arabic with the English fallback', async ({ page, environment }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await signIn(page, await seedActor(environment, 'user'));
+  await page.evaluate(() => localStorage.setItem('@omp/language', 'ar'));
+  await page.addInitScript(() => localStorage.setItem('@omp/language', 'ar'));
+  await page.reload();
+  await expect(invitation(page)).toBeVisible(SLOW);
+  await button(page, 'Start tour').click();
+  await expect(spotlight(page)).toBeVisible(SLOW);
+  const box = (await card(page).boundingBox())!;
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(320);
+  expect(box.y + box.height).toBeLessThanOrEqual(568);
+});
+
+test('follows the element when the device is rotated', async ({ page, environment }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await signIn(page, await seedActor(environment, 'user'));
+  await startIntro(page);
+  await next(page);
+  await expect(spotlight(page)).toBeVisible(SLOW);
+  await page.setViewportSize({ width: 844, height: 390 });
+  await expect(async () => {
+    const target = (await page.getByTestId('tour:nav.menu').filter({ visible: true }).boundingBox())!;
+    const ring = (await spotlight(page).boundingBox())!;
+    const box = (await card(page).boundingBox())!;
+    expect(Math.abs(ring.x + ring.width / 2 - (target.x + target.width / 2))).toBeLessThan(12);
+    expect(box.y).toBeGreaterThanOrEqual(0);
+    expect(box.y + box.height).toBeLessThanOrEqual(390);
+  }).toPass(SLOW);
 });

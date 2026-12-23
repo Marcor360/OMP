@@ -45,6 +45,8 @@ No se deben desplegar Functions que dependan de índices mientras alguno siga co
 
 Las escrituras administrativas de `/users/{uid}` se realizan mediante Cloud Functions. El cliente solo conserva actualizaciones del perfil propio, tokens push y campos operativos expresamente limitados. Los indicadores `protectedFromDeletion`, `isSystemUser`, `isPrimaryAdmin`, `isRootAdmin` y `systemProtected` son autoridad backend; nombres, correos y campos `createdBy*` nunca identifican usuarios protegidos.
 
+`validSelfPhoneUpdate` permite que una persona activa cambie o quite su propio teléfono de contacto, y nada más en esa escritura: solo `phone`, `updatedAt` (hora del servidor) y `updatedBy` (ella misma), y borra `updatedByName` y `updatedByEmail` para no atribuir el cambio a otra persona. El formato es el de `src/utils/users/phone.ts`; si cambia uno, cambia el otro. El teléfono no se usa para iniciar sesión, y quién puede verlo no cambia.
+
 ### Lectura de personas
 
 | Quién | Qué recibe | Vía |
