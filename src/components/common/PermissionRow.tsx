@@ -9,6 +9,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 
 import { type AppTranslationKey, useOptionalI18n } from '@/src/i18n/index';
+import { interpolate } from '@/src/i18n/interpolate';
 import { type AppColors, useAppColors } from '@/src/styles';
 import { PermissionStatus } from '@/src/types/permissions.types';
 
@@ -96,9 +97,10 @@ export function PermissionRow({
         ? ''
         : i18n?.t('common.permissionAllow') ?? 'Permitir';
   const statusLabel = i18n?.t(cfg.labelKey) ?? cfg.labelKey;
-  const accessibilityLabel = (i18n?.t('common.permissionA11yLabel') ?? '{action} permiso de {title}')
-    .replace('{action}', btnLabel)
-    .replace('{title}', title);
+  const accessibilityLabel = interpolate(
+    i18n?.t('common.permissionA11yLabel') ?? '{action} permiso de {title}',
+    { action: btnLabel, title }
+  );
 
   const styles = StyleSheet.create({
     row: {

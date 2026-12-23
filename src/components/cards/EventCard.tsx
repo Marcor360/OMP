@@ -10,6 +10,7 @@ import {
 import { type AppColors as AppColorSet, useAppColors } from '@/src/styles';
 import { type I18nContextType, useOptionalI18n } from '@/src/i18n/index';
 import { getActiveLocale } from '@/src/i18n/active-locale';
+import { interpolate } from '@/src/i18n/interpolate';
 
 interface EventCardProps {
   event: CongregationEvent;
@@ -52,11 +53,7 @@ const resolveDateLabel = (event: CongregationEvent, i18n: I18nContextType | unde
   const template = i18n?.t('components.cards.eventFromTo') ?? 'Del {start} al {end}';
   const startLabel = formatEventDate(start, i18n);
   const endLabel = formatEventDate(end, i18n);
-  return template
-    .replace('{start}', startLabel)
-    .replace('{end}', endLabel)
-    .replace('{{start}}', startLabel)
-    .replace('{{end}}', endLabel);
+  return interpolate(template, { start: startLabel, end: endLabel });
 };
 
 const resolveMainText = (event: CongregationEvent, i18n: I18nContextType | undefined): string => {
