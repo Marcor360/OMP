@@ -425,11 +425,7 @@ export const collectRegisteredInternalAssignmentTargets = (
   return targets;
 };
 
-export const getUnnotifiedPublishTargets = (
-  sections: NormalizedMeetingSection[]
-): MeetingAssignmentTarget[] => {
-  const targets = collectRegisteredInternalAssignmentTargets(sections);
-
+const collectNotifiedTargetKeys = (sections: NormalizedMeetingSection[]): Set<string> => {
   const sentTargetKeys = new Set<string>();
 
   sections.forEach((section) => {
@@ -450,7 +446,36 @@ export const getUnnotifiedPublishTargets = (
     });
   });
 
-  return targets.filter((target) => !sentTargetKeys.has(target.targetKey));
+  return sentTargetKeys;
+};
+
+export const getUnnotifiedPublishTargets = (
+  sections: NormalizedMeetingSection[]
+): MeetingAssignmentTarget[] => {
+  const notified = collectNotifiedTargetKeys(sections);
+  return collectRegisteredInternalAssignmentTargets(sections)
+    .filter(({ targetKey }) => !notified.has(targetKey));
+};
+
+/**
+ * Personas que ya recibieron el aviso de una parte y dejaron de tenerla. Los
+ * puestos de una lista publicada avisan de sus cambios por su cuenta.
+ */
+export const getWithdrawnTargets = (
+  before: NormalizedMeetingSection[],
+  after: NormalizedMeetingSection[]
+): MeetingAssignmentTarget[] => {
+  const partKey = ({ sectionKey, assignmentKey, userId }: MeetingAssignmentTarget) =>
+    JSON.stringify([sectionKey, assignmentKey, userId]);
+  const notified = collectNotifiedTargetKeys(before);
+  const current = new Set(collectRegisteredInternalAssignmentTargets(after).map(partKey));
+  const editable = before.map((section) => ({
+    ...section,
+    assignments: section.assignments.filter(({ controlledBy }) => controlledBy !== 'hospitalityMicrophones'),
+  }));
+  const withdrawn = collectRegisteredInternalAssignmentTargets(editable)
+    .filter((target) => notified.has(target.targetKey) && !current.has(partKey(target)));
+  return [...new Map(withdrawn.map((target) => [partKey(target), target])).values()];
 };
 
 export const getPendingReminderTargets = (

@@ -1,6 +1,6 @@
 import type { RulesTestEnvironment } from '@firebase/rules-unit-testing';
 import { expect, type Page } from '@playwright/test';
-import { collection, doc, getDoc, getDocs, query, setDoc, where } from 'firebase/firestore';
+import { collection, doc, getDoc, getDocs, query, setDoc, updateDoc, where } from 'firebase/firestore';
 import { randomUUID } from 'node:crypto';
 
 import {
@@ -18,7 +18,7 @@ const weekendDay = (): string => {
 };
 
 const succeeded = (outcome: CallableOutcome): unknown => {
-  expect(outcome).toMatchObject({ ok: true });
+  expect(outcome).toEqual(expect.objectContaining({ ok: true }));
   return (outcome as { data: unknown }).data;
 };
 
@@ -183,6 +183,77 @@ test('a cleaning program notifies the members of the group and nobody else', asy
   expect(await noticesFor(environment, members.elder)).toHaveLength(0);
   await user.goto('/cleaning');
   await expect(user.getByText('Grupo Norte').first()).toBeVisible(SLOW);
+});
+
+test('territories of the month reach the group and the congregation they were assigned to', async ({ environment, openSession }) => {
+  const { congregationId, members } = await seedMembers(environment, ['preachingManager', 'user', 'elder']);
+  const manager = await openSession(members.preachingManager, { path: '/preaching/territories/manage' });
+  const alerts: string[] = [];
+  manager.on('dialog', (dialog) => { alerts.push(dialog.message()); void dialog.accept(); });
+  const saved = (text: string, times: number) =>
+    expect.poll(() => alerts.filter((message) => message.includes(text)).length, { ...SLOW, message: alerts.join() }).toBe(times);
+
+  for (const number of [1, 2]) {
+    await manager.getByLabel('Número', { exact: false }).first().fill(String(number));
+    await manager.getByLabel('Descripción', { exact: false }).first().fill(`Zona ${number}`);
+    await manager.getByRole('button', { name: 'Guardar territorio' }).click();
+    await saved('Territorio guardado correctamente.', number);
+  }
+
+  await manager.getByRole('button', { name: 'Grupos', exact: true }).click();
+  await manager.getByLabel('Número de grupo').fill('1');
+  await manager.getByRole('button', { name: /^Capitán:/ }).click();
+  await manager.getByRole('radio', { name: new RegExp(members.user.displayName) }).click();
+  await manager.getByRole('button', { name: 'Confirmar selección' }).click();
+  await manager.getByRole('button', { name: 'Guardar grupo' }).click();
+  await saved('Grupo guardado correctamente.', 1);
+
+  await manager.getByRole('button', { name: 'Asignación mensual' }).click();
+  await manager.getByRole('button', { name: '#1' }).first().click();
+  await manager.getByRole('button', { name: '#2' }).last().click();
+  await manager.getByRole('button', { name: 'Guardar asignación mensual' }).click();
+  await saved('Asignación mensual guardada.', 1);
+
+  const [inGroup, outside] = await Promise.all([
+    openSession(members.user, { path: '/preaching/territories', mobile: true }),
+    openSession(members.elder, { path: '/preaching/territories', mobile: true }),
+  ]);
+  for (const page of [inGroup, outside]) await expect(page.getByText('Zona 1')).toBeVisible(SLOW);
+  await expect(inGroup.getByText('Zona 2')).toBeVisible(SLOW);
+  await expect(outside.getByText('Zona 2')).toHaveCount(0);
+  expect(await readCollection(environment, `congregations/${congregationId}/monthlyTerritoryAssignments`)).toHaveLength(1);
+});
+
+test('changing a part of a published meeting tells who leaves it, and the new person once it is published again', async ({ environment, openSession }) => {
+  const { congregationId, members } = await seedMembers(environment, ['admin', 'elder', 'servant', 'user']);
+  await seedMeeting(environment, congregationId, 'published');
+  const path = `congregations/${congregationId}/meetings/weekend`;
+  const sections = (member: Member) => [{
+    sectionKey: 'custom', title: 'Encargos', order: 0, isEnabled: true,
+    assignments: [{
+      assignmentKey: 'part', title: 'Oración final', assignmentScope: 'internal',
+      assignees: [{ id: member.uid, assigneeType: 'registeredUser', assigneeUserId: member.uid, assigneeNameSnapshot: member.displayName }],
+    }],
+  }];
+  const assign = (actor: Member, member: Member) => callAs(actor, 'updateMeetingByManager', {
+    congregationId, meetingId: 'weekend', scope: 'assignments', meetingData: { sections: sections(member) },
+  });
+  const publishAgain = () => asServer(environment, (database) => updateDoc(doc(database, path), { publicationStatus: 'published' }));
+
+  await asServer(environment, (database) => updateDoc(doc(database, path), { sections: sections(members.elder) }));
+  await expect.poll(() => titlesFor(environment, members.elder), SLOW).toEqual(['Tienes una nueva asignación']);
+  await expect.poll(async () => JSON.stringify(await readDocument(environment, path)), SLOW).toContain('publishNotificationSentAt');
+  expect(await assign(members.user, members.user)).toMatchObject({ ok: false, status: 'PERMISSION_DENIED' });
+
+  const replaced = await openSession(members.elder, { path: '/notifications', mobile: true });
+  succeeded(await assign(members.admin, members.servant));
+  await expect(replaced.getByText('Ya no tienes una asignación')).toHaveCount(1, SLOW);
+  expect(await noticesFor(environment, members.servant)).toHaveLength(0);
+
+  await publishAgain();
+  await expect.poll(() => titlesFor(environment, members.servant), SLOW).toEqual(['Tienes una nueva asignación']);
+  expect(await titlesFor(environment, members.elder)).toEqual(['Tienes una nueva asignación', 'Ya no tienes una asignación']);
+  expect(await noticesFor(environment, members.user)).toHaveLength(0);
 });
 
 test('nobody reads or alters the notices of another person', async ({ environment }) => {

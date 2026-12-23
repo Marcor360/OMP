@@ -6,6 +6,6 @@ Crea un aviso interno por usuario asignado y lista, mediante transacciones idemp
 
 No se envían avisos por generar o guardar borradores, ni por simples ediciones. Publicaciones de reuniones pueden producir sus propios avisos por asignación; son un evento distinto del aviso agregado de lista.
 
-Al cambiar una asignación de una lista ya publicada, la función que guarda el cambio avisa a la persona sustituida y, si la reunión no está publicada, también a la nueva. Con la reunión publicada, la persona nueva recibe el aviso de la reunión y no se duplica. Se respetan las mismas preferencias; un aviso que falla no revierte el cambio.
+Al cambiar una asignación de una lista ya publicada, la función que guarda el cambio avisa a la persona sustituida y, si la reunión no está publicada, también a la nueva. Con la reunión publicada, la persona nueva recibe el aviso de la reunión y no se duplica. Si una parte de la reunión cambia desde su editor, el aviso de retiro lo envía el trigger de reuniones, y solo a quien ya había recibido el de asignación. Se respetan las mismas preferencias; un aviso que falla no revierte el cambio.
 
 Validar transición real en staging aislado, roles, preferencias, dos cuentas y dos dispositivos, lista futura, ausencia de avisos en borrador, repetición de evento y archivo. La función nueva no está desplegada ni habilitada en producción por este PR. Requiere aprobación explícita antes de desplegar.

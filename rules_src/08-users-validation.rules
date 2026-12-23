@@ -302,6 +302,7 @@
 
     function validSelfUserUpdate(userId) {
       return isSameUser(userId)
+        && resource.data.isActive == true
         && validUserData(request.resource.data, userId)
         && request.resource.data.email == resource.data.email
         && request.resource.data.role == resource.data.role
@@ -342,6 +343,7 @@
     // expresiones al guardar preferencias desde el propio perfil.
     function validSelfNotificationPreferencesUpdate(userId) {
       return isSameUser(userId)
+        && resource.data.isActive == true
         && sameKeysOnUpdate([
           'updatedAt',
           'notificationsEnabled',

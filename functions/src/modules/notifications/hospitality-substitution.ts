@@ -32,7 +32,7 @@ export const buildHospitalityChangeNotices = (
       userId: change.newUserId, title: 'Tienes una nueva asignación', body: `${detail}.`,
     }]),
     ...(change.previousUserId ? [{
-      userId: change.previousUserId, title: 'Ya no tienes una asignación', body: `Otra persona se encargará: ${detail}.`,
+      userId: change.previousUserId, title: 'Ya no tienes una asignación', body: `Se retiró tu asignación: ${detail}.`,
     }] : []),
   ];
 };
