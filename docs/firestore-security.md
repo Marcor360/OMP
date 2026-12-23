@@ -59,4 +59,19 @@ Orden de despliegue de este cambio: Functions, después la app y al final Rules.
 
 `administrador` y `usuario` siguen aceptándose únicamente al leer documentos legacy en Rules y normalizadores. Las Functions de creación escriben exclusivamente `admin`, `supervisor` o `user`. Antes de retirar la compatibilidad se debe migrar cada documento existente, confirmar que no quedan roles legacy y ejecutar las pruebas de Rules para usuario propio, misma/otra congregación, usuarios inactivos y todos los roles.
 
+### Cuentas protegidas y contraseñas
+
+- Un administrador de congregación no puede editar, desactivar ni cambiar la contraseña de una cuenta con indicador de protección ni de una con `superAdmins/{uid}.isActive == true`. Lo valida `assertCanManageAccount` en Functions.
+- Solo `role: 'admin'` cambia contraseñas. El permiso delegado `usuarios.edit` no alcanza.
+
 La estructura completa de `serviceAssignments`, sus combinaciones, duplicados y unicidad congregacional se valida en `createUserByAdmin` y `updateUserByAdmin`. Rules bloquea su modificación directa: esta validación es deliberadamente backend porque Firestore Rules no puede comprobar de forma segura unicidad entre documentos ni listas complejas arbitrarias.
+
+## Congregación en pausa, bloqueada o en mantenimiento
+
+Rules (`07-congregation-access.rules`) y Functions (`functions/src/shared/congregation-access.ts`) aplican el mismo bloqueo; `congregation-access-block.rules.test.ts` compara ambos y falla si divergen.
+
+- `assertCongregationAccess`: lecturas y ausencias propias. Admin SDK omite Rules, así que toda callable nueva que devuelva datos de una congregación debe llamarla.
+- `assertAdministrativeBillingAccess`: escrituras administrativas. Incluye el bloqueo y el cobro.
+- Siguen disponibles durante el bloqueo: pagos (para poder regularizarse), revocar notificaciones de un equipo y entrar o quitar la huella.
+
+En Rules, un campo opcional se lee con `get(campo, valor)` o `diff()`. `data.campo` ausente es un error que consume el presupuesto de 1000 expresiones y puede negar accesos válidos.

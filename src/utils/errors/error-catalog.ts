@@ -143,6 +143,12 @@ export const ERROR_CATALOG = defineErrors({
     en: { cause: 'The congregation {name} is deactivated. Reason: {reason}.', fix: 'Contact your congregation administrator.' },
     why: 'La congregación fue bloqueada desde la administración general, por ejemplo por mantenimiento o por pago.',
   },
+  'SES-008': {
+    match: ['El acceso de la congregacion esta en pausa, bloqueado o en mantenimiento.'],
+    es: { cause: 'El acceso de tu congregación está en pausa.', fix: 'Contacta al administrador de tu congregación e inténtalo más tarde.' },
+    en: { cause: 'Your congregation’s access is paused.', fix: 'Contact your congregation administrator and try again later.' },
+    why: 'La administración general pausó, bloqueó o archivó la congregación, o hay un mantenimiento activo. Cloud Functions aplica el mismo bloqueo que las reglas de Firestore.',
+  },
 
   // ─── Permisos ───────────────────────────────────────────────────────────────
   'PER-001': {
@@ -194,7 +200,7 @@ export const ERROR_CATALOG = defineErrors({
   'PER-005': {
     match: [
       'Solo un administrador puede modificar a otro administrador.',
-      'Solo un administrador puede cambiar la contrasena de otro administrador.',
+      'Solo un administrador puede cambiar contrasenas.',
       'Solo un administrador puede desactivar a otro administrador.',
       'Solo un administrador puede eliminar a otro administrador.',
     ],
@@ -440,6 +446,12 @@ export const ERROR_CATALOG = defineErrors({
     es: { cause: '{name} tiene la cuenta inactiva.', fix: 'Actívala o elige a otra persona.' },
     en: { cause: '{name} has an inactive account.', fix: 'Activate it or choose someone else.' },
     why: 'Se intentó asignar a una persona desactivada.',
+  },
+  'USR-022': {
+    match: ['Esta cuenta esta protegida por el sistema principal.'],
+    es: { cause: 'Esta cuenta está protegida y no se puede modificar.', fix: 'Contacta a la administración general de OMP.' },
+    en: { cause: 'This account is protected and cannot be changed.', fix: 'Contact OMP’s general administration.' },
+    why: 'Es una cuenta del sistema principal o de la administración general; un administrador de congregación no puede cambiarla.',
   },
 
   // ─── Reuniones ──────────────────────────────────────────────────────────────

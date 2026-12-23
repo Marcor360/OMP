@@ -46,6 +46,7 @@ Busca aquí el código que reporte el usuario. El texto sale en español o en in
 | `SES-005` | Tu perfil está inactivo o tiene datos incompletos. | Falta el rol o la congregación en el perfil, el rol no es admin, supervisor o user, o la cuenta está inactiva. | Pide a un administrador que revise tu estado, rol y congregación. |
 | `SES-006` | La cuenta activa cambió mientras se guardaba. | Se cerró sesión o entró otro usuario en el mismo dispositivo antes de que terminara la operación. | Verifica con qué usuario entraste y repite la acción. |
 | `SES-007` | La congregación {name} está desactivada. Motivo: {reason}. | La congregación fue bloqueada desde la administración general, por ejemplo por mantenimiento o por pago. | Contacta al administrador de tu congregación. |
+| `SES-008` | El acceso de tu congregación está en pausa. | La administración general pausó, bloqueó o archivó la congregación, o hay un mantenimiento activo. Cloud Functions aplica el mismo bloqueo que las reglas de Firestore. | Contacta al administrador de tu congregación e inténtalo más tarde. |
 
 ## Permisos (PER)
 
@@ -93,6 +94,7 @@ Busca aquí el código que reporte el usuario. El texto sale en español o en in
 | `USR-019` | No se pudo confirmar que los cambios del usuario se guardaron. | El perfil leído después de guardar no coincide con lo enviado, por red inestable o porque otra persona lo editó a la vez. | Vuelve a abrir el usuario, revisa sus datos y guarda de nuevo si falta algo. |
 | `USR-020` | La persona seleccionada no pertenece a esta congregación. | El usuario cambió de congregación o la lista en pantalla estaba desactualizada. | Actualiza la lista y elige a otra persona. |
 | `USR-021` | {name} tiene la cuenta inactiva. | Se intentó asignar a una persona desactivada. | Actívala o elige a otra persona. |
+| `USR-022` | Esta cuenta está protegida y no se puede modificar. | Es una cuenta del sistema principal o de la administración general; un administrador de congregación no puede cambiarla. | Contacta a la administración general de OMP. |
 
 ## Reuniones (REU)
 

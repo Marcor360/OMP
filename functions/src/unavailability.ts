@@ -13,7 +13,7 @@ import {
   readUnavailablePeriods,
   type UnavailablePeriod,
 } from './shared/unavailability.js';
-import { assertAdministrativeBillingAccess } from './users/authorization.js';
+import { assertAdministrativeBillingAccess, assertCongregationAccess } from './users/authorization.js';
 
 const MAX_YEARS_AHEAD = 2;
 
@@ -59,6 +59,8 @@ const resolveTarget = async (request: CallableRequest) => {
     if (target.get('congregationId') !== requester.congregationId) {
       throw new HttpsError('permission-denied', 'La persona no pertenece a tu congregación.');
     }
+  } else {
+    await assertCongregationAccess(requester.congregationId);
   }
   return {
     uid, period, requesterUid: request.auth.uid,

@@ -163,6 +163,12 @@ beforeEach(async () => {
       setDoc(doc(db, 'users/outsider'), userDoc({
         uid: 'outsider', role: 'admin', congregationId: 'c2',
       })),
+      setDoc(doc(db, 'users/supervisor'), userDoc({
+        uid: 'supervisor', role: 'supervisor', congregationId: 'c1',
+      })),
+      setDoc(doc(db, 'users/admin'), userDoc({
+        uid: 'admin', role: 'admin', congregationId: 'c1',
+      })),
     ]);
   });
 });
@@ -213,6 +219,15 @@ test('regular member cannot list submissions', async () => {
 
 test('another regular member cannot list submissions', async () => {
   await assertFails(getDocs(submissions('stranger')));
+});
+
+test('the supervisor role alone cannot read reports of other people', async () => {
+  await assertFails(getDocs(submissions('supervisor')));
+  await assertFails(getDoc(doc(submissions('supervisor'), 'member')));
+});
+
+test('an admin of the congregation can list submissions', async () => {
+  await assertSucceeds(getDocs(submissions('admin')));
 });
 
 test('admin from another congregation cannot list submissions', async () => {

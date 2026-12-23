@@ -44,7 +44,7 @@ import {
 } from './shared/planning-meetings.js';
 import { isElderOrServant } from './shared/privileges.js';
 import { buildProgramSections } from './shared/meeting-program-templates.js';
-import { assertAdministrativeBillingAccess } from './users/authorization.js';
+import { assertAdministrativeBillingAccess, assertCongregationAccess } from './users/authorization.js';
 
 export type { RequesterProfile } from './planning-schedules/permissions.js';
 export { assertHospitalityEditor, assertHospitalityManager } from './planning-schedules/permissions.js';
@@ -1178,8 +1178,8 @@ export const ensurePlanningMeetingsByManager = onCall(
     }
 
     const requester = await getRequesterProfile(request.auth.uid);
-    await assertAdministrativeBillingAccess(congregationId);
     assertHospitalityManager(requester, congregationId);
+    await assertAdministrativeBillingAccess(congregationId);
     const payload = parseEnsurePlanningMeetingsPayload(request.data);
     const candidates = buildPlanningMeetingCandidates(payload);
 
@@ -1237,8 +1237,8 @@ export const publishCleaningScheduleByManager = onCall(
 
     const payload = parsePayload(request.data);
     const requester = await getRequesterProfile(request.auth.uid);
-    await assertAdministrativeBillingAccess(payload.congregationId);
     assertCleaningManager(requester, payload.congregationId);
+    await assertAdministrativeBillingAccess(payload.congregationId);
 
     await publishCleaningSchedule({
       congregationId: payload.congregationId,
@@ -1268,8 +1268,8 @@ export const publishHospitalityScheduleByManager = onCall(
 
     const payload = parsePayload(request.data);
     const requester = await getRequesterProfile(request.auth.uid);
-    await assertAdministrativeBillingAccess(payload.congregationId);
     assertHospitalityManager(requester, payload.congregationId);
+    await assertAdministrativeBillingAccess(payload.congregationId);
 
     const scheduleData = await getScheduleForPublish({
       congregationId: payload.congregationId,
@@ -1307,8 +1307,8 @@ export const substituteHospitalityAssignmentByManager = onCall(
 
     const payload = parseSubstitutePayload(request.data);
     const requester = await getRequesterProfile(request.auth.uid);
-    await assertAdministrativeBillingAccess(payload.congregationId);
     assertHospitalityManager(requester, payload.congregationId);
+    await assertAdministrativeBillingAccess(payload.congregationId);
 
     const scheduleRef = adminDb
       .collection('congregations')
@@ -1484,8 +1484,8 @@ export const assignHospitalityAssignmentByManager = onCall(
     if (!request.auth?.uid) throw new HttpsError('unauthenticated', 'Debes iniciar sesion.');
     const payload = parseAssignPayload(request.data);
     const requester = await getRequesterProfile(request.auth.uid);
-    await assertAdministrativeBillingAccess(payload.congregationId);
     assertHospitalityManager(requester, payload.congregationId);
+    await assertAdministrativeBillingAccess(payload.congregationId);
     const scheduleRef = adminDb.collection('congregations').doc(payload.congregationId)
       .collection('hospitalitySchedules').doc(payload.scheduleId);
     const schedule = await scheduleRef.get();
@@ -1778,8 +1778,8 @@ export const saveHospitalityScheduleDraftByManager = onCall(
     const requesterUid = request.auth.uid;
     const payload = parseSaveHospitalityScheduleDraftPayload(request.data);
     const requester = await getRequesterProfile(requesterUid);
-    await assertAdministrativeBillingAccess(payload.congregationId);
     assertHospitalityEditor(requester, payload.congregationId);
+    await assertAdministrativeBillingAccess(payload.congregationId);
 
     const window = parsePlanningWindow(payload.startDateKey, payload.endDateKey);
     const schedulesRef = adminDb
@@ -2039,8 +2039,8 @@ export const archiveHospitalityScheduleByManager = onCall(
     const requesterUid = request.auth.uid;
     const payload = parseArchiveHospitalitySchedulePayload(request.data);
     const requester = await getRequesterProfile(requesterUid);
-    await assertAdministrativeBillingAccess(payload.congregationId);
     assertHospitalityEditor(requester, payload.congregationId);
+    await assertAdministrativeBillingAccess(payload.congregationId);
 
     const scheduleRef = adminDb
       .collection('congregations')
@@ -2098,6 +2098,7 @@ export const getHospitalityPlanningAvailability = onCall({ region: 'us-central1'
     servicePosition: assignment.position, serviceDepartment: assignment.department,
   }))].some(assignment => assignment.servicePosition === 'encargado' && assignment.serviceDepartment === 'discursos');
   if (!managesTalks) assertHospitalityEditor(requester, congregationId);
+  await assertCongregationAccess(congregationId);
   const window = parsePlanningWindow(String(request.data.startDate), String(request.data.endDate));
   const previousMonth = new Date(window.startDate.getFullYear(), window.startDate.getMonth() - 1, 1);
   const lastDay = new Date(window.endDate.getFullYear(), window.endDate.getMonth() + 1, 0);
