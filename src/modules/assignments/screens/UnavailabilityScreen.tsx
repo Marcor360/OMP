@@ -3,6 +3,7 @@ import { ActivityIndicator, FlatList, StyleSheet, TouchableOpacity, View } from 
 import Ionicons from '@expo/vector-icons/Ionicons';
 
 import type { UserUnavailablePeriod } from '@/functions/src/shared/unavailability';
+import { useTourTarget } from '@/src/features/guided-tour/hooks/use-tour-target';
 import { EmptyState } from '@/src/components/common/EmptyState';
 import { ErrorState } from '@/src/components/common/ErrorState';
 import { LoadingState } from '@/src/components/common/LoadingState';
@@ -24,6 +25,7 @@ import { confirmAlert, showAlert } from '@/src/utils/ui/alerts';
 
 export function UnavailabilityScreen() {
   const colors = useAppColors();
+  const formTarget = useTourTarget('availability.form');
   const styles = createStyles(colors);
   const { t, locale } = useI18n();
   const { appUser, canManage, congregationId, error, loading, periods, reload, uid, users } = useUnavailability();
@@ -139,7 +141,7 @@ export function UnavailabilityScreen() {
         keyboardShouldPersistTaps="handled"
         ListHeaderComponent={
           <View style={styles.header}>
-            <View style={styles.form}>
+            <View {...formTarget} style={styles.form}>
               {canManage ? (
                 <View style={styles.field}>
                   <ThemedText style={styles.label}>{t('unavailability.person')}</ThemedText>

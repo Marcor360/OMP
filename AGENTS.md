@@ -45,6 +45,7 @@ Respect the existing boundaries:
 - `src/screens/`: main screens.
 - `src/services/`: Auth, Firestore, notifications, repositories, and app services.
 - `src/modules/`: domain modules such as assignments, cleaning, and field service.
+- `src/features/guided-tour/`: permission-based interactive tours (`docs/guided-tour.md`).
 - `src/types/`: types and DTOs.
 - `src/i18n/`: translations.
 - `src/lib/firebase/`: Firebase initialization and Firestore refs.
@@ -79,6 +80,7 @@ Main paths:
 - `/users/{uid}`
 - `/users/{uid}/pushTokens/{tokenDocId}`
 - `/users/{uid}/passkeys/{passkeyId}` (server-only, see `docs/passkeys.md`)
+- `/users/{uid}/learning/tours` (guided tour progress, owner only, see `docs/guided-tour.md`)
 - `/webauthnChallenges/{challengeId}` (server-only, TTL)
 - `/congregations/{congregationId}`
 - `/congregations/{congregationId}/persons/{personId}`

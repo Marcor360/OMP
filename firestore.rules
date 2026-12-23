@@ -1363,6 +1363,21 @@ service cloud.firestore {
         ]);
     }
 
+    function validTourProgress(data) {
+      return hasOnlyKeys(data, ['schemaVersion', 'invitation', 'known', 'tours', 'updatedAt'])
+        && hasAllKeys(data, ['schemaVersion', 'invitation', 'known', 'tours', 'updatedAt'])
+        && data.schemaVersion == 1
+        && (data.invitation == null || (
+          data.invitation is map
+          && hasOnlyKeys(data.invitation, ['answer', 'at', 'count'])
+          && data.invitation.answer in ['accepted', 'later', 'never']
+        ))
+        && (data.known == null || (data.known is list && data.known.size() <= 100))
+        && data.tours is map
+        && data.tours.size() <= 100
+        && data.updatedAt == request.time;
+    }
+
     // =========================================================================
     // CONGREGATIONS
     // =========================================================================
@@ -2538,6 +2553,16 @@ service cloud.firestore {
         allow update: if resource.data.get('serverManaged', false) == false
           && validExpoPushTokenDoc(userId);
         allow delete: if isSameUser(userId) && resource.data.get('serverManaged', false) == false;
+      }
+
+      // Avance del recorrido guiado: personal, nadie más lo lee ni lo escribe.
+      match /learning/{docId} {
+        allow get: if docId == 'tours' && isSameUser(userId) && isActive();
+        allow create, update: if docId == 'tours'
+          && isSameUser(userId)
+          && isActive()
+          && validTourProgress(request.resource.data);
+        allow list, delete: if false;
       }
 
       match /viewedAnnouncements/{announcementId} {

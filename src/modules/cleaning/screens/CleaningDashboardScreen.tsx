@@ -13,6 +13,7 @@ import {
 import { useRouter } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useTourTarget } from '@/src/features/guided-tour/hooks/use-tour-target';
 import { useI18n } from '@/src/i18n/index';
 
 import { useAppColors } from '@/src/styles';
@@ -32,6 +33,9 @@ type FilterType = 'all' | 'active' | 'family' | 'inactive';
 /** Pantalla principal del módulo de limpieza. */
 export function CleaningDashboardScreen() {
   const colors = useAppColors();
+  const filtersTarget = useTourTarget('cleaning.filters');
+  const scheduleTarget = useTourTarget('cleaning.schedule');
+  const createTarget = useTourTarget('cleaning.create');
   const router = useRouter();
   const { canManage, congregationId, loading: permLoading } = useCleaningPermission();
   const { groups, loading, error, refresh } = useCleaningGroups(congregationId);
@@ -264,6 +268,7 @@ export function CleaningDashboardScreen() {
           canManage ? (
             <View style={styles.headerActions}>
               <TouchableOpacity
+                {...scheduleTarget}
                 style={styles.secondaryHeaderBtn}
                 onPress={handleSchedule}
                 accessibilityRole="button"
@@ -273,6 +278,7 @@ export function CleaningDashboardScreen() {
                 <Text style={styles.secondaryHeaderBtnText}>{t('cleaning.action.schedule')}</Text>
               </TouchableOpacity>
               <TouchableOpacity
+                {...createTarget}
                 style={styles.createBtn}
                 onPress={handleCreate}
                 accessibilityRole="button"
@@ -323,7 +329,7 @@ export function CleaningDashboardScreen() {
       </View>
 
       {/* Filtros */}
-      <View style={styles.filterRow}>
+      <View {...filtersTarget} style={styles.filterRow}>
         {filterOptions.map((opt) => {
           const active = filter === opt.value;
           return (

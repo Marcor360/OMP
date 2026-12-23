@@ -54,6 +54,16 @@
         allow delete: if isSameUser(userId) && resource.data.get('serverManaged', false) == false;
       }
 
+      // Avance del recorrido guiado: personal, nadie más lo lee ni lo escribe.
+      match /learning/{docId} {
+        allow get: if docId == 'tours' && isSameUser(userId) && isActive();
+        allow create, update: if docId == 'tours'
+          && isSameUser(userId)
+          && isActive()
+          && validTourProgress(request.resource.data);
+        allow list, delete: if false;
+      }
+
       match /viewedAnnouncements/{announcementId} {
         allow get, list: if isSameUser(userId);
         allow create, update: if isSameUser(userId)

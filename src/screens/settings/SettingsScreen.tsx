@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   View,
   StyleSheet,
-  ScrollView,
   TouchableOpacity,
   Platform,
   Switch,
@@ -15,6 +14,9 @@ import * as Application from 'expo-application';
 import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
 
+import { TourScrollView } from '@/src/features/guided-tour/components/TourScrollView';
+import { useTourTarget } from '@/src/features/guided-tour/hooks/use-tour-target';
+import type { TourTargetId } from '@/src/features/guided-tour/model/tour-target-ids';
 import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
 import { PageHeader } from '@/src/components/layout/PageHeader';
 import { ThemedText } from '@/src/components/themed-text';
@@ -227,7 +229,7 @@ export function SettingsScreen() {
   return (
     <ScreenContainer scrollable={false} padded={false}>
       <PageHeader title={t('tabs.settings')} showBack />
-      <ScrollView contentContainerStyle={styles.content}>
+      <TourScrollView contentContainerStyle={styles.content}>
         <View style={styles.wrap}>
           <View style={[styles.hero, { flexDirection: isWide ? 'row' : 'column' }]}>
             <AccountCard appUser={appUser} isWide={isWide} />
@@ -370,7 +372,7 @@ export function SettingsScreen() {
             )}
           </Section>
 
-          <Section title={t('settings.notifications.title')}>
+          <Section title={t('settings.notifications.title')} tourTarget="settings.notifications">
             <NotificationPreferenceRow
               label={t('settings.notifications.master')}
               value={notificationPreferences.notificationsEnabled}
@@ -417,7 +419,7 @@ export function SettingsScreen() {
             />
           </Section>
 
-          <Section title={t('settings.section.application')}>
+          <Section title={t('settings.section.application')} tourTarget="settings.application">
             <SettingRow
               icon="color-palette-outline"
               label={t('settings.app.theme')}
@@ -458,7 +460,7 @@ export function SettingsScreen() {
             />
           </Section>
         </View>
-      </ScrollView>
+      </TourScrollView>
     </ScreenContainer>
   );
 }
@@ -730,11 +732,16 @@ function NavTile({
   );
 }
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function Section({ title, tourTarget, children }: {
+  title: string;
+  tourTarget?: TourTargetId;
+  children: React.ReactNode;
+}) {
   const { styles } = useSettingsStyles();
+  const target = useTourTarget(tourTarget);
 
   return (
-    <View style={styles.section}>
+    <View {...target} style={styles.section}>
       <ThemedText style={styles.legacySectionTitle}>{title}</ThemedText>
       <View style={styles.sectionCard}>{children}</View>
     </View>

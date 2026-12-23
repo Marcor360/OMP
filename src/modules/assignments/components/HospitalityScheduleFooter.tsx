@@ -1,6 +1,7 @@
 import { StyleSheet, TouchableOpacity, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
+import { useTourTarget } from '@/src/features/guided-tour/hooks/use-tour-target';
 import { ThemedText } from '@/src/components/themed-text';
 import { type AppColors as AppColorSet, useAppColors } from '@/src/styles';
 
@@ -22,6 +23,7 @@ type Props = {
 
 export function HospitalityScheduleFooter(props: Props) {
   const colors = useAppColors();
+  const publishTarget = useTourTarget('planner.publish');
   const styles = createStyles(colors);
   return (
     <View style={styles.footer}>
@@ -37,7 +39,7 @@ export function HospitalityScheduleFooter(props: Props) {
           <ThemedText key={message} style={styles.reason}>{message}</ThemedText>
         ))}
       </View>
-      <View style={styles.actions}>
+      <View {...publishTarget} style={styles.actions}>
         <TouchableOpacity style={styles.saveButton} onPress={props.onSave} disabled={props.busy || props.published || props.windowErrors.length > 0} accessibilityRole="button">
           <Ionicons name="save-outline" size={16} color={props.busy || props.published || props.windowErrors.length > 0 ? colors.textDisabled : colors.primary} />
           <ThemedText style={[styles.saveText, (props.busy || props.published || props.windowErrors.length > 0) && styles.disabledText]}>{props.saving ? props.labels.saving : props.labels.save}</ThemedText>

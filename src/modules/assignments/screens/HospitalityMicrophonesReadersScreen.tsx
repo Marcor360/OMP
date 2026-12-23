@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useLocalSearchParams } from 'expo-router';
 
+import { TourScrollView } from '@/src/features/guided-tour/components/TourScrollView';
+import { useTourTarget } from '@/src/features/guided-tour/hooks/use-tour-target';
 import { EmptyState } from '@/src/components/common/EmptyState';
 import { ErrorState } from '@/src/components/common/ErrorState';
 import { LoadingState } from '@/src/components/common/LoadingState';
@@ -97,6 +99,7 @@ export function HospitalityMicrophonesReadersScreen() {
 
 function PublishedScheduleView({ scheduleId }: { scheduleId?: string }) {
   const colors = useAppColors();
+  const listTarget = useTourTarget('readers.list');
   const styles = createStyles(colors);
   const { width } = useWindowDimensions();
   const { congregationId, uid, loadingProfile, profileError } = useUser();
@@ -139,8 +142,8 @@ function PublishedScheduleView({ scheduleId }: { scheduleId?: string }) {
   return (
     <ScreenContainer scrollable={false} padded={false}>
       <PageHeader title={t('hospitality.readersTitle')} subtitle={t('hospitality.readersSubtitle')} showBack />
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        <View style={styles.content}>
+      <TourScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+        <View {...listTarget} style={styles.content}>
           {items.length === 0 ? (
             <EmptyState icon="calendar-clear-outline" title={t('hospitality.publishedEmpty')} />
           ) : (
@@ -194,7 +197,7 @@ function PublishedScheduleView({ scheduleId }: { scheduleId?: string }) {
             </>
           )}
         </View>
-      </ScrollView>
+      </TourScrollView>
     </ScreenContainer>
   );
 }

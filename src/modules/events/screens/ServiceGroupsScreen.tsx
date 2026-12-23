@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { randomUUID } from 'expo-crypto';
 
 import { EVENT_LIMITS } from '@/functions/src/shared/event-planning';
+import { TourScrollView } from '@/src/features/guided-tour/components/TourScrollView';
+import { useTourTarget } from '@/src/features/guided-tour/hooks/use-tour-target';
 import { ErrorState } from '@/src/components/common/ErrorState';
 import { LoadingState } from '@/src/components/common/LoadingState';
 import { PageHeader } from '@/src/components/layout/PageHeader';
@@ -32,6 +34,7 @@ export function ServiceGroupsScreen() {
 
 function ServiceGroupsManager({ congregationId }: { congregationId: string }) {
   const { t } = useI18n();
+  const createTarget = useTourTarget('serviceGroups.create');
   const [groups, setGroups] = useState<ServiceGroup[]>([]);
   const [editor, setEditor] = useState<GroupEditor>();
   const [selection, setSelection] = useState<Selection>();
@@ -99,7 +102,7 @@ function ServiceGroupsManager({ congregationId }: { congregationId: string }) {
   return (
     <ScreenContainer padded={false} scrollable={false}>
       <PageHeader title={t('events.serviceGroups')} showBack />
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <TourScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         {values ? <EventSection>
           <EventText label={t('events.groupName')} value={values.name} onChangeText={(name) => change({ name })} maxLength={100} />
           <EventField label={t('events.groupSuperintendent')}>
@@ -120,7 +123,9 @@ function ServiceGroupsManager({ congregationId }: { congregationId: string }) {
             <EventButton label={t(saving ? 'events.saving' : 'events.groupSave')} onPress={save} disabled={saving} primary />
           </View>
         </EventSection> : <>
-          <EventButton label={t('events.groupNew')} onPress={() => edit()} primary />
+          <View {...createTarget}>
+            <EventButton label={t('events.groupNew')} onPress={() => edit()} primary />
+          </View>
           {loading ? <ThemedText>{t('events.loading')}</ThemedText>
             : !groups.length && !message ? <ThemedText>{t('events.noActiveGroupSetup')}</ThemedText>
               : groups.map((group) => <EventButton key={group.id}
@@ -129,7 +134,7 @@ function ServiceGroupsManager({ congregationId }: { congregationId: string }) {
           {!!message && <EventButton label={t('events.retryGroups')} onPress={refresh} />}
         </>}
         {!!message && <ThemedText accessibilityRole="alert">{message}</ThemedText>}
-      </ScrollView>
+      </TourScrollView>
       {values && selection && <PeoplePicker
         title={t(selection === 'memberIds' ? 'events.groupMembers' : selection === 'superintendentId' ? 'events.groupSuperintendent' : 'events.groupAssistant')}
         value={selected} max={selection === 'memberIds' ? EVENT_LIMITS.people : 1} source={directory}

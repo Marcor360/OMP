@@ -4,6 +4,7 @@ import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { MobileSideMenu } from '@/src/components/navigation/MobileSideMenu';
+import { useTourTarget } from '@/src/features/guided-tour/hooks/use-tour-target';
 import { useUser } from '@/src/context/user-context';
 import { useI18n } from '@/src/i18n/index';
 import { useAppColors } from '@/src/styles';
@@ -18,6 +19,7 @@ export default function TabsLayout() {
   const visible = getVisibleTabs(appUser, isElder);
   const bottomInset = Math.max(insets.bottom, 10);
   const useMobileSideMenu = width < 768;
+  const tabBarTarget = useTourTarget(useMobileSideMenu ? undefined : 'nav.menu');
   const showTabLabels = !useMobileSideMenu;
   const isDesktopWeb = Platform.OS === 'web' && width >= 1024;
   const tabIconSize = isDesktopWeb ? 24 : 22;
@@ -151,6 +153,9 @@ export default function TabsLayout() {
             }}
           />
         </Tabs>
+        {useMobileSideMenu ? null : (
+          <View {...tabBarTarget} pointerEvents="none" style={[styles.tabBarTarget, { height: tabBarHeight }]} />
+        )}
       </View>
     </View>
   );
@@ -165,5 +170,11 @@ const createStyles = (colors: ReturnType<typeof useAppColors>) =>
     tabsHost: {
       flex: 1,
       minHeight: 0,
+    },
+    tabBarTarget: {
+      position: 'absolute',
+      right: 0,
+      bottom: 0,
+      left: 0,
     },
   });

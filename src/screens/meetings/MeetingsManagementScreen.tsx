@@ -4,6 +4,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Timestamp } from 'firebase/firestore';
 
+import { useTourTarget } from '@/src/features/guided-tour/hooks/use-tour-target';
 import { MeetingCard } from '@/src/components/cards/MeetingCard';
 import { EmptyState } from '@/src/components/common/EmptyState';
 import { ErrorState } from '@/src/components/common/ErrorState';
@@ -53,6 +54,8 @@ export function MeetingsManagementScreen() {
   const { t } = useI18n();
   const { canManage, congregationId, loading: loadingPermission } = useMeetingsManagementPermission();
   const colors = useAppColors();
+  const createTarget = useTourTarget('meetingsManage.create');
+  const filtersTarget = useTourTarget('meetingsManage.filters');
   const styles = createStyles(colors);
 
   const [meetings, setMeetings] = useState<Meeting[]>([]);
@@ -251,7 +254,7 @@ export function MeetingsManagementScreen() {
               style={styles.header}
             />
 
-            <View style={styles.actionBar}>
+            <View {...createTarget} style={styles.actionBar}>
               <TouchableOpacity style={styles.createButton} onPress={() => router.push('/(protected)/meetings/create?type=weekend' as never)}>
                 <Ionicons name="add-outline" size={16} color={colors.onPrimary} />
                 <ThemedText style={styles.createButtonText}>
@@ -266,7 +269,7 @@ export function MeetingsManagementScreen() {
               </TouchableOpacity>
             </View>
 
-            <View style={styles.filtersRow}>
+            <View {...filtersTarget} style={styles.filtersRow}>
               {PUBLICATION_FILTERS.map((filterOption) => (
                 <TouchableOpacity
                   key={filterOption}

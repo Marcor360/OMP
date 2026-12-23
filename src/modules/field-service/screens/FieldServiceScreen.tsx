@@ -14,12 +14,13 @@ import {
   View,
   Text,
   StyleSheet,
-  ScrollView,
   TouchableOpacity,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { TourScrollView } from '@/src/features/guided-tour/components/TourScrollView';
+import { useTourTarget } from '@/src/features/guided-tour/hooks/use-tour-target';
 import { useI18n } from '@/src/i18n/index';
 import { getActiveLocale } from '@/src/i18n/active-locale';
 
@@ -49,6 +50,8 @@ import type { SaveDayInput } from '@/src/modules/field-service/types/field-servi
 export function FieldServiceScreen() {
   const router = useRouter();
   const colors = useAppColors();
+  const monthTarget = useTourTarget('fieldService.month');
+  const calendarTarget = useTourTarget('fieldService.calendar');
   const styles = useMemo(() => createStyles(colors), [colors]);
   const { t } = useI18n();
   const { appUser } = useUser();
@@ -212,7 +215,7 @@ export function FieldServiceScreen() {
         <Text style={styles.deviceNoticeText}>{t('fieldService.deviceOnlyNotice')}</Text>
       </View>
 
-      <ScrollView
+      <TourScrollView
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
@@ -231,7 +234,7 @@ export function FieldServiceScreen() {
         )}
 
         {/* ── Tarjeta de resumen del mes visible ── */}
-        <View style={styles.monthCard}>
+        <View {...monthTarget} style={styles.monthCard}>
           <View style={styles.monthCardHeader}>
             <View style={[styles.monthIconWrap, { backgroundColor: colors.primary + '20' }]}>
               <Ionicons name="hourglass-outline" size={20} color={colors.primary} />
@@ -262,7 +265,7 @@ export function FieldServiceScreen() {
         ) : null}
 
         {/* ── Calendario ── */}
-        <View style={styles.section}>
+        <View {...calendarTarget} style={styles.section}>
           <Text style={styles.sectionLabel}>{t('fieldService.calendar')}</Text>
           <FieldServiceCalendar
             calendar={calendar}
@@ -386,7 +389,7 @@ export function FieldServiceScreen() {
             {t('fieldService.infoNote')}
           </Text>
         </View>
-      </ScrollView>
+      </TourScrollView>
 
       {/* ── Modal de captura ── */}
       <FieldServiceDayModal

@@ -9,6 +9,7 @@ import { useUser } from '@/src/context/user-context';
 import { useI18n } from '@/src/i18n';
 import { type AppColors, useAppColors } from '@/src/styles';
 import { resolveBillingNotice, type BillingNotice } from '@/src/utils/billing/billing-notice';
+import { useBlockingModal } from '@/src/utils/ui/blocking-modals';
 import { canViewBilling } from '@/src/utils/users/billing-permissions';
 
 /**
@@ -45,6 +46,8 @@ function BillingRestrictionModal({
   const router = useRouter();
   const { t, formatDate } = useI18n();
   const styles = useMemo(() => createStyles(colors, insets), [colors, insets]);
+
+  useBlockingModal(true);
 
   const isRestricted = notice.kind === 'restricted';
   const accentColor = isRestricted ? colors.error : colors.warning;

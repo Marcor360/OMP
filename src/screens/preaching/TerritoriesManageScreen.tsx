@@ -2,6 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
 import { StyleSheet, TextInput, TouchableOpacity, View } from 'react-native';
 
+import { useTourTarget } from '@/src/features/guided-tour/hooks/use-tour-target';
 import { ErrorState } from '@/src/components/common/ErrorState';
 import { LoadingState } from '@/src/components/common/LoadingState';
 import { PageHeader } from '@/src/components/layout/PageHeader';
@@ -67,6 +68,7 @@ const getLocalizedMonthLabel = (monthId: string, locale: string): string => {
 export function TerritoriesManageScreen() {
   const { t } = useI18n();
   const colors = useAppColors();
+  const tabsTarget = useTourTarget('territories.tabs');
   const styles = createStyles(colors);
   const { appUser, uid, congregationId, loadingProfile } = useUser();
   const [tab, setTab] = useState<TabKey>('territories');
@@ -95,7 +97,7 @@ export function TerritoriesManageScreen() {
     <ScreenContainer>
       <PageHeader title={t('territories.manageTitle')} showBack style={styles.header} />
 
-      <View style={styles.tabs}>
+      <View {...tabsTarget} style={styles.tabs}>
         <TabButton
           label={t('territoriesManagement.tabs.territories')}
           active={tab === 'territories'}

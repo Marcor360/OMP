@@ -3,6 +3,7 @@ import { ActivityIndicator, View, StyleSheet, FlatList, TouchableOpacity } from 
 import { useRouter } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
+import { useTourTarget } from '@/src/features/guided-tour/hooks/use-tour-target';
 import { UserCard } from '@/src/components/cards/UserCard';
 import { EmptyState } from '@/src/components/common/EmptyState';
 import { ErrorState } from '@/src/components/common/ErrorState';
@@ -40,6 +41,8 @@ export function UsersListScreen() {
   const router = useRouter();
   const { appUser, congregationId, loadingProfile } = useUser();
   const colors = useAppColors();
+  const countTarget = useTourTarget('users.count');
+  const createTarget = useTourTarget('users.create');
   const styles = createStyles(colors);
   const { t } = useI18n();
 
@@ -169,11 +172,12 @@ export function UsersListScreen() {
   const header = (
     <>
       <View style={styles.toolbar}>
-        <ThemedText style={styles.count}>
+        <ThemedText {...countTarget} style={styles.count}>
           {total ?? users.length} {(total ?? users.length) === 1 ? t('users.count.singular') : t('users.count.plural')}
         </ThemedText>
         {canCreateUsers ? (
           <TouchableOpacity
+            {...createTarget}
             style={styles.addButton}
             onPress={() => router.push('/(protected)/users/create')}
             activeOpacity={0.8}

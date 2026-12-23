@@ -66,7 +66,7 @@ export function PermissionsSection({
         </Field>
       ) : null}
 
-      <Field label={t('users.form.assignedPermissions')}>
+      <Field label={t('users.form.assignedPermissions')} tourTarget="userForm.permissions">
         {state.allowedPermissionLabels.length > 0 ? (
           <View style={styles.permissionSummary}>
             {state.allowedPermissionLabels.map((item) => (

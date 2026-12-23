@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ScrollView, StyleSheet, Switch, TextInput, TouchableOpacity, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
+import { useTourTarget } from '@/src/features/guided-tour/hooks/use-tour-target';
 import { ThemedText } from '@/src/components/themed-text';
 import { DatePickerModal } from '@/src/components/forms/DatePickerModal';
 import { WEEKDAYS } from '@/src/modules/assignments/hooks/useHospitalityScheduleBuilder';
@@ -53,6 +54,7 @@ export const canArchiveHospitalitySchedule = (
 
 export function HospitalityScheduleSetup(props: Props) {
   const colors = useAppColors();
+  const setupTarget = useTourTarget('planner.setup');
   const styles = createStyles(colors);
   const [datePickerTarget, setDatePickerTarget] = useState<'start' | 'end' | null>(null);
   const today = new Date();
@@ -93,7 +95,7 @@ export function HospitalityScheduleSetup(props: Props) {
 
   return (
     <View style={styles.stack}>
-      <View style={styles.panel}>
+      <View {...setupTarget} style={styles.panel}>
         <ThemedText style={styles.title}>{props.labels.workList}</ThemedText>
         <TextInput style={styles.input} value={props.title} onChangeText={props.onTitleChange} placeholder={props.labels.titlePlaceholder} placeholderTextColor={colors.textDisabled} />
         <View style={styles.dateRow}>

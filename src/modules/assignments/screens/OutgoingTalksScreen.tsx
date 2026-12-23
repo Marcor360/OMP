@@ -8,6 +8,7 @@ import {
   View,
 } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { useTourTarget } from '@/src/features/guided-tour/hooks/use-tour-target';
 import { type I18nContextType, useI18n } from '@/src/i18n/index';
 
 import { unavailableUserIdsOn } from '@/functions/src/shared/unavailability';
@@ -67,6 +68,7 @@ const initialDate = (): string => {
 
 export function OutgoingTalksScreen() {
   const colors = useAppColors();
+  const formTarget = useTourTarget('outgoingTalks.form');
   const styles = createStyles(colors);
   const { appUser, congregationId, loadingProfile, profileError } = useUser();
   const { t } = useI18n();
@@ -375,7 +377,7 @@ export function OutgoingTalksScreen() {
         keyboardShouldPersistTaps="handled"
         ListHeaderComponent={
           <View style={styles.listHeader}>
-            <View style={styles.section}>
+            <View {...formTarget} style={styles.section}>
               <View style={styles.sectionHeader}>
                 <ThemedText style={styles.sectionTitle}>
                   {editingTalk ? t('assignments.editOutgoingTalk') : t('assignments.registerOutgoingTalk')}
