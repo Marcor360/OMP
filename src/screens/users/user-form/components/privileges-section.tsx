@@ -7,6 +7,7 @@ import { View } from 'react-native';
 import { ThemedText } from '@/src/components/themed-text';
 import type { UserFormActions, UserFormState } from '@/src/screens/users/user-form/user-form.types';
 import { chairmanMeetingTypes, toggleChairman } from '@/src/screens/users/user-form/chairman-participation';
+import { ALWAYS_MONTHLY_LIMIT, monthlyLimitOptions } from '@/src/screens/users/user-form/monthly-limit';
 import { Field, ToggleChip } from '@/src/screens/users/user-form/components/form-controls';
 import { createUserFormStyles } from '@/src/screens/users/user-form/components/user-form.styles';
 import { useAppColors } from '@/src/styles';
@@ -79,8 +80,8 @@ export function PrivilegesSection({
             onPress={() => actions.setParticipation({ ...profile, once: profile.exhausted || !profile.once, exhausted: false })} />
           <ThemedText>{t('hospitality.monthlyLimit')}</ThemedText>
           <View style={styles.departmentRow}>
-            {[1, 2, 4, 8, 31].map(limit => (
-              <ToggleChip disabled={state.saving} key={limit} label={limit === 1 ? t('hospitality.frequencyOccasional') : limit === 4 ? t('hospitality.frequencyOften') : limit === 31 ? t('hospitality.frequencyAlways') : String(limit)} selected={profile.monthlyLimit === limit}
+            {monthlyLimitOptions(profile.monthlyLimit).map(limit => (
+              <ToggleChip disabled={state.saving} key={limit} label={limit === ALWAYS_MONTHLY_LIMIT ? t('hospitality.frequencyAlways') : String(limit)} selected={profile.monthlyLimit === limit}
                 onPress={() => actions.setParticipation({ ...profile, monthlyLimit: limit })} />
             ))}
           </View>

@@ -222,7 +222,7 @@ Cada AAB que se suba a Play necesita un `versionCode` mayor que el anterior. Sub
 ### Hospitalidad, micrófonos y lectores
 
 1. En **Usuarios**, un administrador abre el perfil y marca las funciones en **Participación autorizada**. La lectura de La Atalaya y la del estudio bíblico entre semana se autorizan por separado. Para los puestos de hospitalidad y las salidas a discursar también se exige el nombramiento de anciano o siervo ministerial.
-2. El administrador elige un máximo mensual o activa **Solo la próxima asignación**. Guardar un borrador conserva esa oportunidad. Publicar la lista o confirmar una salida a discursar la consume.
+2. El administrador elige un máximo mensual (del 1 al 8, o Siempre) o activa **Solo la próxima asignación**. Guardar un borrador conserva esa oportunidad. Publicar la lista o confirmar una salida a discursar la consume.
 3. En el planificador, el encargado puede elegir hermanos manualmente y pulsar **Completar puestos vacíos**. OMP conserva las selecciones y prioriza a los candidatos autorizados con menos participaciones ese mes. En caso de empate, usa la fecha de participación más antigua del historial consultado.
 4. El encargado revisa las vacantes antes de publicar. Si quedan puestos libres, puede consultar las autorizaciones, los límites y los compromisos de esa reunión. El servidor vuelve a comprobar la elegibilidad al publicar. En cada puesto automático, OMP muestra el motivo de la propuesta; al tocarlo aparece el detalle. Lo elegido a mano no lleva motivo.
 
