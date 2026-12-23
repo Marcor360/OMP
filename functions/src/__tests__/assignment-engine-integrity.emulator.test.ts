@@ -243,18 +243,18 @@ describeEmulator('assignment engine integrity', () => {
       })).rejects.toMatchObject({ code: 'invalid-argument' });
     });
 
-    it('archivar una lista publicada conserva en el historial lo que ya se cumplió', async () => {
+    it('archivar una lista publicada borra todo su historial, incluido lo ya cumplido', async () => {
       const past = sunday(-2);
       const next = sunday(1);
       await seedSchedule('s', 'published', [past, next], [
         { meetingId: 'past', date: past, role: 'microphoneOne', user: first },
         { meetingId: 'next', date: next, role: 'microphoneOne', user: second },
       ]);
-      await expect(call(archiveHospitalityScheduleByManager, { scheduleId: 's' })).resolves.toMatchObject({ cancelledItems: 1 });
+      await expect(call(archiveHospitalityScheduleByManager, { scheduleId: 's' })).resolves.toMatchObject({ cancelledItems: 2 });
       const { history } = await call(getHospitalityPlanningAvailability, { startDate: today, endDate: next }) as {
         history: { uid: string; date: string }[];
       };
-      expect(history).toEqual([expect.objectContaining({ uid: first, date: past })]);
+      expect(history).toEqual([]);
     });
 
     it('archivar a la vez que se cubre un puesto no deja asignaciones activas en la lista archivada', async () => {
