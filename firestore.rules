@@ -725,16 +725,21 @@ service cloud.firestore {
     // Keep the document read in the guarded caller above. Besides avoiding
     // repeated get() expressions, this preserves the short-circuit for a
     // congregation that does not exist.
+    // diff() y get() toleran campos ausentes. Leerlos con data.campo es un error
+    // que anula el cortocircuito, evalua tambien el vencimiento y rechaza a una
+    // congregacion activa cuyo documento cambio hace menos de 5 horas.
     function congregationDataAccessBlocked(data) {
       return (
-          data.disabled == true
-          || data.deactivated == true
-          || data.accessDisabled == true
-          || data.isActive == false
-          || data.active == false
-          || data.enabled == false
+          data.diff({
+            'disabled': true,
+            'deactivated': true,
+            'accessDisabled': true,
+            'isActive': false,
+            'active': false,
+            'enabled': false
+          }).unchangedKeys().size() > 0
           || data.get('lifecycleStatus', 'active') != 'active'
-          || data.status in [
+          || data.get('status', '') in [
             'inactive',
             'inactivo',
             'disabled',
@@ -794,16 +799,16 @@ service cloud.firestore {
       return !billingExemptionActive(data)
         && 'billing' in data
         && data.billing is map
-        && data.billing.provider == 'stripe'
+        && data.billing.get('provider', '') == 'stripe'
         && (
-          data.billing.adminRestricted == true
-          || data.billing.status in [
+          data.billing.get('adminRestricted', false) == true
+          || data.billing.get('status', '') in [
             'unpaid',
             'canceled',
             'incomplete_expired'
           ]
           || (
-            data.billing.status in [
+            data.billing.get('status', '') in [
               'past_due',
               'payment_action_required',
               'incomplete'
@@ -832,15 +837,15 @@ service cloud.firestore {
     }
 
     function systemMaintenanceDataBlocked(data) {
-      return (
-          data.maintenanceMode == true
-          || data.systemMaintenance == true
-          || data.disableCongregations == true
-          || data.allCongregationsDisabled == true
-          || data.congregationsDisabled == true
-          || data.enabled == false
-          || data.isActive == false
-        )
+      return data.diff({
+          'maintenanceMode': true,
+          'systemMaintenance': true,
+          'disableCongregations': true,
+          'allCongregationsDisabled': true,
+          'congregationsDisabled': true,
+          'enabled': false,
+          'isActive': false
+        }).unchangedKeys().size() > 0
         && !accessBlockExpired(data);
     }
 
@@ -2116,7 +2121,7 @@ service cloud.firestore {
             && currentUid() in resource.data.userIds
           )
         )
-        && sameCongregation(congregationId);
+        && canAccessCongregationData(congregationId);
     }
 
     function validOutgoingTalkStatus(status) {
@@ -2358,35 +2363,8 @@ service cloud.firestore {
     }
 
     // =========================================================================
-    // CHANGE LOGS
+    // INFORMES DE PREDICACION
     // =========================================================================
-
-    function allowedChangeLogKeys() {
-      return [
-        'congregationId',
-        'actorUserId',
-        'actorName',
-        'action',
-        'entityType',
-        'entityId',
-        'description',
-        'metadata',
-        'createdAt'
-      ];
-    }
-
-    function validChangeLogData(data, congregationId) {
-      return hasOnlyKeys(data, allowedChangeLogKeys())
-        && hasAllKeys(data, ['congregationId', 'actorUserId', 'action', 'entityType', 'entityId', 'createdAt'])
-        && data.congregationId == congregationId
-        && data.actorUserId == currentUid()
-        && isNonEmptyString(data.action)
-        && isNonEmptyString(data.entityType)
-        && isNonEmptyString(data.entityId)
-        && (!('actorName' in data) || data.actorName is string)
-        && (!('description' in data) || data.description is string)
-        && (!('metadata' in data) || data.metadata is map);
-    }
 
     function validMonthId(monthId) {
       return monthId is string
@@ -2609,8 +2587,10 @@ service cloud.firestore {
       // -----------------------------------------------------------------------
       // PERSONS
       // -----------------------------------------------------------------------
+      // Telefonos, correos y notas: mismo criterio que el perfil completo de usuarios.
       match /persons/{personId} {
-        allow get, list: if canAccessCongregationData(congregationId);
+        allow get, list: if canReadUsers()
+          && canAccessCongregationData(congregationId);
 
         allow create: if canManagePersons()
           && canAccessCongregationData(congregationId)
@@ -2648,13 +2628,6 @@ service cloud.firestore {
 
           allow delete: if false;
         }
-      }
-
-      // Autoriza la consulta collectionGroup acotada por congregationId usada por
-      // el panel de asignaciones. Las escrituras siguen cerradas en cada ruta.
-      match /{parentPath=**}/assignments/{assignmentId} {
-        allow get, list: if isActive()
-          && resource.data.congregationId == myCongregationId();
       }
 
       // -----------------------------------------------------------------------
@@ -2958,7 +2931,7 @@ service cloud.firestore {
             && canAccessCongregationData(congregationId)
           );
 
-        allow delete: if isAdmin() && sameCongregation(congregationId);
+        allow delete: if isAdmin() && canAccessCongregationData(congregationId);
 
         // Metadata interna de entrega Expo; únicamente Admin SDK la administra.
         match /pushReceipts/{receiptId} {
@@ -2974,19 +2947,21 @@ service cloud.firestore {
       // -----------------------------------------------------------------------
       // PREACHING REPORTS
       // -----------------------------------------------------------------------
+      // El rol supervisor no basta: los informes de otros son personales y la app
+      // solo los muestra al encargado de predicacion.
       match /preachingReports/{monthId}/submissions/{userId} {
         allow get: if canAccessCongregationData(congregationId)
           && (
             isSameUser(userId)
             || isPreachingManager()
-            || isAdminOrSupervisor()
+            || isAdmin()
             || isGlobalScreenAccess()
           );
 
         allow list: if canAccessCongregationData(congregationId)
           && (
             isPreachingManager()
-            || isAdminOrSupervisor()
+            || isAdmin()
             || isGlobalScreenAccess()
           );
 
@@ -3015,11 +2990,8 @@ service cloud.firestore {
         allow get, list: if (isAdminOrSupervisor() || isGlobalScreenAccess())
           && canAccessCongregationData(congregationId);
 
-        allow create: if isActive()
-          && canAccessCongregationData(congregationId)
-          && validChangeLogData(request.resource.data, congregationId);
-
-        allow update, delete: if false;
+        // Bitacora de auditoria: solo Cloud Functions (Admin SDK) la escribe.
+        allow create, update, delete: if false;
       }
     }
 

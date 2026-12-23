@@ -288,8 +288,8 @@ const writeOutgoingTalk = async (params: {
   isCreate: boolean;
 }) => {
   const requester = await getRequesterProfile(params.requesterUid);
-  await assertAdministrativeBillingAccess(params.payload.congregationId);
   assertOutgoingTalkManager(requester, params.payload.congregationId);
+  await assertAdministrativeBillingAccess(params.payload.congregationId);
   const speaker = await resolveSpeaker(params.payload.speakerUserId, params.payload.congregationId);
   const week = getWeekRangeForDate(params.payload.talkDate);
 
@@ -425,8 +425,8 @@ const updateOutgoingTalkStatus = async (
     throw new HttpsError('invalid-argument', 'outgoingTalkId es obligatorio.');
   }
   const requester = await getRequesterProfile(request.auth.uid);
-  await assertAdministrativeBillingAccess(payload.congregationId);
   assertOutgoingTalkManager(requester, payload.congregationId);
+  await assertAdministrativeBillingAccess(payload.congregationId);
 
   const ref = adminDb
     .collection('congregations')

@@ -8,6 +8,7 @@ import {
   isAssignmentsManager,
   isMeetingsManager,
 } from './meetings-management.js';
+import { assertCongregationAccess } from './users/authorization.js';
 import { resolveMeetingDate } from './modules/meetings/meeting-sections.js';
 import {
   summarizePlanningHealth,
@@ -49,6 +50,7 @@ export const getPlanningHealthByManager = onCall(
     if (!isMeetingsManager(requester) && !isAssignmentsManager(requester)) {
       throw new HttpsError('permission-denied', 'No tienes permisos para ver la planificacion.');
     }
+    await assertCongregationAccess(congregationId);
 
     const start = new Date();
     start.setHours(0, 0, 0, 0);

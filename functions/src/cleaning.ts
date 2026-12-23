@@ -11,7 +11,7 @@ import {
   resolveExistingCleaningGroupIndex,
 } from './shared/cleaning-access.js';
 import { resolveDirectoryDisplayName } from './shared/people-directory.js';
-import { assertAdministrativeBillingAccess, canViewFullUserProfiles } from './users/authorization.js';
+import { assertAdministrativeBillingAccess, assertCongregationAccess, canViewFullUserProfiles } from './users/authorization.js';
 import type { RequesterProfile } from './users/types.js';
 import { isSystemPrincipalUser } from './user-protection.js';
 
@@ -65,6 +65,7 @@ export const listCleaningGroupsForCurrentUser = onCall(
     if (!isActive || !congregationId) {
       throw new HttpsError('permission-denied', 'No tienes permisos para ver limpieza.');
     }
+    await assertCongregationAccess(congregationId);
 
     const byId = new Map<string, ReturnType<typeof normalizeGroup>>();
 
@@ -795,6 +796,7 @@ export const listCleaningGroupMembersPageForCurrentUser = onCall(
     ) {
       throw new HttpsError('permission-denied', 'No tienes permisos para ver limpieza.');
     }
+    await assertCongregationAccess(congregationId);
 
     const groupRefs = cleaningGroupRefs(db, congregationId, payload.groupId);
     const groupSnaps = await Promise.all(groupRefs.map((ref) => ref.get()));

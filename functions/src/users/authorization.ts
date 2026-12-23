@@ -1,5 +1,6 @@
 import { getFirestore } from 'firebase-admin/firestore';
 import { HttpsError } from 'firebase-functions/v2/https';
+import { isSystemPrincipalUser } from '../user-protection.js';
 import { normalizeRole, parsePermissions } from './parsers.js';
 import { canUsePeopleDirectory } from '../shared/people-directory.js';
 import { hasPermission } from '../shared/permissions.js';
@@ -8,6 +9,11 @@ import {
   isBillingExemptionActive,
   resolveBillingRestriction,
 } from '../shared/billing-restriction.js';
+import {
+  SYSTEM_ACCESS_DOC_IDS,
+  isCongregationAccessBlocked,
+  isSystemAccessBlocked,
+} from '../shared/congregation-access.js';
 import type {
   CreateUserPayload,
   PermissionAction,
@@ -85,14 +91,37 @@ export async function getRequesterProfile(uid: string): Promise<RequesterProfile
 
 export { billingTimestampToMillis, isBillingExemptionActive };
 
-export const assertAdministrativeBillingAccess = async (
+const readAccessibleCongregation = async (
   congregationId: string
-): Promise<void> => {
-  const snap = await getFirestore().collection('congregations').doc(congregationId).get();
-  if (!snap.exists) return;
+): Promise<Record<string, unknown> | null> => {
+  const db = getFirestore();
+  const [congregation, ...systemDocs] = await Promise.all([
+    db.collection('congregations').doc(congregationId).get(),
+    ...SYSTEM_ACCESS_DOC_IDS.map((id) => db.collection('system').doc(id).get()),
+  ]);
+  const data = congregation.exists ? (congregation.data() as Record<string, unknown>) : null;
 
-  const data = snap.data() as Record<string, unknown>;
-  if (resolveBillingRestriction(data).kind === 'restricted') {
+  if (
+    (data && isCongregationAccessBlocked(data)) ||
+    systemDocs.some((snap) => snap.exists && isSystemAccessBlocked(snap.data() as Record<string, unknown>))
+  ) {
+    throw new HttpsError(
+      'failed-precondition',
+      'El acceso de la congregacion esta en pausa, bloqueado o en mantenimiento.'
+    );
+  }
+  return data;
+};
+
+/** Admin SDK omite las reglas: toda lectura de datos de la congregacion debe pasar por aqui. */
+export const assertCongregationAccess = async (congregationId: string): Promise<void> => {
+  await readAccessibleCongregation(congregationId);
+};
+
+/** Escrituras administrativas: acceso vigente de la congregacion y cobro al corriente. */
+export const assertAdministrativeBillingAccess = async (congregationId: string): Promise<void> => {
+  const data = await readAccessibleCongregation(congregationId);
+  if (data && resolveBillingRestriction(data).kind === 'restricted') {
     throw new HttpsError(
       'failed-precondition',
       'La facturacion de la congregacion requiere atencion antes de realizar cambios administrativos.'
@@ -115,6 +144,29 @@ export function assertUserPermission(
     throw new HttpsError('permission-denied', 'No tienes permisos para gestionar usuarios.');
   }
 }
+
+const isActiveSuperAdmin = async (uid: string): Promise<boolean> => {
+  const snap = await getFirestore().collection('superAdmins').doc(uid).get();
+  return snap.exists && snap.data()?.isActive === true;
+};
+
+/**
+ * Un administrador de congregacion no puede tomar ni desactivar las cuentas del
+ * sistema principal ni las de la plataforma, aunque su perfil este en su congregacion.
+ */
+export const assertCanManageAccount = async (
+  requester: RequesterProfile & { uid: string },
+  target: Record<string, unknown> & { uid: string }
+): Promise<void> => {
+  if (requester.uid === target.uid) return;
+
+  const targetIsSuperAdmin = await isActiveSuperAdmin(target.uid);
+  if (!targetIsSuperAdmin && !isSystemPrincipalUser(target)) return;
+  if (!targetIsSuperAdmin && isSystemPrincipalUser(requester)) return;
+  if (await isActiveSuperAdmin(requester.uid)) return;
+
+  throw new HttpsError('permission-denied', 'Esta cuenta esta protegida por el sistema principal.');
+};
 
 export const requesterHasGlobalScreenAccess = (profile: RequesterProfile): boolean =>
   profile.role === 'admin' ||

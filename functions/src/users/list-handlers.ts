@@ -2,7 +2,13 @@ import { getFirestore, type QueryDocumentSnapshot } from 'firebase-admin/firesto
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
 import { listCongregationUserDocs } from './assignment-uniqueness.js';
 import { toPeopleDirectoryEntry } from '../shared/people-directory.js';
-import { assertCanListUsers, assertCanUsePeopleDirectory, canViewFullUserProfiles, getRequesterProfile } from './authorization.js';
+import {
+  assertCanListUsers,
+  assertCanUsePeopleDirectory,
+  assertCongregationAccess,
+  canViewFullUserProfiles,
+  getRequesterProfile,
+} from './authorization.js';
 import { getVisibleListedUsers, isActiveUserListRecord, sanitizeOrgChartUserForList, sanitizeUserForList, sortListedUsers } from './list-sanitizers.js';
 import { parseListUsersPayload } from './parsers.js';
 import type { ListUsersPagePayload, ListUsersPageResult, ListUsersResult } from './types.js';
@@ -44,6 +50,7 @@ export const listUsersForCurrentCongregation = onCall(
 
     const requester = await getRequesterProfile(request.auth.uid);
     assertCanUsePeopleDirectory(requester);
+    await assertCongregationAccess(requester.congregationId);
 
     const payload = parseListUsersPayload(request.data);
     const docs = await listCongregationUserDocs({
@@ -77,6 +84,7 @@ export const listUsersPageForCurrentCongregation = onCall(
 
     const requester = await getRequesterProfile(request.auth.uid);
     assertCanListUsers(requester);
+    await assertCongregationAccess(requester.congregationId);
     const payload = parsePagePayload(request.data);
     const db = getFirestore();
     let lastDoc: QueryDocumentSnapshot | undefined;
@@ -145,6 +153,7 @@ export const listOrgChartUsersForCurrentCongregation = onCall(
     }
 
     const requester = await getRequesterProfile(request.auth.uid);
+    await assertCongregationAccess(requester.congregationId);
     const docs = await listCongregationUserDocs({
       congregationId: requester.congregationId,
       activeOnly: true,

@@ -4,6 +4,7 @@ import { logger } from "firebase-functions/v2";
 import { onSchedule } from "firebase-functions/v2/scheduler";
 import { getVisibleListedUsers, isActiveUserListRecord, sanitizeUserForList } from "./users/list-sanitizers.js";
 import { listCongregationUserDocs } from "./users/assignment-uniqueness.js";
+import { assertCongregationAccess } from "./users/authorization.js";
 
 const REGION = "us-central1";
 const TIME_ZONE = "America/Mexico_City";
@@ -193,6 +194,7 @@ export const refreshDashboardSummaryForCurrentCongregation = onCall(
     }
 
     const congregationId = await getRequesterCongregationId(request.auth.uid);
+    await assertCongregationAccess(congregationId);
     await refreshDashboardSummary(congregationId);
     return { ok: true };
   }

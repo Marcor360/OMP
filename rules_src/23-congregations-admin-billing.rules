@@ -71,7 +71,7 @@
             && canAccessCongregationData(congregationId)
           );
 
-        allow delete: if isAdmin() && sameCongregation(congregationId);
+        allow delete: if isAdmin() && canAccessCongregationData(congregationId);
 
         // Metadata interna de entrega Expo; únicamente Admin SDK la administra.
         match /pushReceipts/{receiptId} {
@@ -87,19 +87,21 @@
       // -----------------------------------------------------------------------
       // PREACHING REPORTS
       // -----------------------------------------------------------------------
+      // El rol supervisor no basta: los informes de otros son personales y la app
+      // solo los muestra al encargado de predicacion.
       match /preachingReports/{monthId}/submissions/{userId} {
         allow get: if canAccessCongregationData(congregationId)
           && (
             isSameUser(userId)
             || isPreachingManager()
-            || isAdminOrSupervisor()
+            || isAdmin()
             || isGlobalScreenAccess()
           );
 
         allow list: if canAccessCongregationData(congregationId)
           && (
             isPreachingManager()
-            || isAdminOrSupervisor()
+            || isAdmin()
             || isGlobalScreenAccess()
           );
 
@@ -128,11 +130,8 @@
         allow get, list: if (isAdminOrSupervisor() || isGlobalScreenAccess())
           && canAccessCongregationData(congregationId);
 
-        allow create: if isActive()
-          && canAccessCongregationData(congregationId)
-          && validChangeLogData(request.resource.data, congregationId);
-
-        allow update, delete: if false;
+        // Bitacora de auditoria: solo Cloud Functions (Admin SDK) la escribe.
+        allow create, update, delete: if false;
       }
     }
 
