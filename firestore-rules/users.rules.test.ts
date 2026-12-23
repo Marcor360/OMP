@@ -532,19 +532,6 @@ describe('derivedPermissions (Fase 0)', () => {
     }));
   });
 
-  // Los dos siguientes estan en test.skip por el mismo limite real de Firestore
-  // ya documentado en firestore-rules/hospitality-schedules.rules.test.ts y
-  // firestore-rules/notifications.rules.test.ts: "Unable to evaluate the
-  // expression as the maximum of 1000 expressions to evaluate has been
-  // reached." Aqui se reproduce incluso en un simple `get` porque
-  // canReadUsers() + storedDocInMyCongregation() ya estaban cerca del limite
-  // antes de este cambio (isAdmin + isSupervisor + hasPermission x2 +
-  // isGlobalScreenAccess + canAccessCongregationData). El caso de escritura
-  // SI se prueba y pasa arriba ("superAdmin con derivedPermissions valido"),
-  // porque esa rama del ruleset es mucho mas barata (no pasa por
-  // canReadUsers/canAccessCongregationData). La logica de union esta cubierta
-  // sin el emulador por los tests puros de
-  // functions/src/__tests__/derived-permissions.test.ts.
   it('derivedPermissions.usuarios.view sin permissions -> puede leer otro perfil de su congregacion', async () => {
     await testEnv.withSecurityRulesDisabled(async (context) => {
       await setDoc(doc(context.firestore(), 'users/usuariosViewerDerived'), {

@@ -1,5 +1,5 @@
-import { PUSH_DELIVERY_OPTIONS, invalidateMatchingPushToken, pushPreview } from './push-token-version.js';
-import { Expo, type ExpoPushMessage, type ExpoPushTicket } from 'expo-server-sdk';
+import { buildPushMessage, invalidateMatchingPushToken } from './push-token-version.js';
+import { Expo, type ExpoPushTicket } from 'expo-server-sdk';
 import { FieldValue, Timestamp, type QueryDocumentSnapshot } from 'firebase-admin/firestore';
 import { logger } from 'firebase-functions/v2';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
@@ -106,8 +106,15 @@ const processDispatch = async (doc: QueryDocumentSnapshot): Promise<void> => {
     }
     return;
   }
-  const tokenSnap = await adminDb.collection('users').doc(dispatch.userId)
-    .collection('pushTokens').doc(dispatch.tokenDocId).get();
+  const userRef = adminDb.collection('users').doc(dispatch.userId);
+  const [tokenSnap, profile] = await Promise.all([
+    userRef.collection('pushTokens').doc(dispatch.tokenDocId).get(), userRef.get(),
+  ]);
+  // Entre el aviso y el reintento pueden pasar horas: la cuenta pudo desactivarse o cambiar de congregación.
+  if (profile.get('isActive') !== true || profile.get('congregationId') !== dispatch.congregationId) {
+    await doc.ref.set({ status: 'permanent_error', leaseUntil: FieldValue.delete(), lastErrorClass: 'inactive_recipient', updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+    return;
+  }
   const tokenData = tokenSnap.data() as Record<string, unknown> | undefined;
   const token = typeof tokenData?.token === 'string' ? tokenData.token : '';
   if (!tokenSnap.exists || tokenData?.isActive !== true || tokenData?.congregationId !== dispatch.congregationId || !Expo.isExpoPushToken(token)) {
@@ -120,16 +127,10 @@ const processDispatch = async (doc: QueryDocumentSnapshot): Promise<void> => {
     await doc.ref.set({ status: 'permanent_error', leaseUntil: FieldValue.delete(), lastErrorClass: 'missing_notification', updatedAt: FieldValue.serverTimestamp() }, { merge: true });
     return;
   }
-  const payloadData = notification.data && typeof notification.data === 'object' ? notification.data as Record<string, unknown> : {};
-  const message: ExpoPushMessage = {
-    to: token, ...pushPreview(tokenData.locale),
-    ...PUSH_DELIVERY_OPTIONS,
-    data: {
-      ...payloadData,
-      congregationId: dispatch.congregationId,
-      notificationId: dispatch.notificationId,
-    },
-  };
+  const message = buildPushMessage({
+    token, locale: tokenData.locale, notification,
+    congregationId: dispatch.congregationId, notificationId: dispatch.notificationId,
+  });
   try {
     const [ticket]: ExpoPushTicket[] = await getExpoClient().sendPushNotificationsAsync([message]);
     if (!ticket) throw new Error('Expo returned no push ticket');

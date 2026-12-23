@@ -40,6 +40,17 @@ it('unwraps SDK messages and maps SDK codes', () => {
   expect(describeError({ code: 'auth/something-new', message: 'x' })).toContain('AUT-005');
 });
 
+it('ignores the HTTP status that the Functions SDK adds to each message', () => {
+  const inactive = functionsError('permission-denied', 'Tu usuario esta inactivo. [403]');
+
+  expect(describeError(inactive)).toMatch(/^Tu cuenta está inactiva\./);
+  setActiveLocale('en');
+  expect(describeError(inactive)).toMatch(/^Your account is inactive\./);
+  setActiveLocale('es');
+  expect(describeError(functionsError('internal', 'internal [500]'))).toContain('SIS-004');
+  expect(describeError(functionsError('failed-precondition', 'Mensaje nuevo. [400]'))).toBe('Mensaje nuevo. (Código SIS-010)');
+});
+
 it('describes each validation line and removes repeated ones', () => {
   const text = describeError(new Error('La fecha inicial no es valida.\nLa fecha final no es valida.\nEl usuario Ana esta inactivo.'));
 

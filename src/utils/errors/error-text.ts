@@ -74,13 +74,14 @@ export const getErrorText = (code: ErrorCode, values: ErrorValues = {}): string 
   return withCode(interpolate(`${cause} ${fix}`, values), code);
 };
 
-/** firebase-js puede envolver el mensaje como "Firebase: <mensaje> (functions/codigo)." */
+/** firebase-js puede envolver el mensaje como "Firebase: <mensaje> (functions/codigo)." o "<mensaje> [403]". */
 const unwrapMessage = (message: unknown): string =>
   typeof message === 'string'
     ? message
         .trim()
         .replace(/^Firebase:\s*/i, '')
         .replace(/\s*\((?:auth|firestore|functions)\/[a-z-]+\)\.?$/i, '')
+        .replace(/\s*\[\d{3}\]$/, '')
         .trim()
     : '';
 

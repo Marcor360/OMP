@@ -64,6 +64,17 @@ suite('contratar un plan', () => {
     }
   );
 
+  it.each([
+    ['restringida por falta de pago', {}],
+    ['pausada por la administración', { lifecycleStatus: 'paused' }],
+    ['con una exención vencida', { billingExemption: { exempt: true, expiresAt: new Date('2020-01-01') } }],
+  ])('una congregación %s puede abrir el portal para ponerse al día', async (_case, data) => {
+    await seed({ billing: restricted, ...data });
+    await congregation.collection('private').doc('billing').set({ stripeCustomerId: 'cus_1' });
+    await expect(run(createStripePortalSession)).resolves.toEqual({ url: 'https://portal.test' });
+    expect((await congregation.get()).get('billing.adminRestricted')).toBe(true);
+  });
+
   it('una congregación exenta conserva su estado de cobro para cuando termine la exención', async () => {
     await seed({ billing: restricted, billingExemption: { exempt: true } });
     for (const callable of [createStripeCheckoutSession, createStripePortalSession]) {
