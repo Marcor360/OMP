@@ -1,7 +1,7 @@
 import { FieldValue } from 'firebase-admin/firestore';
 
 import { DEFAULT_PLANNING_TIME_ZONE, type PlanningMeetingType } from '../shared/planning-meetings.js';
-import { zonedDayRange } from './date-utils.js';
+import { zonedDateKey, zonedDayRange } from './date-utils.js';
 
 export type HospitalityMeetingType = PlanningMeetingType;
 type FirestoreRecord = Record<string, unknown>;
@@ -22,7 +22,11 @@ export const buildPlanningMeetingSkeleton = (params: {
 }): FirestoreRecord => {
   // Medianoche de la congregación, igual que las reuniones creadas desde la app.
   // Con la medianoche del servidor (UTC) en México se mostraban un día antes.
-  const range = zonedDayRange(params.dateKey, params.timeZone ?? DEFAULT_PLANNING_TIME_ZONE);
+  // Al este de UTC se conserva la medianoche UTC: allí ya cae en el mismo día, y la
+  // sincronización busca la reunión por su día UTC.
+  const zoned = zonedDayRange(params.dateKey, params.timeZone ?? DEFAULT_PLANNING_TIME_ZONE);
+  const utc = zonedDayRange(params.dateKey, 'UTC');
+  const range = zoned.start.toMillis() >= utc.start.toMillis() ? zoned : utc;
   return {
     type: params.meetingType,
     meetingCategory: params.meetingType,
@@ -38,4 +42,15 @@ export const buildPlanningMeetingSkeleton = (params: {
     createdAt: FieldValue.serverTimestamp(),
     updatedAt: FieldValue.serverTimestamp(),
   };
+};
+
+/**
+ * Dia de una reunion existente. Los esqueletos de versiones anteriores se guardaron a
+ * medianoche UTC: su dia es el del ID, no el que resulta al convertir la hora.
+ */
+export const existingMeetingDateKey = (docId: string, meetingDate: Date, timeZone: string): string => {
+  const legacyDateKey = docId.match(/^planning-(\d{4}-\d{2}-\d{2})-/)?.[1];
+  return legacyDateKey && meetingDate.toISOString() === `${legacyDateKey}T00:00:00.000Z`
+    ? legacyDateKey
+    : zonedDateKey(meetingDate, timeZone);
 };

@@ -133,6 +133,13 @@ describe('buildPlanningMeetingSkeleton', () => {
   });
 });
 
+it('al este de UTC conserva el dia que usa la sincronizacion', () => {
+  const skeleton = buildPlanningMeetingSkeleton({
+    dateKey: '2027-01-06', meetingType: 'midweek', requesterUid: 'manager-uid', timeZone: 'Europe/Madrid',
+  });
+  expect((skeleton.meetingDate as Timestamp).toDate().toISOString()).toBe('2027-01-06T00:00:00.000Z');
+});
+
 describe('planningMeetingDocId', () => {
   it('es idempotente por construccion', () => {
     expect(planningMeetingDocId('2026-09-02', 'midweek')).toBe('planning-2026-09-02-midweek');

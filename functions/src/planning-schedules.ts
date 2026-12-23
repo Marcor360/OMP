@@ -31,6 +31,7 @@ import {
 } from './planning-schedules/date-utils.js';
 import {
   buildPlanningMeetingSkeleton,
+  existingMeetingDateKey,
   planningMeetingDocId,
   type HospitalityMeetingType,
 } from './planning-schedules/generation.js';
@@ -1173,7 +1174,12 @@ export const ensurePlanningMeetingsByManager = onCall(
     // mismo clasificador que findMeetingForDateAndType. Abarca semanas completas:
     // si la semana ya tiene su reunion otro dia, no se crea una segunda.
     const { timeZone } = payload;
-    const rangeStart = zonedDayRange(planningWeekStart(payload.startDate), timeZone).start;
+    const firstMonday = planningWeekStart(payload.startDate);
+    // Incluye los lunes guardados a medianoche UTC por versiones anteriores.
+    const rangeStart = Timestamp.fromMillis(Math.min(
+      zonedDayRange(firstMonday, timeZone).start.toMillis(),
+      zonedDayRange(firstMonday, 'UTC').start.toMillis()
+    ));
     const rangeEnd = zonedDayRange(addDaysToDateKey(planningWeekStart(payload.endDate), 6), timeZone).end;
     const meetings = adminDb.collection('congregations')
       .doc(payload.congregationId)
@@ -1189,7 +1195,7 @@ export const ensurePlanningMeetingsByManager = onCall(
         const data = doc.data() as FirestoreRecord;
         const meetingType = classifyMeetingKind(data);
         return meetingType && data.meetingDate instanceof Timestamp
-          ? [{ dateKey: zonedDateKey(data.meetingDate.toDate(), timeZone), meetingType }]
+          ? [{ dateKey: existingMeetingDateKey(doc.id, data.meetingDate.toDate(), timeZone), meetingType }]
           : [];
       });
 

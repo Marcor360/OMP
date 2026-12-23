@@ -100,6 +100,20 @@ describeEmulator('meeting creation across managers', () => {
     expect((meeting.data().meetingDate as Timestamp).toDate().toISOString().slice(11)).toBe('06:00:00.000Z');
   });
 
+  it('reconoce un lunes guardado a medianoche UTC por la version anterior', async () => {
+    const nextMonday = new Date();
+    nextMonday.setUTCDate(nextMonday.getUTCDate() + ((8 - nextMonday.getUTCDay()) % 7 || 7));
+    const monday = nextMonday.toISOString().slice(0, 10);
+    await meetings.doc(`planning-${monday}-midweek`).set({
+      type: 'midweek', meetingCategory: 'midweek', meetingDate: Timestamp.fromDate(new Date(`${monday}T00:00:00.000Z`)),
+    });
+    await expect(ensurePlanningMeetingsByManager.run({
+      auth: { uid, token: { uid } },
+      data: { congregationId, startDate: monday, endDate: addDaysToDateKey(monday, 7), midweekDay: 1, weekendDay: 0 },
+    } as Parameters<typeof ensurePlanningMeetingsByManager.run>[0]))
+      .resolves.toMatchObject({ createdMidweek: 1, createdWeekend: 1, existing: 1 });
+  });
+
   it('creates only one meeting when both managers run concurrently', async () => {
     const { manual, planning } = forTomorrow();
     const [manualResult, planningResult] = await Promise.allSettled([manual(), planning()]);
