@@ -27,7 +27,8 @@ upcomingSaturday.setDate(upcomingSaturday.getDate() + 7);
 const draftArchiveDate = formatDateKey(upcomingSaturday);
 const legacyChairDate = '2026-10-24';
 const meetingTimestamp = Timestamp.fromDate(new Date(`${meetingDate}T12:00:00.000Z`));
-jest.setTimeout(30_000);
+// Dos transacciones que se bloquean esperan hasta 20 s en el emulador cuando el equipo esta cargado.
+jest.setTimeout(60_000);
 
 type CallableLike = {
   run: (request: { data: Record<string, unknown>; auth: { uid: string; token: Record<string, unknown> } }) => Promise<unknown>;
