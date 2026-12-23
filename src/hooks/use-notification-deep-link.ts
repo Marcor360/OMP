@@ -11,29 +11,24 @@
  * solo se monta dentro de ProtectedContent, que el layout protegido ya deja de
  * renderizar mientras isAppLocked es true, pero el chequeo se repite aqui como
  * defensa en profundidad ante una carrera con el AppState al re-bloquear.
+ *
+ * El sistema conserva la ultima respuesta y este hook se vuelve a montar tras
+ * cada desbloqueo, asi que se borra al navegar: si no, el mismo aviso se
+ * reabriria cada vez. Si el bloqueo gana antes de navegar, sigue disponible.
  */
 import { useCallback, useEffect, useRef } from 'react';
+import { AppState } from 'react-native';
 import { useRouter } from 'expo-router';
 
 import { useAppLock } from '@/src/context/app-lock-context';
 import { useUser } from '@/src/context/user-context';
+import { loadExpoNotifications } from '@/src/services/notifications/expo-notifications-module';
 import { getSafeNotificationHref } from '@/src/utils/navigation/redirect';
 import { canUseRemotePushNotifications } from '@/src/utils/runtime';
 
-type NotificationsModule = typeof import('expo-notifications');
 type NotificationResponse = import('expo-notifications').NotificationResponse;
 
 const DEFAULT_ROUTE = '/(protected)/(tabs)/';
-
-const loadNotificationsModule = async (): Promise<NotificationsModule | null> => {
-  if (!canUseRemotePushNotifications) return null;
-
-  try {
-    return await import('expo-notifications');
-  } catch {
-    return null;
-  }
-};
 
 export function useNotificationDeepLink(): void {
   const router = useRouter();
@@ -41,6 +36,7 @@ export function useNotificationDeepLink(): void {
   const { isAppLocked } = useAppLock();
 
   const pendingHrefRef = useRef<string | null>(null);
+  const clearLastResponseRef = useRef<(() => void) | null>(null);
   const processedIdsRef = useRef<Set<string>>(new Set());
   const authStateRef = useRef({ isSessionValid, loadingProfile, congregationId, isAppLocked });
 
@@ -53,15 +49,33 @@ export function useNotificationDeepLink(): void {
   const consumePendingHref = useCallback((): void => {
     const { isSessionValid: authed, loadingProfile: loading, isAppLocked: locked } = authStateRef.current;
     if (!pendingHrefRef.current || !authed || loading || locked) return;
+    // El bloqueo por inactividad se decide al volver a primer plano.
+    if (AppState.currentState === 'background' || AppState.currentState === 'inactive') return;
 
     const href = pendingHrefRef.current;
     pendingHrefRef.current = null;
+    clearLastResponseRef.current?.();
     router.push(href as never);
   }, [router]);
 
   useEffect(() => {
     consumePendingHref();
   }, [isSessionValid, loadingProfile, isAppLocked, consumePendingHref]);
+
+  useEffect(() => {
+    if (!canUseRemotePushNotifications) return;
+
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const subscription = AppState.addEventListener('change', (state) => {
+      clearTimeout(timer);
+      // Espera a que AppLockProvider procese el mismo evento; si bloquea, desmonta este hook.
+      if (state === 'active') timer = setTimeout(consumePendingHref, 0);
+    });
+    return () => {
+      clearTimeout(timer);
+      subscription.remove();
+    };
+  }, [consumePendingHref]);
 
   useEffect(() => {
     if (!canUseRemotePushNotifications) return;
@@ -95,15 +109,14 @@ export function useNotificationDeepLink(): void {
     };
 
     void (async () => {
-      const Notifications = await loadNotificationsModule();
+      const Notifications = await loadExpoNotifications();
       if (!Notifications || cancelled) return;
 
+      clearLastResponseRef.current = Notifications.clearLastNotificationResponse;
       subscription = Notifications.addNotificationResponseReceivedListener(handleResponse);
 
-      const lastResponse = await Notifications.getLastNotificationResponseAsync();
-      if (lastResponse && !cancelled) {
-        handleResponse(lastResponse);
-      }
+      const lastResponse = Notifications.getLastNotificationResponse();
+      if (lastResponse) handleResponse(lastResponse);
     })();
 
     return () => {

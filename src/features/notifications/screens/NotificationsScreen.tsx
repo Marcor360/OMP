@@ -109,9 +109,10 @@ export function NotificationsScreen() {
   const filteredUnreadCount = filteredNotifications.filter((item) => !item.read).length;
 
   const onPressItem = useCallback(
-    async (notification: AppNotification) => {
+    (notification: AppNotification) => {
+      // Sin conexión esta escritura no termina: no debe retener la navegación.
       if (!notification.read) {
-        await markRead(notification.id);
+        void markRead(notification.id).catch(() => undefined);
       }
 
       router.push(resolveAssignmentHref(notification));

@@ -115,6 +115,7 @@ Busca aquí el código que reporte el usuario. El texto sale en español o en in
 | `REU-015` | Sesión {n}: el discurso público está incompleto. | Falta la sección, el tema o el discursante, o la persona asignada está inactiva. | Escribe el tema y asigna a un discursante activo o escribe el nombre del visitante. |
 | `REU-016` | Sesión {n}: el Estudio de La Atalaya está incompleto. | Falta la sección, el tema, el conductor o el lector, o alguno está inactivo. | Escribe el tema y asigna un conductor y un lector activos de la lista de usuarios. |
 | `REU-017` | Hay campos marcados con errores. | Falta un dato obligatorio en los datos básicos de la reunión. | Corrígelos antes de guardar. |
+| `REU-018` | La parte "{title}" solo la dirige un anciano o siervo ministerial. | El perfil de la persona elegida no tiene marcado ninguno de esos privilegios. | Elige a otra persona o corrige el privilegio en su perfil. |
 
 ## Asignaciones (ASG)
 

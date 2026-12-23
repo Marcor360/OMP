@@ -15,6 +15,7 @@ const user = (uid: string, meetingParts?: MeetingPart[], overrides: Partial<Acti
   uid, displayName: uid.toUpperCase(), congregationId: 'c1', isActive: true,
   isElder: false, isMinisterialServant: false, meetingParts, ...overrides,
 }) as ActiveCongregationUser;
+const servant = (uid: string, meetingParts?: MeetingPart[]) => user(uid, meetingParts, { isMinisterialServant: true });
 
 const midweek = () => createDefaultSectionsForMeetingType('midweek');
 const only = (sectionKey: string, count = 1): MeetingProgramSection[] =>
@@ -28,7 +29,7 @@ const propose = (sections: MeetingProgramSection[], users: ActiveCongregationUse
 
 describe('resolveMeetingPart', () => {
   it.each<[string, string, string | undefined, MeetingPart | undefined]>([
-    ['treasuresOfTheBible', 'Punto 1', undefined, 'treasures'],
+    ['treasuresOfTheBible', 'Busquemos perlas escondidas', undefined, 'treasures'],
     ['treasuresOfTheBible', 'Lectura de la Biblia', undefined, 'bibleReading'],
     ['applyYourselfToTheFieldMinistry', 'Parte 1', undefined, 'ministry'],
     ['livingAsChristians', 'Parte principal', undefined, 'living'],
@@ -37,7 +38,8 @@ describe('resolveMeetingPart', () => {
     ['livingAsChristians', 'Canción 12', undefined, undefined],
     ['weekendAssignments__2', 'Conductor del Estudio de La Atalaya', 'Conductor', 'watchtowerConductor'],
     ['weekendAssignments', 'Lector del Estudio de la Atalaya', 'Lector', undefined],
-    ['publicTalk', 'Discursante', 'Discursante', undefined],
+    ['publicTalk', 'Discursante', 'Discursante', 'publicTalk'],
+    ['publicTalk', 'Título del discurso', undefined, undefined],
     ['dynamic-1', 'Parte 1', undefined, undefined],
   ])('%s / %s', (sectionKey, title, roleLabel, expected) => {
     expect(resolveMeetingPart({ sectionKey, title, roleLabel })).toBe(expected);
@@ -72,7 +74,7 @@ describe('proposeMeetingParts', () => {
     const sections = only('livingAsChristians');
     Object.assign(sections[0].assignments[0], { assignmentScope: 'informational' });
     Object.assign(sections[0].assignments[0].assignees[0], { assigneeType: 'informational', assigneeNameSnapshot: 'Sin asignar' });
-    expect(collectAssignedUserIds(propose(sections, [user('a', ['living'])]).sections)).toEqual(['a']);
+    expect(collectAssignedUserIds(propose(sections, [servant('a', ['living'])]).sections)).toEqual(['a']);
   });
 
   it('rotates by the same part first, looking at past and future meetings', () => {
@@ -81,21 +83,21 @@ describe('proposeMeetingParts', () => {
       { uid: 'b', date: '2026-12-02', part: 'living' },
       { uid: 'c', date: '2026-12-16', part: 'living' },
     ];
-    const users = ['a', 'b', 'c'].map((uid) => user(uid, ['living']));
+    const users = ['a', 'b', 'c'].map((uid) => servant(uid, ['living']));
     expect(uids(propose(only('livingAsChristians'), users, history).sections)).toEqual(['b']);
-    expect(uids(propose(only('livingAsChristians'), [...users, user('new', ['living'])], history).sections)).toEqual(['new']);
+    expect(uids(propose(only('livingAsChristians'), [...users, servant('new', ['living'])], history).sections)).toEqual(['new']);
   });
 
   it('covers every part when only one distribution works', () => {
     const sections = [...only('treasuresOfTheBible', 2), ...only('livingAsChristians')];
-    const users = [user('a', ['treasures', 'living']), user('b', ['treasures']), user('c', ['treasures', 'living'])];
+    const users = [servant('a', ['treasures', 'living']), servant('b', ['treasures']), servant('c', ['treasures', 'living'])];
     const result = propose(sections, users, [{ uid: 'c', date: '2027-01-06', part: 'living' }]);
     expect(result.filled).toBe(3);
     expect(new Set(uids(result.sections)).size).toBe(3);
   });
 
   it('explains busy people and shortages', () => {
-    expect(propose(only('livingAsChristians'), [user('a', ['living'])], [], ['a']).vacancies[0].reason).toBe('unavailable');
+    expect(propose(only('livingAsChristians'), [servant('a', ['living'])], [], ['a']).vacancies[0].reason).toBe('unavailable');
     const short = propose(only('applyYourselfToTheFieldMinistry', 2), [user('a', ['ministry'])]);
     expect(short.filled).toBe(1);
     expect(short.vacancies.map((vacancy) => vacancy.reason)).toEqual(['capacity']);
@@ -109,8 +111,22 @@ describe('proposeMeetingParts', () => {
     expect(result.vacancies).toHaveLength(8);
   });
 
+  it('gives conducted parts only to elders and ministerial servants, never by system role', () => {
+    const sections = only('treasuresOfTheBible');
+    const admin = user('admin', ['treasures'], { role: 'admin' });
+    expect(propose(sections, [admin]).vacancies.map(({ reason }) => reason)).toEqual(['notAppointed']);
+    expect(uids(propose(sections, [admin, servant('s', ['treasures'])]).sections)).toEqual(['s']);
+    expect(uids(propose(only('applyYourselfToTheFieldMinistry'), [user('p', ['ministry'])]).sections)).toEqual(['p']);
+  });
+
+  it('proposes a public speaker only when somebody is marked', () => {
+    const talk = createDefaultSectionsForMeetingType('weekend').filter(({ sectionKey }) => sectionKey === 'publicTalk');
+    expect(propose(talk, [servant('a')])).toMatchObject({ filled: 0, vacancies: [] });
+    expect(collectAssignedUserIds(propose(talk, [servant('a', ['publicTalk'])]).sections)).toEqual(['a']);
+  });
+
   it('builds the history from another meeting', () => {
-    const { sections } = propose(only('livingAsChristians'), [user('a', ['living'])]);
+    const { sections } = propose(only('livingAsChristians'), [servant('a', ['living'])]);
     expect(meetingPartHistory(sections, '2027-01-06')).toEqual([{ uid: 'a', date: '2027-01-06', part: 'living' }]);
   });
 });

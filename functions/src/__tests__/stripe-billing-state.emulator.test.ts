@@ -1,0 +1,175 @@
+/**
+ * El webhook y los recordatorios deben escribir dentro del mapa `billing`, que es
+ * lo que leen la app y las reglas, y no en campos raíz llamados `billing.status`.
+ */
+import { Timestamp } from 'firebase-admin/firestore';
+import Stripe from 'stripe';
+
+import { sendBillingPaymentReminders } from '../billing/stripe/scheduled-jobs.js';
+import { stripeWebhook } from '../billing/stripe/webhook-handlers.js';
+import { adminDb } from '../config/firebaseAdmin.js';
+import { resolveBillingRestriction } from '../shared/billing-restriction.js';
+
+const suite = process.env.FIRESTORE_EMULATOR_HOST ? describe : describe.skip;
+
+const WEBHOOK_SECRET = 'whsec_omp_synthetic';
+const DAY_SECONDS = 86_400;
+const originalEnv = process.env;
+
+jest.setTimeout(30_000);
+
+const nowSeconds = () => Math.floor(Date.now() / 1000);
+
+const deliver = async (type: string, object: Record<string, unknown>): Promise<number> => {
+  const payload = JSON.stringify({
+    id: `evt_${adminDb.collection('_').doc().id}`,
+    type,
+    created: nowSeconds(),
+    data: { object },
+  });
+  const signature = new Stripe('sk_test_synthetic').webhooks.generateTestHeaderString({
+    payload,
+    secret: WEBHOOK_SECRET,
+  });
+
+  return new Promise((resolve, reject) => {
+    let statusCode = 200;
+    const response = {
+      status: (code: number) => {
+        statusCode = code;
+        return response;
+      },
+      send: () => resolve(statusCode),
+      json: () => resolve(statusCode),
+      on: () => response,
+    };
+    const request = {
+      method: 'POST',
+      headers: {},
+      header: () => signature,
+      rawBody: Buffer.from(payload),
+    };
+    Promise.resolve(stripeWebhook(request as never, response as never)).catch(reject);
+  });
+};
+
+const seedCongregation = async (billing: Record<string, unknown>) => {
+  const ref = adminDb.collection('congregations').doc();
+  const subscriptionId = `sub_${ref.id}`;
+  await ref.set({ name: 'Prueba', billing: { enabled: true, provider: 'stripe', ...billing } });
+  await ref.collection('private').doc('billing').set({ stripeSubscriptionId: subscriptionId });
+  return { ref, subscriptionId };
+};
+
+const readBilling = async (ref: FirebaseFirestore.DocumentReference) => {
+  const data = (await ref.get()).data() ?? {};
+  expect(Object.keys(data).filter((key) => key.includes('.'))).toEqual([]);
+  return { data, billing: data.billing as Record<string, unknown> };
+};
+
+suite('estado de cobro escrito desde Stripe', () => {
+  beforeAll(() => {
+    process.env = {
+      ...originalEnv,
+      STRIPE_SECRET_KEY: 'sk_test_synthetic',
+      STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET,
+    };
+  });
+
+  afterAll(() => {
+    process.env = originalEnv;
+  });
+
+  it('activa el plan al crearse la suscripción y conserva el resto de billing', async () => {
+    const { ref, subscriptionId } = await seedCongregation({
+      status: 'checkout_pending',
+      reminderKeys: ['previo'],
+    });
+    const periodEnd = nowSeconds() + 30 * DAY_SECONDS;
+
+    await expect(
+      deliver('customer.subscription.created', {
+        id: subscriptionId,
+        status: 'active',
+        customer: 'cus_1',
+        metadata: { congregationId: ref.id, planKey: 'omp_150' },
+        items: { data: [{ current_period_start: nowSeconds(), current_period_end: periodEnd }] },
+      })
+    ).resolves.toBe(200);
+
+    const { billing } = await readBilling(ref);
+    expect(billing).toMatchObject({
+      status: 'active',
+      planKey: 'omp_150',
+      activeUsersLimit: 170,
+      adminRestricted: false,
+      reminderKeys: ['previo'],
+    });
+    expect((billing.nextPaymentDate as Timestamp).seconds).toBe(periodEnd);
+  });
+
+  it('refleja un pago fallido con su periodo de gracia y lo limpia al pagar', async () => {
+    const { ref, subscriptionId } = await seedCongregation({ status: 'active' });
+
+    await expect(
+      deliver('invoice.payment_failed', { id: 'in_1', subscription: subscriptionId })
+    ).resolves.toBe(200);
+    const failed = await readBilling(ref);
+    expect(failed.billing.status).toBe('past_due');
+    expect(resolveBillingRestriction(failed.data).kind).toBe('grace');
+
+    await expect(
+      deliver('invoice.paid', { id: 'in_1', subscription: subscriptionId })
+    ).resolves.toBe(200);
+    const paid = await readBilling(ref);
+    expect(paid.billing).toMatchObject({ status: 'active', graceUntil: null });
+    expect(resolveBillingRestriction(paid.data).kind).toBe('none');
+  });
+
+  it('restringe la administración al cancelarse la suscripción', async () => {
+    const { ref, subscriptionId } = await seedCongregation({ status: 'active' });
+
+    await expect(
+      deliver('customer.subscription.deleted', {
+        id: subscriptionId,
+        status: 'canceled',
+        metadata: { congregationId: ref.id },
+      })
+    ).resolves.toBe(200);
+
+    const { data } = await readBilling(ref);
+    expect(resolveBillingRestriction(data).kind).toBe('restricted');
+  });
+
+  it('no recrea una congregación borrada al llegar su última factura', async () => {
+    const { ref, subscriptionId } = await seedCongregation({ status: 'active' });
+    await ref.delete();
+
+    await expect(
+      deliver('invoice.payment_failed', { id: 'in_2', subscription: subscriptionId })
+    ).resolves.toBe(200);
+
+    expect((await ref.get()).exists).toBe(false);
+  });
+
+  it('no repite el recordatorio de pago del mismo día', async () => {
+    const { ref } = await seedCongregation({
+      status: 'active',
+      nextPaymentDate: Timestamp.now(),
+    });
+    await adminDb.collection('users').add({
+      congregationId: ref.id,
+      isActive: true,
+      role: 'admin',
+      servicePosition: 'coordinador',
+      permissions: { pagos: { view: true } },
+    });
+
+    await sendBillingPaymentReminders.run({} as never);
+    await sendBillingPaymentReminders.run({} as never);
+
+    const { billing } = await readBilling(ref);
+    expect(billing.reminderKeys).toHaveLength(1);
+    expect((await ref.collection('notifications').get()).size).toBe(1);
+  });
+});

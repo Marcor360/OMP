@@ -374,8 +374,8 @@ test('authorizes meeting parts in a profile and proposes people for the empty on
       uid, displayName, email: `${uid}@example.invalid`, congregationId, isActive: true, status: 'active',
       role: 'user', gender: 'masculino', ...extra,
     });
-    await person(marked, 'Persona Marcada', { email: markedEmail });
-    await person(`absent-${adminScenario.uid}`, 'Persona Ausente', { meetingParts: ['congregationStudy'] });
+    await person(marked, 'Persona Marcada', { email: markedEmail, isMinisterialServant: true, privileges: { isMinisterialServant: true } });
+    await person(`absent-${adminScenario.uid}`, 'Persona Ausente', { meetingParts: ['congregationStudy'], isMinisterialServant: true, privileges: { isMinisterialServant: true } });
     const day = new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit' }).format(date);
     await setDoc(doc(db, `congregations/${congregationId}/unavailability/absent-${adminScenario.uid}`), {
       congregationId, userId: `absent-${adminScenario.uid}`, periods: [{ startDate: day, endDate: day }], lastEndDate: day,

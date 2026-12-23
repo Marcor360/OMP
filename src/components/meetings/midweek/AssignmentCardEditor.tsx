@@ -5,6 +5,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { ParticipantSelectorField } from '@/src/components/meetings/midweek/ParticipantSelectorField';
 import { useI18n } from '@/src/i18n/index';
 import { ThemedText } from '@/src/components/themed-text';
+import { isElderOrServant } from '@/functions/src/shared/privileges';
+import { isReservedPart } from '@/src/modules/assignments/utils/meeting-part-eligibility';
 import { ActiveCongregationUser } from '@/src/services/users/active-users-service';
 import { type AppColors as AppColorSet, useAppColors } from '@/src/styles';
 import { MidweekAssignment, createEmptyParticipant } from '@/src/types/midweek-meeting';
@@ -60,6 +62,9 @@ export function AssignmentCardEditor({
   const isLivingAsChristians = assignment.sectionId === 'livingAsChristians';
   const isLocked = assignment.lockedFromMeetingEditor === true;
   const isDisabled = disabled || isLocked;
+  const isReserved = isReservedPart({
+    sectionKey: assignment.sectionId, title: assignment.title, roleLabel: assignment.theme,
+  });
   const visibleParticipants = normalizeParticipants(assignment, assignment.participants);
 
   const updateField = <K extends keyof MidweekAssignment>(
@@ -198,6 +203,10 @@ export function AssignmentCardEditor({
           ) : null}
         </View>
 
+        {isReserved ? (
+          <ThemedText style={styles.emptyText}>{t('assignments.parts.reservedHint')}</ThemedText>
+        ) : null}
+
         {isLocked && visibleParticipants.every((participant) => !participant.userId) ? (
           <ThemedText style={styles.lockedText}>{t('hospitality.awaitingAssignment')}</ThemedText>
         ) : (
@@ -212,7 +221,7 @@ export function AssignmentCardEditor({
                   <ParticipantSelectorField
                     key={participant.id}
                     participant={participant}
-                    users={users}
+                    users={isReserved && participantIndex === 0 ? users.filter(isElderOrServant) : users}
                     disabled={isDisabled}
                     error={participantError}
                     allowManual
