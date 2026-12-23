@@ -12,6 +12,7 @@ import {
   doc,
   getDoc,
   getDocs,
+  serverTimestamp,
   setDoc,
 } from 'firebase/firestore';
 
@@ -246,4 +247,83 @@ test('member cannot read another member submission', async () => {
     authedDb('stranger'),
     'congregations/c1/preachingReports/2026-07/submissions/member'
   )));
+});
+
+describe('guardar el informe propio', () => {
+  const REPORT = 'congregations/c1/preachingReports/2026-08/submissions';
+  const report = (uid: string, data: Record<string, unknown> = {}) => ({
+    userId: uid,
+    userName: `${uid} User`,
+    congregationId: 'c1',
+    congregationName: 'Congregation 1',
+    monthId: '2026-08',
+    monthName: 'Agosto 2026',
+    participated: true,
+    bibleStudies: 1,
+    returnVisits: 2,
+    comments: 'Sin novedad',
+    isPioneer: false,
+    pioneerType: null,
+    hours: null,
+    submittedBy: uid,
+    submittedAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+    ...data,
+  });
+  const save = (uid: string, data?: Record<string, unknown>, owner = uid) =>
+    setDoc(doc(authedDb(uid), `${REPORT}/${owner}`), report(owner, data), { merge: true });
+  const regular = { isPioneer: true, pioneerType: 'regular', hours: 50 };
+  const auxiliary = { isPioneer: true, pioneerType: 'auxiliary', hours: 15 };
+
+  // Perfil con todos los campos: el limite de 1,000 expresiones por solicitud
+  // rechazaba el informe de cualquier persona.
+  beforeEach(async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      const full = (uid: string, data: Partial<SeedUser>) => setDoc(doc(context.firestore(), `users/${uid}`), {
+        ...userDoc({ uid, role: 'user', congregationId: 'c1', ...data }),
+        permissions: { usuarios: { view: true }, predicacion: { view: true, territories: { assign: false } } },
+        derivedPermissions: { predicacion: { manage: false } },
+      });
+      await Promise.all([
+        full('regular', { privileges: { isElder: true, isRegularPioneer: true, isAuxiliaryPioneer: false } }),
+        full('auxiliary', { privileges: { isRegularPioneer: false, isAuxiliaryPioneer: true } }),
+        full('inactive', { isActive: false }),
+        setDoc(doc(context.firestore(), 'system/maintenance'), { maintenanceMode: false }),
+      ]);
+    });
+  });
+
+  test.each([
+    ['member', {}],
+    ['supervisor', {}],
+    ['admin', {}],
+    ['elderPreachingDept', {}],
+    ['regular', regular],
+    ['auxiliary', auxiliary],
+  ])('%s envia su informe y lo corrige', async (uid, data) => {
+    await assertSucceeds(save(uid, data));
+    await assertSucceeds(save(uid, { ...data, returnVisits: 5 }));
+  });
+
+  test('nadie envia ni cambia el informe de otra persona', async () => {
+    await assertFails(save('admin', {}, 'member'));
+    await assertFails(save('elderPreachingDept', {}, 'member'));
+    await assertFails(save('outsider'));
+    await assertFails(save('inactive'));
+  });
+
+  test('las horas y la condicion de precursor deben coincidir con el perfil', async () => {
+    await assertFails(save('member', { hours: 10 }));
+    await assertFails(save('member', regular));
+    await assertFails(save('regular', { isPioneer: false }));
+    await assertFails(save('regular', { ...regular, hours: -1 }));
+    await assertFails(save('regular', { ...regular, pioneerType: 'special' }));
+  });
+
+  test('rechaza datos invalidos', async () => {
+    await assertFails(save('member', { bibleStudies: -1 }));
+    await assertFails(save('member', { comments: 'x'.repeat(501) }));
+    await assertFails(save('member', { monthId: '2026-09' }));
+    await assertFails(save('member', { extra: true }));
+  });
 });

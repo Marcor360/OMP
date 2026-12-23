@@ -467,45 +467,49 @@ service cloud.firestore {
         && user.serviceAssignmentKeys.hasAny([position + ':' + department]);
     }
 
-    function hasTerritoryPermission(action) {
-      return isActive()
-        && currentUserData().permissions is map
-        && currentUserData().permissions.predicacion is map
-        && currentUserData().permissions.predicacion.territories is map
+    // Territorios, grupos y programa mensual leen una sola vez el perfil y la
+    // congregacion. Encadenar isAdmin(), hasPreachingAssignment() y
+    // canAccessCongregationData() agotaba las 1,000 expresiones por solicitud y
+    // rechazaba escrituras validas del encargado.
+    function canWriteTerritoryModule(congregationId, action) {
+      let user = currentUserData();
+      return user.isActive == true
+        && user.congregationId == congregationId
         && (
-          currentUserData().permissions.predicacion.territories[action] == true
-          || currentUserData().permissions.predicacion.territories.manage == true
-        );
-    }
-
-    function hasPreachingAssignment(position) {
-      return isActive()
-        && (
-          (
-            currentUserData().servicePosition == position
-            && (
-              currentUserData().serviceDepartment == 'predicacion'
-              || currentUserData().serviceDepartment == 'territorios'
-            )
+          user.role == 'admin'
+          || (
+            user.role in ['supervisor', 'user']
+            && (userHasPreachingAssignment(user) || userHasTerritoryPermission(user, action))
           )
-          || hasServiceAssignmentKey(position, 'predicacion')
-          || hasServiceAssignmentKey(position, 'territorios')
+        )
+        && !congregationWritesBlocked(congregationId)
+        && !systemMaintenanceBlocked();
+    }
+
+    function congregationWritesBlocked(congregationId) {
+      let path = congregationPath(congregationId);
+      return exists(path) && congregationDataWritesBlocked(get(path).data);
+    }
+
+    function congregationDataWritesBlocked(congregation) {
+      return congregationDataAccessBlocked(congregation)
+        || congregationBillingDataAdministrativeRestricted(congregation);
+    }
+
+    function userHasTerritoryPermission(user, action) {
+      let territories = user.get(['permissions', 'predicacion', 'territories'], {});
+      return territories.get('manage', false) == true
+        || territories.get(action, false) == true
+        || (action == 'assign' && userHasPermission(user, 'predicacion', 'manage'));
+    }
+
+    // Un campo ausente es un error que || tolera cuando el otro lado concede.
+    function userHasPreachingAssignment(user) {
+      return user.serviceAssignmentKeys.hasAny(['encargado:predicacion', 'encargado:territorios'])
+        || (
+          user.servicePosition == 'encargado'
+          && user.serviceDepartment in ['predicacion', 'territorios']
         );
-    }
-
-    function canCreateTerritories() {
-      return administrativeWritesAllowed(myCongregationId())
-        && (isAdmin() || hasPreachingAssignment('encargado') || hasTerritoryPermission('create'));
-    }
-
-    function canEditTerritories() {
-      return administrativeWritesAllowed(myCongregationId())
-        && (isAdmin() || hasPreachingAssignment('encargado') || hasTerritoryPermission('edit'));
-    }
-
-    function canDeactivateTerritories() {
-      return administrativeWritesAllowed(myCongregationId())
-        && (isAdmin() || hasPreachingAssignment('encargado') || hasTerritoryPermission('delete'));
     }
 
     function canManageDepartments(congregationId) {
@@ -515,26 +519,6 @@ service cloud.firestore {
           isGlobalScreenAccess()
           || hasServicePosition('coordinador')
           || hasServicePosition('secretario')
-        );
-    }
-
-    function canManageTerritorySchedule() {
-      return administrativeWritesAllowed(myCongregationId())
-        && (
-          isAdmin()
-          || hasPreachingAssignment('encargado')
-          || hasPermission('predicacion', 'manage')
-          || hasTerritoryPermission('manage')
-          || hasTerritoryPermission('assign')
-        );
-    }
-
-    function canManagePreachingGroups() {
-      return administrativeWritesAllowed(myCongregationId())
-        && (
-          isAdmin()
-          || hasPreachingAssignment('encargado')
-          || hasTerritoryPermission('manage')
         );
     }
 
@@ -796,9 +780,7 @@ service cloud.firestore {
     // campo de billing, lo que agotaba el presupuesto de expresiones de
     // escrituras validas en schedules.
     function congregationBillingDataAdministrativeRestricted(data) {
-      return !billingExemptionActive(data)
-        && 'billing' in data
-        && data.billing is map
+      return data.get('billing', null) is map
         && data.billing.get('provider', '') == 'stripe'
         && (
           data.billing.get('adminRestricted', false) == true
@@ -817,7 +799,8 @@ service cloud.firestore {
             && data.billing.graceUntil is timestamp
             && data.billing.graceUntil <= request.time
           )
-        );
+        )
+        && !billingExemptionActive(data);
     }
 
     function administrativeWritesAllowed(congregationId) {
@@ -1778,33 +1761,57 @@ service cloud.firestore {
         && data.updatedBy == currentUid();
     }
 
-    function validMonthlyTerritoryTarget(target) {
-      return target is map
-        && target.keys().hasOnly(['id', 'scope', 'groupId', 'groupName', 'territoryIds', 'territoryNumbers', 'notes'])
-        && isNonEmptyString(target.id)
-        && target.scope in ['congregation', 'group']
-        && (!('groupId' in target) || target.groupId == null || target.groupId is string)
-        && (!('groupName' in target) || target.groupName == null || target.groupName is string)
-        && target.territoryIds is list
-        && target.territoryIds.size() <= 200
-        && target.territoryNumbers is list
-        && target.territoryNumbers.size() == target.territoryIds.size()
-        && (!('notes' in target) || target.notes == null || (target.notes is string && target.notes.size() <= 200));
+    // Compacta a proposito: se evalua hasta 10 veces dentro del limite de 1,000
+    // expresiones por solicitud. concat() solo existe en listas, asi que tambien
+    // comprueba el tipo; con el mismo tamano, 400 en total son 200 por lista.
+    function validMonthlyTerritoryTarget(target, allowedKeys) {
+      return target.keys().hasOnly(allowedKeys)
+        && target.id.matches('(?s).+')
+        && target.scope.matches('group|congregation')
+        && ((target.groupId + target.groupName) is string || validOptionalGroup(target))
+        && target.territoryIds.size() == target.territoryNumbers.size()
+        && target.territoryIds.concat(target.territoryNumbers).size() <= 400
+        && (target.get('notes', null) == null || target.notes.matches('(?s).{0,200}'));
     }
 
+    function validOptionalGroup(target) {
+      return (target.get('groupId', null) == null || target.groupId is string)
+        && (target.get('groupName', null) == null || target.groupName is string);
+    }
+
+    // Se valida en dos mitades de cinco: una mitad completa no necesita
+    // comprobar el tamano de la lista antes de cada elemento.
     function validMonthlyTerritoryTargets(targets) {
+      let count = targets.size();
+      let allowedKeys = ['id', 'scope', 'groupId', 'groupName', 'territoryIds', 'territoryNumbers', 'notes'];
       return targets is list
-        && targets.size() <= 10
-        && (targets.size() < 1 || validMonthlyTerritoryTarget(targets[0]))
-        && (targets.size() < 2 || validMonthlyTerritoryTarget(targets[1]))
-        && (targets.size() < 3 || validMonthlyTerritoryTarget(targets[2]))
-        && (targets.size() < 4 || validMonthlyTerritoryTarget(targets[3]))
-        && (targets.size() < 5 || validMonthlyTerritoryTarget(targets[4]))
-        && (targets.size() < 6 || validMonthlyTerritoryTarget(targets[5]))
-        && (targets.size() < 7 || validMonthlyTerritoryTarget(targets[6]))
-        && (targets.size() < 8 || validMonthlyTerritoryTarget(targets[7]))
-        && (targets.size() < 9 || validMonthlyTerritoryTarget(targets[8]))
-        && (targets.size() < 10 || validMonthlyTerritoryTarget(targets[9]));
+        && (
+          count < 5
+            ? validPartialTargets(targets, count, allowedKeys)
+            : (
+              validFiveTargets(targets[0:5], allowedKeys)
+              && (
+                count == 5
+                || (count < 10 && validPartialTargets(targets[5:count], count - 5, allowedKeys))
+                || (count == 10 && validFiveTargets(targets[5:10], allowedKeys))
+              )
+            )
+        );
+    }
+
+    function validFiveTargets(targets, allowedKeys) {
+      return validMonthlyTerritoryTarget(targets[0], allowedKeys)
+        && validMonthlyTerritoryTarget(targets[1], allowedKeys)
+        && validMonthlyTerritoryTarget(targets[2], allowedKeys)
+        && validMonthlyTerritoryTarget(targets[3], allowedKeys)
+        && validMonthlyTerritoryTarget(targets[4], allowedKeys);
+    }
+
+    function validPartialTargets(targets, count, allowedKeys) {
+      return (count < 1 || validMonthlyTerritoryTarget(targets[0], allowedKeys))
+        && (count < 2 || validMonthlyTerritoryTarget(targets[1], allowedKeys))
+        && (count < 3 || validMonthlyTerritoryTarget(targets[2], allowedKeys))
+        && (count < 4 || validMonthlyTerritoryTarget(targets[3], allowedKeys));
     }
 
     function validMonthlyTerritoryAssignmentData(data, congregationId, monthId) {
@@ -1818,37 +1825,26 @@ service cloud.firestore {
           'createdAt',
           'updatedAt'
         ])
-        && hasAllKeys(data, [
-          'congregationId',
-          'monthId',
-          'assignments',
-          'createdBy',
-          'updatedBy',
-          'createdAt',
-          'updatedAt'
-        ])
-        && (!('id' in data) || data.id == monthId)
+        && data.get('id', monthId) == monthId
         && data.congregationId == congregationId
         && data.monthId == monthId
         && monthId.matches('^\\d{4}-\\d{2}$')
         && validMonthlyTerritoryTargets(data.assignments)
-        && data.createdBy is string
-        && data.updatedBy is string
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
 
     function validMonthlyTerritoryAssignmentCreate(data, congregationId, monthId) {
       return validMonthlyTerritoryAssignmentData(data, congregationId, monthId)
-        && data.createdBy == currentUid()
-        && data.updatedBy == currentUid();
+        && data.createdBy == request.auth.uid
+        && data.updatedBy == request.auth.uid;
     }
 
     function validMonthlyTerritoryAssignmentUpdate(data, congregationId, monthId) {
       return validMonthlyTerritoryAssignmentData(data, congregationId, monthId)
         && data.createdBy == resource.data.createdBy
         && data.createdAt == resource.data.createdAt
-        && data.updatedBy == currentUid();
+        && data.updatedBy == request.auth.uid;
     }
 
     function validTerritoryUpdate(data, congregationId) {
@@ -2428,7 +2424,12 @@ service cloud.firestore {
       ];
     }
 
+    // El perfil se lee una sola vez: repetir isPioneer() superaba el limite de
+    // 1,000 expresiones por solicitud y ningun informe podia guardarse.
     function validPreachingReportWrite(data, congregationId, monthId, userId) {
+      let privileges = currentUserData().get('privileges', {});
+      let pioneer = privileges.get('isRegularPioneer', false) == true
+        || privileges.get('isAuxiliaryPioneer', false) == true;
       return hasOnlyKeys(data, allowedPreachingReportKeys())
         && hasAllKeys(data, [
           'userId',
@@ -2464,28 +2465,13 @@ service cloud.firestore {
           || (data.comments is string && data.comments.size() <= 500)
         )
         && data.isPioneer is bool
-        && data.isPioneer == isPioneer()
-        && (
-          !('pioneerType' in data)
-          || data.pioneerType == null
-          || data.pioneerType in ['regular', 'auxiliary']
-        )
+        && data.isPioneer == pioneer
+        && data.get('pioneerType', null) in [null, 'regular', 'auxiliary']
         && data.submittedAt is timestamp
         && data.updatedAt is timestamp
         && (
-          isPioneer()
-          || !('hours' in data)
-          || data.hours == null
-        )
-        && (
-          !isPioneer()
-          || data.hours is number
-          || data.hours == null
-        )
-        && (
-          !isPioneer()
-          || data.hours == null
-          || data.hours >= 0
+          data.get('hours', null) == null
+          || (pioneer && data.hours is number && data.hours >= 0)
         );
     }
 
@@ -2707,19 +2693,18 @@ service cloud.firestore {
         allow get, list: if canAccessCongregationData(congregationId);
 
         allow create: if validTerritoryCreate(request.resource.data, congregationId)
-          && canCreateTerritories()
-          && canAccessCongregationData(congregationId);
+          && canWriteTerritoryModule(congregationId, 'create');
 
         allow update: if validTerritoryUpdate(request.resource.data, congregationId)
           && resource.data.congregationId == congregationId
           && (
-            (resource.data.status == 'active' && request.resource.data.status == 'inactive' && canDeactivateTerritories())
-            || (
-              request.resource.data.status == resource.data.status
-              && canEditTerritories()
-            )
+            request.resource.data.status == resource.data.status
+            || (resource.data.status == 'active' && request.resource.data.status == 'inactive')
           )
-          && canAccessCongregationData(congregationId);
+          && canWriteTerritoryModule(
+            congregationId,
+            request.resource.data.status == resource.data.status ? 'edit' : 'delete'
+          );
 
         allow delete: if false;
       }
@@ -2728,13 +2713,11 @@ service cloud.firestore {
         allow get, list: if canAccessCongregationData(congregationId);
 
         allow create: if validPreachingGroupCreate(request.resource.data, congregationId)
-          && canManagePreachingGroups()
-          && canAccessCongregationData(congregationId);
+          && canWriteTerritoryModule(congregationId, 'manage');
 
         allow update: if validPreachingGroupUpdate(request.resource.data, congregationId)
           && resource.data.congregationId == congregationId
-          && canManagePreachingGroups()
-          && canAccessCongregationData(congregationId);
+          && canWriteTerritoryModule(congregationId, 'manage');
 
         allow delete: if false;
       }
@@ -2743,13 +2726,11 @@ service cloud.firestore {
         allow get, list: if canAccessCongregationData(congregationId);
 
         allow create: if validMonthlyTerritoryAssignmentCreate(request.resource.data, congregationId, monthId)
-          && canManageTerritorySchedule()
-          && canAccessCongregationData(congregationId);
+          && canWriteTerritoryModule(congregationId, 'assign');
 
         allow update: if validMonthlyTerritoryAssignmentUpdate(request.resource.data, congregationId, monthId)
           && resource.data.congregationId == congregationId
-          && canManageTerritorySchedule()
-          && canAccessCongregationData(congregationId);
+          && canWriteTerritoryModule(congregationId, 'assign');
 
         allow delete: if false;
       }
@@ -2758,15 +2739,12 @@ service cloud.firestore {
         allow get, list: if canAccessCongregationData(congregationId);
 
         allow create: if validTerritoryScheduleCreate(request.resource.data, scheduleId)
-          && canManageTerritorySchedule()
-          && canAccessCongregationData(congregationId);
+          && canWriteTerritoryModule(congregationId, 'assign');
 
         allow update: if validTerritoryScheduleUpdate(request.resource.data, scheduleId)
-          && canManageTerritorySchedule()
-          && canAccessCongregationData(congregationId);
+          && canWriteTerritoryModule(congregationId, 'assign');
 
-        allow delete: if canManageTerritorySchedule()
-          && canAccessCongregationData(congregationId);
+        allow delete: if canWriteTerritoryModule(congregationId, 'assign');
       }
 
       // -----------------------------------------------------------------------

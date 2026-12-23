@@ -28,7 +28,12 @@
       ];
     }
 
+    // El perfil se lee una sola vez: repetir isPioneer() superaba el limite de
+    // 1,000 expresiones por solicitud y ningun informe podia guardarse.
     function validPreachingReportWrite(data, congregationId, monthId, userId) {
+      let privileges = currentUserData().get('privileges', {});
+      let pioneer = privileges.get('isRegularPioneer', false) == true
+        || privileges.get('isAuxiliaryPioneer', false) == true;
       return hasOnlyKeys(data, allowedPreachingReportKeys())
         && hasAllKeys(data, [
           'userId',
@@ -64,28 +69,13 @@
           || (data.comments is string && data.comments.size() <= 500)
         )
         && data.isPioneer is bool
-        && data.isPioneer == isPioneer()
-        && (
-          !('pioneerType' in data)
-          || data.pioneerType == null
-          || data.pioneerType in ['regular', 'auxiliary']
-        )
+        && data.isPioneer == pioneer
+        && data.get('pioneerType', null) in [null, 'regular', 'auxiliary']
         && data.submittedAt is timestamp
         && data.updatedAt is timestamp
         && (
-          isPioneer()
-          || !('hours' in data)
-          || data.hours == null
-        )
-        && (
-          !isPioneer()
-          || data.hours is number
-          || data.hours == null
-        )
-        && (
-          !isPioneer()
-          || data.hours == null
-          || data.hours >= 0
+          data.get('hours', null) == null
+          || (pioneer && data.hours is number && data.hours >= 0)
         );
     }
 
