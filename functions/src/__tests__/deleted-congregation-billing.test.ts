@@ -32,6 +32,7 @@ const buildDb = (existingPaths: string[]) => {
   const writer = {
     get: async (ref: FakeRef) => snapshot(ref.path),
     set: (ref: FakeRef) => written.push(ref.path),
+    update: (ref: FakeRef) => written.push(ref.path),
     commit: async () => undefined,
   };
   const db = {

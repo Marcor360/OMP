@@ -48,13 +48,10 @@ export const sendBillingPaymentReminders = onSchedule(
         body: reminder.body,
         metadata: { ...reminder.metadata, reminderKind: reminder.kind },
       });
-      await congregationDoc.ref.set(
-        {
-          'billing.reminderKeys': FieldValue.arrayUnion(reminder.key),
-          'billing.updatedAt': FieldValue.serverTimestamp(),
-        },
-        { merge: true }
-      );
+      await congregationDoc.ref.update({
+        'billing.reminderKeys': FieldValue.arrayUnion(reminder.key),
+        'billing.updatedAt': FieldValue.serverTimestamp(),
+      });
       created += 1;
     }
 

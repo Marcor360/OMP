@@ -87,36 +87,38 @@ const handleInvoiceStatus = async (
 
   const ref = getCongregationRef(congregationId);
   const privateRef = getCongregationPrivateBillingRef(congregationId);
-  const snap = await ref.get();
-  const existingBilling = snap.exists
-    ? ((snap.data() as Record<string, unknown>).billing as BillingState | undefined)
-    : undefined;
-  const eventTimestamp = getEventTimestamp(event);
 
-  const batch = getFirestore().batch();
-  batch.set(
-    ref,
-    {
+  return getFirestore().runTransaction(async (transaction) => {
+    const snap = await transaction.get(ref);
+    if (!snap.exists) {
+      logger.info('[billing] invoice event for deleted congregation ignored', {
+        congregationId,
+        subscriptionId,
+      });
+      return null;
+    }
+
+    const existingBilling = (snap.data() as Record<string, unknown>).billing as
+      | BillingState
+      | undefined;
+    transaction.update(ref, {
       'billing.status': status,
       'billing.updatedAt': FieldValue.serverTimestamp(),
-      ...getBillingAccessUpdate(status, existingBilling, eventTimestamp),
-    },
-    { merge: true }
-  );
-  batch.set(
-    privateRef,
-    {
-      lastPaymentStatus,
-      lastInvoiceId: asTrimmedString(invoice.id),
-      lastInvoiceUrl: getInvoiceUrl(invoice),
-      lastStripeEventId: event?.id ?? null,
-      updatedAt: FieldValue.serverTimestamp(),
-    },
-    { merge: true }
-  );
-  await batch.commit();
-
-  return congregationId;
+      ...getBillingAccessUpdate(status, existingBilling, getEventTimestamp(event)),
+    });
+    transaction.set(
+      privateRef,
+      {
+        lastPaymentStatus,
+        lastInvoiceId: asTrimmedString(invoice.id),
+        lastInvoiceUrl: getInvoiceUrl(invoice),
+        lastStripeEventId: event?.id ?? null,
+        updatedAt: FieldValue.serverTimestamp(),
+      },
+      { merge: true }
+    );
+    return congregationId;
+  });
 };
 
 const getStripeObjectId = (value: Record<string, unknown>): string | null =>
