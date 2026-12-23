@@ -230,7 +230,7 @@ El planificador conserva en el dispositivo las selecciones pendientes de la cuen
 
 Un lector queda excluido de micrófonos. El presidente queda excluido de los demás puestos operativos. Una parte identificada en los primeros diez minutos impide servir de acomodador y permite llevar micrófono si las demás condiciones se cumplen. En **Salidas a discursar**, el encargado también puede solicitar una sugerencia para una fecha de fin de semana.
 
-El máximo mensual cuenta puestos del planificador y salidas a discursar. En limpieza, la rotación se hace por grupo y, por diseño, no genera conflictos con otras listas.
+El máximo mensual cuenta puestos del planificador y salidas a discursar, también los de listas vencidas o archivadas. Cada lista se borra con su historial tres meses después de su último mes: la de enero, al terminar abril. En limpieza, la rotación se hace por grupo y, por diseño, no genera conflictos con otras listas.
 
 **Conflictos.** Una salida a discursar bloquea al hermano para toda la reunión de fin de semana de esa semana: presidir, conducir o leer La Atalaya, cualquier parte o un puesto de hospitalidad. El servidor lo rechaza al programar la salida, al guardar la reunión y al publicar la lista de hospitalidad.
 

@@ -13,6 +13,7 @@ import { onSchedule } from "firebase-functions/v2/scheduler";
 
 import { adminDb } from "../config/firebaseAdmin.js";
 import { deleteNotificationPage } from "./delete-notification-page.js";
+import { deleteExpiredPlanningLists } from "./expired-planning-lists.js";
 import { canSweepInactiveProfile, canSweepPath, latestCleanupDate, normalizeStoragePath, retentionCutoff } from "./retention-policy.js";
 
 const CLEANUP_SCHEDULE = "0 1 1 * *";
@@ -90,6 +91,7 @@ type CleanupRunSummary = {
   };
   byCollection: CollectionCleanupStats[];
   inactiveUsers: InactiveUsersCleanupStats;
+  planningLists: { deletedLists: number; errors: number };
 };
 
 const deleteStorageFileIfPresent = async (params: {
@@ -515,6 +517,7 @@ const buildRunSummary = (params: {
   cutoffAt: Date;
   statsByCollection: CollectionCleanupStats[];
   inactiveUsersStats: InactiveUsersCleanupStats;
+  planningLists: CleanupRunSummary["planningLists"];
 }): CleanupRunSummary => {
   const totals = params.statsByCollection.reduce(
     (acc, current) => {
@@ -553,6 +556,7 @@ const buildRunSummary = (params: {
     totals,
     byCollection: params.statsByCollection,
     inactiveUsers: params.inactiveUsersStats,
+    planningLists: params.planningLists,
   };
 };
 
@@ -652,6 +656,16 @@ export const scheduledDataCleanup = onSchedule(
       });
     }
 
+    let planningLists = { deletedLists: 0, errors: 0 };
+    try {
+      planningLists = await deleteExpiredPlanningLists(startedAt);
+    } catch (error) {
+      planningLists.errors += 1;
+      logger.error("[scheduledDataCleanup] Error en limpieza de listas de asignaciones", {
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
+
     const finishedAt = new Date();
     const summary = buildRunSummary({
       startedAt,
@@ -659,6 +673,7 @@ export const scheduledDataCleanup = onSchedule(
       cutoffAt,
       statsByCollection,
       inactiveUsersStats,
+      planningLists,
     });
 
     try {
