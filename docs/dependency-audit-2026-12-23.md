@@ -1,6 +1,6 @@
 # Auditoría de dependencias: 2026-12-23
 
-Sustituye a `dependency-audit-2026-12-21.md` como referencia vigente. Se midió con Node 24.24.0, npm 11.21.3 y `min-release-age=7`.
+Sustituye a `dependency-audit-2026-12-21.md` como referencia vigente. Se midió el 23 de diciembre y se repitió ese día sobre `f7505c9`, con el mismo resultado. Se usó Node 24.24.0, npm 11.21.3 y `min-release-age=7`.
 
 ## Actualizado
 
@@ -22,10 +22,23 @@ Sustituye a `dependency-audit-2026-12-21.md` como referencia vigente. Se midió 
 
 | Origen | Ruta | ¿Llega al usuario? | Qué lo corrige |
 |---|---|---|---|
-| decode-uri-component | expo-router > query-string | Sí. Un enlace manipulado podría bloquear la pestaña o la app de quien lo abre. El aviso es de denegación de servicio, no de exposición de datos. | Expo SDK 58 |
+| decode-uri-component 0.2.2 | expo-router > query-string | No. Expo Router lee los parámetros con `URLSearchParams`; solo usa `query-string` para escribir rutas. | Expo SDK 58 |
 | css-what, domutils | react-native-svg > css-select | No. Solo los usa `react-native-svg/css`, que OMP no importa. | Que react-native-svg admita css-select 7 |
 
-No se fuerza `decode-uri-component` 0.5.1: solo publica ESM y `query-string` 7 espera una función al cargarlo con `require`, así que rompería la lectura de parámetros de las rutas.
+No se fuerza `decode-uri-component` 0.5.1: solo publica ESM y `query-string` 7 espera una función al cargarlo con `require`, así que fallaría si algún código llegara a leer parámetros con ella.
+
+Comprobación de exposición: la función vulnerable, llamada directamente, tarda 5,4 s con 2 KB de texto manipulado. La web exportada, abierta en Chromium con ese mismo texto en la URL, carga en 338 ms, igual que una URL normal (359 ms). Repetir esta prueba si alguna pantalla empieza a usar `query-string` o a leer rutas con `getStateFromPath` de React Navigation.
+
+## Ficha de lo que no se pudo corregir
+
+| Dependencia | Instalada | Candidata | Avisos | Exposición real | Bloqueo | Mitigación actual | Requisito futuro |
+|---|---|---|---|---|---|---|---|
+| decode-uri-component | 0.2.2 | 0.5.1 | GHSA-qr28-fpjm-wq7f (alto), GHSA-vcc3-ghjq-m6fr | Ninguna conocida | query-string 7 no puede cargar un paquete solo ESM | La ruta vulnerable no se ejecuta | Expo SDK 58 |
+| domutils | 3.2.2 | 4.1.2 | GHSA-42h4-gpjh-8xhf y GHSA-67qx-9g9r-35qr (altos), más 4 moderados | Ninguna | react-native-svg pide css-select 5 | OMP solo usa `Svg` y `Path`, nunca CSS ni SVG externos | react-native-svg con css-select 7 |
+| css-what | 6.2.2 | 8.1.0 | 3 moderados | Ninguna | Igual que domutils | Igual que domutils | Igual que domutils |
+| tar | 7.5.24 | 8.0.2 o posterior | 22 avisos, casi todos altos | Equipo de desarrollo y CI | firebase-tools 15 pide tar 7 | Solo procesa descargas de Firebase y npm; no está en la app ni en Functions | firebase-tools 16 y Java 25 |
+| uuid, glob, @opentelemetry/core | 9.0.1, 10.5.0, 1.30.1 | 11.1.1, 13.0.7, 2.8.0 | Moderados | Equipo de desarrollo y CI | firebase-tools 15 | Igual que tar | firebase-tools 16 |
+| parse5 | 7.3.0 | 8.1.1 | GHSA-wp8c-jm64-5g84 (alto) | Solo pruebas | jest-expo 57 usa jsdom 20 | Solo lee HTML de las propias pruebas | jest-expo con un jsdom más reciente |
 
 ## Overrides añadidos
 
