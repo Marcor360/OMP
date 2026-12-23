@@ -587,6 +587,12 @@
       ]
     },
     {
+      "collectionGroup": "stripeWebhookEvents",
+      "fieldPath": "expireAt",
+      "ttl": true,
+      "indexes": []
+    },
+    {
       "collectionGroup": "webauthnChallenges",
       "fieldPath": "expiresAt",
       "ttl": true,
