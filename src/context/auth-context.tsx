@@ -3,7 +3,8 @@ import { onAuthStateChanged, User } from 'firebase/auth';
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 import { auth } from '@/src/config/firebase/firebase';
-import { loginWithEmail, logout } from '@/src/services/auth-service';
+import { loginWithEmail, loginWithToken, logout } from '@/src/services/auth-service';
+import { requestPasskeyToken } from '@/src/services/auth/passkey-service';
 import { markLocallyLocked, markLocallyUnlocked } from '@/src/services/security/app-lock-state';
 import { clearLocalSessionData } from '@/src/services/session/session-cleanup';
 import { AuthContextType } from '@/src/types/auth.types';
@@ -281,6 +282,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (Platform.OS !== 'web') markLocallyUnlocked();
   };
 
+  const loginWithPasskey = async () => {
+    const token = await requestPasskeyToken();
+    await clearLocalSessionData();
+    await loginWithToken(token);
+    touchActivity(true);
+  };
+
   const handleLogout = async () => {
     clearExpiryInterval();
     clearWarningTick();
@@ -298,6 +306,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         loading,
         authError,
         login,
+        loginWithPasskey,
         logout: handleLogout,
         onUserActivity,
         showInactivityWarning,

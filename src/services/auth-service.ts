@@ -1,4 +1,4 @@
-import { signInWithEmailAndPassword, signOut } from 'firebase/auth';
+import { signInWithCustomToken, signInWithEmailAndPassword, signOut } from 'firebase/auth';
 import type { User } from 'firebase/auth';
 
 import { auth } from '@/src/config/firebase/firebase';
@@ -19,6 +19,13 @@ export const loginWithEmail = async (credentials: LoginCredentials): Promise<Use
   );
   resumePushInstallation(userCredential.user.uid);
   return userCredential.user;
+};
+
+/** Abre la sesión con el token que entrega el servidor tras comprobar la huella. */
+export const loginWithToken = async (token: string): Promise<User> => {
+  const { user } = await signInWithCustomToken(auth, token);
+  resumePushInstallation(user.uid);
+  return user;
 };
 
 /**

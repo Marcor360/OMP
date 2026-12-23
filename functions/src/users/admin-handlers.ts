@@ -19,6 +19,7 @@ import { criticalCallableOptions } from '../shared/callable-security.js';
 import { updateDashboardUserCountsIfPresent } from './dashboard-user-counts.js';
 import { runReversibleUserMutation } from './user-mutation-coordinator.js';
 import { decideManualPermissionsUpdate } from './manual-permissions.js';
+import { deleteAllPasskeys } from './passkeys.js';
 import { executeUserHardDelete, preflightUserDeletion } from './user-deletion.js';
 import {
   ensureAdminElderPrivileges,
@@ -523,6 +524,7 @@ export const updateUserPasswordByAdmin = onCall(
     }
 
     const operationId = `user-password:${payload.uid}:${requesterUid}:${Date.now()}`;
+    await deleteAllPasskeys(payload.uid);
     await getAuth().updateUser(payload.uid, { password: payload.newPassword });
     try {
       await targetRef.update({

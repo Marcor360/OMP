@@ -30,6 +30,10 @@ Busca aquí el código que reporte el usuario. El texto sale en español o en in
 | `AUT-003` | No se pudo conectar para iniciar sesión. | El dispositivo no tiene internet, o una red, VPN o firewall bloquea los servicios de Google. | Revisa tu conexión a internet e inténtalo de nuevo. |
 | `AUT-004` | Tu sesión ya no es válida. | Un administrador cambió la contraseña o desactivó la cuenta, y Firebase revocó la sesión. | Cierra sesión y vuelve a entrar. |
 | `AUT-005` | No se pudo iniciar sesión. | Firebase Auth devolvió un error sin entrada propia en el catálogo. | Inténtalo de nuevo. Si continúa, comparte este código con un administrador. |
+| `AUT-006` | No se pudo comprobar tu huella o rostro. | El equipo respondió con datos que no corresponden a la solicitud, o pasaron más de 5 minutos desde que se pidió la huella. | Inténtalo de nuevo o entra con tu contraseña. |
+| `AUT-007` | La huella ya no está activa en este equipo. | Se quitó desde Configuración, o un administrador cambió la contraseña del usuario, lo que borra todas sus huellas. | Entra con tu contraseña y actívala de nuevo en Configuración. |
+| `AUT-008` | Hay que confirmar tu contraseña para activar la huella. | Pasaron más de 5 minutos desde que se confirmó la contraseña. Evita que alguien active su huella en una sesión que quedó abierta. | Escríbela de nuevo e inténtalo otra vez. |
+| `AUT-009` | Llegaste al máximo de 10 equipos con huella. | Cada usuario puede activar la huella en 10 equipos como máximo. | Quita uno que ya no uses e inténtalo de nuevo. |
 
 ## Sesión y cuenta (SES)
 

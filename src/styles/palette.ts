@@ -7,4 +7,8 @@ export const BrandPalette = {
   mediumGray: '#6B7280',
   lightBackground: '#F9FAFB',
   white: '#FFFFFF',
+  /** Tonos del degradado del logotipo; solo para ilustraciones sobre deepBlue. */
+  logoTeal: '#7AE5D8',
+  logoSky: '#8FB8F5',
+  logoOrchid: '#E0A3F0',
 } as const;

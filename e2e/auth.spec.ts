@@ -78,12 +78,12 @@ const test = base.extend<{ adminScenario: AdminScenario }, { environment: RulesT
   },
 });
 
-const login = async (page: Page, credentials: AdminScenario, language: 'es' | 'en' = 'es') => {
+const login = async (page: Page, credentials: AdminScenario, language: 'es' | 'en' = 'es', origin = '') => {
   await page.addInitScript((locale) => {
     localStorage.setItem('@omp/language', locale);
     localStorage.setItem('@omp/language-onboarding-complete', '1');
   }, language);
-  await page.goto('/login');
+  await page.goto(`${origin}/login`);
   await page.getByPlaceholder(language === 'es' ? 'tu@email.com' : 'you@example.com').fill(credentials.email);
   await page.getByPlaceholder('********').fill(credentials.password);
   await page.getByRole('button', { name: /iniciar sesión|iniciar sesion|sign in/i }).click();
@@ -606,4 +606,46 @@ test('shows the offline notice while the connection is down and hides it afterwa
   await expect(notice).toBeVisible();
   await context.setOffline(false);
   await expect(notice).toHaveCount(0);
+});
+
+test('turns on fingerprint sign-in, uses it and removes it', async ({ page, adminScenario }) => {
+  // WebAuthn no admite direcciones IP: esta prueba entra por localhost.
+  await page.goto('http://localhost:8081/login');
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('WebAuthn.enable');
+  await cdp.send('WebAuthn.addVirtualAuthenticator', {
+    options: {
+      protocol: 'ctap2', transport: 'internal', hasResidentKey: true,
+      hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true,
+    },
+  });
+  const fingerprintLogin = page.getByRole('button', { name: 'Entrar con huella o rostro' });
+  const signOut = async () => {
+    await page.goto('http://localhost:8081/profile');
+    page.once('dialog', (dialog) => dialog.accept());
+    await page.getByText(/^Cerrar sesi[oó]n$/).click();
+    await expect(page).toHaveURL(/\/login(?:\?|$)/, { timeout: 15_000 });
+  };
+
+  await login(page, adminScenario, 'es', 'http://localhost:8081');
+  await page.goto('http://localhost:8081/settings/fingerprint');
+  const password = page.getByLabel('Confirma tu contraseña');
+  await password.fill('wrong-password');
+  await page.getByRole('button', { name: 'Activar en este equipo' }).click();
+  await expect(page.getByText('Correo o contraseña incorrectos.')).toBeVisible({ timeout: 15_000 });
+  await password.fill(adminScenario.password);
+  await page.getByRole('button', { name: 'Activar en este equipo' }).click();
+  await expect(page.getByText('La huella está activada en este equipo.')).toBeVisible({ timeout: 15_000 });
+
+  await signOut();
+  await fingerprintLogin.click();
+  await expect(page).not.toHaveURL(/\/login(?:\?|$)/, { timeout: 20_000 });
+
+  await page.goto('http://localhost:8081/settings/fingerprint');
+  page.once('dialog', (dialog) => dialog.accept());
+  await page.getByRole('button', { name: /^Quitar/ }).click();
+  await expect(page.getByLabel('Confirma tu contraseña')).toBeVisible({ timeout: 15_000 });
+  await signOut();
+  await expect(page.getByRole('button', { name: 'Iniciar sesión' })).toBeVisible({ timeout: 15_000 });
+  await expect(fingerprintLogin).toHaveCount(0);
 });

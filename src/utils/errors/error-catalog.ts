@@ -55,6 +55,30 @@ export const ERROR_CATALOG = defineErrors({
     en: { cause: 'Unable to sign in.', fix: 'Try again. If it continues, share this code with an administrator.' },
     why: 'Firebase Auth devolvió un error sin entrada propia en el catálogo.',
   },
+  'AUT-006': {
+    match: ['No se pudo comprobar tu huella.', 'La solicitud de huella venció.'],
+    es: { cause: 'No se pudo comprobar tu huella o rostro.', fix: 'Inténtalo de nuevo o entra con tu contraseña.' },
+    en: { cause: 'Unable to verify your fingerprint or face.', fix: 'Try again or sign in with your password.' },
+    why: 'El equipo respondió con datos que no corresponden a la solicitud, o pasaron más de 5 minutos desde que se pidió la huella.',
+  },
+  'AUT-007': {
+    match: ['La huella ya no está activa en este equipo.'],
+    es: { cause: 'La huella ya no está activa en este equipo.', fix: 'Entra con tu contraseña y actívala de nuevo en Configuración.' },
+    en: { cause: 'Fingerprint sign-in is no longer active on this computer.', fix: 'Sign in with your password and turn it on again in Settings.' },
+    why: 'Se quitó desde Configuración, o un administrador cambió la contraseña del usuario, lo que borra todas sus huellas.',
+  },
+  'AUT-008': {
+    match: ['Confirma tu contraseña para activar la huella.'],
+    es: { cause: 'Hay que confirmar tu contraseña para activar la huella.', fix: 'Escríbela de nuevo e inténtalo otra vez.' },
+    en: { cause: 'You must confirm your password to turn on fingerprint sign-in.', fix: 'Enter it again and retry.' },
+    why: 'Pasaron más de 5 minutos desde que se confirmó la contraseña. Evita que alguien active su huella en una sesión que quedó abierta.',
+  },
+  'AUT-009': {
+    match: ['Ya tienes el máximo de equipos con huella.'],
+    es: { cause: 'Llegaste al máximo de 10 equipos con huella.', fix: 'Quita uno que ya no uses e inténtalo de nuevo.' },
+    en: { cause: 'You reached the limit of 10 computers with fingerprint sign-in.', fix: 'Remove one you no longer use and try again.' },
+    why: 'Cada usuario puede activar la huella en 10 equipos como máximo.',
+  },
 
   // ─── Sesión y cuenta ────────────────────────────────────────────────────────
   'SES-001': {
