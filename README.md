@@ -532,7 +532,7 @@ Configúralos con Firebase Secrets. Nunca confirmes `.env`, keystores, certifica
 | `npm run android:check-r8` | Verifica que `android/` compila release con R8 |
 | `npm run android:release` | Regenera `android/`, verifica R8 y ejecuta la variante release |
 | `npm run ios` | Ejecuta iOS nativo |
-| `npm run build:web` | Exporta Web a `dist/` y copia `.htaccess` |
+| `npm run build:web` | Exporta Web a `dist/`, copia `.htaccess` y genera `sw.js` |
 | `npm run preview:web` | Sirve `dist/` como SPA |
 | `npm run lint` | Ejecuta ESLint |
 | `npm run typecheck` | Ejecuta TypeScript sin emitir archivos |
