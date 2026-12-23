@@ -1,9 +1,10 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, View, StyleSheet, FlatList, TouchableOpacity } from 'react-native';
+import { ActivityIndicator, Platform, View, StyleSheet, FlatList, TouchableOpacity } from 'react-native';
 import { useRouter } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
 import { useTourTarget } from '@/src/features/guided-tour/hooks/use-tour-target';
+import { ActionErrorBanner } from '@/src/components/common/ActionErrorBanner';
 import { UserCard } from '@/src/components/cards/UserCard';
 import { EmptyState } from '@/src/components/common/EmptyState';
 import { ErrorState } from '@/src/components/common/ErrorState';
@@ -12,6 +13,10 @@ import { PageHeader } from '@/src/components/layout/PageHeader';
 import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
 import { ThemedText } from '@/src/components/themed-text';
 import { useUser } from '@/src/context/user-context';
+import { BulkUsersMenu } from '@/src/features/user-import/components/BulkUsersMenu';
+import { useTemplateDownload } from '@/src/features/user-import/use-template-download';
+import { useRefreshOnFocus } from '@/src/hooks/use-refresh-on-focus';
+import { getUserImportVersion } from '@/src/services/users/user-import-service';
 import { getUsersPage } from '@/src/services/users/users-service';
 import { type AppColors as AppColorSet, useAppColors } from '@/src/styles';
 import { AppUser } from '@/src/types/user';
@@ -45,6 +50,7 @@ export function UsersListScreen() {
   const createTarget = useTourTarget('users.create');
   const styles = createStyles(colors);
   const { t } = useI18n();
+  const template = useTemplateDownload();
 
   const [users, setUsers] = useState<AppUser[]>([]);
   const [loading, setLoading] = useState(true);
@@ -57,6 +63,7 @@ export function UsersListScreen() {
   const cursorRef = useRef<string | null>(null);
   const totalRef = useRef<number | null>(null);
   const requestIdRef = useRef(0);
+  const importVersionRef = useRef(getUserImportVersion());
 
   const loadUsers = useCallback(async (reset = false, showInitialLoading = false) => {
     if (loadingProfile) return;
@@ -149,6 +156,14 @@ export function UsersListScreen() {
     };
   }, [appUser, congregationId, loadUsers, loadingProfile, t]);
 
+  const reloadAfterImport = useCallback(() => {
+    const version = getUserImportVersion();
+    if (version === importVersionRef.current) return;
+    importVersionRef.current = version;
+    void loadUsers(true, false);
+  }, [loadUsers]);
+  useRefreshOnFocus(reloadAfterImport, true, { refreshOnAppActive: false });
+
   const onRefresh = async () => {
     if (!congregationId || requestInFlightRef.current) return;
 
@@ -168,6 +183,7 @@ export function UsersListScreen() {
   }
 
   const canCreateUsers = hasPermission(appUser, 'usuarios', 'create') || hasPermission(appUser, 'usuarios', 'manage');
+  const canImportUsers = Platform.OS === 'web' && appUser?.role === 'admin';
 
   const header = (
     <>
@@ -175,18 +191,33 @@ export function UsersListScreen() {
         <ThemedText {...countTarget} style={styles.count}>
           {total ?? users.length} {(total ?? users.length) === 1 ? t('users.count.singular') : t('users.count.plural')}
         </ThemedText>
-        {canCreateUsers ? (
-          <TouchableOpacity
-            {...createTarget}
-            style={styles.addButton}
-            onPress={() => router.push('/(protected)/users/create')}
-            activeOpacity={0.8}
-          >
-            <Ionicons name="add" size={20} color={colors.onPrimary} />
-            <ThemedText style={styles.addButtonText}>{t('users.action.new')}</ThemedText>
-          </TouchableOpacity>
-        ) : null}
+        <View style={styles.toolbarActions}>
+          {canImportUsers ? (
+            <BulkUsersMenu
+              isDownloading={template.isDownloading}
+              onDownload={() => void template.download()}
+              onUpload={() => router.push('/(protected)/users/import')}
+            />
+          ) : null}
+          {canCreateUsers ? (
+            <TouchableOpacity
+              {...createTarget}
+              style={styles.addButton}
+              onPress={() => router.push('/(protected)/users/create')}
+              activeOpacity={0.8}
+            >
+              <Ionicons name="add" size={20} color={colors.onPrimary} />
+              <ThemedText style={styles.addButtonText}>{t('users.action.new')}</ThemedText>
+            </TouchableOpacity>
+          ) : null}
+        </View>
       </View>
+
+      {template.error ? (
+        <View style={styles.downloadError}>
+          <ActionErrorBanner message={template.error} dismissLabel={t('common.close')} onDismiss={template.clearError} />
+        </View>
+      ) : null}
 
       {!canCreateUsers ? (
         <View style={styles.permissionNotice}>
@@ -212,6 +243,7 @@ export function UsersListScreen() {
         contentContainerStyle={styles.listContent}
         ItemSeparatorComponent={() => <View style={styles.separator} />}
         ListHeaderComponent={header}
+        ListHeaderComponentStyle={styles.listHeader}
         ListEmptyComponent={
           <View style={styles.emptyWrap}>
             <EmptyState
@@ -252,11 +284,25 @@ const createStyles = (colors: AppColorSet) =>
       flexDirection: 'row',
       justifyContent: 'space-between',
       alignItems: 'center',
+      zIndex: 1,
       paddingHorizontal: 16,
       paddingVertical: 12,
       marginBottom: 12,
       borderBottomWidth: 1,
       borderBottomColor: colors.border,
+    },
+    toolbarActions: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 10,
+    },
+    // El menú de carga masiva se abre sobre las tarjetas.
+    listHeader: {
+      zIndex: 1,
+    },
+    downloadError: {
+      marginHorizontal: 16,
+      marginBottom: 12,
     },
     count: {
       fontSize: 13,

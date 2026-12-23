@@ -1,17 +1,12 @@
 import { Platform } from 'react-native';
 
+import { downloadOnWeb } from '@/src/utils/web-download';
+
 export const downloadPreachingReport = async (name: string, csv: string): Promise<void> => {
   if (!/^preaching-(summary|detail)-\d{4}-\d{2}\.csv$/.test(name)) throw new Error('Invalid download filename');
 
   if (Platform.OS === 'web') {
-    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = name;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 30_000);
+    downloadOnWeb(name, new Blob([csv], { type: 'text/csv;charset=utf-8' }));
     return;
   }
 
