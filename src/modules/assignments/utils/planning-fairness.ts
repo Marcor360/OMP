@@ -35,7 +35,7 @@ export function isAvailableForSlot(
   row: VacancyRow, assignments: VacancyRow['assignments'], role: HospitalityRoleKey,
   user: ActiveCongregationUser, outgoing: OutgoingByDate,
 ): boolean {
-  return user.isActive && Boolean(user.participation) && isEligibleForHospitalityRole(user, role)
+  return user.isActive && Boolean(user.participation) && isEligibleForHospitalityRole(user, role, row.meetingType)
     && !Object.values(assignments).includes(user.uid) && !unavailableForRole(row, role, user.uid)
     && !(row.meetingType === 'weekend' && outgoing[row.meetingDate]?.has(user.uid));
 }

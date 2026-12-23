@@ -9,12 +9,13 @@ import {
 import { parseDateKey } from '@/src/utils/dates/date-key';
 
 import { isHospitalityMicrophonesControlledReader } from './meeting-readers';
+import { canLeadMeetingPart } from './meeting-part-eligibility';
 import { completePlanningMatch, type PlanningSlot } from './planning-match';
 
 export type MeetingPartHistoryEntry = { uid: string; date: string; part?: MeetingPart };
 
-/** noAuthorized: nadie activo tiene la marca. unavailable: quienes la tienen no estan libres. capacity: hay mas partes que personas. */
-export type MeetingPartVacancyReason = 'noAuthorized' | 'unavailable' | 'capacity';
+/** noAuthorized: nadie activo tiene la marca. notAppointed: la tienen, pero no son ancianos ni siervos ministeriales. unavailable: quienes la tienen no estan libres. capacity: hay mas partes que personas. */
+export type MeetingPartVacancyReason = 'noAuthorized' | 'notAppointed' | 'unavailable' | 'capacity';
 export type MeetingPartVacancy = { assignmentKey: string; title: string; reason: MeetingPartVacancyReason };
 
 export type MeetingPartsProposal = {
@@ -96,15 +97,19 @@ export function proposeMeetingParts(params: {
   /** Ocupados en esta reunion fuera de `sections`, con discurso fuera o ausentes. */
   unavailableUserIds: ReadonlySet<string>;
 }): MeetingPartsProposal {
+  const usersById = new Map(params.users.filter((user) => user.isActive).map((user) => [user.uid, user]));
+  const marked = (part: MeetingPart) =>
+    [...usersById.values()].filter((user) => user.meetingParts?.includes(part));
+  const authorized = (part: MeetingPart) => marked(part).filter((user) => canLeadMeetingPart(user, part));
+  // El discursante suele venir de otra congregacion: sin personas marcadas, su puesto no es un faltante.
+  const isProposable = (part: MeetingPart) => part !== 'publicTalk' || marked(part).length > 0;
+
   const slots = params.sections.filter((section) => section.isEnabled).flatMap((section) =>
     section.assignments.flatMap((assignment): PartSlot[] => {
       const part = partOf(assignment);
-      return part && assignment.assignees.every(isEmptyAssignee) ? [{ assignment, part }] : [];
+      return part && isProposable(part) && assignment.assignees.every(isEmptyAssignee) ? [{ assignment, part }] : [];
     }));
   const taken = new Set([...params.unavailableUserIds, ...collectAssigneeIds(params.sections)]);
-  const usersById = new Map(params.users.filter((user) => user.isActive).map((user) => [user.uid, user]));
-  const authorized = (part: MeetingPart) =>
-    [...usersById.values()].filter((user) => user.meetingParts?.includes(part));
   const restDays = buildRestDays(params.meetingDate, params.history);
 
   const month = params.meetingDate.slice(0, 7);
@@ -143,7 +148,8 @@ export function proposeMeetingParts(params: {
     vacancies: slots.flatMap(({ assignment, part }, index): MeetingPartVacancy[] => matched.has(assignment.assignmentKey) ? [] : [{
       assignmentKey: assignment.assignmentKey,
       title: assignment.title,
-      reason: !authorized(part).length ? 'noAuthorized'
+      reason: !marked(part).length ? 'noAuthorized'
+        : !authorized(part).length ? 'notAppointed'
         : !planningSlots[index].candidates.length ? 'unavailable' : 'capacity',
     }]),
   };

@@ -20,7 +20,9 @@ import { assertAvailable } from './planning-schedules/unavailability.js';
 import { assertMeetingVersion, updateMeetingFromSnapshot } from './modules/meetings/meeting-version.js';
 import { assertAdministrativeBillingAccess } from './users/authorization.js';
 import { parsePermissions } from './users/parsers.js';
+import { requiresElderOrServant, resolveMeetingPart } from './shared/meeting-parts.js';
 import { hasPermission } from './shared/permissions.js';
+import { isElderOrServant } from './shared/privileges.js';
 import type { UserPermissions } from './users/types.js';
 
 type UserRole = 'admin' | 'supervisor' | 'user';
@@ -779,6 +781,40 @@ const assertNewAssigneesAvailable = async (params: {
   );
 };
 
+/** Quien dirige cada parte reservada a ancianos y siervos ministeriales; el segundo participante no dirige. */
+const collectReservedPartLeaders = (sections: NormalizedMeetingSection[]) =>
+  sections.filter((section) => section.isEnabled).flatMap((section) => section.assignments.flatMap((assignment) => {
+    const part = resolveMeetingPart(assignment);
+    const [leader] = assignment.assignees;
+    return part && requiresElderOrServant(part) && leader?.assigneeUserId
+      ? [{ key: `${part}/${leader.assigneeUserId}`, uid: leader.assigneeUserId, name: leader.assigneeNameSnapshot, title: assignment.title }]
+      : [];
+  }));
+
+/** Como las ausencias, solo revisa a quien se agrega: lo ya guardado no impide corregir otras partes. */
+const assertNewLeadersAppointed = async (params: {
+  congregationId: string;
+  currentSections: NormalizedMeetingSection[];
+  sections: NormalizedMeetingSection[];
+}): Promise<void> => {
+  const current = new Set(collectReservedPartLeaders(params.currentSections).map(({ key }) => key));
+  const added = collectReservedPartLeaders(params.sections).filter(({ key }) => !current.has(key));
+  if (added.length === 0) return;
+
+  const uids = [...new Set(added.map(({ uid }) => uid))];
+  const profiles = await adminDb.getAll(...uids.map((uid) => adminDb.collection('users').doc(uid)));
+  const appointed = new Set(profiles.filter((profile) =>
+    profile.get('congregationId') === params.congregationId && isElderOrServant(profile.data() ?? {})
+  ).map((profile) => profile.id));
+  const rejected = added.find(({ uid }) => !appointed.has(uid));
+  if (rejected) {
+    throw new HttpsError(
+      'failed-precondition',
+      `${rejected.name ?? 'La persona'} no puede dirigir "${rejected.title}": se requiere anciano o siervo ministerial.`
+    );
+  }
+};
+
 const buildMeetingWritePayload = (params: {
   meetingData: Record<string, unknown>;
   requesterUid: string;
@@ -1036,6 +1072,7 @@ export const updateMeetingByManager = onCall(
         currentSections,
         sections,
       });
+      await assertNewLeadersAppointed({ congregationId, currentSections, sections });
 
       await updateMeetingFromSnapshot(meetingSnap, {
         sections: toFirestoreSectionsPayload(sections),
