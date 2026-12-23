@@ -10,6 +10,7 @@ import { LoadingState } from '@/src/components/common/LoadingState';
 import { PageHeader } from '@/src/components/layout/PageHeader';
 import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
 import { ThemedText } from '@/src/components/themed-text';
+import { useGuidedTour } from '@/src/features/guided-tour/GuidedTour';
 import { useUser } from '@/src/context/user-context';
 import { getUsersPage } from '@/src/services/users/users-service';
 import { type AppColors as AppColorSet, useAppColors } from '@/src/styles';
@@ -39,6 +40,7 @@ const mergeUsers = (current: AppUser[], incoming: AppUser[]): AppUser[] => {
 export function UsersListScreen() {
   const router = useRouter();
   const { appUser, congregationId, loadingProfile } = useUser();
+  const tour = useGuidedTour();
   const colors = useAppColors();
   const styles = createStyles(colors);
   const { t } = useI18n();
@@ -174,7 +176,7 @@ export function UsersListScreen() {
         </ThemedText>
         {canCreateUsers ? (
           <TouchableOpacity
-            style={styles.addButton}
+            style={[styles.addButton, tour?.active?.id === 'create-user' && { borderWidth: 3, borderColor: colors.textPrimary }]}
             onPress={() => router.push('/(protected)/users/create')}
             activeOpacity={0.8}
           >
@@ -201,7 +203,7 @@ export function UsersListScreen() {
         data={users}
         keyExtractor={(item) => item.uid}
         renderItem={({ item }) => (
-          <View style={styles.cardRow}>
+          <View style={[styles.cardRow, tour?.active?.id === 'edit-user' && { borderLeftWidth: 3, borderColor: colors.primary }]}>
             <UserCard user={item} />
           </View>
         )}
