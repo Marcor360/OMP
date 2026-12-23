@@ -373,6 +373,14 @@ const resolveUserSnapshotName = (
   return normalizeText(usersById.get(normalizedUserId)) ?? normalizeText(fallback);
 };
 
+/** El editor solo muestra discurso y Atalaya: conserva las demas secciones, como microfonos y acomodadores. */
+export const withOtherWeekendSections = (
+  sessionSections: MeetingProgramSection[],
+  storedSections: MeetingProgramSection[]
+): MeetingProgramSection[] =>
+  [...sessionSections, ...storedSections.filter((section) => !toSectionSlot(section))]
+    .map((section, order) => ({ ...section, order }));
+
 export const buildWeekendSectionsFromSessions = (params: {
   sessions: WeekendMeetingSessionDraft[];
   activeUsers?: ActiveCongregationUser[];

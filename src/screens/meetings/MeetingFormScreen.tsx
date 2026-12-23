@@ -35,6 +35,7 @@ import {
   buildWeekendSectionsFromSessions,
   createEmptyWeekendMeetingSession,
   extractWeekendSessionsFromSections,
+  withOtherWeekendSections,
 } from '@/src/services/meetings/weekend-meeting-adapter';
 import {
   getBlockedOutgoingTalkUserIds,
@@ -325,10 +326,10 @@ export function MeetingFormScreen() {
 
   const effectiveSections = useMemo<MeetingProgramSection[]>(() => {
     if (isAssignmentEditor && meetingType === 'weekend') {
-      return buildWeekendSectionsFromSessions({
+      return withOtherWeekendSections(buildWeekendSectionsFromSessions({
         sessions: weekendSessions,
         activeUsers: availableUsers,
-      });
+      }), sections);
     }
     return sections
       .map((section, sectionIndex) => ({ ...section, order: sectionIndex }))
@@ -355,9 +356,9 @@ export function MeetingFormScreen() {
   const currentComparison = comparison && comparison.count === conflictCount &&
     comparison.id === id && comparison.congregationId === congregationId ? comparison : undefined;
   const normalizeForEditor = (value: MeetingProgramSection[]) =>
-    isAssignmentEditor && meetingType === 'weekend' ? buildWeekendSectionsFromSessions({
+    isAssignmentEditor && meetingType === 'weekend' ? withOtherWeekendSections(buildWeekendSectionsFromSessions({
       sessions: extractWeekendSessionsFromSections(value), activeUsers: availableUsers,
-    }) : value;
+    }), value) : value;
 
   const selectedWeekEnd = useMemo(() => {
     const next = new Date(selectedWeekStart);

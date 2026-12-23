@@ -231,7 +231,7 @@ function PlannerScreen() {
         title={picker.roleKey ? roleLabel(picker.roleKey) : t('hospitality.selectUser')}
         subtitle={picker.row ? helpers.compactDate(picker.row.meetingDate) : undefined}
         note={picker.row && picker.roleKey ? helpers.choiceDetail(picker.row, picker.roleKey) : undefined}
-        users={filterEligibleUsers(builder.users, picker.roleKey)}
+        users={picker.row ? filterEligibleUsers(builder.users, picker.roleKey, picker.row.meetingType) : []}
         selectedUserId={picker.selectedUserId}
         disabledReasons={picker.disabledReasons}
         allowClear={!state.isPublishedView}

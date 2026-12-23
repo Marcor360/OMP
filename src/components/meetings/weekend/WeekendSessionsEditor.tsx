@@ -2,6 +2,7 @@ import React from 'react';
 import { StyleSheet, TextInput, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
+import { isElderOrServant } from '@/functions/src/shared/privileges';
 import { UserSelectField } from '@/src/components/forms/UserSelectField';
 import { ThemedText } from '@/src/components/themed-text';
 import { useI18n } from '@/src/i18n/index';
@@ -33,6 +34,7 @@ export function WeekendSessionsEditor({
   const colors = useAppColors();
   const styles = createStyles(colors);
   const { t } = useI18n();
+  const appointedUsers = users.filter(isElderOrServant);
 
   const safeSessions =
     Array.isArray(sessions) && sessions.length > 0 ? sessions : [createEmptyWeekendMeetingSession(0)];
@@ -196,11 +198,12 @@ export function WeekendSessionsEditor({
             ) : (
               <View style={styles.fieldWrap}>
                 <ThemedText style={styles.label}>{t('meetings.weekend.systemUserRequired')}</ThemedText>
+                <ThemedText style={styles.label}>{t('assignments.parts.reservedHint')}</ThemedText>
                 <UserSelectField
                   title={t('meetings.weekend.systemUserRequired')}
                   selectedUserId={session.publicTalk.speaker.userId}
                   selectedName={session.publicTalk.speaker.assigneeNameSnapshot}
-                  users={users}
+                  users={appointedUsers}
                   disabled={disabled}
                   placeholder={t('meetings.weekend.selectSpeaker')}
                   blockedUserIds={blockedUserIds}
@@ -245,11 +248,12 @@ export function WeekendSessionsEditor({
 
             <View style={styles.fieldWrap}>
               <ThemedText style={styles.label}>{t('meetings.weekend.conductor')}</ThemedText>
+              <ThemedText style={styles.label}>{t('assignments.parts.reservedHint')}</ThemedText>
               <UserSelectField
                 title={t('meetings.weekend.conductor')}
                 selectedUserId={session.watchtowerStudy.conductor.userId}
                 selectedName={session.watchtowerStudy.conductor.assigneeNameSnapshot}
-                users={users}
+                users={appointedUsers}
                 disabled={disabled}
                 placeholder={t('meetings.weekend.selectConductor')}
                 blockedUserIds={blockedUserIds}

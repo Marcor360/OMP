@@ -1,4 +1,5 @@
-import { participationAllows } from '@/functions/src/shared/participation';
+import { participationAllows, type PlannedMeetingType } from '@/functions/src/shared/participation';
+import { isElderOrServant } from '@/functions/src/shared/privileges';
 import type { ActiveCongregationUser } from '@/src/services/users/active-users-service';
 import type { HospitalityRoleKey } from '@/src/types/hospitality-microphones';
 
@@ -33,7 +34,7 @@ export const occupiedHospitalityUserIds = (
 /**
  * Punto unico de verdad de elegibilidad por rol. Si un rol cambia de criterio,
  * se modifica AQUI y en su espejo del backend
- * (functions/src/planning-schedules.ts -> assertHospitalityRoleEligibility).
+ * (functions/src/planning-schedules.ts -> isHospitalityEligible).
  *
  * 'elder' y 'ministerialServant' son privilegios de servicio, NO roles del
  * sistema (admin/supervisor/usuario). No mezclar ambos conceptos.
@@ -55,19 +56,21 @@ export const HOSPITALITY_ROLE_ELIGIBILITY: Record<HospitalityRoleKey, Hospitalit
 
 export const isEligibleForHospitalityRole = (
   user: Pick<ActiveCongregationUser, 'isElder' | 'isMinisterialServant' | 'participation'>,
-  roleKey: HospitalityRoleKey
+  roleKey: HospitalityRoleKey,
+  meetingType: PlannedMeetingType
 ): boolean =>
   HOSPITALITY_ROLE_ELIGIBILITY[roleKey] === 'elderOrServant'
-    ? (user.isElder || user.isMinisterialServant) && (!user.participation || participationAllows(user.participation, roleKey))
+    ? isElderOrServant(user) && (!user.participation || participationAllows(user.participation, roleKey, meetingType))
     : false;
 
 export const filterEligibleUsers = (
   users: ActiveCongregationUser[],
   roleKey: HospitalityRoleKey | undefined,
+  meetingType: PlannedMeetingType,
   existingAssignments: Partial<Record<HospitalityRoleKey, string>> = {}
 ): ActiveCongregationUser[] =>
   roleKey
     ? users.filter((user) =>
-      isEligibleForHospitalityRole(user, roleKey) && !occupiedHospitalityUserIds(roleKey, existingAssignments).has(user.uid)
+      isEligibleForHospitalityRole(user, roleKey, meetingType) && !occupiedHospitalityUserIds(roleKey, existingAssignments).has(user.uid)
     )
     : [];
