@@ -118,10 +118,12 @@ export function HospitalityScheduleSetup(props: Props) {
         </View>
         <View style={styles.days}>{dayPicker('midweek', props.midweekDay, props.onMidweekDayChange)}{dayPicker('weekend', props.weekendDay, props.onWeekendDayChange)}</View>
         <View style={styles.actions}>
-          <TouchableOpacity style={styles.secondaryButton} onPress={props.onGenerate} disabled={props.busy}>
-            <Ionicons name="calendar-number-outline" size={16} color={colors.primary} />
-            <ThemedText style={styles.secondaryText}>{props.generating ? props.labels.generating : props.labels.generate}</ThemedText>
-          </TouchableOpacity>
+          {props.canPublish ? (
+            <TouchableOpacity style={styles.secondaryButton} onPress={props.onGenerate} disabled={props.busy}>
+              <Ionicons name="calendar-number-outline" size={16} color={colors.primary} />
+              <ThemedText style={styles.secondaryText}>{props.generating ? props.labels.generating : props.labels.generate}</ThemedText>
+            </TouchableOpacity>
+          ) : null}
           <TouchableOpacity style={styles.secondaryButton} onPress={props.onLoad} disabled={props.busy}>
             <Ionicons name="refresh-outline" size={16} color={colors.primary} />
             <ThemedText style={styles.secondaryText}>{props.labels.load}</ThemedText>

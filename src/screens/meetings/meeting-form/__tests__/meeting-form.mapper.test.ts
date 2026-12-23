@@ -25,9 +25,13 @@ jest.mock('@/src/modules/assignments/utils/meeting-readers', () => ({
 import { Timestamp } from 'firebase/firestore';
 
 import {
+  MIDWEEK_MEETING_DAY_OPTIONS,
+  WEEKEND_MEETING_DAY_OPTIONS,
+  buildMeetingDayChoices,
   buildMeetingPayload,
   formatDateInput,
   inferMidweekMeetingDay,
+  resolveOpenMeetingDay,
   inferWeekendMeetingDay,
   normalizeText,
   normalizeUrl,
@@ -98,5 +102,27 @@ describe('meeting-form.mapper', () => {
     expect(payload.startDate).toBeInstanceOf(Timestamp);
     expect(payload.endDate).toBeInstanceOf(Timestamp);
     expect(payload.meetingDate).toBeInstanceOf(Timestamp);
+  });
+});
+
+describe('días que ya pasaron', () => {
+  const today = new Date(2026, 11, 23); // miércoles
+
+  it('bloquea lunes y martes y conserva hoy en adelante', () => {
+    const choices = buildMeetingDayChoices(MIDWEEK_MEETING_DAY_OPTIONS, new Date(2026, 11, 21), today);
+    expect(choices.filter(({ isPast }) => isPast).map(({ value }) => value)).toEqual(['monday', 'tuesday']);
+    expect(resolveOpenMeetingDay(choices, 'monday')).toBe('wednesday');
+    expect(resolveOpenMeetingDay(choices, 'friday')).toBe('friday');
+  });
+
+  it('no bloquea nada en una semana futura', () => {
+    const choices = buildMeetingDayChoices(MIDWEEK_MEETING_DAY_OPTIONS, new Date(2026, 11, 28), today);
+    expect(choices.some(({ isPast }) => isPast)).toBe(false);
+    expect(resolveOpenMeetingDay(choices, 'monday')).toBe('monday');
+  });
+
+  it('en domingo bloquea el sábado', () => {
+    const choices = buildMeetingDayChoices(WEEKEND_MEETING_DAY_OPTIONS, new Date(2026, 11, 26), new Date(2026, 11, 27));
+    expect(resolveOpenMeetingDay(choices, 'saturday')).toBe('sunday');
   });
 });
