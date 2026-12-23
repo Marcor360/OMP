@@ -32,4 +32,29 @@ describe('capacitated planning match', () => {
     const slots = [{ id: 'a', meeting: 'm', month: '2027-01', candidates: ['unavailable'] }];
     expect(completePlanningMatch(slots, [{ uid: 'unavailable', monthly: { '2027-01': 0 }, total: 0 }], new Map())).toEqual(new Map());
   });
+
+  it('covers as many slots as an exhaustive search in small shortages', () => {
+    let seed = 7;
+    const next = (limit: number) => { seed = (seed * 48271) % 2147483647; return seed % limit; };
+    const people = ['a', 'b', 'c'];
+    for (let round = 0; round < 300; round += 1) {
+      const slots: PlanningSlot[] = Array.from({ length: 6 }, (_, index) => {
+        const meeting = Math.floor(index / 2);
+        return { id: `s${index}`, meeting: `m${meeting}`, month: meeting < 2 ? 'x' : 'y', candidates: people.filter(() => next(3) > 0) };
+      });
+      const capacities: PlanningCapacity[] = people.map(uid => ({ uid, monthly: { x: next(3), y: next(3) }, total: 1 + next(3) }));
+      const best = (index: number, taken: { slot: PlanningSlot; uid: string }[]): number => {
+        if (index === slots.length) return taken.length;
+        const slot = slots[index];
+        const allowed = slot.candidates.filter((uid) => {
+          const limits = capacities.find(capacity => capacity.uid === uid)!;
+          const mine = taken.filter(entry => entry.uid === uid);
+          return mine.length < limits.total && !mine.some(entry => entry.slot.meeting === slot.meeting)
+            && mine.filter(entry => entry.slot.month === slot.month).length < limits.monthly[slot.month];
+        });
+        return Math.max(best(index + 1, taken), ...allowed.map(uid => best(index + 1, [...taken, { slot, uid }])));
+      };
+      expect(completePlanningMatch(slots, capacities, new Map()).size).toBe(best(0, []));
+    }
+  });
 });

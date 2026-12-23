@@ -38,7 +38,7 @@ describe('explainHospitalityVacancies', () => {
     const capped = user('capped', { participation: { roles: ['attendant'], monthlyLimit: 1 } });
     expect(explain([row()], [capped], undefined, {}, [{ uid: 'capped', date: '2027-01-02' }])).toEqual(['participationLimit']);
     // Una salida a discursar tiene su propio maximo.
-    expect(explain([row()], [capped], undefined, {}, [{ uid: 'capped', date: '2027-01-02', talk: true }])).toEqual(['capacity']);
+    expect(explain([row()], [capped], undefined, {}, [{ uid: 'capped', date: '2027-01-02', talk: true }])).toEqual(['available']);
     const once = user('once', { participation: { roles: ['attendant'], monthlyLimit: 4, once: true } });
     expect(explain([row({ meetingId: 'a', meetingDate: '2027-01-02', assignments: { attendantDoor: 'once' } }), row()], [once]))
       .toEqual(['participationLimit']);
@@ -56,8 +56,8 @@ describe('explainHospitalityVacancies', () => {
     expect(unavailableForRole(absent, 'attendantDoor', 'a')).toBe(true);
   });
 
-  it('reports capacity when valid candidates exist but coverage was not possible', () => {
-    expect(explain([row()], [user('a')])).toEqual(['capacity']);
+  it('says somebody is available when a valid candidate can still take the position', () => {
+    expect(explain([row()], [user('a')])).toEqual(['available']);
   });
 
   it('never exposes participant data in the result', () => {
