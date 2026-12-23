@@ -7,6 +7,7 @@ Sustituye a `dependency-audit-2026-12-21.md` como referencia vigente. Se midió 
 | Paquete | Antes | Ahora | Motivo |
 |---|---|---|---|
 | semver (transitiva) | 7.8.5 / 6.3.1 | 7.8.6 / 6.3.2 | GHSA-rfgr-cjwv-66j6 |
+| hono (transitiva, desarrollo) | 4.13.19 | 4.13.27 | GHSA-fchq-xxfc-3c5m |
 | firebase | 13.5.0 | 13.5.1 | Parche de Auth |
 | firebase-admin | 14.5.1 / 14.6.0 | 14.7.0 | Misma versión en ambos codebases |
 | firebase-functions | 7.4.0 | 7.4.1 | Parche |
@@ -17,23 +18,29 @@ Sustituye a `dependency-audit-2026-12-21.md` como referencia vigente. Se midió 
 
 ## Avisos restantes en producción de la app
 
-`npm audit --omit=dev` informa 22 avisos: 18 altos y 4 moderados. La mayoría son paquetes de Expo que heredan el mismo aviso. En `functions` y `functions-auth-gen1` hay 0.
+`npm audit --omit=dev` baja de 23 a 7 avisos: 5 altos y 2 moderados, con dos orígenes. En `functions` y `functions-auth-gen1` hay 0.
 
 | Origen | Ruta | ¿Llega al usuario? | Qué lo corrige |
 |---|---|---|---|
-| decode-uri-component | expo-router > query-string | Sí. Un enlace manipulado puede bloquear la pestaña o la app de quien lo abre. No expone datos. | Expo SDK 58 |
+| decode-uri-component | expo-router > query-string | Sí. Un enlace manipulado podría bloquear la pestaña o la app de quien lo abre. El aviso es de denegación de servicio, no de exposición de datos. | Expo SDK 58 |
 | css-what, domutils | react-native-svg > css-select | No. Solo los usa `react-native-svg/css`, que OMP no importa. | Que react-native-svg admita css-select 7 |
-| plist | @expo/config-plugins > xcode > simple-plist | No. Solo se ejecuta en `expo prebuild` para iOS. | Que simple-plist admita plist 5 |
-| minimatch | @expo/fingerprint | No. Herramienta de compilación. | Una versión posterior de @expo/fingerprint |
 
-No se usan `overrides` para estos cuatro. Las versiones corregidas solo publican ESM y sus consumidores las cargan con `require`, así que forzarlas rompería la app o el prebuild.
+No se fuerza `decode-uri-component` 0.5.1: solo publica ESM y `query-string` 7 espera una función al cargarlo con `require`, así que rompería la lectura de parámetros de las rutas.
+
+## Overrides añadidos
+
+| Override | Motivo | Comprobación | Cuándo retirarlo |
+|---|---|---|---|
+| simple-plist > plist ^5.2.2 | GHSA-rwwr-mcmf-whxp | `expo prebuild` genera proyectos de iOS y Android idénticos a los anteriores | Cuando simple-plist admita plist 5 |
+| @expo/fingerprint > minimatch ^11.0.13 | GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4 | Misma huella de Android antes y después | Cuando Expo lo actualice |
+
+Ambos paquetes son herramientas de compilación y no entran en la app.
 
 ## Avisos solo de desarrollo
 
 | Origen | Ruta | Qué lo corrige |
 |---|---|---|
 | tar, uuid, glob, @opentelemetry/core | firebase-tools 15 | firebase-tools 16, que exige Java 25 para los emuladores |
-| hono | firebase-tools > @modelcontextprotocol/sdk | Actualizar dentro del rango cuando cumpla 7 días |
 | parse5 | jest-expo > jsdom 20 | Una versión de jest-expo con jsdom más reciente |
 
 ## Versiones mayores no aplicadas
