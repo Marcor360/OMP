@@ -126,6 +126,27 @@ suite('estado de cobro escrito desde Stripe', () => {
     expect(resolveBillingRestriction(paid.data).kind).toBe('none');
   });
 
+  it('no renueva la gracia vencida cuando Stripe reintenta el cobro', async () => {
+    const graceUntil = Timestamp.fromMillis(Date.now() - DAY_SECONDS * 1000);
+    const { ref, subscriptionId } = await seedCongregation({
+      status: 'past_due',
+      graceStartedAt: Timestamp.fromMillis(graceUntil.toMillis() - 5 * DAY_SECONDS * 1000),
+      graceUntil,
+    });
+
+    await deliver('invoice.payment_failed', { id: 'in_1', subscription: subscriptionId });
+
+    const retried = await readBilling(ref);
+    expect((retried.billing.graceUntil as Timestamp).toMillis()).toBe(graceUntil.toMillis());
+    expect(resolveBillingRestriction(retried.data).kind).toBe('restricted');
+
+    await deliver('invoice.paid', { id: 'in_1', subscription: subscriptionId });
+    await deliver('invoice.payment_failed', { id: 'in_2', subscription: subscriptionId });
+
+    const nextDebt = await readBilling(ref);
+    expect(resolveBillingRestriction(nextDebt.data).kind).toBe('grace');
+  });
+
   it('restringe la administración al cancelarse la suscripción', async () => {
     const { ref, subscriptionId } = await seedCongregation({ status: 'active' });
 

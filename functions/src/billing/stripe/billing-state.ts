@@ -203,11 +203,8 @@ export const getBillingAccessUpdate = (
   }
 
   if (GRACE_BILLING_STATUSES.has(normalizedStatus)) {
-    const existingGraceUntil = existingBilling?.graceUntil;
-    const graceUntil =
-      existingGraceUntil instanceof Timestamp && existingGraceUntil.toMillis() > eventTimestamp.toMillis()
-        ? existingGraceUntil
-        : addDays(eventTimestamp, GRACE_DAYS);
+    // Un solo plazo por adeudo: solo un estado al corriente limpia graceUntil.
+    const graceUntil = existingBilling?.graceUntil ?? addDays(eventTimestamp, GRACE_DAYS);
 
     return {
       'billing.graceDays': GRACE_DAYS,
