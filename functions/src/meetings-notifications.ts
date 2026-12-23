@@ -8,6 +8,8 @@ import {
   createInternalNotification,
   getUserNotificationSettings,
 } from './modules/notifications/notification.firestore.js';
+import { logOperationalMetric } from './shared/observability.js';
+import { isCongregationBlocked } from './users/authorization.js';
 import {
   MeetingAssignmentTarget,
   collectRegisteredInternalAssignmentTargets,
@@ -386,6 +388,10 @@ export const sendMeetingReminderThreeDaysBefore = onSchedule(
     memory: '1GiB',
   },
   async () => {
+    const startedAt = Date.now();
+    let processed = 0;
+    let failed = 0;
+    const access = new Map<string, Promise<boolean>>();
     const targetDate = datePlusDays(new Date(), 3);
     const targetStart = Timestamp.fromDate(startOfDay(targetDate));
     const targetEnd = Timestamp.fromDate(endOfDay(targetDate));
@@ -411,12 +417,17 @@ export const sendMeetingReminderThreeDaysBefore = onSchedule(
       }
 
         try {
+          const { congregationId } = context;
+          if (!access.has(congregationId)) access.set(congregationId, isCongregationBlocked(congregationId));
+          if (await access.get(congregationId)) return;
           await processReminderForMeeting({
             congregationId: context.congregationId,
             meetingId: context.meetingId,
             meetingData: meetingDoc.data() as Record<string, unknown>,
           });
+          processed += 1;
         } catch (error) {
+          failed += 1;
           logger.error('Error procesando recordatorio de reunion', {
             congregationId: context.congregationId,
             meetingId: context.meetingId,
@@ -425,5 +436,6 @@ export const sendMeetingReminderThreeDaysBefore = onSchedule(
         }
       }
     );
+    logOperationalMetric('notifications.meeting_reminders', { durationMs: Date.now() - startedAt, processed, failed });
   }
 );

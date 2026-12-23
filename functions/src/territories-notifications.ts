@@ -2,6 +2,8 @@ import { FieldValue } from "firebase-admin/firestore";
 import { logger } from "firebase-functions/v2";
 import { onSchedule } from "firebase-functions/v2/scheduler";
 
+import { isCongregationAccessBlocked } from "./shared/congregation-access.js";
+import { logOperationalMetric } from "./shared/observability.js";
 import { adminDb } from "./config/firebaseAdmin.js";
 
 const REGION = "us-central1";
@@ -67,61 +69,71 @@ export const remindNextMonthTerritoryAssignments = onSchedule(
     const nextMonthName = getMonthName(nextMonth);
     const congregations = await adminDb.collection("congregations").get();
     let notificationsCreated = 0;
+    let failed = 0;
 
     for (const congregationDoc of congregations.docs) {
-      const assignmentDoc = await congregationDoc.ref
-        .collection(MONTHLY_ASSIGNMENTS)
-        .doc(nextMonthId)
-        .get();
+      if (isCongregationAccessBlocked(congregationDoc.data())) continue;
+      try {
+        const assignmentDoc = await congregationDoc.ref
+          .collection(MONTHLY_ASSIGNMENTS)
+          .doc(nextMonthId)
+          .get();
 
-      if (assignmentDoc.exists) continue;
+        if (assignmentDoc.exists) continue;
 
-      const users = await adminDb
-        .collection("users")
-        .where("congregationId", "==", congregationDoc.id)
-        .where("isActive", "==", true)
-        .get();
+        const users = await adminDb
+          .collection("users")
+          .where("congregationId", "==", congregationDoc.id)
+          .where("isActive", "==", true)
+          .get();
 
-      const recipients = users.docs.filter((userDoc) =>
-        isPreachingManagerOrAssistant(userDoc.data() as Record<string, unknown>)
-      );
-
-      if (recipients.length === 0) continue;
-
-      const batch = adminDb.batch();
-
-      recipients.forEach((userDoc) => {
-        const notificationId = `territories_next_month_${nextMonthId}_${userDoc.id}`;
-        batch.set(
-          congregationDoc.ref.collection(NOTIFICATIONS).doc(notificationId),
-          {
-            userId: userDoc.id,
-            userIds: [userDoc.id],
-            congregationId: congregationDoc.id,
-            title: "Territorios del proximo mes",
-            body: `Faltan pocos dias para terminar el mes. Agrega los territorios de ${nextMonthName}.`,
-            type: "assignment",
-            category: "platform",
-            assignmentId: `territories:${nextMonthId}`,
-            isRead: false,
-            data: {
-              url: "/(protected)/territories/",
-            },
-            createdAt: FieldValue.serverTimestamp(),
-            sentBy: null,
-            metadata: {
-              monthId: nextMonthId,
-              role: "territories-reminder",
-            },
-          },
-          {merge: true}
+        const recipients = users.docs.filter((userDoc) =>
+          isPreachingManagerOrAssistant(userDoc.data() as Record<string, unknown>)
         );
-        notificationsCreated += 1;
-      });
 
-      await batch.commit();
+        if (recipients.length === 0) continue;
+
+        const batch = adminDb.batch();
+
+        recipients.forEach((userDoc) => {
+          const notificationId = `territories_next_month_${nextMonthId}_${userDoc.id}`;
+          batch.set(
+            congregationDoc.ref.collection(NOTIFICATIONS).doc(notificationId),
+            {
+              userId: userDoc.id,
+              userIds: [userDoc.id],
+              congregationId: congregationDoc.id,
+              title: "Territorios del proximo mes",
+              body: `Faltan pocos dias para terminar el mes. Agrega los territorios de ${nextMonthName}.`,
+              type: "assignment",
+              category: "platform",
+              assignmentId: `territories:${nextMonthId}`,
+              isRead: false,
+              data: {
+                url: "/(protected)/territories/",
+              },
+              createdAt: FieldValue.serverTimestamp(),
+              sentBy: null,
+              metadata: {
+                monthId: nextMonthId,
+                role: "territories-reminder",
+              },
+            },
+            {merge: true}
+          );
+          notificationsCreated += 1;
+        });
+
+        await batch.commit();
+      } catch (error) {
+        failed += 1;
+        logger.error('[territories] reminder failed', { congregationId: congregationDoc.id, error });
+      }
     }
 
+    logOperationalMetric("notifications.territory_reminders", {
+      durationMs: Date.now() - now.getTime(), processed: notificationsCreated, failed,
+    });
     logger.info("[territories] next month reminders complete", {
       nextMonthId,
       notificationsCreated,

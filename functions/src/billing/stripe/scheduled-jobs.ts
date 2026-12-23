@@ -3,6 +3,7 @@ import { logger } from 'firebase-functions/v2';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 
 import { isCongregationAccessBlocked } from '../../shared/congregation-access.js';
+import { logOperationalMetric } from '../../shared/observability.js';
 import { getBillingReminderTargets } from './authorization.js';
 import { planBillingReminder } from './billing-reminders.js';
 import {
@@ -27,37 +28,45 @@ export const sendBillingPaymentReminders = onSchedule(
     const congregationDocs = await listBillingEnabledCongregationDocs();
     const nowMs = Date.now();
     let created = 0;
+    let failed = 0;
 
     for (const congregationDoc of congregationDocs) {
-      const data = congregationDoc.data() as Record<string, unknown>;
-      if (isBillingExempt(data) || isCongregationAccessBlocked(data, nowMs)) continue;
+      try {
+        const data = congregationDoc.data() as Record<string, unknown>;
+        if (isBillingExempt(data) || isCongregationAccessBlocked(data, nowMs)) continue;
 
-      const reminder = planBillingReminder(congregationDoc.id, data, nowMs);
-      if (!reminder) continue;
+        const reminder = planBillingReminder(congregationDoc.id, data, nowMs);
+        if (!reminder) continue;
 
-      const billing = data.billing as Record<string, unknown> | undefined;
-      const sentKeys = Array.isArray(billing?.reminderKeys) ? billing.reminderKeys : [];
-      if (sentKeys.includes(reminder.key)) continue;
+        const billing = data.billing as Record<string, unknown> | undefined;
+        const sentKeys = Array.isArray(billing?.reminderKeys) ? billing.reminderKeys : [];
+        if (sentKeys.includes(reminder.key)) continue;
 
-      const userIds = await getBillingReminderTargets(congregationDoc.id);
-      if (userIds.length === 0) continue;
+        const userIds = await getBillingReminderTargets(congregationDoc.id);
+        if (userIds.length === 0) continue;
 
-      await createBillingNotificationForSchedule({
-        congregationId: congregationDoc.id,
-        key: reminder.key,
-        userIds,
-        title: reminder.title,
-        body: reminder.body,
-        metadata: { ...reminder.metadata, reminderKind: reminder.kind },
-      });
-      await congregationDoc.ref.update({
-        'billing.reminderKeys': FieldValue.arrayUnion(reminder.key),
-        'billing.updatedAt': FieldValue.serverTimestamp(),
-      });
-      created += 1;
+        await createBillingNotificationForSchedule({
+          congregationId: congregationDoc.id,
+          key: reminder.key,
+          userIds,
+          title: reminder.title,
+          body: reminder.body,
+          metadata: { ...reminder.metadata, reminderKind: reminder.kind },
+        });
+        await congregationDoc.ref.update({
+          'billing.reminderKeys': FieldValue.arrayUnion(reminder.key),
+          'billing.updatedAt': FieldValue.serverTimestamp(),
+        });
+        created += 1;
+      } catch (error) {
+        failed += 1;
+        logger.error('[billing] payment reminder failed', { congregationId: congregationDoc.id, error });
+      }
     }
 
-    logger.info('[billing] payment reminders processed', { created });
+    logOperationalMetric('billing.payment_reminders', {
+      durationMs: Date.now() - nowMs, processed: created, failed,
+    });
   }
 );
 

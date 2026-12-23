@@ -91,20 +91,26 @@ export async function getRequesterProfile(uid: string): Promise<RequesterProfile
 
 export { billingTimestampToMillis, isBillingExemptionActive };
 
-const readAccessibleCongregation = async (
+const readCongregationAccess = async (
   congregationId: string
-): Promise<Record<string, unknown> | null> => {
+): Promise<{ data: Record<string, unknown> | null; blocked: boolean }> => {
   const db = getFirestore();
   const [congregation, ...systemDocs] = await Promise.all([
     db.collection('congregations').doc(congregationId).get(),
     ...SYSTEM_ACCESS_DOC_IDS.map((id) => db.collection('system').doc(id).get()),
   ]);
   const data = congregation.exists ? (congregation.data() as Record<string, unknown>) : null;
+  const blocked =
+    (data !== null && isCongregationAccessBlocked(data)) ||
+    systemDocs.some((snap) => snap.exists && isSystemAccessBlocked(snap.data() as Record<string, unknown>));
+  return { data, blocked };
+};
 
-  if (
-    (data && isCongregationAccessBlocked(data)) ||
-    systemDocs.some((snap) => snap.exists && isSystemAccessBlocked(snap.data() as Record<string, unknown>))
-  ) {
+const readAccessibleCongregation = async (
+  congregationId: string
+): Promise<Record<string, unknown> | null> => {
+  const { data, blocked } = await readCongregationAccess(congregationId);
+  if (blocked) {
     throw new HttpsError(
       'failed-precondition',
       'El acceso de la congregacion esta en pausa, bloqueado o en mantenimiento.'
@@ -112,6 +118,10 @@ const readAccessibleCongregation = async (
   }
   return data;
 };
+
+/** Para tareas programadas: no avisar a congregaciones que no pueden abrir la app. */
+export const isCongregationBlocked = async (congregationId: string): Promise<boolean> =>
+  (await readCongregationAccess(congregationId)).blocked;
 
 /** Admin SDK omite las reglas: toda lectura de datos de la congregacion debe pasar por aqui. */
 export const assertCongregationAccess = async (congregationId: string): Promise<void> => {

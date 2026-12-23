@@ -227,6 +227,15 @@ suite('estado de cobro escrito desde Stripe', () => {
     expect((await ref.get()).exists).toBe(false);
   });
 
+  it('no envía recordatorios a una congregación bloqueada', async () => {
+    const { ref } = await seedCongregation({ status: 'active', nextPaymentDate: Timestamp.now() });
+    await ref.update({ lifecycleStatus: 'blocked' });
+    await adminDb.collection('users').add({ congregationId: ref.id, isActive: true, role: 'admin' });
+
+    await sendBillingPaymentReminders.run({} as never);
+    expect((await ref.collection('notifications').get()).size).toBe(0);
+  });
+
   it('no repite el recordatorio de pago del mismo día', async () => {
     const { ref } = await seedCongregation({
       status: 'active',

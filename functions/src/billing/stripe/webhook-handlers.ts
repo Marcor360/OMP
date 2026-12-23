@@ -11,6 +11,7 @@ import {
   WEBHOOK_EVENTS_COLLECTION,
   type WebhookClaimResult,
 } from '../webhook-idempotency.js';
+import { logOperationalMetric } from '../../shared/observability.js';
 import { getBillingReminderTargets } from './authorization.js';
 import {
   asTrimmedString,
@@ -364,6 +365,10 @@ export const stripeWebhook = onRequest(
       return;
     }
 
+    const startedAt = Date.now();
+    const logMetric = (failed: number) => logOperationalMetric('billing.stripe_webhook', {
+      durationMs: Date.now() - startedAt, processed: 1, failed,
+    });
     try {
       let congregationId: string | null = null;
       const eventObject: Record<string, unknown> = { ...event.data.object };
@@ -393,12 +398,15 @@ export const stripeWebhook = onRequest(
       }
 
       await markWebhookEventProcessed(eventClaimRef);
+      logMetric(0);
       response.json({ received: true });
     } catch (error) {
       // Liberamos la reclamacion para que el reintento de Stripe vuelva a procesar
       // un evento que fallo a mitad de camino.
       await releaseWebhookEvent(eventClaimRef, event.id);
+      logMetric(1);
       logger.error('[billing] webhook processing failed', {
+        eventId: event.id,
         eventType: event.type,
         message: error instanceof Error ? error.message : String(error),
       });
