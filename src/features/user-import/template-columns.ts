@@ -1,4 +1,5 @@
 import { meetingParts, type MeetingPart } from '@/functions/src/shared/meeting-parts';
+import { ALWAYS_MONTHLY_LIMIT } from '@/functions/src/shared/monthly-limits';
 import {
   importAppointments,
   importGenders,
@@ -6,7 +7,6 @@ import {
   importPioneers,
   importRoles,
   importStatuses,
-  MAX_MONTHLY_LIMIT,
   type ImportParticipation,
   type UserImportField,
   type UserImportRow,
@@ -83,9 +83,11 @@ const FIELD_LABELS = {
   appointment: 'users.import.column.appointment',
   pioneer: 'users.import.column.pioneer',
   functions: 'users.import.column.functions',
-  monthlyLimit: 'users.import.column.monthlyLimit',
+  monthlyLimit: 'hospitality.monthlyLimit',
   once: 'hospitality.once',
   participation: 'users.import.column.participation',
+  outgoingTalksLimit: 'hospitality.talksMonthlyLimit',
+  meetingPartsLimit: 'assignments.parts.monthlyLimit',
   meetingParts: 'users.import.column.meetingParts',
 } as const satisfies OptionLabels<UserImportField | 'uid' | 'password'>;
 
@@ -107,7 +109,7 @@ const optionTexts = <T extends string>(keys: readonly T[], labels: OptionLabels<
 
 export const monthlyLimitText = (limit: number | null, t: Translate): string => {
   if (limit === null) return '';
-  return limit === MAX_MONTHLY_LIMIT ? t(ALWAYS_LABELS.always) : String(limit);
+  return limit === ALWAYS_MONTHLY_LIMIT ? t(ALWAYS_LABELS.always) : String(limit);
 };
 
 export const buildTemplateColumns = (t: Translate, rows: UserImportRow[]): TemplateColumn[] => {
@@ -116,6 +118,10 @@ export const buildTemplateColumns = (t: Translate, rows: UserImportRow[]): Templ
   const functionColumns = Math.max(MIN_FUNCTION_COLUMNS, ...rows.map(({ functions }) => functions.length));
   const text = (field: 'firstName' | 'middleName' | 'lastName' | 'secondLastName' | 'phone', group: number): TemplateColumn =>
     ({ key: field, label: fieldLabel(field, t), group, width: 18, write: (row) => row[field] });
+
+  const limits = [...SUGGESTED_LIMITS.map(String), t(ALWAYS_LABELS.always)];
+  const limit = (field: 'monthlyLimit' | 'outgoingTalksLimit' | 'meetingPartsLimit', group: number): TemplateColumn =>
+    ({ key: field, label: fieldLabel(field, t), group, width: 22, options: limits, write: (row) => monthlyLimitText(row[field], t) });
 
   return [
     { key: 'uid', label: fieldLabel('uid', t), group: 0, width: 16, write: () => '' },
@@ -138,12 +144,14 @@ export const buildTemplateColumns = (t: Translate, rows: UserImportRow[]): Templ
       options: FUNCTION_KEYS.map((key) => functionLabel(key, t)),
       write: (row) => (row.functions[index] ? functionLabel(row.functions[index], t) : ''),
     })),
-    { key: 'monthlyLimit', label: fieldLabel('monthlyLimit', t), group: 3, width: 16, options: [...SUGGESTED_LIMITS.map(String), t(ALWAYS_LABELS.always)], write: (row) => monthlyLimitText(row.monthlyLimit, t) },
+    limit('monthlyLimit', 3),
+    limit('outgoingTalksLimit', 3),
     { key: 'once', label: fieldLabel('once', t), group: 3, width: 16, options: yesNo, write: (row) => writeYesNo(row.once) },
     ...importParticipations.map((item): TemplateColumn => ({
       key: `participation.${item}`, label: t(PARTICIPATION_LABELS[item]), group: 3, width: 15, options: yesNo,
       write: (row) => writeYesNo(row.participation.includes(item)),
     })),
+    limit('meetingPartsLimit', 4),
     ...meetingParts.map((part): TemplateColumn => ({
       key: `meetingParts.${part}`, label: t(partLabel(part)), group: 4, width: 17, options: yesNo,
       write: (row) => writeYesNo(row.meetingParts.includes(part)),
@@ -162,6 +170,8 @@ export const formatImportValue = (field: UserImportField, value: UserImportRow[U
     pioneer: () => t(PIONEER_LABELS[row.pioneer]),
     functions: () => row.functions.map((key) => functionLabel(key, t)).join(', '),
     monthlyLimit: () => monthlyLimitText(row.monthlyLimit, t),
+    outgoingTalksLimit: () => monthlyLimitText(row.outgoingTalksLimit, t),
+    meetingPartsLimit: () => monthlyLimitText(row.meetingPartsLimit, t),
     once: () => t(row.once ? YES_NO_LABELS.yes : YES_NO_LABELS.no),
     participation: () => row.participation.map((item) => t(PARTICIPATION_LABELS[item])).join(', '),
     meetingParts: () => row.meetingParts.map((part) => t(partLabel(part))).join(', '),

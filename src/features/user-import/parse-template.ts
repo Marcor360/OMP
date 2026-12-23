@@ -1,8 +1,8 @@
 import { meetingParts } from '@/functions/src/shared/meeting-parts';
+import { ALWAYS_MONTHLY_LIMIT } from '@/functions/src/shared/monthly-limits';
 import {
   importParticipations,
   importRowName,
-  MAX_MONTHLY_LIMIT,
   type UserImportEntry,
   type UserImportIssue,
   type UserImportItem,
@@ -84,13 +84,13 @@ class RowReader {
     return option === 'yes';
   }
 
-  private monthlyLimit(): number | null {
-    const text = this.text('monthlyLimit');
+  private limit(field: 'monthlyLimit' | 'outgoingTalksLimit' | 'meetingPartsLimit'): number | null {
+    const text = this.text(field);
     if (!text) return null;
-    if (matchOption(text, ALWAYS_LABELS)) return MAX_MONTHLY_LIMIT;
+    if (matchOption(text, ALWAYS_LABELS)) return ALWAYS_MONTHLY_LIMIT;
     const limit = Number(text);
-    if (Number.isInteger(limit) && limit >= 1 && limit <= MAX_MONTHLY_LIMIT) return limit;
-    this.invalid('monthlyLimit', text);
+    if (Number.isInteger(limit) && limit >= 1 && limit <= ALWAYS_MONTHLY_LIMIT) return limit;
+    this.invalid(field, text);
     return null;
   }
 
@@ -120,9 +120,11 @@ class RowReader {
       appointment: this.option('appointment', APPOINTMENT_LABELS, 'none', 'none'),
       pioneer: this.option('pioneer', PIONEER_LABELS, 'none', 'none'),
       functions: this.functions(),
-      monthlyLimit: this.monthlyLimit(),
+      monthlyLimit: this.limit('monthlyLimit'),
       once: this.yesNo('once', 'once'),
       participation: importParticipations.filter((item) => this.yesNo(`participation.${item}`, 'participation')),
+      outgoingTalksLimit: this.limit('outgoingTalksLimit') ?? ALWAYS_MONTHLY_LIMIT,
+      meetingPartsLimit: this.limit('meetingPartsLimit') ?? ALWAYS_MONTHLY_LIMIT,
       meetingParts: meetingParts.filter((part) => this.yesNo(`meetingParts.${part}`, 'meetingParts')),
     };
   }

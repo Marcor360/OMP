@@ -55,7 +55,7 @@ describeEmulator('bulk user import', () => {
     line: 20, password: 'secreta1', row: {
       status: 'active', firstName: 'Marta', middleName: 'Elena', lastName: 'Solís', secondLastName: 'Vega', phone: '5550001',
       gender: 'femenino', role: 'user', appointment: 'none', pioneer: 'regular', functions: [], monthlyLimit: 5, once: false,
-      participation: ['cleaning'], meetingParts: ['ministry'], ...values,
+      participation: ['cleaning'], outgoingTalksLimit: 31, meetingPartsLimit: 2, meetingParts: ['ministry'], ...values,
     },
   });
 
@@ -63,7 +63,7 @@ describeEmulator('bulk user import', () => {
     congregationId = `import-${randomUUID()}`;
     const people: Record<string, Record<string, unknown>> = {
       admin: { role: 'admin' },
-      luis: { firstName: 'Luis', middleName: 'Alberto', lastName: 'Mora', displayName: 'Luis Alberto Mora', phone: '1' },
+      luis: { firstName: 'Luis', middleName: 'Alberto', lastName: 'Mora', displayName: 'Luis Alberto Mora', phone: '1', monthlyLimits: { outgoingTalks: 1 } },
       lead: { role: 'supervisor', serviceAssignments: [{ position: 'encargado', department: 'limpieza', label: 'Encargado de Limpieza' }] },
       root: { role: 'admin', isPrimaryAdmin: true },
       manager: { role: 'supervisor', permissions: { usuarios: { manage: true, create: true, edit: true } } },
@@ -96,7 +96,7 @@ describeEmulator('bulk user import', () => {
     const stored = (await users.where('email', '==', first.email).get()).docs[0].data();
     expect(stored).toMatchObject({
       congregationId, displayName: 'Marta Elena Solís Vega', secondLastName: 'Vega', isActive: true, createdBy: id('admin'),
-      participation: { roles: ['cleaning'], monthlyLimit: 5 }, meetingParts: ['ministry'], privileges: { isRegularPioneer: true },
+      participation: { roles: ['cleaning'], monthlyLimit: 5 }, monthlyLimits: { meetingParts: 2 }, meetingParts: ['ministry'], privileges: { isRegularPioneer: true },
     });
     expect(await apply([created()])).toEqual([
       expect.objectContaining({ ok: false, errors: [expect.objectContaining({ code: 'duplicateUser' })] }),
@@ -111,13 +111,13 @@ describeEmulator('bulk user import', () => {
 
   it('updates only what changed and moves a position between people', async () => {
     const results = await apply([
-      await edited('luis', { secondLastName: 'Díaz', functions: ['encargado:limpieza'], monthlyLimit: 3, participation: ['speaker'] }),
+      await edited('luis', { secondLastName: 'Díaz', functions: ['encargado:limpieza'], monthlyLimit: 3, participation: ['speaker'], meetingPartsLimit: 4 }),
       await edited('lead', { functions: [], status: 'inactive' }, 4),
     ]);
     expect(results.map(({ ok }) => ok)).toEqual([true, true]);
     expect((await users.doc(id('luis')).get()).data()).toMatchObject({
       displayName: 'Luis Alberto Mora Díaz', middleName: 'Alberto', secondLastName: 'Díaz', phone: '1',
-      serviceAssignmentKeys: ['encargado:limpieza'], participation: { roles: ['speaker'], monthlyLimit: 3 },
+      serviceAssignmentKeys: ['encargado:limpieza'], participation: { roles: ['speaker'], monthlyLimit: 3 }, monthlyLimits: { outgoingTalks: 1, meetingParts: 4 },
     });
     expect((await users.doc(id('lead')).get()).data()).toMatchObject({ isActive: false, status: 'inactive', role: 'supervisor' });
     expect(mockAccounts.get(id('lead'))?.disabled).toBe(true);

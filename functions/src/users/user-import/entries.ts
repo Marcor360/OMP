@@ -1,6 +1,7 @@
 import { HttpsError } from 'firebase-functions/v2/https';
 
 import { meetingParts } from '../../shared/meeting-parts.js';
+import { ALWAYS_MONTHLY_LIMIT } from '../../shared/monthly-limits.js';
 import {
   importAppointments,
   importGenders,
@@ -9,7 +10,6 @@ import {
   importRoles,
   importStatuses,
   MAX_IMPORT_ENTRIES,
-  MAX_MONTHLY_LIMIT,
   type UserImportEntry,
   type UserImportRow,
 } from '../../shared/user-import.js';
@@ -49,9 +49,8 @@ const readFunctions = (value: unknown): string[] => {
   return [...new Set(keys)];
 };
 
-const readMonthlyLimit = (value: unknown): number | null => {
-  if (value === null) return null;
-  if (typeof value !== 'number' || !Number.isInteger(value) || value < 1 || value > MAX_MONTHLY_LIMIT) throw invalid();
+const readMonthlyLimit = (value: unknown): number => {
+  if (typeof value !== 'number' || !Number.isInteger(value) || value < 1 || value > ALWAYS_MONTHLY_LIMIT) throw invalid();
   return value;
 };
 
@@ -69,9 +68,11 @@ const parseRow = (value: unknown): UserImportRow => {
     appointment: readOption(row.appointment, importAppointments),
     pioneer: readOption(row.pioneer, importPioneers),
     functions: readFunctions(row.functions),
-    monthlyLimit: readMonthlyLimit(row.monthlyLimit),
+    monthlyLimit: row.monthlyLimit === null ? null : readMonthlyLimit(row.monthlyLimit),
     once: row.once === true,
     participation: readOptions(row.participation, importParticipations),
+    outgoingTalksLimit: readMonthlyLimit(row.outgoingTalksLimit),
+    meetingPartsLimit: readMonthlyLimit(row.meetingPartsLimit),
     meetingParts: readOptions(row.meetingParts, meetingParts),
   };
 };

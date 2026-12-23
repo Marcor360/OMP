@@ -1,4 +1,5 @@
 import { meetingParts, readMeetingParts } from '../../shared/meeting-parts.js';
+import { ALWAYS_MONTHLY_LIMIT, readMonthlyLimits, type MonthlyLimits } from '../../shared/monthly-limits.js';
 import { participationRoles, presidesAt, readParticipation, type Participation } from '../../shared/participation.js';
 import {
   importGenders,
@@ -77,6 +78,7 @@ export const toImportRow = (profile: Profile): UserImportRow => {
   const privileges = readPrivileges(profile);
   const participation = readParticipation(profile.participation);
   const parts = readMeetingParts(profile.meetingParts) ?? [];
+  const limits = readMonthlyLimits(profile.monthlyLimits);
   return {
     status: profile.isActive === true ? 'active' : 'inactive',
     ...readNames(profile),
@@ -89,6 +91,8 @@ export const toImportRow = (profile: Profile): UserImportRow => {
     monthlyLimit: participation?.monthlyLimit ?? null,
     once: participation?.once === true,
     participation: participation ? importParticipations.filter((item) => participates(participation, item)) : [],
+    outgoingTalksLimit: limits?.outgoingTalks ?? ALWAYS_MONTHLY_LIMIT,
+    meetingPartsLimit: limits?.meetingParts ?? ALWAYS_MONTHLY_LIMIT,
     meetingParts: meetingParts.filter((part) => parts.includes(part)),
   };
 };
@@ -115,6 +119,11 @@ const toParticipation = (row: UserImportRow, current?: unknown): Participation |
   };
 };
 
+const toMonthlyLimits = (row: UserImportRow, includes: (field: 'outgoingTalksLimit' | 'meetingPartsLimit') => boolean): MonthlyLimits => ({
+  ...(includes('outgoingTalksLimit') ? { outgoingTalks: row.outgoingTalksLimit } : {}),
+  ...(includes('meetingPartsLimit') ? { meetingParts: row.meetingPartsLimit } : {}),
+});
+
 const toNames = (row: UserImportRow) => ({
   firstName: row.firstName,
   middleName: row.middleName,
@@ -125,6 +134,7 @@ const toNames = (row: UserImportRow) => ({
 /** Datos para createUserByAdmin, que vuelve a validarlos. */
 export const toCreateData = ({ row, password }: UserImportEntry, congregationId: string): Record<string, unknown> => {
   const participation = toParticipation(row);
+  const monthlyLimits = toMonthlyLimits(row, (field) => row[field] !== ALWAYS_MONTHLY_LIMIT);
   return {
     ...toNames(row),
     congregationId,
@@ -136,6 +146,7 @@ export const toCreateData = ({ row, password }: UserImportEntry, congregationId:
     privileges: toPrivileges(row),
     serviceAssignments: row.functions.map(splitFunction),
     ...(participation ? { participation } : {}),
+    ...(Object.keys(monthlyLimits).length > 0 ? { monthlyLimits } : {}),
     meetingParts: row.meetingParts,
   };
 };
@@ -143,6 +154,7 @@ export const toCreateData = ({ row, password }: UserImportEntry, congregationId:
 const NAME_FIELDS = ['firstName', 'middleName', 'lastName', 'secondLastName'];
 const PRIVILEGE_FIELDS = ['appointment', 'pioneer'];
 const PARTICIPATION_FIELDS = ['monthlyLimit', 'once', 'participation'];
+const LIMIT_FIELDS = ['outgoingTalksLimit', 'meetingPartsLimit'];
 
 /** Datos para updateUserByAdmin: solo los grupos que cambiaron. */
 export const toUpdateData = (row: UserImportRow, fields: UserImportField[], profile: Profile): Record<string, unknown> => {
@@ -156,6 +168,7 @@ export const toUpdateData = (row: UserImportRow, fields: UserImportField[], prof
     ...(changed(PRIVILEGE_FIELDS) ? { privileges: toPrivileges(row) } : {}),
     ...(changed(['functions']) ? { serviceAssignments: row.functions.map(splitFunction) } : {}),
     ...(changed(PARTICIPATION_FIELDS) ? { participation: toParticipation(row, profile.participation) } : {}),
+    ...(changed(LIMIT_FIELDS) ? { monthlyLimits: toMonthlyLimits(row, (field) => changed([field])) } : {}),
     ...(changed(['meetingParts']) ? { meetingParts: row.meetingParts } : {}),
   };
 };
