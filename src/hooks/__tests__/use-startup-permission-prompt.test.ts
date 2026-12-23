@@ -166,6 +166,24 @@ describe('useStartupPermissionPrompt', () => {
     unmountRenderer(renderer);
   });
 
+  it('stops prompting at startup after the first system rejection', async () => {
+    mockedGetStatus.mockResolvedValue('undetermined');
+    mockedRequestPermission.mockResolvedValue('undetermined');
+
+    const renderer = await mount();
+    await act(async () => {
+      getButtons().find((b) => b.style !== 'cancel')?.onPress?.();
+      await flush();
+    });
+
+    expect(mockAsyncStorage.setItem).toHaveBeenLastCalledWith(
+      expect.stringContaining('user-1'),
+      'exhausted'
+    );
+    expect(mockedRegisterToken).not.toHaveBeenCalled();
+    unmountRenderer(renderer);
+  });
+
   it('does not show an alert when status is denied and the flag is already exhausted', async () => {
     mockedGetStatus.mockResolvedValue('denied');
     mockAsyncStorage.getItem.mockResolvedValue('exhausted');
