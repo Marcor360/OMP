@@ -51,6 +51,7 @@ export const scheduledMonthlyTerritoryAssignmentsCleanup = onSchedule(
             await batch.commit();
             deleted += expired.length;
           } catch (error) {
+            failed += 1;
             logger.warn('[territories] monthly cleanup page skipped', { congregationId: congregationDoc.id, error });
           }
         }
