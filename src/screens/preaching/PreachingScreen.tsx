@@ -1,3 +1,5 @@
+import { accessibilityStateProps } from '@/src/lib/accessibility-state';
+import { capitalizeFirst } from '@/src/utils/capitalize-first';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   Platform,
@@ -192,7 +194,7 @@ export function PreachingScreen() {
         <View style={styles.heroText}>
           <ThemedText style={styles.heroTitle}>{t('fieldService.monthlyReport')}</ThemedText>
           <ThemedText style={styles.heroSubtitle}>
-            {getLocalizedMonthName(monthId, language)}
+            {capitalizeFirst(getLocalizedMonthName(monthId, language))}
           </ThemedText>
         </View>
       </View>
@@ -258,6 +260,7 @@ export function PreachingScreen() {
         style={styles.primaryButton}
         onPress={() => setModalVisible(true)}
         activeOpacity={0.85}
+        accessibilityRole="button"
       >
         <Ionicons name="send-outline" size={18} color={colors.onPrimary} />
         <ThemedText style={styles.primaryButtonText}>
@@ -380,9 +383,11 @@ function MonthButton({
       style={[styles.monthButton, active && styles.monthButtonActive]}
       onPress={onPress}
       activeOpacity={0.8}
+      accessibilityRole="button"
+      {...accessibilityStateProps({ selected: active })}
     >
       <ThemedText style={[styles.monthButtonText, active && styles.monthButtonTextActive]}>
-        {label}
+        {capitalizeFirst(label)}
       </ThemedText>
     </TouchableOpacity>
   );
@@ -463,7 +468,6 @@ const createStyles = (colors: AppColorSet) =>
       color: colors.textSecondary,
       fontSize: 12,
       fontWeight: '800',
-      textTransform: 'capitalize',
     },
     monthButtonTextActive: {
       color: colors.onPrimary,
@@ -477,7 +481,6 @@ const createStyles = (colors: AppColorSet) =>
       fontSize: 13,
       color: colors.textMuted,
       fontWeight: '600',
-      textTransform: 'capitalize',
     },
     statusCard: {
       backgroundColor: colors.surface,

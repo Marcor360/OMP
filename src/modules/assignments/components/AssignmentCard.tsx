@@ -12,6 +12,7 @@ import { type I18nContextType, useI18n } from '@/src/i18n/index';
 
 interface AssignmentCardProps {
   assignment: Assignment;
+  congregationName: string;
   onPress: () => void;
 }
 
@@ -66,7 +67,7 @@ const isEffectivelyOverdue = (assignment: Assignment): boolean => {
   return expiresAt.getTime() < Date.now();
 };
 
-function AssignmentCardBase({ assignment, onPress }: AssignmentCardProps) {
+function AssignmentCardBase({ assignment, congregationName, onPress }: AssignmentCardProps) {
   const colors = useAppColors();
   const styles = createStyles(colors);
   const i18n = useI18n();
@@ -94,6 +95,7 @@ function AssignmentCardBase({ assignment, onPress }: AssignmentCardProps) {
       style={[styles.card, { borderColor: accent + '55' }]}
       onPress={onPress}
       activeOpacity={0.88}
+      accessibilityRole="button"
     >
       <View style={[styles.accentBar, { backgroundColor: accent }]} />
 
@@ -122,7 +124,7 @@ function AssignmentCardBase({ assignment, onPress }: AssignmentCardProps) {
         <View style={styles.metaRow}>
           <Ionicons name="business-outline" size={14} color={colors.textMuted} />
           <ThemedText style={styles.metaText} numberOfLines={1}>
-            {assignment.congregationId}
+            {congregationName}
           </ThemedText>
         </View>
 

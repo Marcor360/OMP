@@ -9,6 +9,8 @@
  * - Domingo NO puede habilitarse en esta versión
  */
 
+import { accessibilityStateProps } from '@/src/lib/accessibility-state';
+import { capitalizeFirst } from '@/src/utils/capitalize-first';
 import React, { useCallback, useState } from 'react';
 import {
   KeyboardAvoidingView,
@@ -164,6 +166,7 @@ export function FieldServiceDayModal({
 
   return (
     <Modal
+      accessibilityLabel={dayLabel}
       visible={visible}
       transparent
       animationType="slide"
@@ -189,20 +192,21 @@ export function FieldServiceDayModal({
               <Ionicons name="time-outline" size={20} color={colors.primary} />
             </View>
             <View style={styles.headerText}>
-              <Text style={styles.modalTitle}>
+              <Text style={styles.modalTitle} accessibilityRole="header">
                 {hasExisting
                   ? saveMode === 'add'
                     ? t('fieldService.modalAddHours')
                     : t('fieldService.modalEditHours')
                   : t('fieldService.modalAddRecord')}
               </Text>
-              <Text style={styles.modalDateLabel}>{dayLabel}</Text>
+              <Text style={styles.modalDateLabel}>{capitalizeFirst(dayLabel)}</Text>
             </View>
             <TouchableOpacity
               onPress={handleClose}
               style={styles.closeBtn}
               accessibilityLabel={t('common.close')}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              accessibilityRole="button"
             >
               <Ionicons name="close" size={22} color={colors.textMuted} />
             </TouchableOpacity>
@@ -242,7 +246,7 @@ export function FieldServiceDayModal({
                       ]}
                       onPress={() => handleModeChange('add')}
                       accessibilityRole="button"
-                      accessibilityState={{ selected: saveMode === 'add' }}
+                      {...accessibilityStateProps({ selected: saveMode === 'add' })}
                     >
                       <Text
                         style={[
@@ -263,7 +267,7 @@ export function FieldServiceDayModal({
                       ]}
                       onPress={() => handleModeChange('replace')}
                       accessibilityRole="button"
-                      accessibilityState={{ selected: saveMode === 'replace' }}
+                      {...accessibilityStateProps({ selected: saveMode === 'replace' })}
                     >
                       <Text
                         style={[
@@ -372,16 +376,17 @@ export function FieldServiceDayModal({
                     accessibilityLabel={
                       t(showDeleteConfirm ? 'fieldService.a11y.confirmDelete' : 'fieldService.a11y.deleteDay')
                     }
+                    accessibilityRole="button"
                   >
                     <Ionicons
                       name={showDeleteConfirm ? 'trash' : 'trash-outline'}
                       size={16}
-                      color={showDeleteConfirm ? '#fff' : colors.error}
+                      color={showDeleteConfirm ? colors.onPrimary : colors.error}
                     />
                     <Text
                       style={[
                         styles.deleteBtnText,
-                        { color: showDeleteConfirm ? '#fff' : colors.error },
+                        { color: showDeleteConfirm ? colors.onPrimary : colors.error },
                       ]}
                     >
                       {showDeleteConfirm ? t('fieldService.modalConfirmDelete') : t('fieldService.modalDelete')}
@@ -393,6 +398,7 @@ export function FieldServiceDayModal({
                   style={[styles.saveBtn, { backgroundColor: colors.primary, flex: 1 }]}
                   onPress={handleSave}
                   accessibilityLabel={t('fieldService.a11y.saveHours')}
+                  accessibilityRole="button"
                 >
                   <Ionicons name="checkmark" size={18} color={colors.onPrimary} />
                   <Text style={styles.saveBtnText}>
@@ -478,7 +484,6 @@ const createStyles = (colors: ReturnType<typeof useAppColors>, bottomInset: numb
       fontSize: 13,
       color: colors.textMuted,
       marginTop: 2,
-      textTransform: 'capitalize',
     },
     closeBtn: {
       padding: 4,

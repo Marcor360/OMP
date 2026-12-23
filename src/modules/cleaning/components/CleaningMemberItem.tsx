@@ -8,6 +8,7 @@ import {
 } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
+import { accessibilityStateProps } from '@/src/lib/accessibility-state';
 import { useAppColors } from '@/src/styles';
 import { useI18n } from '@/src/i18n/index';
 
@@ -115,7 +116,7 @@ export function CleaningMemberItem({
             disabled={disabled}
             accessibilityRole="button"
             accessibilityLabel={t('cleaning.removeMemberA11y', { name: displayName })}
-            accessibilityState={{ disabled }}
+            {...accessibilityStateProps({ disabled })}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           >
             {removing ? (

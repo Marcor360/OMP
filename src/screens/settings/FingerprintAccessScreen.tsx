@@ -2,6 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useCallback, useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 
+import { accessibilityStateProps } from '@/src/lib/accessibility-state';
 import { AuthButton } from '@/src/components/auth/AuthButton';
 import { AuthTextField } from '@/src/components/auth/AuthTextField';
 import { ErrorState } from '@/src/components/common/ErrorState';
@@ -173,7 +174,7 @@ export function FingerprintAccessScreen() {
                       disabled={removingId !== null}
                       accessibilityRole="button"
                       accessibilityLabel={t('settings.fingerprint.removeDevice', { name })}
-                      accessibilityState={{ disabled: removingId !== null, busy: removingId === passkey.id }}
+                      {...accessibilityStateProps({ disabled: removingId !== null, busy: removingId === passkey.id })}
                     >
                       <ThemedText style={styles.removeText}>{t('settings.fingerprint.remove')}</ThemedText>
                     </TouchableOpacity>

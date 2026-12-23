@@ -12,6 +12,7 @@ import {
 import { useRouter } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { accessibilityStateProps } from '@/src/lib/accessibility-state';
 import { useI18n } from '@/src/i18n/index';
 
 import { useAppColors } from '@/src/styles';
@@ -491,7 +492,7 @@ export function CleaningGroupDetailScreen({ groupId }: CleaningGroupDetailScreen
                   disabled={addingMembers || removingUid !== null}
                   accessibilityRole="button"
                   accessibilityLabel={t('cleaning.addMembersModalTitle')}
-                  accessibilityState={{ disabled: addingMembers || removingUid !== null }}
+                  {...accessibilityStateProps({ disabled: addingMembers || removingUid !== null })}
                 >
                   <Ionicons name="person-add-outline" size={16} color={colors.primary} />
                   <Text style={styles.addMembersText}>{t('cleaning.addMembers')}</Text>
@@ -550,9 +551,9 @@ export function CleaningGroupDetailScreen({ groupId }: CleaningGroupDetailScreen
                 disabled={deletingGroup || !group.isActive || removingUid !== null}
                 accessibilityRole="button"
                 accessibilityLabel={t('cleaning.deactivateGroup')}
-                accessibilityState={{
+                {...accessibilityStateProps({
                   disabled: deletingGroup || !group.isActive || removingUid !== null,
-                }}
+                })}
               >
                 {deletingGroup ? (
                   <ActivityIndicator color={colors.error} size="small" />

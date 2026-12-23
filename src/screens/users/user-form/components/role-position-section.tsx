@@ -1,5 +1,6 @@
 import { TextInput, TouchableOpacity, View } from 'react-native';
 
+import { accessibilityStateProps } from '@/src/lib/accessibility-state';
 import { ThemedText } from '@/src/components/themed-text';
 import { useI18n } from '@/src/i18n/index';
 import { useAppColors } from '@/src/styles';
@@ -44,6 +45,8 @@ export function RolePositionSection({
                 }}
                 activeOpacity={0.8}
                 disabled={disabled}
+                accessibilityRole="button"
+                {...accessibilityStateProps({ selected: state.role === item })}
               >
                 <ThemedText
                   style={[
@@ -74,6 +77,8 @@ export function RolePositionSection({
               onPress={() => actions.setGender(item)}
               activeOpacity={0.8}
               disabled={!state.canEdit}
+              accessibilityRole="button"
+              {...accessibilityStateProps({ selected: state.gender === item })}
             >
               <ThemedText style={[styles.roleChipText, state.gender === item && styles.roleChipTextActive]}>
                 {t(item === 'masculino' ? 'users.gender.male' : 'users.gender.female')}
@@ -92,6 +97,7 @@ export function RolePositionSection({
           placeholderTextColor={colors.textDisabled}
           keyboardType="phone-pad"
           editable={state.canEdit}
+          accessibilityLabel={t('users.form.phone')}
         />
       </Field>
     </>

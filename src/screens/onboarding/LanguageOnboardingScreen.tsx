@@ -37,7 +37,7 @@ export function LanguageOnboardingScreen() {
     <ScreenContainer>
       <View style={styles.container}>
         <View style={styles.header}>
-          <ThemedText type="title">{t('language.onboarding.title')}</ThemedText>
+          <ThemedText type="title" heading={1}>{t('language.onboarding.title')}</ThemedText>
           <ThemedText style={styles.description}>
             {t('language.onboarding.subtitle')}
           </ThemedText>
@@ -60,6 +60,7 @@ export function LanguageOnboardingScreen() {
                 onPress={() => handleSelectLanguage(option.code)}
                 activeOpacity={0.75}
                 disabled={saving}
+                accessibilityRole="button"
               >
                 <View style={styles.optionLeft}>
                   <View
@@ -103,6 +104,7 @@ export function LanguageOnboardingScreen() {
           onPress={handleContinue}
           disabled={saving}
           activeOpacity={0.8}
+          accessibilityRole="button"
         >
           {saving ? (
             <ActivityIndicator color={colors.onPrimary} />

@@ -1,6 +1,7 @@
 import React from 'react';
 import { StyleSheet, TouchableOpacity, View } from 'react-native';
 
+import { accessibilityStateProps } from '@/src/lib/accessibility-state';
 import { ThemedText } from '@/src/components/themed-text';
 import { AssignmentTab } from '@/src/modules/assignments/types/assignment.types';
 import { type AppColors as AppColorSet, useAppColors } from '@/src/styles';
@@ -35,6 +36,8 @@ export function AssignmentTabs({ activeTab, onChange }: AssignmentTabsProps) {
             style={[styles.tab, isActive && styles.tabActive]}
             onPress={() => onChange(tab)}
             activeOpacity={0.85}
+            accessibilityRole="button"
+            {...accessibilityStateProps({ selected: isActive })}
           >
             <ThemedText style={[styles.tabText, isActive && styles.tabTextActive]}>
               {t(`assignments.categories.${tab}`)}

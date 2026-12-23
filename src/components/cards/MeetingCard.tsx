@@ -53,6 +53,7 @@ export function MeetingCard({ meeting, onPress, muted = false }: MeetingCardProp
       style={[styles.card, muted && styles.cardMuted]}
       onPress={handlePress}
       activeOpacity={0.8}
+      accessibilityRole="button"
     >
       <View style={styles.row}>
         <View style={[styles.typeIcon, { backgroundColor: (muted ? colors.textMuted : colors.primary) + '22' }]}>

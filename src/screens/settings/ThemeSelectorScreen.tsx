@@ -55,6 +55,7 @@ export function ThemeSelectorScreen() {
                 ]}
                 onPress={() => handleSelectTheme(option.mode)}
                 activeOpacity={0.7}
+                accessibilityRole="button"
               >
                 <View style={styles.optionLeft}>
                   <View

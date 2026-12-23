@@ -13,6 +13,7 @@ import {
 import { useRouter } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { accessibilityStateProps } from '@/src/lib/accessibility-state';
 import { useTourTarget } from '@/src/features/guided-tour/hooks/use-tour-target';
 import { useI18n } from '@/src/i18n/index';
 
@@ -344,7 +345,7 @@ export function CleaningDashboardScreen() {
               ]}
               onPress={() => setFilter(opt.value)}
               accessibilityRole="radio"
-              accessibilityState={{ selected: active }}
+              {...accessibilityStateProps({ checked: active })}
             >
               <Text
                 style={[

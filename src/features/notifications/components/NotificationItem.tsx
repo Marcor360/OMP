@@ -59,6 +59,7 @@ function NotificationItemBase({ notification, onPress }: NotificationItemProps) 
       ]}
       activeOpacity={0.85}
       onPress={() => onPress?.(notification)}
+      accessibilityRole="button"
     >
       <View style={[styles.iconWrap, { backgroundColor: accent + '16' }]}>
         <Ionicons

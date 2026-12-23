@@ -2,6 +2,7 @@ import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
+import { accessibilityStateProps } from '@/src/lib/accessibility-state';
 import { useAppColors } from '@/src/styles';
 import { useI18n } from '@/src/i18n/index';
 import {
@@ -125,7 +126,7 @@ export function CleaningUserSelectItem({
         disabled={!isSelectable}
         activeOpacity={0.7}
         accessibilityRole={isSelectable ? 'checkbox' : 'text'}
-        accessibilityState={isSelectable ? { checked: selected } : { disabled: true }}
+        {...accessibilityStateProps(isSelectable ? { checked: selected } : { disabled: true })}
         accessibilityLabel={`${user.displayName} - ${subtitle}`}
       >
         <View style={styles.avatar}>

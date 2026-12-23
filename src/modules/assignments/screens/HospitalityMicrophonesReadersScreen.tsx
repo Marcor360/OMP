@@ -152,7 +152,7 @@ function PublishedScheduleView({ scheduleId }: { scheduleId?: string }) {
                 <View style={styles.section}>
                   <View style={styles.sectionHeader}>
                     <Ionicons name="person-circle-outline" size={20} color={colors.primary} />
-                    <ThemedText style={styles.sectionTitle}>{t('hospitality.myAssignments')}</ThemedText>
+                    <ThemedText style={styles.sectionTitle} heading={2}>{t('hospitality.myAssignments')}</ThemedText>
                   </View>
                   <View style={styles.myGrid}>
                     {myAssignments.map((item) => (
@@ -167,7 +167,7 @@ function PublishedScheduleView({ scheduleId }: { scheduleId?: string }) {
               ) : null}
 
               <View style={styles.section}>
-                <ThemedText style={styles.sectionTitle}>{t('hospitality.fullPublishedList')}</ThemedText>
+                <ThemedText style={styles.sectionTitle} heading={2}>{t('hospitality.fullPublishedList')}</ThemedText>
                 <View style={[styles.weekGrid, width >= 760 && styles.weekGridDesktop]}>
                   {weeks.map((week) => (
                     <View key={week.key} style={[styles.weekCard, width >= 760 && styles.weekCardDesktop]}>

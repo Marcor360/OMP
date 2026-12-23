@@ -76,6 +76,7 @@ export function AssignmentSummaryCards({
             ]}
             onPress={() => onSelect(category)}
             activeOpacity={0.9}
+            accessibilityRole="button"
           >
             <View style={[styles.iconWrap, { backgroundColor: accent + '18' }]}>
               <Ionicons name={CATEGORY_ICON[category]} size={16} color={accent} />

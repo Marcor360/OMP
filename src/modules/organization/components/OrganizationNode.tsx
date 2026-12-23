@@ -5,6 +5,7 @@ import { ThemedText } from '@/src/components/themed-text';
 import { UserIcon } from '@/src/modules/organization/components/UserIcon';
 import type { OrganizationTreeNode } from '@/src/modules/organization/types/organization.types';
 import { type AppColors as AppColorSet, useAppColors } from '@/src/styles';
+import { interpolate } from '@/src/i18n/interpolate';
 import { useOptionalI18n } from '@/src/i18n';
 
 type OrganizationNodeProps = {
@@ -61,6 +62,8 @@ export function OrganizationNode({
             style={styles.editButton}
             onPress={() => onEdit?.(node)}
             activeOpacity={0.8}
+            accessibilityRole="button"
+            accessibilityLabel={interpolate(t('common.editItemA11y'), { name: node.displayName })}
           >
             <Ionicons name="create-outline" size={16} color={colors.primary} />
           </TouchableOpacity>

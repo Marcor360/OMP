@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { StyleSheet, TouchableOpacity } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
+import { accessibilityStateProps } from '@/src/lib/accessibility-state';
 import { ThemedText } from '@/src/components/themed-text';
 import { useI18n } from '@/src/i18n/index';
 import { UserPickerModal } from '@/src/modules/assignments/components/UserPickerModal';
@@ -59,7 +60,7 @@ export function UserSelectField({
         activeOpacity={0.8}
         accessibilityRole="button"
         accessibilityLabel={`${title}: ${currentName || placeholder}`}
-        accessibilityState={{ disabled: Boolean(disabled), expanded: open }}
+        {...accessibilityStateProps({ disabled: Boolean(disabled), expanded: open })}
       >
         <ThemedText style={currentName ? styles.value : styles.placeholder} numberOfLines={1}>
           {currentName || placeholder}

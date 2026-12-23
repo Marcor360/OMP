@@ -1,3 +1,5 @@
+import { accessibilityStateProps } from '@/src/lib/accessibility-state';
+import { capitalizeFirst } from '@/src/utils/capitalize-first';
 import React, { useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -122,6 +124,7 @@ export function PreachingReportModal({
 
   return (
     <Modal
+      accessibilityLabel={t('preachingReport.modalTitle')}
       visible={visible}
       transparent
       animationType="fade"
@@ -132,8 +135,8 @@ export function PreachingReportModal({
         <View style={styles.modal}>
           <View style={styles.header}>
             <View>
-              <ThemedText style={styles.title}>{t('preachingReport.modalTitle')}</ThemedText>
-              <ThemedText style={styles.subtitle}>{monthName}</ThemedText>
+              <ThemedText style={styles.title} accessibilityRole="header">{t('preachingReport.modalTitle')}</ThemedText>
+              <ThemedText style={styles.subtitle}>{capitalizeFirst(monthName)}</ThemedText>
             </View>
             <TouchableOpacity
               style={styles.iconButton}
@@ -158,7 +161,7 @@ export function PreachingReportModal({
             onPress={() => setParticipated((value) => !value)}
             activeOpacity={0.8}
             accessibilityRole="checkbox"
-            accessibilityState={{ checked: participated }}
+            {...accessibilityStateProps({ checked: participated })}
             accessibilityLabel={t('preachingReport.participated')}
           >
             <View style={[styles.checkbox, participated && styles.checkboxChecked]}>
@@ -179,6 +182,7 @@ export function PreachingReportModal({
               keyboardType="number-pad"
               placeholder="0"
               placeholderTextColor={colors.textDisabled}
+              accessibilityLabel={t('preachingReport.bibleStudies')}
             />
           </Field>
 
@@ -190,6 +194,7 @@ export function PreachingReportModal({
               keyboardType="number-pad"
               placeholder="0"
               placeholderTextColor={colors.textDisabled}
+              accessibilityLabel={t('preachingReport.returnVisits')}
             />
           </Field>
 
@@ -202,6 +207,7 @@ export function PreachingReportModal({
               placeholderTextColor={colors.textDisabled}
               multiline
               maxLength={500}
+              accessibilityLabel={t('preachingReport.comments')}
             />
           </Field>
 
@@ -214,6 +220,7 @@ export function PreachingReportModal({
                 keyboardType="decimal-pad"
                 placeholder="0"
                 placeholderTextColor={colors.textDisabled}
+                accessibilityLabel={t('preachingReport.totalHours')}
               />
               {typeof suggestedMinutes === 'number' && suggestedMinutes > 0 ? (
                 <View style={styles.suggestionRow}>
@@ -228,6 +235,7 @@ export function PreachingReportModal({
                     onPress={() =>
                       setHours(String(Math.round((suggestedMinutes / 60) * 100) / 100))
                     }
+                    accessibilityRole="button"
                   >
                     <ThemedText style={styles.useSuggestionText}>
                       {t('fieldService.useSuggestedHours')}
@@ -245,6 +253,7 @@ export function PreachingReportModal({
             onPress={handleSubmit}
             disabled={saving}
             activeOpacity={0.85}
+            accessibilityRole="button"
           >
             {saving ? (
               <ActivityIndicator color={colors.onPrimary} />
@@ -308,7 +317,6 @@ const createStyles = (colors: AppColorSet) =>
     subtitle: {
       fontSize: 13,
       color: colors.textMuted,
-      textTransform: 'capitalize',
       marginTop: 2,
     },
     iconButton: {

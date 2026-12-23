@@ -48,7 +48,7 @@ export function CongregationBlockedScreen({ access }: CongregationBlockedScreenP
         <Ionicons name="business-outline" size={46} color={colors.error} />
       </View>
 
-      <ThemedText style={styles.title}>{t('errors.congregationBlocked.title')}</ThemedText>
+      <ThemedText style={styles.title} heading={1}>{t('errors.congregationBlocked.title')}</ThemedText>
 
       <View style={styles.details}>
         <InfoLine label={t('errors.congregationBlocked.labelCongregation')} value={access.congregationName} />
@@ -71,7 +71,7 @@ export function CongregationBlockedScreen({ access }: CongregationBlockedScreenP
         </View>
       ) : null}
 
-      <TouchableOpacity style={styles.button} onPress={logout} activeOpacity={0.85}>
+      <TouchableOpacity style={styles.button} onPress={logout} activeOpacity={0.85} accessibilityRole="button">
         <Ionicons name="log-out-outline" size={18} color={colors.onPrimary} />
         <ThemedText style={styles.buttonText}>{t('errors.congregationBlocked.logout')}</ThemedText>
       </TouchableOpacity>

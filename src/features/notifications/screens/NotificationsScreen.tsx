@@ -143,7 +143,7 @@ export function NotificationsScreen() {
         stackActionsBelow={360}
         actions={
           unreadCount > 0 ? (
-            <TouchableOpacity style={styles.markAllButton} onPress={onMarkAll} activeOpacity={0.8}>
+            <TouchableOpacity style={styles.markAllButton} onPress={onMarkAll} activeOpacity={0.8} accessibilityRole="button">
               <Ionicons name="checkmark-done-outline" size={14} color={colors.primary} />
               <ThemedText style={styles.markAllText}>{t('notifications.markAll')}</ThemedText>
             </TouchableOpacity>
@@ -161,7 +161,7 @@ export function NotificationsScreen() {
         )}
         renderSectionHeader={({ section }) => (
           <View style={styles.sectionHeader}>
-            <ThemedText style={styles.sectionTitle}>{t(section.titleKey)}</ThemedText>
+            <ThemedText style={styles.sectionTitle} heading={2}>{t(section.titleKey)}</ThemedText>
           </View>
         )}
         contentContainerStyle={styles.listContent}
@@ -178,7 +178,8 @@ export function NotificationsScreen() {
                     activeOpacity={0.8}
                     accessibilityRole="tab"
                     accessibilityState={{ selected }}
-                    accessibilityLabel={t(item.labelKey)}
+                    aria-selected={selected}
+                    accessibilityLabel={`${t(item.labelKey)}: ${filterCounts[item.key]}`}
                   >
                     <ThemedText
                       style={[styles.filterLabel, selected && styles.filterLabelSelected]}

@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState, type ReactNode } from 'react';
 import { Modal, Platform, Pressable, ScrollView, StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
 
+import { accessibilityStateProps } from '@/src/lib/accessibility-state';
 import { DatePickerModal } from '@/src/components/forms/DatePickerModal';
 import { ThemedText } from '@/src/components/themed-text';
 import {
@@ -30,7 +31,7 @@ export function EventButton({ label, accessibilityLabel, onPress, disabled, sele
   return (
     <Pressable
       {...webToggle}
-      accessibilityRole="button" accessibilityLabel={accessibilityLabel} accessibilityState={{ disabled, selected }} onPress={onPress} disabled={disabled}
+      accessibilityRole="button" accessibilityLabel={accessibilityLabel} {...accessibilityStateProps({ disabled, selected })} onPress={onPress} disabled={disabled}
       style={({ pressed }) => [eventFieldStyles.input, {
         borderColor: selected || primary ? colors.primary : colors.border,
         backgroundColor: primary ? colors.primary : selected ? colors.primary + '18' : colors.surface,
@@ -103,10 +104,10 @@ export function PeoplePicker({ title, value, max, source, onClose, onChange }: {
   const searchKey = (text: string) => text.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
   const visiblePeople = source.people.filter((person) => searchKey(person.name).includes(searchKey(search)));
   return (
-    <Modal visible transparent animationType="fade" onRequestClose={onClose}>
+    <Modal accessibilityLabel={title} visible transparent animationType="fade" onRequestClose={onClose}>
       <View style={[pickerStyles.overlay, { backgroundColor: '#0008' }]}>
         <View accessibilityViewIsModal style={[pickerStyles.panel, { backgroundColor: colors.surface }]}>
-          <ThemedText style={eventFieldStyles.title}>{title}</ThemedText>
+          <ThemedText style={eventFieldStyles.title} accessibilityRole="header">{title}</ThemedText>
           <ThemedText style={eventFieldStyles.message}>{t('events.selectedPeople', { count: value.length, max })}</ThemedText>
           <EventText label={t('events.searchPeople')} value={search} onChangeText={setSearch} />
           {source.status === 'error' && <EventButton label={t('events.retryPeople')} onPress={source.load} />}

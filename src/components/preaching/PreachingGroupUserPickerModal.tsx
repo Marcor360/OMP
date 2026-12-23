@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { accessibilityStateProps } from '@/src/lib/accessibility-state';
 import { SearchField } from '@/src/components/forms/SearchField';
 import { useI18n } from '@/src/i18n/index';
 import { type AppColors as AppColorSet, useAppColors } from '@/src/styles';
@@ -167,6 +168,7 @@ export function PreachingGroupUserPickerModal({
 
   return (
     <Modal
+      accessibilityLabel={title}
       visible={visible}
       animationType="slide"
       transparent
@@ -182,7 +184,7 @@ export function PreachingGroupUserPickerModal({
           <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 12) }]}>
             <View style={styles.handle} />
             <View style={styles.header}>
-              <Text style={styles.title}>{title}</Text>
+              <Text style={styles.title} accessibilityRole="header">{title}</Text>
               <TouchableOpacity
                 style={styles.closeButton}
                 onPress={closePicker}
@@ -217,7 +219,7 @@ export function PreachingGroupUserPickerModal({
                     disabled={disabled}
                     onPress={() => toggleUser(item.user.uid)}
                     accessibilityRole={multiple ? 'checkbox' : 'radio'}
-                    accessibilityState={{ checked: item.selected, disabled }}
+                    {...accessibilityStateProps({ checked: item.selected, disabled })}
                     accessibilityLabel={`${item.user.displayName}. ${presentation.label}`}
                   >
                     <View style={[styles.avatar, { backgroundColor: `${presentation.color}20` }]}>
@@ -269,7 +271,7 @@ export function PreachingGroupUserPickerModal({
             />
 
             <View style={styles.footer}>
-              <TouchableOpacity style={styles.cancelButton} onPress={closePicker}>
+              <TouchableOpacity style={styles.cancelButton} onPress={closePicker} accessibilityRole="button">
                 <Text style={styles.cancelText}>{t('common.cancel')}</Text>
               </TouchableOpacity>
               <TouchableOpacity

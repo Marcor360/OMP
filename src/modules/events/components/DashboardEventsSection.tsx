@@ -73,12 +73,13 @@ export function DashboardEventsSection({
   return (
     <View {...eventsTarget} style={styles.section}>
       <View style={styles.sectionHeader}>
-        <ThemedText style={styles.sectionTitle}>{t('events.title')}</ThemedText>
+        <ThemedText style={styles.sectionTitle} heading={2}>{t('events.title')}</ThemedText>
         {canManage ? (
           <TouchableOpacity
             style={styles.addButton}
             onPress={() => router.push('/(protected)/events/create')}
             activeOpacity={0.8}
+            accessibilityRole="button"
           >
             <Ionicons name="add" size={16} color={colors.onPrimary} />
             <ThemedText style={styles.addButtonText}>{t('events.new')}</ThemedText>
@@ -118,6 +119,7 @@ export function DashboardEventsSection({
               key={event.id}
               activeOpacity={0.85}
               onPress={() => router.push(eventDetailHref(event.id))}
+              accessibilityRole={canManage ? undefined : 'button'}
             >
               <EventCard
                 event={event}
