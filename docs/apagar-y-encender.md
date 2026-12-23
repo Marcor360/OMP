@@ -23,6 +23,10 @@ Stripe sigue cobrando aunque OMP esté apagado. Con OMP todavía encendido, en [
 
 Las facturas creadas antes de la pausa se siguen intentando cobrar: anúlalas si no quieres cobrarlas. Stripe reintenta los avisos al webhook hasta tres días; lo que ocurra después no llega solo a OMP.
 
+## Antes de apagar: publicación automática del panel
+
+Cada fusión en `main` de `repo-admin-omp` que cambia `admin-web/` vuelve a publicar el panel, aunque esté apagado. Para evitarlo, abre [Admin web](https://github.com/Marcor360/repo-admin-omp/actions/workflows/admin-web-validate.yml) en GitHub y elige ⋯, «Disable workflow». Mientras esté desactivado tampoco se ejecutan las pruebas del panel.
+
 ## Plan gratuito
 
 ```bash
@@ -41,8 +45,6 @@ El respaldo contiene datos personales y contraseñas cifradas: guárdalo en un l
 | Secret Manager, Artifact Registry, tareas programadas | Google no garantiza que se conserven. |
 
 Google advierte que [algunos recursos pueden eliminarse sin recuperación](https://docs.cloud.google.com/billing/docs/how-to/modify-project) mientras no haya facturación. El código está en GitHub y los secretos se pueden volver a crear desde Stripe. Más detalle: [planes de Firebase](https://firebase.google.com/docs/projects/billing/firebase-pricing-plans).
-
-Mientras esté apagado, no fusiones cambios en el panel: su publicación automática fallará en Spark.
 
 ## Volver a encender
 
@@ -65,7 +67,7 @@ Después de `plan-gratis`:
 3. Comprueba que `estado` muestra `omp-admin-portal`. Si no aparece, hay que volver a crear el panel.
 4. `bash scripts/interruptor.sh encender` enciende todo.
 
-Al final, reanuda el cobro en Stripe y comprueba en [Webhooks](https://dashboard.stripe.com/webhooks) que el de OMP está activo.
+Al final, vuelve a activar «Admin web» en GitHub («Enable workflow»), reanuda el cobro en Stripe y comprueba en [Webhooks](https://dashboard.stripe.com/webhooks) que el de OMP está activo.
 
 ## Límites
 
