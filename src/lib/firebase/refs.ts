@@ -4,6 +4,7 @@ import { db } from '@/src/lib/firebase/app';
 
 export const usersCollectionRef = () => collection(db, 'users');
 export const userDocRef = (uid: string) => doc(db, 'users', uid);
+export const tourProgressDocRef = (uid: string) => doc(db, 'users', uid, 'learning', 'tours');
 export const eventsCollectionRef = () => collection(db, 'events');
 export const eventDocRef = (eventId: string) => doc(db, 'events', eventId);
 export const congregationDocRef = (congregationId: string) => doc(db, 'congregations', congregationId);

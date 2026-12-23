@@ -17,6 +17,8 @@ const DEVELOPER_MESSAGES = [
   /^Expo returned no push ticket$/,
   // App Check los captura: solo aparecen en el registro del SDK.
   /^App Check (token is not a JWT|token has no expiration|attestation timed out)$/,
+  // Lo captura el avance del recorrido: queda pendiente y se reintenta.
+  /^Tour sync timed out$/,
   /^Play Integrity is only available on Android$/,
 ];
 

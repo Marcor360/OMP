@@ -1,8 +1,12 @@
-import { View, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
+import { View, StyleSheet, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 
+import { TourScrollView } from '@/src/features/guided-tour/components/TourScrollView';
+import { useTourTarget } from '@/src/features/guided-tour/hooks/use-tour-target';
+import type { TourTargetId } from '@/src/features/guided-tour/model/tour-target-ids';
+import { LearningCenterCard } from '@/src/features/guided-tour/components/LearningCenterCard';
 import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
 import { getServiceAssignmentLabel } from '@/src/utils/users/user-labels';
 import { StatusBadge, useStatusColors } from '@/src/components/common/StatusBadge';
@@ -39,6 +43,8 @@ export function ProfileScreen() {
   const { logout } = useAuth();
   const router = useRouter();
   const colors = useAppColors();
+  const availabilityTarget = useTourTarget('profile.availability');
+  const logoutTarget = useTourTarget('profile.logout');
   const { roleColor, userStatusColor } = useStatusColors();
   const styles = createStyles(colors);
   const { t } = useI18n();
@@ -126,7 +132,7 @@ export function ProfileScreen() {
 
   return (
     <ScreenContainer scrollable={false}>
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <TourScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.avatarSection}>
           <View style={[styles.avatar, { backgroundColor: roleColor[appUser?.role ?? 'user'] + '33' }]}>
             <ThemedText style={[styles.initials, { color: roleColor[appUser?.role ?? 'user'] }]}>
@@ -143,7 +149,9 @@ export function ProfileScreen() {
           )}
         </View>
 
-        <ProfileSection title={t('profile.section.personal')}>
+        <LearningCenterCard />
+
+        <ProfileSection title={t('profile.section.personal')} tourTarget="profile.personal">
           <InfoRow icon="person-outline" label={t('profile.field.name')} value={appUser?.displayName ?? '--'} />
           <InfoRow icon="mail-outline" label={t('profile.field.email')} value={appUser?.email ?? '--'} />
           <InfoRow icon="call-outline" label={t('profile.field.phone')} value={appUser?.phone ?? '--'} />
@@ -151,7 +159,7 @@ export function ProfileScreen() {
           <InfoRow icon="pulse-outline" label={t('profile.field.status')} value={appUser ? t(statusKey[appUser.status]) : '--'} />
         </ProfileSection>
 
-        <ProfileSection title={t('profile.section.congregation')}>
+        <ProfileSection title={t('profile.section.congregation')} tourTarget="profile.congregation">
           <InfoRow icon="home-outline" label={t('profile.field.congregation')} value={congregationName} multiline />
           <InfoRow icon="business-outline" label={t('profile.field.congregationFunctions')} value={serviceAssignmentsLabel} multiline />
           <InfoRow icon="bookmark-outline" label={t('profile.field.mainFunction')} value={appUser?.department ?? '--'} multiline />
@@ -173,6 +181,7 @@ export function ProfileScreen() {
         </ProfileSection>
 
         <TouchableOpacity
+          {...availabilityTarget}
           style={[styles.card, styles.linkRow]}
           onPress={() => router.push('/(protected)/assignments/unavailability' as never)}
           activeOpacity={0.8}
@@ -186,11 +195,11 @@ export function ProfileScreen() {
           <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
         </TouchableOpacity>
 
-        <TouchableOpacity style={styles.logoutBtn} onPress={handleLogout} activeOpacity={0.8}>
+        <TouchableOpacity {...logoutTarget} style={styles.logoutBtn} onPress={handleLogout} activeOpacity={0.8}>
           <Ionicons name="log-out-outline" size={20} color={colors.error} />
           <ThemedText style={styles.logoutText}>{t('profile.logout.title')}</ThemedText>
         </TouchableOpacity>
-      </ScrollView>
+      </TourScrollView>
     </ScreenContainer>
   );
 }
@@ -222,16 +231,20 @@ function InfoRow({
 
 function ProfileSection({
   title,
+  tourTarget,
   children,
 }: {
   title: string;
+  tourTarget?: TourTargetId;
   children: React.ReactNode;
 }) {
   const colors = useAppColors();
   const styles = createStyles(colors);
 
+  const target = useTourTarget(tourTarget);
+
   return (
-    <View style={styles.section}>
+    <View {...target} style={styles.section}>
       <ThemedText style={styles.sectionTitle}>{title}</ThemedText>
       <View style={styles.card}>{children}</View>
     </View>

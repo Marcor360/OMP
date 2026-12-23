@@ -418,3 +418,18 @@
         ]);
     }
 
+    function validTourProgress(data) {
+      return hasOnlyKeys(data, ['schemaVersion', 'invitation', 'known', 'tours', 'updatedAt'])
+        && hasAllKeys(data, ['schemaVersion', 'invitation', 'known', 'tours', 'updatedAt'])
+        && data.schemaVersion == 1
+        && (data.invitation == null || (
+          data.invitation is map
+          && hasOnlyKeys(data.invitation, ['answer', 'at', 'count'])
+          && data.invitation.answer in ['accepted', 'later', 'never']
+        ))
+        && (data.known == null || (data.known is list && data.known.size() <= 100))
+        && data.tours is map
+        && data.tours.size() <= 100
+        && data.updatedAt == request.time;
+    }
+

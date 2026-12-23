@@ -14,6 +14,7 @@ import { ThemedText } from '@/src/components/themed-text';
 import { ThemedView } from '@/src/components/themed-view';
 import { useI18n } from '@/src/i18n/index';
 import { type AppColors as AppColorSet, useAppColors } from '@/src/styles';
+import { useBlockingModal } from '@/src/utils/ui/blocking-modals';
 
 const WELCOME_NOTICE_DISMISSED_KEY = 'omp_welcome_notice_dismissed_v1';
 
@@ -37,6 +38,8 @@ export function OmpWelcomeNotice() {
   );
   const [isVisible, setIsVisible] = useState(false);
   const [hasLoadedPreference, setHasLoadedPreference] = useState(false);
+
+  useBlockingModal(!hasLoadedPreference || isVisible);
 
   useEffect(() => {
     let isMounted = true;

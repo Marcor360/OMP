@@ -1,8 +1,9 @@
+import { TourScrollView } from '@/src/features/guided-tour/components/TourScrollView';
 import { useUser } from '@/src/context/user-context';
 import { useMemo, useState } from 'react';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { ScrollView, StyleSheet, TouchableOpacity, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, TouchableOpacity, useWindowDimensions, View } from 'react-native';
 
 import { EmptyState } from '@/src/components/common/EmptyState';
 import { ErrorState } from '@/src/components/common/ErrorState';
@@ -60,7 +61,7 @@ function PlannerScreen() {
   return (
     <ScreenContainer scrollable={false} padded={false}>
       <PageHeader title={t('hospitality.scheduleTitle')} subtitle={t('hospitality.scheduleSubtitle')} showBack />
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
+      <TourScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
         <View style={styles.content}>
           <HospitalityScheduleSetup
             title={setup.title}
@@ -210,7 +211,7 @@ function PlannerScreen() {
             </View>
           )}
         </View>
-      </ScrollView>
+      </TourScrollView>
 
       <HospitalityScheduleFooter
         complete={progress.completeMeetings}

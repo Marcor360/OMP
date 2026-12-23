@@ -4,13 +4,13 @@ import {
   Platform,
   type KeyboardAvoidingViewProps,
   View,
-  ScrollView,
   StyleSheet,
   RefreshControl,
   type ViewStyle,
   useWindowDimensions,
 } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
+import { TourScrollView } from '@/src/features/guided-tour/components/TourScrollView';
 import { type AppColors as AppColorSet, useAppColors } from '@/src/styles';
 
 interface ScreenContainerProps {
@@ -56,7 +56,7 @@ export function ScreenContainer({
   );
 
   const content = scrollable ? (
-    <ScrollView
+    <TourScrollView
       style={styles.scroll}
       contentContainerStyle={styles.scrollContent}
       showsVerticalScrollIndicator={false}
@@ -74,7 +74,7 @@ export function ScreenContainer({
       }
     >
       {inner}
-    </ScrollView>
+    </TourScrollView>
   ) : (
     inner
   );

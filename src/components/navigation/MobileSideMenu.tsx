@@ -15,6 +15,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useTourTarget } from '@/src/features/guided-tour/hooks/use-tour-target';
 import { useI18n } from '@/src/i18n/index';
 import { type AppColors as AppColorSet, useAppColors } from '@/src/styles';
 
@@ -64,6 +65,7 @@ export function MobileSideMenu({ visibleTabs }: MobileSideMenuProps) {
   const pathname = usePathname();
   const { t } = useI18n();
   const colors = useAppColors();
+  const menuTarget = useTourTarget('nav.menu');
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const [isOpen, setIsOpen] = useState(false);
@@ -125,6 +127,7 @@ export function MobileSideMenu({ visibleTabs }: MobileSideMenuProps) {
     <>
       <View style={styles.topBar}>
         <TouchableOpacity
+          {...menuTarget}
           accessibilityRole="button"
           accessibilityLabel={t('navigation.openMenu')}
           accessibilityState={{ expanded: isOpen }}

@@ -2,6 +2,8 @@ import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { TextInput, TouchableOpacity, View } from 'react-native';
 
+import { useTourTarget } from '@/src/features/guided-tour/hooks/use-tour-target';
+import type { TourTargetId } from '@/src/features/guided-tour/model/tour-target-ids';
 import { ThemedText } from '@/src/components/themed-text';
 import { useAppColors } from '@/src/styles';
 import {
@@ -11,17 +13,21 @@ import {
 export function Field({
   label,
   error,
+  tourTarget,
   children,
 }: {
   label: string;
   error?: string;
+  tourTarget?: TourTargetId;
   children: React.ReactNode;
 }) {
   const colors = useAppColors();
   const styles = createUserFormStyles(colors);
 
+  const target = useTourTarget(tourTarget);
+
   return (
-    <View style={styles.fieldWrap}>
+    <View {...target} style={styles.fieldWrap}>
       <ThemedText style={styles.label}>{label}</ThemedText>
       {children}
       {error ? <ThemedText style={styles.errorText}>{error}</ThemedText> : null}

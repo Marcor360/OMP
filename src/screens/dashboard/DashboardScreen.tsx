@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Platform, View, StyleSheet, TouchableOpacity, useWindowDimensions } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { useTourTarget } from '@/src/features/guided-tour/hooks/use-tour-target';
 import { useI18n } from '@/src/i18n/index';
 
 import { AssignmentCard } from '@/src/components/cards/AssignmentCard';
@@ -72,6 +73,10 @@ function DashboardContent() {
     profileError,
   } = useUser();
   const colors = useAppColors();
+  const greetingTarget = useTourTarget('home.greeting');
+  const notificationsTarget = useTourTarget('home.notifications');
+  const meetingsTarget = useTourTarget('home.meetings');
+  const workspaceTarget = useTourTarget('home.workspace');
   const isCompact = width < 520;
   const isDesktop = Platform.OS === 'web' && width >= 1024;
   const styles = createStyles(colors, isCompact, isDesktop);
@@ -251,7 +256,7 @@ function DashboardContent() {
   return (
     <ScreenContainer refreshing={refreshing} onRefresh={onRefresh}>
       <View style={styles.greeting}>
-        <View style={styles.greetingMain}>
+        <View {...greetingTarget} style={styles.greetingMain}>
           <ThemedText style={styles.greetingLabel}>{t('dashboard.welcome')}</ThemedText>
           <View style={styles.rolePill}>
             <Ionicons name={role === 'admin' ? 'shield-checkmark-outline' : isSupervisor ? 'people-outline' : 'person-outline'} size={14} color={colors.primary} />
@@ -269,6 +274,7 @@ function DashboardContent() {
         </View>
 
         <TouchableOpacity
+          {...notificationsTarget}
           style={styles.notificationsButton}
           accessibilityRole="button"
           accessibilityLabel={t('settings.admin.notifications')}
@@ -285,7 +291,7 @@ function DashboardContent() {
       <OmpWelcomeNotice />
 
       {hasManagementWorkspace ? (
-        <View style={styles.workspace}>
+        <View {...workspaceTarget} style={styles.workspace}>
           <View style={styles.workspaceHeading}>
             <Ionicons name="grid-outline" size={20} color={colors.primary} />
             <ThemedText style={styles.workspaceTitle}>{roleLabel}</ThemedText>
@@ -448,7 +454,7 @@ function DashboardContent() {
         canOpenDetails={canManageCleaningGroups}
       />
 
-      <View style={styles.section}>
+      <View {...meetingsTarget} style={styles.section}>
         <View style={styles.sectionHeader}>
           <ThemedText style={styles.sectionTitle}>{t('dashboard.upcomingMeetings')}</ThemedText>
           <TouchableOpacity
