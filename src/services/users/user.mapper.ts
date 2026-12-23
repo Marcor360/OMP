@@ -1,4 +1,5 @@
 import { readMeetingParts } from '@/functions/src/shared/meeting-parts';
+import { readMonthlyLimits } from '@/functions/src/shared/monthly-limits';
 import { readParticipation } from '@/functions/src/shared/participation';
 import {
   AppUser,
@@ -277,6 +278,7 @@ export const normalizeUser = (uid: string, data: Record<string, unknown>): AppUs
     serviceAssignments,
     participation: readParticipation(data.participation),
     meetingParts: readMeetingParts(data.meetingParts),
+    monthlyLimits: readMonthlyLimits(data.monthlyLimits),
     privileges: normalizedPrivilegesForUser,
     responsibilities,
     permissions,

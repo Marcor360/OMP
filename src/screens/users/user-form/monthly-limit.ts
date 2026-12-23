@@ -1,4 +1,4 @@
-export const ALWAYS_MONTHLY_LIMIT = 31;
+import { ALWAYS_MONTHLY_LIMIT } from '@/functions/src/shared/monthly-limits';
 
 /** Del 1 al 8 y "Siempre"; un valor guardado fuera de esas opciones también se muestra. */
 export const monthlyLimitOptions = (current: number): number[] =>

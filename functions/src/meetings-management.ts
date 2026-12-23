@@ -16,6 +16,7 @@ import {
   meetingAssignmentDeletionOperationId,
   meetingDeletionOperationId,
 } from './modules/meetings/meeting-deletion.js';
+import { assertMeetingPartLimits } from './planning-schedules/monthly-limits.js';
 import { assertPublishedPostsKept } from './planning-schedules/published-posts.js';
 import { assertAvailable } from './planning-schedules/unavailability.js';
 import { assertMeetingVersion, updateMeetingFromSnapshot } from './modules/meetings/meeting-version.js';
@@ -1042,6 +1043,13 @@ export const updateMeetingByManager = onCall(
 
     assertMeetingVersion(meetingSnap, payload.expectedUpdatedAt);
     const currentMeetingData = meetingSnap.data() as Record<string, unknown>;
+    const savedSections = normalizeMeetingSectionsFromDoc(currentMeetingData);
+    const verifyPartLimits = (
+      meetingDate: Timestamp | undefined, currentSections: NormalizedMeetingSection[], sections: NormalizedMeetingSection[]
+    ) => meetingDate && ((transaction: Transaction) => assertMeetingPartLimits(transaction, {
+      congregation: meetingRef.parent.parent!, meetingId, currentSections, sections,
+      currentDate: resolveMeetingDate(currentMeetingData)?.toDate(), meetingDate: meetingDate.toDate(),
+    }));
 
     if (scope === 'assignments') {
       assertMeetingReadyForAssignments(currentMeetingData);
@@ -1049,7 +1057,7 @@ export const updateMeetingByManager = onCall(
         throw new HttpsError('invalid-argument', 'sections es obligatorio para asignaciones.');
       }
 
-      const currentSections = normalizeMeetingSectionsFromDoc(currentMeetingData);
+      const currentSections = savedSections;
       const requestedSections = normalizeMeetingSectionsFromDoc({
         ...currentMeetingData,
         sections: meetingData.sections,
@@ -1090,7 +1098,7 @@ export const updateMeetingByManager = onCall(
             : normalizePublicationStatus(currentMeetingData.publicationStatus),
         updatedAt: FieldValue.serverTimestamp(),
         updatedBy: request.auth.uid,
-      });
+      }, verifyPartLimits(resolveMeetingDate(currentMeetingData), currentSections, sections));
       return { ok: true };
     }
 
@@ -1147,7 +1155,7 @@ export const updateMeetingByManager = onCall(
       ...updatePayload,
       cleaningSyncPending: currentMeetingData.cleaningSyncPending === true ||
         cleaningChanged || (hasCleaningPlan && cleaningDetailsChanged),
-    });
+    }, verifyPartLimits(resolveMeetingDate(mergedMeetingData), savedSections, savedSections));
 
     return { ok: true };
   }

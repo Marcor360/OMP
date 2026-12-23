@@ -57,7 +57,7 @@ export function explainHospitalityVacancies(params: {
     const key = date.slice(0, 7) + uid;
     monthlyCount.set(key, (monthlyCount.get(key) ?? 0) + 1);
   };
-  for (const entry of params.history ?? []) record(entry.uid, entry.date);
+  for (const entry of params.history ?? []) if (!entry.talk) record(entry.uid, entry.date);
   for (const row of params.rows) {
     for (const uid of Object.values(row.assignments)) {
       if (!uid) continue;

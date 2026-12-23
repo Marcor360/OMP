@@ -21,7 +21,7 @@ const row = (overrides: Partial<VacancyRow> = {}): VacancyRow => ({
 });
 
 const explain = (rows: VacancyRow[], users: ActiveCongregationUser[], roles: HospitalityRoleKey[] = ['attendantDoor'],
-  outgoing: Record<string, Set<string>> = {}, history: { uid: string; date: string }[] = []) =>
+  outgoing: Record<string, Set<string>> = {}, history: { uid: string; date: string; talk?: boolean }[] = []) =>
   explainHospitalityVacancies({ rows, users, outgoing, history, roleKeysFor: () => roles }).map(entry => entry.reason);
 
 describe('explainHospitalityVacancies', () => {
@@ -37,6 +37,8 @@ describe('explainHospitalityVacancies', () => {
   it('reports monthly limits, one-time use and exhausted profiles', () => {
     const capped = user('capped', { participation: { roles: ['attendant'], monthlyLimit: 1 } });
     expect(explain([row()], [capped], undefined, {}, [{ uid: 'capped', date: '2027-01-02' }])).toEqual(['participationLimit']);
+    // Una salida a discursar tiene su propio maximo.
+    expect(explain([row()], [capped], undefined, {}, [{ uid: 'capped', date: '2027-01-02', talk: true }])).toEqual(['capacity']);
     const once = user('once', { participation: { roles: ['attendant'], monthlyLimit: 4, once: true } });
     expect(explain([row({ meetingId: 'a', meetingDate: '2027-01-02', assignments: { attendantDoor: 'once' } }), row()], [once]))
       .toEqual(['participationLimit']);

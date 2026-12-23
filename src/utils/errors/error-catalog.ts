@@ -792,6 +792,15 @@ export const ERROR_CATALOG = defineErrors({
     en: { cause: 'That role belongs to a published schedule.', fix: 'Open the schedule in the planner and use Substitute.' },
     why: 'El editor de la reunión no puede quitar a quien está confirmado en la lista publicada.',
   },
+  'PLA-022': {
+    match: [
+      'La persona ya alcanzó su máximo de salidas a discursar del mes ({month}).',
+      '{name} ya alcanzó su máximo de partes de la reunión del mes ({month}).',
+    ],
+    es: { cause: 'La persona ya alcanzó su máximo del mes ({month}).', fix: 'Elige a otra persona o sube su máximo mensual en su perfil.' },
+    en: { cause: 'The person already reached their monthly limit ({month}).', fix: 'Choose someone else or raise the monthly limit in their profile.' },
+    why: 'El perfil fija un máximo mensual para las salidas a discursar y otro para las partes de la reunión.',
+  },
 
   // ─── Salidas a discursar ────────────────────────────────────────────────────
   'DIS-001': {

@@ -19,6 +19,7 @@ describe('people directory entry', () => {
       privileges: { isRegularPioneer: true },
       participation: { monthlyLimit: 2 },
       meetingParts: ['ministry'],
+      monthlyLimits: { meetingParts: 3 },
       cleaningGroupId: 'g1',
       email: 'ana@example.com',
       emailKey: 'ana@example.com',
@@ -40,6 +41,7 @@ describe('people directory entry', () => {
       privileges: { isRegularPioneer: true },
       participation: { monthlyLimit: 2 },
       meetingParts: ['ministry'],
+      monthlyLimits: { meetingParts: 3 },
       cleaningGroupId: 'g1',
     });
   });

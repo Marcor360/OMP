@@ -974,7 +974,7 @@ export function useHospitalityScheduleBuilder() {
         reasons[user.uid] = t('hospitality.once');
       }
       if (user.participation && user.uid !== pickerSelectedUserId && rows.reduce((total, row) =>
-        total + (row.meetingDate.startsWith(month) ? Object.values(row.assignments).filter(uid => uid === user.uid).length : 0), history.filter(entry => entry.uid === user.uid && entry.date.startsWith(month)).length)
+        total + (row.meetingDate.startsWith(month) ? Object.values(row.assignments).filter(uid => uid === user.uid).length : 0), history.filter(entry => !entry.talk && entry.uid === user.uid && entry.date.startsWith(month)).length)
         >= user.participation.monthlyLimit) reasons[user.uid] = t('hospitality.monthlyLimit');
     }
     if (pickerRow.meetingType === 'weekend') {

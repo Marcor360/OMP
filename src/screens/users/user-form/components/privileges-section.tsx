@@ -7,7 +7,7 @@ import { View } from 'react-native';
 import { ThemedText } from '@/src/components/themed-text';
 import type { UserFormActions, UserFormState } from '@/src/screens/users/user-form/user-form.types';
 import { chairmanMeetingTypes, toggleChairman } from '@/src/screens/users/user-form/chairman-participation';
-import { ALWAYS_MONTHLY_LIMIT, monthlyLimitOptions } from '@/src/screens/users/user-form/monthly-limit';
+import { MonthlyLimitPicker } from '@/src/screens/users/user-form/components/monthly-limit-picker';
 import { Field, ToggleChip } from '@/src/screens/users/user-form/components/form-controls';
 import { createUserFormStyles } from '@/src/screens/users/user-form/components/user-form.styles';
 import { useAppColors } from '@/src/styles';
@@ -78,13 +78,10 @@ export function PrivilegesSection({
           </View>
           <ToggleChip label={t(profile.exhausted ? 'hospitality.usedOnce' : 'hospitality.once')} selected={Boolean(profile.once)} disabled={state.saving}
             onPress={() => actions.setParticipation({ ...profile, once: profile.exhausted || !profile.once, exhausted: false })} />
-          <ThemedText>{t('hospitality.monthlyLimit')}</ThemedText>
-          <View style={styles.departmentRow}>
-            {monthlyLimitOptions(profile.monthlyLimit).map(limit => (
-              <ToggleChip disabled={state.saving} key={limit} label={limit === ALWAYS_MONTHLY_LIMIT ? t('hospitality.frequencyAlways') : String(limit)} selected={profile.monthlyLimit === limit}
-                onPress={() => actions.setParticipation({ ...profile, monthlyLimit: limit })} />
-            ))}
-          </View>
+          <MonthlyLimitPicker label={t('hospitality.monthlyLimit')} value={profile.monthlyLimit} disabled={state.saving}
+            onChange={(monthlyLimit) => actions.setParticipation({ ...profile, monthlyLimit })} />
+          <MonthlyLimitPicker label={t('hospitality.talksMonthlyLimit')} value={state.monthlyLimits.outgoingTalks} disabled={state.saving}
+            onChange={(limit) => actions.setMonthlyLimit('outgoingTalks', limit)} />
         </Field>
       )}
       {state.isAdmin ? (
@@ -102,6 +99,8 @@ export function PrivilegesSection({
               />
             ))}
           </View>
+          <MonthlyLimitPicker label={t('assignments.parts.monthlyLimit')} value={state.monthlyLimits.meetingParts} disabled={state.saving}
+            onChange={(limit) => actions.setMonthlyLimit('meetingParts', limit)} />
         </Field>
       ) : null}
       {state.requiresAdminElder ? (

@@ -1,4 +1,5 @@
 import type { MeetingPart } from '@/functions/src/shared/meeting-parts';
+import type { MonthlyLimits } from '@/functions/src/shared/monthly-limits';
 import type { Participation } from '@/functions/src/shared/participation';
 import { Timestamp } from 'firebase/firestore';
 
@@ -122,6 +123,7 @@ export interface AppUser {
   serviceAssignments?: UserServiceAssignment[];
   participation?: Participation;
   meetingParts?: MeetingPart[];
+  monthlyLimits?: MonthlyLimits;
   privileges?: UserPrivileges;
   responsibilities?: UserResponsibilities;
   permissions?: UserPermissions;
@@ -169,6 +171,7 @@ export interface CreateUserDTO {
   serviceAssignments?: UserServiceAssignment[];
   participation?: Participation;
   meetingParts?: MeetingPart[];
+  monthlyLimits?: MonthlyLimits;
   privileges?: UserPrivileges;
   responsibilities?: UserResponsibilities;
   permissions?: UserPermissions;
@@ -197,6 +200,7 @@ export interface UpdateUserDTO {
   serviceAssignments?: UserServiceAssignment[];
   participation?: Participation;
   meetingParts?: MeetingPart[];
+  monthlyLimits?: MonthlyLimits;
   privileges?: UserPrivileges;
   responsibilities?: UserResponsibilities;
   permissions?: UserPermissions;

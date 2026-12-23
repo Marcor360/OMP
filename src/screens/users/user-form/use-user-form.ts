@@ -1,4 +1,5 @@
 import type { MeetingPart } from '@/functions/src/shared/meeting-parts';
+import type { MonthlyLimits } from '@/functions/src/shared/monthly-limits';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
@@ -86,6 +87,8 @@ export const useUserForm = (): UserFormController => {
   const [participation, setParticipation] = useState<import('@/functions/src/shared/participation').Participation>();
   const [meetingParts, setMeetingParts] = useState<MeetingPart[]>([]);
   const [meetingPartsChanged, setMeetingPartsChanged] = useState(false);
+  const [monthlyLimits, setMonthlyLimits] = useState<MonthlyLimits>({});
+  const [monthlyLimitsChanged, setMonthlyLimitsChanged] = useState(false);
   const [privileges, setPrivileges] = useState<UserPrivileges>({});
   const [responsibilities, setResponsibilities] = useState<UserResponsibilities>({});
   const [permissions, setPermissions] = useState<UserPermissions>({});
@@ -134,6 +137,8 @@ export const useUserForm = (): UserFormController => {
         setParticipation(loadedUser.participation);
         setMeetingParts(loadedUser.meetingParts ?? []);
         setMeetingPartsChanged(false);
+        setMonthlyLimits(loadedUser.monthlyLimits ?? {});
+        setMonthlyLimitsChanged(false);
         setPrivileges(formValues.privileges);
         setResponsibilities(formValues.responsibilities);
         setPermissions(formValues.permissions);
@@ -527,6 +532,7 @@ export const useUserForm = (): UserFormController => {
             privileges: finalPrivileges,
             participation,
             meetingParts: meetingPartsChanged ? meetingParts : undefined,
+            monthlyLimits: monthlyLimitsChanged ? monthlyLimits : undefined,
             responsibilities,
             permissions,
           })
@@ -563,6 +569,7 @@ export const useUserForm = (): UserFormController => {
           privileges: finalPrivileges,
           participation: participationChanged ? participation : undefined,
           meetingParts: meetingPartsChanged ? meetingParts : undefined,
+          monthlyLimits: monthlyLimitsChanged ? monthlyLimits : undefined,
           responsibilities,
           permissions,
         });
@@ -654,6 +661,7 @@ export const useUserForm = (): UserFormController => {
       serviceAssignments,
       participation,
       meetingParts,
+      monthlyLimits,
       privileges,
       permissions,
       planUsage,
@@ -692,6 +700,10 @@ export const useUserForm = (): UserFormController => {
         setMeetingParts((current) =>
           current.includes(part) ? current.filter((entry) => entry !== part) : [...current, part]);
         setMeetingPartsChanged(true);
+      },
+      setMonthlyLimit: (kind, limit) => {
+        setMonthlyLimits((current) => ({ ...current, [kind]: limit }));
+        setMonthlyLimitsChanged(true);
       },
       togglePrivilege,
       togglePermission,

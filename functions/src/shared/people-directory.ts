@@ -32,6 +32,7 @@ export const PEOPLE_DIRECTORY_FIELDS = [
   'isMinisterialServant',
   'participation',
   'meetingParts',
+  'monthlyLimits',
   'cleaningEligible',
   'cleaningGroupId',
   'cleaningGroupName',

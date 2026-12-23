@@ -1,10 +1,12 @@
 import { readMeetingParts, type MeetingPart } from '@/functions/src/shared/meeting-parts';
+import { readMonthlyLimits, type MonthlyLimits } from '@/functions/src/shared/monthly-limits';
 import { readParticipation } from '@/functions/src/shared/participation';
 import { getActiveUsers } from '@/src/services/users/users-service';
 
 export interface ActiveCongregationUser {
   participation?: ReturnType<typeof readParticipation>;
   meetingParts?: MeetingPart[];
+  monthlyLimits?: MonthlyLimits;
   uid: string;
   displayName: string;
   email?: string;
@@ -50,6 +52,7 @@ const toActiveUser = (uid: string, data: Record<string, unknown>): ActiveCongreg
   uid,
   participation: readParticipation(data.participation),
   meetingParts: readMeetingParts(data.meetingParts),
+  monthlyLimits: readMonthlyLimits(data.monthlyLimits),
   displayName: computeDisplayName(uid, data),
   email: normalizeText(data.email),
   role: normalizeText(data.role),

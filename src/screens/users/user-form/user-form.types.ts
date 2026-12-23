@@ -1,4 +1,5 @@
 import type { MeetingPart } from '@/functions/src/shared/meeting-parts';
+import type { MonthlyLimitKind, MonthlyLimits } from '@/functions/src/shared/monthly-limits';
 import type { Participation } from '@/functions/src/shared/participation';
 import type { CongregationPlanUsage } from '@/src/types/congregation-plan';
 import type {
@@ -46,6 +47,7 @@ export type UserFormState = {
   serviceAssignments: UserServiceAssignment[];
   participation?: Participation;
   meetingParts: MeetingPart[];
+  monthlyLimits: MonthlyLimits;
   privileges: UserPrivileges;
   permissions: UserPermissions;
   planUsage: CongregationPlanUsage | null;
@@ -82,6 +84,7 @@ export type UserFormActions = {
   removeServiceAssignment: (assignment: UserServiceAssignment) => void;
   setParticipation: (value: Participation) => void;
   toggleMeetingPart: (part: MeetingPart) => void;
+  setMonthlyLimit: (kind: MonthlyLimitKind, limit: number) => void;
   togglePrivilege: (key: keyof UserPrivileges) => void;
   togglePermission: (department: PermissionDepartment, action: PermissionAction) => void;
   toggleTerritoryPermission: (action: TerritoryPermissionAction) => void;

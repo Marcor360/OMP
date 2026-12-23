@@ -2,7 +2,7 @@ import { enforceParticipationLimits } from './planning-schedules/participation-l
 import { assertNoOutgoingTalkConflict } from './planning-schedules/talk-conflicts.js';
 import { assertAvailable, readUnavailability } from './planning-schedules/unavailability.js';
 import { isUnavailableOn, readUnavailablePeriods } from './shared/unavailability.js';
-import { meetingStartMinute, programReservations, participationAllows, readParticipation } from './shared/participation.js';
+import { meetingStartMinute, programReservations, participationAllows, readParticipation, type PlanningAvailability } from './shared/participation.js';
 import {
   DocumentReference,
   DocumentSnapshot,
@@ -1948,12 +1948,12 @@ export const getHospitalityPlanningAvailability = onCall({ region: 'us-central1'
   const included = schedules.docs.filter(doc => doc.id !== request.data.scheduleId
     && (doc.get('status') === 'published' || doc.get('publishedAt')));
   const lists = await Promise.all(included.map(doc => doc.ref.collection('items').get()));
-  const history = lists.flatMap(list => list.docs.filter(item => item.get('status') !== 'cancelled')
+  const history: PlanningAvailability['history'] = lists.flatMap(list => list.docs.filter(item => item.get('status') !== 'cancelled')
     .map(item => ({ uid: item.get('userId') as string, date: item.get('meetingDate') as string, weekend: item.get('meetingType') === 'weekend' })));
   const outgoingTalks = [];
   for (const talk of talks.docs) {
     const uid = talk.get('speakerUserId');
-    if (talk.get('status') !== 'cancelled') history.push({ uid, date: talk.get('talkDate'), weekend: true });
+    if (talk.get('status') !== 'cancelled') history.push({ uid, date: talk.get('talkDate'), weekend: true, talk: true });
     if (talk.get('status') === 'scheduled') outgoingTalks.push({ speakerUserId: uid,
       weekStartDate: talk.get('weekStartDate'), weekEndDate: talk.get('weekEndDate'), status: 'scheduled' as const });
   }

@@ -83,7 +83,8 @@ export function meetingStartMinute(date?: Date) {
 }
 
 export interface PlanningAvailability {
-  history: { uid: string; date: string; weekend?: boolean }[];
+  /** `talk` marca una salida a discursar: no cuenta en el maximo de las listas de acomodadores. */
+  history: { uid: string; date: string; weekend?: boolean; talk?: boolean }[];
   outgoingTalks: { speakerUserId: string; weekStartDate: string; weekEndDate: string; status: 'scheduled' }[];
   /** Ausente si las Functions desplegadas son anteriores a las fechas no disponibles. */
   unavailable?: UserUnavailablePeriod[];

@@ -418,10 +418,11 @@ describe('sensitive user writes', () => {
 
   it('keeps meeting part authorizations read-only for clients without blocking preferences', async () => {
     await testEnv.withSecurityRulesDisabled((context) =>
-      updateDoc(doc(context.firestore(), 'users/member'), { meetingParts: ['living'] }));
+      updateDoc(doc(context.firestore(), 'users/member'), { meetingParts: ['living'], monthlyLimits: { meetingParts: 2 } }));
     const ownRef = doc(authedDb('member'), 'users/member');
     await assertSucceeds(updateDoc(ownRef, { platformNotifications: false, updatedAt: Timestamp.now() }));
     await assertFails(updateDoc(ownRef, { meetingParts: ['treasures'], updatedAt: Timestamp.now() }));
+    await assertFails(updateDoc(ownRef, { monthlyLimits: { meetingParts: 31 }, updatedAt: Timestamp.now() }));
     await assertFails(updateDoc(doc(authedDb('supervisor'), 'users/member'), { meetingParts: [], updatedAt: Timestamp.now() }));
   });
 

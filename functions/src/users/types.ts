@@ -1,4 +1,5 @@
 import type { MeetingPart } from '../shared/meeting-parts.js';
+import type { MonthlyLimits } from '../shared/monthly-limits.js';
 import type { Participation } from '../shared/participation.js';
 export type Role = 'admin' | 'supervisor' | 'user';
 export type Gender = 'masculino' | 'femenino';
@@ -135,6 +136,7 @@ export type CreateUserPayload = {
   serviceAssignments: StoredServiceAssignment[];
   participation?: Participation;
   meetingParts?: MeetingPart[];
+  monthlyLimits?: MonthlyLimits;
   privileges?: UserPrivileges;
   responsibilities?: UserResponsibilities;
   permissions?: UserPermissions;
@@ -166,6 +168,7 @@ export type UpdateUserPayload = {
   serviceAssignmentsProvided: boolean;
   participation?: Participation;
   meetingParts?: MeetingPart[];
+  monthlyLimits?: MonthlyLimits;
   privileges?: UserPrivileges;
   responsibilities?: UserResponsibilities;
   permissions?: UserPermissions;
