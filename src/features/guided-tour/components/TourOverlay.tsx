@@ -99,5 +99,5 @@ function TourSpotlight({ rect, viewport }: { rect: Rect | null; viewport: Size }
 
 const styles = StyleSheet.create({
   band: { position: 'absolute' },
-  ring: { borderWidth: 3, borderRadius: 10 },
+  ring: { borderWidth: 3, borderRadius: 4 },
 });
