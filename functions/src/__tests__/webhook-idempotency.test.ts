@@ -9,13 +9,15 @@
  * No tocan el Admin SDK: se inyecta un DocumentReference falso.
  */
 
-import type { DocumentReference } from 'firebase-admin/firestore';
+import { Timestamp, type DocumentReference } from 'firebase-admin/firestore';
 
 import {
   claimWebhookEvent,
   isAlreadyExistsError,
   markWebhookEventProcessed,
   releaseWebhookEvent,
+  WEBHOOK_CLAIM_LEASE_MS,
+  type WebhookClaimResult,
 } from '../billing/webhook-idempotency.js';
 
 // Silenciamos el logger de Cloud Functions y permitimos aserciones sobre el.
@@ -29,6 +31,7 @@ type FakeRef = {
   create: jest.Mock;
   set: jest.Mock;
   delete: jest.Mock;
+  firestore?: { runTransaction: (run: (transaction: unknown) => Promise<unknown>) => Promise<unknown> };
 };
 
 const makeRef = (overrides: Partial<FakeRef> = {}): { ref: DocumentReference; fake: FakeRef } => {
@@ -78,15 +81,30 @@ describe('claimWebhookEvent', () => {
     expect(payload.expireAt).toBeDefined();
   });
 
-  it('devuelve "duplicate" cuando el documento ya existe (entrega repetida)', async () => {
+  it.each<[string, Record<string, unknown> | null, WebhookClaimResult]>([
+    ['ya procesado', { status: 'processed', receivedAt: Timestamp.fromMillis(0) }, 'duplicate'],
+    ['en proceso', { status: 'processing', receivedAt: Timestamp.now() }, 'in_progress'],
+    ['liberado mientras tanto', null, 'in_progress'],
+    [
+      'abandonado por una entrega interrumpida',
+      { status: 'processing', receivedAt: Timestamp.fromMillis(Date.now() - WEBHOOK_CLAIM_LEASE_MS - 1000) },
+      'claimed',
+    ],
+  ])('entrega repetida de un evento %s', async (_label, stored, expected) => {
+    const update = jest.fn();
     const { ref, fake } = makeRef({
       create: jest.fn().mockRejectedValue(alreadyExists(6)),
+      firestore: {
+        runTransaction: (run) => run({
+          get: async () => ({ exists: stored !== null, get: (field: string) => stored?.[field] }),
+          update,
+        }),
+      },
     });
 
-    const result = await claimWebhookEvent(ref, 'invoice.paid');
-
-    expect(result).toBe('duplicate');
+    await expect(claimWebhookEvent(ref, 'invoice.paid')).resolves.toBe(expected);
     expect(fake.create).toHaveBeenCalledTimes(1);
+    expect(update).toHaveBeenCalledTimes(expected === 'claimed' ? 1 : 0);
   });
 
   it('relanza errores que no son ALREADY_EXISTS (no se asume idempotencia)', async () => {

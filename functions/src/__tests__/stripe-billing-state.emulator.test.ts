@@ -20,11 +20,15 @@ jest.setTimeout(30_000);
 
 const nowSeconds = () => Math.floor(Date.now() / 1000);
 
-const deliver = async (type: string, object: Record<string, unknown>): Promise<number> => {
+const deliver = async (
+  type: string,
+  object: Record<string, unknown>,
+  { created = nowSeconds(), id = `evt_${adminDb.collection('_').doc().id}` } = {}
+): Promise<number> => {
   const payload = JSON.stringify({
-    id: `evt_${adminDb.collection('_').doc().id}`,
+    id,
     type,
-    created: nowSeconds(),
+    created,
     data: { object },
   });
   const signature = new Stripe('sk_test_synthetic').webhooks.generateTestHeaderString({
@@ -160,6 +164,56 @@ suite('estado de cobro escrito desde Stripe', () => {
 
     const { data } = await readBilling(ref);
     expect(resolveBillingRestriction(data).kind).toBe('restricted');
+  });
+
+  it('ignora los eventos atrasados que ya no reflejan el estado actual', async () => {
+    const { ref, subscriptionId } = await seedCongregation({ status: 'past_due' });
+    await deliver('invoice.paid', { id: 'in_1', subscription: subscriptionId });
+    await deliver('invoice.payment_failed', { id: 'in_1', subscription: subscriptionId }, {
+      created: nowSeconds() - 60, id: `evt_late_${ref.id}`,
+    });
+
+    expect((await readBilling(ref)).billing.status).toBe('active');
+    expect((await ref.collection('notifications').get()).size).toBe(0);
+    expect((await ref.collection('billingHistory').doc(`evt_late_${ref.id}`).get()).exists).toBe(true);
+  });
+
+  it('una factura pagada no reactiva una suscripción cancelada', async () => {
+    const { ref, subscriptionId } = await seedCongregation({ status: 'canceled', adminRestricted: true });
+    await deliver('invoice.paid', { id: 'in_1', subscription: subscriptionId });
+
+    expect(resolveBillingRestriction((await readBilling(ref)).data).kind).toBe('restricted');
+  });
+
+  it('cancelar una suscripción antigua no afecta a la vigente, y una nueva sustituye a la cancelada', async () => {
+    const { ref, subscriptionId } = await seedCongregation({ status: 'active' });
+    const metadata = { congregationId: ref.id };
+    await deliver('customer.subscription.deleted', { id: 'sub_old', status: 'canceled', metadata });
+    expect((await readBilling(ref)).billing.status).toBe('active');
+
+    await deliver('customer.subscription.deleted', { id: subscriptionId, status: 'canceled', metadata });
+    await deliver('customer.subscription.created', { id: `${subscriptionId}_new`, status: 'incomplete', metadata });
+    expect(resolveBillingRestriction((await readBilling(ref)).data).kind).toBe('restricted');
+
+    await deliver('customer.subscription.updated', { id: `${subscriptionId}_new`, status: 'active', metadata });
+    expect(resolveBillingRestriction((await readBilling(ref)).data).kind).toBe('none');
+  });
+
+  it('no repite el aviso de pago fallido si el evento se procesa de nuevo', async () => {
+    const { ref, subscriptionId } = await seedCongregation({ status: 'active' });
+    await adminDb.collection('users').add({ congregationId: ref.id, isActive: true, role: 'admin' });
+    const id = `evt_again_${ref.id}`;
+    const invoice = { id: 'in_1', subscription: subscriptionId };
+
+    await deliver('invoice.payment_failed', invoice, { id });
+    await adminDb.collection('stripeWebhookEvents').doc(id).delete();
+    await deliver('invoice.payment_failed', invoice, { id });
+    expect((await ref.collection('notifications').get()).size).toBe(1);
+
+    await adminDb.collection('stripeWebhookEvents').doc(id).update({
+      status: 'processing', receivedAt: Timestamp.now(),
+    });
+    await expect(deliver('invoice.payment_failed', invoice, { id })).resolves.toBe(409);
   });
 
   it('no recrea una congregación borrada al llegar su última factura', async () => {

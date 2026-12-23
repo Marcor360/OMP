@@ -16,9 +16,6 @@ import {
   readPrivateBilling,
 } from './billing-state.js';
 import {
-  BILLING_CYCLE,
-  BILLING_DAY,
-  GRACE_DAYS,
   PLAN_LIMITS,
   PLAN_PRICES_MXN,
   REGION,
@@ -53,6 +50,19 @@ const ensureStripeCustomer = async (params: {
   return customer.id;
 };
 
+const REPLACEABLE_SUBSCRIPTION_STATUSES = new Set(['canceled', 'incomplete', 'incomplete_expired']);
+
+/** Evita cobrar dos veces: un plan vigente o con adeudo se gestiona en el portal. */
+const assertNoOpenSubscription = async (
+  stripe: ReturnType<typeof getStripe>,
+  customerId: string
+): Promise<void> => {
+  const subscriptions = await stripe.subscriptions.list({ customer: customerId, status: 'all', limit: 100 });
+  if (subscriptions.data.some(({ status }) => !REPLACEABLE_SUBSCRIPTION_STATUSES.has(status))) {
+    throw new HttpsError('failed-precondition', 'La congregacion ya tiene una suscripcion vigente.');
+  }
+};
+
 export const getStripeBillingUsage = onCall(
   { region: REGION },
   async (request): Promise<{ activeUsersCount: number }> => {
@@ -82,23 +92,8 @@ export const createStripeCheckoutSession = onCall(
 
     const payload = parseCheckoutPayload(request.data);
     const requester = await assertBillingActor(request.auth.uid, payload.congregationId);
-    const { ref, data } = await readCongregation(payload.congregationId);
+    const { data } = await readCongregation(payload.congregationId);
     if (isBillingExempt(data)) {
-      await ref.set(
-        {
-          billing: {
-            enabled: true,
-            provider: 'exempt',
-            status: 'exempt',
-            billingDay: BILLING_DAY,
-            billingCycle: BILLING_CYCLE,
-            graceDays: GRACE_DAYS,
-            adminRestricted: false,
-            updatedAt: FieldValue.serverTimestamp(),
-          },
-        },
-        { merge: true }
-      );
       throw new HttpsError('failed-precondition', 'Esta congregacion esta exenta de cobro.');
     }
 
@@ -111,39 +106,12 @@ export const createStripeCheckoutSession = onCall(
       requester,
       existingCustomerId: existingPrivateBilling?.stripeCustomerId,
     });
-    const anchor = getNextFirstOfMonthUnix();
-
-    const privateRef = getCongregationPrivateBillingRef(payload.congregationId);
-    const batch = getFirestore().batch();
-    batch.set(
-      ref,
-      {
-        billing: {
-          enabled: true,
-          provider: 'stripe',
-          status: 'checkout_pending',
-          billingDay: BILLING_DAY,
-          billingCycle: BILLING_CYCLE,
-          planKey: payload.planKey,
-          activeUsersLimit: PLAN_LIMITS[payload.planKey],
-          userLimit: PLAN_LIMITS[payload.planKey],
-          graceDays: GRACE_DAYS,
-          adminRestricted: false,
-          updatedAt: FieldValue.serverTimestamp(),
-        },
-      },
+    // El plan, su limite y el acceso solo cambian cuando el webhook confirma el pago.
+    await getCongregationPrivateBillingRef(payload.congregationId).set(
+      { stripeCustomerId: customerId, updatedAt: FieldValue.serverTimestamp() },
       { merge: true }
     );
-    batch.set(
-      privateRef,
-      {
-        stripePriceId: getPriceId(payload.planKey),
-        stripeCustomerId: customerId,
-        updatedAt: FieldValue.serverTimestamp(),
-      },
-      { merge: true }
-    );
-    await batch.commit();
+    await assertNoOpenSubscription(stripe, customerId);
 
     const session = await stripe.checkout.sessions.create({
       mode: 'subscription',
@@ -156,7 +124,7 @@ export const createStripeCheckoutSession = onCall(
         },
       ],
       subscription_data: {
-        billing_cycle_anchor: anchor,
+        billing_cycle_anchor: getNextFirstOfMonthUnix(),
         proration_behavior: 'create_prorations',
         metadata: {
           congregationId: payload.congregationId,
@@ -191,21 +159,8 @@ export const createStripePortalSession = onCall(
 
     const payload = parsePortalPayload(request.data);
     await assertBillingActor(request.auth.uid, payload.congregationId);
-    const { ref, data } = await readCongregation(payload.congregationId);
+    const { data } = await readCongregation(payload.congregationId);
     if (isBillingExempt(data)) {
-      await ref.set(
-        {
-          billing: {
-            enabled: true,
-            provider: 'exempt',
-            status: 'exempt',
-            graceDays: GRACE_DAYS,
-            adminRestricted: false,
-            updatedAt: FieldValue.serverTimestamp(),
-          },
-        },
-        { merge: true }
-      );
       throw new HttpsError('failed-precondition', 'Esta congregacion esta exenta de cobro.');
     }
 

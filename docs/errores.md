@@ -242,6 +242,7 @@ Busca aquí el código que reporte el usuario. El texto sale en español o en in
 | `PAG-006` | Los pagos no están configurados en el servidor. | Falta un secreto de Stripe en Cloud Functions. Se resuelve con `firebase functions:secrets:set` y un despliegue. | Comparte este código con el equipo técnico de OMP. |
 | `PAG-007` | No se encontró la congregación. | El documento de la congregación no existe o el perfil apunta a un identificador incorrecto. | Cierra sesión, vuelve a entrar y reintenta. |
 | `PAG-008` | El valor de la exención no es válido. | La app envió un valor distinto de sí o no. | Actualiza la app y vuelve a cambiar la exención. |
+| `PAG-009` | La congregación ya tiene un plan contratado. | Contratar otro plan crearía una segunda suscripción y un cobro doble. No se hizo ningún cargo. | En Pagos usa «Abrir portal de Stripe» para cambiar de plan, pagar un adeudo o actualizar la tarjeta. |
 
 ## Notificaciones (NOT)
 

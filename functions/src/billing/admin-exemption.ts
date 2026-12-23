@@ -47,13 +47,22 @@ export const setBillingExemptionByRootAdmin = onCall(
       );
     }
 
+    const uid = request.auth.uid;
     const ref = getFirestore().collection('congregations').doc(congregationId);
-
-    if (exempt) {
-      await ref.update({ billingExemption: { exempt: true } });
-    } else {
-      await ref.update({ billingExemption: FieldValue.delete() });
-    }
+    const batch = getFirestore().batch();
+    batch.update(ref, {
+      billingExemption: exempt
+        ? { exempt: true, grantedBy: uid, grantedAt: FieldValue.serverTimestamp() }
+        : FieldValue.delete(),
+    });
+    batch.create(ref.collection('changeLogs').doc(), {
+      action: exempt ? 'billing_exemption_granted' : 'billing_exemption_revoked',
+      congregationId,
+      performedBy: uid,
+      status: 'completed',
+      createdAt: FieldValue.serverTimestamp(),
+    });
+    await batch.commit();
 
     return { ok: true, congregationId, exempt };
   }
