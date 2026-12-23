@@ -33,45 +33,49 @@
         && user.serviceAssignmentKeys.hasAny([position + ':' + department]);
     }
 
-    function hasTerritoryPermission(action) {
-      return isActive()
-        && currentUserData().permissions is map
-        && currentUserData().permissions.predicacion is map
-        && currentUserData().permissions.predicacion.territories is map
+    // Territorios, grupos y programa mensual leen una sola vez el perfil y la
+    // congregacion. Encadenar isAdmin(), hasPreachingAssignment() y
+    // canAccessCongregationData() agotaba las 1,000 expresiones por solicitud y
+    // rechazaba escrituras validas del encargado.
+    function canWriteTerritoryModule(congregationId, action) {
+      let user = currentUserData();
+      return user.isActive == true
+        && user.congregationId == congregationId
         && (
-          currentUserData().permissions.predicacion.territories[action] == true
-          || currentUserData().permissions.predicacion.territories.manage == true
-        );
-    }
-
-    function hasPreachingAssignment(position) {
-      return isActive()
-        && (
-          (
-            currentUserData().servicePosition == position
-            && (
-              currentUserData().serviceDepartment == 'predicacion'
-              || currentUserData().serviceDepartment == 'territorios'
-            )
+          user.role == 'admin'
+          || (
+            user.role in ['supervisor', 'user']
+            && (userHasPreachingAssignment(user) || userHasTerritoryPermission(user, action))
           )
-          || hasServiceAssignmentKey(position, 'predicacion')
-          || hasServiceAssignmentKey(position, 'territorios')
+        )
+        && !congregationWritesBlocked(congregationId)
+        && !systemMaintenanceBlocked();
+    }
+
+    function congregationWritesBlocked(congregationId) {
+      let path = congregationPath(congregationId);
+      return exists(path) && congregationDataWritesBlocked(get(path).data);
+    }
+
+    function congregationDataWritesBlocked(congregation) {
+      return congregationDataAccessBlocked(congregation)
+        || congregationBillingDataAdministrativeRestricted(congregation);
+    }
+
+    function userHasTerritoryPermission(user, action) {
+      let territories = user.get(['permissions', 'predicacion', 'territories'], {});
+      return territories.get('manage', false) == true
+        || territories.get(action, false) == true
+        || (action == 'assign' && userHasPermission(user, 'predicacion', 'manage'));
+    }
+
+    // Un campo ausente es un error que || tolera cuando el otro lado concede.
+    function userHasPreachingAssignment(user) {
+      return user.serviceAssignmentKeys.hasAny(['encargado:predicacion', 'encargado:territorios'])
+        || (
+          user.servicePosition == 'encargado'
+          && user.serviceDepartment in ['predicacion', 'territorios']
         );
-    }
-
-    function canCreateTerritories() {
-      return administrativeWritesAllowed(myCongregationId())
-        && (isAdmin() || hasPreachingAssignment('encargado') || hasTerritoryPermission('create'));
-    }
-
-    function canEditTerritories() {
-      return administrativeWritesAllowed(myCongregationId())
-        && (isAdmin() || hasPreachingAssignment('encargado') || hasTerritoryPermission('edit'));
-    }
-
-    function canDeactivateTerritories() {
-      return administrativeWritesAllowed(myCongregationId())
-        && (isAdmin() || hasPreachingAssignment('encargado') || hasTerritoryPermission('delete'));
     }
 
     function canManageDepartments(congregationId) {
@@ -81,26 +85,6 @@
           isGlobalScreenAccess()
           || hasServicePosition('coordinador')
           || hasServicePosition('secretario')
-        );
-    }
-
-    function canManageTerritorySchedule() {
-      return administrativeWritesAllowed(myCongregationId())
-        && (
-          isAdmin()
-          || hasPreachingAssignment('encargado')
-          || hasPermission('predicacion', 'manage')
-          || hasTerritoryPermission('manage')
-          || hasTerritoryPermission('assign')
-        );
-    }
-
-    function canManagePreachingGroups() {
-      return administrativeWritesAllowed(myCongregationId())
-        && (
-          isAdmin()
-          || hasPreachingAssignment('encargado')
-          || hasTerritoryPermission('manage')
         );
     }
 

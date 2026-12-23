@@ -73,33 +73,57 @@
         && data.updatedBy == currentUid();
     }
 
-    function validMonthlyTerritoryTarget(target) {
-      return target is map
-        && target.keys().hasOnly(['id', 'scope', 'groupId', 'groupName', 'territoryIds', 'territoryNumbers', 'notes'])
-        && isNonEmptyString(target.id)
-        && target.scope in ['congregation', 'group']
-        && (!('groupId' in target) || target.groupId == null || target.groupId is string)
-        && (!('groupName' in target) || target.groupName == null || target.groupName is string)
-        && target.territoryIds is list
-        && target.territoryIds.size() <= 200
-        && target.territoryNumbers is list
-        && target.territoryNumbers.size() == target.territoryIds.size()
-        && (!('notes' in target) || target.notes == null || (target.notes is string && target.notes.size() <= 200));
+    // Compacta a proposito: se evalua hasta 10 veces dentro del limite de 1,000
+    // expresiones por solicitud. concat() solo existe en listas, asi que tambien
+    // comprueba el tipo; con el mismo tamano, 400 en total son 200 por lista.
+    function validMonthlyTerritoryTarget(target, allowedKeys) {
+      return target.keys().hasOnly(allowedKeys)
+        && target.id.matches('(?s).+')
+        && target.scope.matches('group|congregation')
+        && ((target.groupId + target.groupName) is string || validOptionalGroup(target))
+        && target.territoryIds.size() == target.territoryNumbers.size()
+        && target.territoryIds.concat(target.territoryNumbers).size() <= 400
+        && (target.get('notes', null) == null || target.notes.matches('(?s).{0,200}'));
     }
 
+    function validOptionalGroup(target) {
+      return (target.get('groupId', null) == null || target.groupId is string)
+        && (target.get('groupName', null) == null || target.groupName is string);
+    }
+
+    // Se valida en dos mitades de cinco: una mitad completa no necesita
+    // comprobar el tamano de la lista antes de cada elemento.
     function validMonthlyTerritoryTargets(targets) {
+      let count = targets.size();
+      let allowedKeys = ['id', 'scope', 'groupId', 'groupName', 'territoryIds', 'territoryNumbers', 'notes'];
       return targets is list
-        && targets.size() <= 10
-        && (targets.size() < 1 || validMonthlyTerritoryTarget(targets[0]))
-        && (targets.size() < 2 || validMonthlyTerritoryTarget(targets[1]))
-        && (targets.size() < 3 || validMonthlyTerritoryTarget(targets[2]))
-        && (targets.size() < 4 || validMonthlyTerritoryTarget(targets[3]))
-        && (targets.size() < 5 || validMonthlyTerritoryTarget(targets[4]))
-        && (targets.size() < 6 || validMonthlyTerritoryTarget(targets[5]))
-        && (targets.size() < 7 || validMonthlyTerritoryTarget(targets[6]))
-        && (targets.size() < 8 || validMonthlyTerritoryTarget(targets[7]))
-        && (targets.size() < 9 || validMonthlyTerritoryTarget(targets[8]))
-        && (targets.size() < 10 || validMonthlyTerritoryTarget(targets[9]));
+        && (
+          count < 5
+            ? validPartialTargets(targets, count, allowedKeys)
+            : (
+              validFiveTargets(targets[0:5], allowedKeys)
+              && (
+                count == 5
+                || (count < 10 && validPartialTargets(targets[5:count], count - 5, allowedKeys))
+                || (count == 10 && validFiveTargets(targets[5:10], allowedKeys))
+              )
+            )
+        );
+    }
+
+    function validFiveTargets(targets, allowedKeys) {
+      return validMonthlyTerritoryTarget(targets[0], allowedKeys)
+        && validMonthlyTerritoryTarget(targets[1], allowedKeys)
+        && validMonthlyTerritoryTarget(targets[2], allowedKeys)
+        && validMonthlyTerritoryTarget(targets[3], allowedKeys)
+        && validMonthlyTerritoryTarget(targets[4], allowedKeys);
+    }
+
+    function validPartialTargets(targets, count, allowedKeys) {
+      return (count < 1 || validMonthlyTerritoryTarget(targets[0], allowedKeys))
+        && (count < 2 || validMonthlyTerritoryTarget(targets[1], allowedKeys))
+        && (count < 3 || validMonthlyTerritoryTarget(targets[2], allowedKeys))
+        && (count < 4 || validMonthlyTerritoryTarget(targets[3], allowedKeys));
     }
 
     function validMonthlyTerritoryAssignmentData(data, congregationId, monthId) {
@@ -113,37 +137,26 @@
           'createdAt',
           'updatedAt'
         ])
-        && hasAllKeys(data, [
-          'congregationId',
-          'monthId',
-          'assignments',
-          'createdBy',
-          'updatedBy',
-          'createdAt',
-          'updatedAt'
-        ])
-        && (!('id' in data) || data.id == monthId)
+        && data.get('id', monthId) == monthId
         && data.congregationId == congregationId
         && data.monthId == monthId
         && monthId.matches('^\\d{4}-\\d{2}$')
         && validMonthlyTerritoryTargets(data.assignments)
-        && data.createdBy is string
-        && data.updatedBy is string
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
 
     function validMonthlyTerritoryAssignmentCreate(data, congregationId, monthId) {
       return validMonthlyTerritoryAssignmentData(data, congregationId, monthId)
-        && data.createdBy == currentUid()
-        && data.updatedBy == currentUid();
+        && data.createdBy == request.auth.uid
+        && data.updatedBy == request.auth.uid;
     }
 
     function validMonthlyTerritoryAssignmentUpdate(data, congregationId, monthId) {
       return validMonthlyTerritoryAssignmentData(data, congregationId, monthId)
         && data.createdBy == resource.data.createdBy
         && data.createdAt == resource.data.createdAt
-        && data.updatedBy == currentUid();
+        && data.updatedBy == request.auth.uid;
     }
 
     function validTerritoryUpdate(data, congregationId) {
