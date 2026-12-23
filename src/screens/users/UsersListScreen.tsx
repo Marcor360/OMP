@@ -200,7 +200,11 @@ export function UsersListScreen() {
       <FlatList
         data={users}
         keyExtractor={(item) => item.uid}
-        renderItem={({ item }) => <UserCard user={item} />}
+        renderItem={({ item }) => (
+          <View style={styles.cardRow}>
+            <UserCard user={item} />
+          </View>
+        )}
         contentContainerStyle={styles.listContent}
         ItemSeparatorComponent={() => <View style={styles.separator} />}
         ListHeaderComponent={header}
@@ -246,6 +250,7 @@ const createStyles = (colors: AppColorSet) =>
       alignItems: 'center',
       paddingHorizontal: 16,
       paddingVertical: 12,
+      marginBottom: 12,
       borderBottomWidth: 1,
       borderBottomColor: colors.border,
     },
@@ -269,6 +274,9 @@ const createStyles = (colors: AppColorSet) =>
     },
     listContent: {
       paddingBottom: 32,
+    },
+    cardRow: {
+      paddingHorizontal: 16,
     },
     separator: {
       height: 10,
@@ -306,7 +314,7 @@ const createStyles = (colors: AppColorSet) =>
     },
     permissionNotice: {
       marginHorizontal: 16,
-      marginTop: 12,
+      marginBottom: 12,
       borderWidth: 1,
       borderColor: colors.warning + '66',
       backgroundColor: colors.warning + '20',

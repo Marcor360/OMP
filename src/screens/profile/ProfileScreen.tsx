@@ -251,7 +251,7 @@ const createStyles = (colors: AppColorSet) =>
       marginBottom: 4,
     },
     initials: { fontSize: 32, fontWeight: '800' },
-    name: { fontSize: 22, fontWeight: '700', color: colors.textPrimary },
+    name: { fontSize: 22, fontWeight: '700', color: colors.textPrimary, textAlign: 'center' },
     email: { fontSize: 14, color: colors.textMuted },
     badges: { flexDirection: 'row', gap: 8, marginTop: 4 },
     card: {

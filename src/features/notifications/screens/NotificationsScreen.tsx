@@ -137,6 +137,7 @@ export function NotificationsScreen() {
         title={t('notifications.title')}
         subtitle={t('notifications.subtitle')}
         showBack
+        stackActionsBelow={360}
         actions={
           unreadCount > 0 ? (
             <TouchableOpacity style={styles.markAllButton} onPress={onMarkAll} activeOpacity={0.8}>
@@ -254,7 +255,8 @@ const createStyles = (colors: AppColorSet) =>
     },
     filterTab: {
       minHeight: 52,
-      flex: 1,
+      flexGrow: 1,
+      flexShrink: 1,
       minWidth: 0,
       alignItems: 'center',
       justifyContent: 'center',

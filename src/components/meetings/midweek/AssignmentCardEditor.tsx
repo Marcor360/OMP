@@ -332,6 +332,8 @@ const createStyles = (colors: AppColorSet) =>
     },
     participantsHeader: {
       flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 8,
       justifyContent: 'space-between',
       alignItems: 'center',
     },

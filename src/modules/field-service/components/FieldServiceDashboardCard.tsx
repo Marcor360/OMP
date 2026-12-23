@@ -155,6 +155,7 @@ const createStyles = (colors: ReturnType<typeof useAppColors>) =>
       borderWidth: 1,
       borderColor: colors.border,
       padding: 16,
+      marginBottom: 16,
       gap: 12,
     },
     headerRow: {

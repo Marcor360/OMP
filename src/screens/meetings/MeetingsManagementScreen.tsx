@@ -248,6 +248,7 @@ export function MeetingsManagementScreen() {
               title={t('meetings.management.title')}
               subtitle={t('meetings.management.subtitle')}
               showBack
+              style={styles.header}
             />
 
             <View style={styles.actionBar}>
@@ -383,6 +384,7 @@ export function MeetingsManagementScreen() {
 const createStyles = (colors: AppColorSet) =>
   StyleSheet.create({
     listContent: { paddingHorizontal: 14, paddingBottom: 28, gap: 10 },
+    header: { marginBottom: 14 },
     actionBar: { gap: 8, marginBottom: 10 },
     createButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: colors.primary, borderRadius: 10, paddingVertical: 10, paddingHorizontal: 12 },
     createButtonText: { color: colors.onPrimary, fontWeight: '800', fontSize: 13 },
@@ -396,7 +398,7 @@ const createStyles = (colors: AppColorSet) =>
     sectionDescription: { color: colors.textMuted, fontSize: 12, lineHeight: 16 },
     meetingWrap: { gap: 8 },
     pastMeetingWrap: { opacity: 0.92 },
-    meetingActions: { flexDirection: 'row', gap: 8, justifyContent: 'flex-end' },
+    meetingActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'flex-end' },
     pastMeetingActions: { opacity: 0.72 },
     smallAction: { flexDirection: 'row', alignItems: 'center', gap: 5, borderWidth: 1, borderColor: colors.border, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 7, backgroundColor: colors.surface },
     smallActionText: { fontSize: 12, color: colors.textPrimary, fontWeight: '700' },

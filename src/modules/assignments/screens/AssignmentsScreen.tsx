@@ -27,6 +27,13 @@ import {
   canManageOutgoingTalks,
 } from '@/src/utils/permissions/permissions';
 
+/** Ancho mínimo para que el título y todos los accesos quepan en una sola fila. */
+const ACTIONS_ROW_MIN_WIDTH = 1280;
+
+const layout = StyleSheet.create({
+  cardRow: { paddingHorizontal: 16 },
+});
+
 export function AssignmentsScreen() {
   const router = useRouter();
   const colors = useAppColors();
@@ -77,7 +84,9 @@ export function AssignmentsScreen() {
 
   const renderItem = useCallback(
     ({ item }: { item: Assignment }) => (
-      <AssignmentCard assignment={item} onPress={() => openDetail(item)} />
+      <View style={layout.cardRow}>
+        <AssignmentCard assignment={item} onPress={() => openDetail(item)} />
+      </View>
     ),
     [openDetail]
   );
@@ -102,6 +111,7 @@ export function AssignmentsScreen() {
         title={t('dashboard.assignments')}
         subtitle={t('assignments.readOnlyPanel')}
         showBack
+        stackActionsBelow={ACTIONS_ROW_MIN_WIDTH}
         actions={
           <View style={styles.actionsRow}>
             <TouchableOpacity
@@ -237,7 +247,6 @@ const createStyles = (colors: AppColorSet) =>
       flexDirection: 'row',
       flexWrap: 'wrap',
       gap: 8,
-      justifyContent: 'flex-end',
     },
     counterRow: {
       paddingHorizontal: 16,
