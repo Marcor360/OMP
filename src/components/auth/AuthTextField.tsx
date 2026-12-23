@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { type Ref, useState } from 'react';
+import { type ComponentRef, type Ref, useState } from 'react';
 import { StyleSheet, TextInput, type TextInputProps, TouchableOpacity, View } from 'react-native';
 
 import { ThemedText } from '@/src/components/themed-text';
@@ -11,7 +11,7 @@ interface AuthTextFieldProps extends Omit<TextInputProps, 'style' | 'secureTextE
   error?: string;
   /** Oculta el texto y agrega el botón para mostrarlo. */
   password?: boolean;
-  ref?: Ref<TextInput>;
+  ref?: Ref<ComponentRef<typeof TextInput>>;
 }
 
 export function AuthTextField({ label, error, password = false, ref, onFocus, onBlur, ...inputProps }: AuthTextFieldProps) {

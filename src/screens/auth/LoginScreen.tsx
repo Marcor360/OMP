@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useEffect, useRef, useState } from 'react';
+import { type ComponentRef, useEffect, useRef, useState } from 'react';
 import { StyleSheet, type TextInput, View } from 'react-native';
 
 import { AuthButton } from '@/src/components/auth/AuthButton';
@@ -43,7 +43,7 @@ export function LoginScreen() {
   const [errors, setErrors] = useState<LoginValidationErrors>({});
   const [authError, setAuthError] = useState<string | null>(null);
   const [access, setAccess] = useState<FingerprintAccess>('none');
-  const passwordRef = useRef<TextInput>(null);
+  const passwordRef = useRef<ComponentRef<typeof TextInput>>(null);
 
   const refreshAccess = async () => setAccess(await detectFingerprintAccess().catch(() => 'none' as const));
 

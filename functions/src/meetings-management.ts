@@ -16,9 +16,10 @@ import {
   meetingAssignmentDeletionOperationId,
   meetingDeletionOperationId,
 } from './modules/meetings/meeting-deletion.js';
+import { assertPublishedPostsKept } from './planning-schedules/published-posts.js';
 import { assertAvailable } from './planning-schedules/unavailability.js';
 import { assertMeetingVersion, updateMeetingFromSnapshot } from './modules/meetings/meeting-version.js';
-import { assertAdministrativeBillingAccess } from './users/authorization.js';
+import { assertAdministrativeBillingAccess, assertCongregationAccess } from './users/authorization.js';
 import { parsePermissions } from './users/parsers.js';
 import { requiresElderOrServant, resolveMeetingPart } from './shared/meeting-parts.js';
 import { hasPermission } from './shared/permissions.js';
@@ -963,8 +964,8 @@ export const createMeetingByManager = onCall(
     const requesterUid = request.auth.uid;
     const requester = await getRequesterProfile(requesterUid);
 
-    await assertAdministrativeBillingAccess(congregationId);
     assertMeetingManager({ requester, congregationId });
+    await assertAdministrativeBillingAccess(congregationId);
     const meetingRange = toMeetingRangeFromData(meetingData);
 
     assertWithinOperationalWindow(meetingRange);
@@ -1021,12 +1022,12 @@ export const updateMeetingByManager = onCall(
     const requester = await getRequesterProfile(request.auth.uid);
     const scope = payload.scope === 'assignments' ? 'assignments' : 'meeting';
 
-    await assertAdministrativeBillingAccess(congregationId);
     if (scope === 'assignments') {
       assertAssignmentsManager({ requester, congregationId });
     } else {
       assertMeetingManager({ requester, congregationId });
     }
+    await assertAdministrativeBillingAccess(congregationId);
 
     const meetingRef = adminDb
       .collection('congregations')
@@ -1073,6 +1074,7 @@ export const updateMeetingByManager = onCall(
         sections,
       });
       await assertNewLeadersAppointed({ congregationId, currentSections, sections });
+      await assertPublishedPostsKept({ congregationId, meetingId, currentSections, sections });
 
       await updateMeetingFromSnapshot(meetingSnap, {
         sections: toFirestoreSectionsPayload(sections),
@@ -1165,8 +1167,8 @@ const syncMeetingCleaning = async (
     const requesterUid = request.auth.uid;
     const requester = await getRequesterProfile(requesterUid);
 
-    await assertAdministrativeBillingAccess(congregationId);
     assertMeetingManager({ requester, congregationId });
+    await assertAdministrativeBillingAccess(congregationId);
 
     const meetingRef = adminDb
       .collection('congregations')
@@ -1287,8 +1289,8 @@ export const createMeetingAssignmentByManager = onCall(
     const assignmentData = sanitizeAssignmentInput(parseAssignmentData(payload.assignmentData));
     const uid = request.auth.uid;
     const requester = await getRequesterProfile(uid);
-    await assertAdministrativeBillingAccess(congregationId);
     assertAssignmentsManager({ requester, congregationId });
+    await assertAdministrativeBillingAccess(congregationId);
 
     const meetingRef = adminDb.collection('congregations').doc(congregationId)
       .collection('meetings').doc(meetingId);
@@ -1359,6 +1361,7 @@ export const getMeetingAssignmentSaveStatus = onCall(
     const meetingId = parseMeetingId(data.meetingId);
     const requestId = parseAssignmentRequestId(data.requestId);
     assertAssignmentsManager({ requester: await getRequesterProfile(uid), congregationId });
+    await assertCongregationAccess(congregationId);
     const meeting = adminDb.collection('congregations').doc(congregationId).collection('meetings').doc(meetingId);
     const assignmentId = assignmentRequestKey(uid, requestId);
     const receipt = await meeting.collection('assignmentRequests').doc(assignmentId).get();
@@ -1382,6 +1385,7 @@ export const getMeetingWorkReview = onCall(
     } else {
       assertMeetingManager({ requester, congregationId });
     }
+    await assertCongregationAccess(congregationId);
 
     const meeting = adminDb.collection('congregations').doc(congregationId).collection('meetings').doc(meetingId);
     const [logs, assignments] = await Promise.all([
@@ -1440,8 +1444,8 @@ export const updateMeetingAssignmentByManager = onCall(
     const assignmentId = parseMeetingId(payload.assignmentId);
     const assignmentData = sanitizeAssignmentInput(parseAssignmentData(payload.assignmentData));
     const requester = await getRequesterProfile(request.auth.uid);
-    await assertAdministrativeBillingAccess(congregationId);
     assertAssignmentsManager({ requester, congregationId });
+    await assertAdministrativeBillingAccess(congregationId);
 
     const meetingRef = adminDb.collection('congregations').doc(congregationId)
       .collection('meetings').doc(meetingId);
@@ -1500,8 +1504,8 @@ export const deleteMeetingAssignmentByManager = onCall(
     const meetingId = parseMeetingId(payload.meetingId);
     const assignmentId = parseMeetingId(payload.assignmentId);
     const requester = await getRequesterProfile(request.auth.uid);
-    await assertAdministrativeBillingAccess(congregationId);
     assertAssignmentsManager({requester, congregationId});
+    await assertAdministrativeBillingAccess(congregationId);
 
     const congregationRef = adminDb.collection('congregations').doc(congregationId);
     const operationId = meetingAssignmentDeletionOperationId(meetingId, assignmentId);
@@ -1545,8 +1549,8 @@ export const deleteMeetingByManager = onCall(
     const meetingId = parseMeetingId(payload.meetingId);
     const requester = await getRequesterProfile(request.auth.uid);
 
-    await assertAdministrativeBillingAccess(congregationId);
     assertMeetingManager({ requester, congregationId });
+    await assertAdministrativeBillingAccess(congregationId);
 
     const meetingRef = adminDb
       .collection('congregations')

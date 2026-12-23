@@ -46,6 +46,7 @@ export type PrivateBillingState = {
   lastInvoiceId?: string;
   lastInvoiceUrl?: string | null;
   lastStripeEventId?: string;
+  lastStripeEventAt?: Timestamp;
 };
 
 export type CheckoutPayload = {
@@ -77,6 +78,9 @@ const RESTRICTED_BILLING_STATUSES = new Set([
   'canceled',
   'incomplete_expired',
 ]);
+
+// Una suscripcion terminada no revive: volver a pagar crea otra distinta.
+const ENDED_BILLING_STATUSES = new Set(['canceled', 'incomplete_expired']);
 
 const OPEN_BILLING_STATUSES = new Set(['active', 'trialing', 'checkout_pending']);
 const BILLING_SCAN_PAGE_SIZE = 200;
@@ -210,7 +214,9 @@ export const getBillingAccessUpdate = (
       'billing.graceDays': GRACE_DAYS,
       'billing.graceStartedAt': existingBilling?.graceStartedAt ?? eventTimestamp,
       'billing.graceUntil': graceUntil,
-      'billing.adminRestricted': graceUntil.toMillis() <= Date.now(),
+      // Un estado con gracia no levanta una restriccion vigente; solo un pago.
+      'billing.adminRestricted':
+        existingBilling?.adminRestricted === true || graceUntil.toMillis() <= Date.now(),
     };
   }
 
@@ -224,6 +230,36 @@ export const getBillingAccessUpdate = (
   return {
     'billing.graceDays': GRACE_DAYS,
   };
+};
+
+/**
+ * Stripe no garantiza el orden de entrega y los reintentos llegan tarde. Un
+ * evento atrasado, o de una suscripcion que ya no es la vigente, solo pasa al
+ * historial y no cambia el acceso de la congregacion.
+ */
+export const isStaleBillingEvent = (params: {
+  billing: BillingState | undefined;
+  privateBilling: PrivateBillingState | undefined;
+  subscriptionId: string | null;
+  status: string;
+  event?: Pick<StripeWebhookEvent, 'created'>;
+}): boolean => {
+  const { billing, privateBilling, subscriptionId, status, event } = params;
+  const currentSubscriptionId = privateBilling?.stripeSubscriptionId;
+  if (!currentSubscriptionId) return false;
+
+  const lastEventAt = toMillis(privateBilling.lastStripeEventAt);
+  if (event && lastEventAt !== null && getEventTimestamp(event).toMillis() < lastEventAt) return true;
+
+  const currentStatus = billing?.status ?? '';
+  const currentEnded = ENDED_BILLING_STATUSES.has(currentStatus);
+  if (currentSubscriptionId !== subscriptionId) {
+    return !currentEnded && !OPEN_BILLING_STATUSES.has(status);
+  }
+  if (currentEnded) return !ENDED_BILLING_STATUSES.has(status);
+
+  // 'incomplete' solo es el estado inicial de una suscripcion.
+  return status === 'incomplete' && ['active', 'trialing', 'past_due', 'unpaid'].includes(currentStatus);
 };
 
 export const resolveSubscriptionId = (value: unknown): string | null => {
@@ -388,6 +424,7 @@ const subscriptionToBillingUpdate = (
       stripeCustomerId: resolveCustomerId(subscription.customer),
       stripeSubscriptionId: subscriptionId,
       lastStripeEventId: event?.id ?? fallback?.lastStripeEventId ?? null,
+      ...(event ? { lastStripeEventAt: getEventTimestamp(event) } : {}),
       updatedAt: FieldValue.serverTimestamp(),
     },
   };
@@ -414,7 +451,7 @@ export const updateCongregationFromSubscription = async (
   // Atomico: si el estado publico cambia, el privado cambia con el (o ninguno).
   // Si la congregacion ya se borro, escribir con merge la recrearia vacia.
   return getFirestore().runTransaction(async (transaction) => {
-    const snap = await transaction.get(ref);
+    const [snap, privateSnap] = await Promise.all([transaction.get(ref), transaction.get(privateRef)]);
     if (!snap.exists) {
       logger.info('[billing] subscription event for deleted congregation ignored', {
         congregationId,
@@ -423,10 +460,23 @@ export const updateCongregationFromSubscription = async (
       return null;
     }
 
+    const billing = (snap.data() as Record<string, unknown>).billing as BillingState | undefined;
+    const stale = isStaleBillingEvent({
+      billing,
+      privateBilling: privateSnap.data() as PrivateBillingState | undefined,
+      subscriptionId: asTrimmedString(subscription.id),
+      status: asTrimmedString(subscription.status) ?? 'unknown',
+      event,
+    });
+    if (stale) {
+      logger.info('[billing] stale subscription event ignored', { congregationId, eventId: event?.id });
+      return congregationId;
+    }
+
     const { publicUpdate, privateUpdate } = subscriptionToBillingUpdate(
       subscription,
       fallback,
-      (snap.data() as Record<string, unknown>).billing as BillingState | undefined,
+      billing,
       event
     );
     // Las claves 'billing.*' solo son rutas anidadas en update(); set() las guardaria literales.

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { type ComponentRef, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, findNodeHandle, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -64,8 +64,8 @@ export function MeetingDetailScreen() {
     meeting: Meeting | null;
     error: string | null;
   }>({ requestKey: null, meeting: null, error: null });
-  const scrollViewRef = useRef<ScrollView>(null);
-  const highlightedRef = useRef<View>(null);
+  const scrollViewRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const highlightedRef = useRef<ComponentRef<typeof View>>(null);
 
   useEffect(() => {
     if (loadingProfile || !congregationId || !id || !requestKey) return;
@@ -303,7 +303,7 @@ function SectionCard({
   colors: AppColorSet;
   styles: ReturnType<typeof createStyles>;
   highlightedAssignmentKey?: string;
-  highlightedRef: React.RefObject<View | null>;
+  highlightedRef: React.RefObject<ComponentRef<typeof View> | null>;
   yourAssignmentLabel: string;
 }) {
   const { t } = useI18n();

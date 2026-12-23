@@ -45,7 +45,7 @@ Para el Customer Portal, activarlo desde Stripe Dashboard en modo prueba antes d
 
 ## Cloud Functions
 
-- `createStripeCheckoutSession`: callable autenticado. Valida congregacion, permisos de pago y exencion. Crea/reutiliza `stripeCustomerId` y devuelve la URL de Checkout.
+- `createStripeCheckoutSession`: callable autenticado. Valida congregacion, permisos de pago y exencion. Crea/reutiliza `stripeCustomerId` y devuelve la URL de Checkout. No cambia plan, limite ni restriccion: eso solo ocurre cuando el webhook confirma la suscripcion. Si ya hay una suscripcion vigente o con adeudo responde `PAG-009`; el cambio de plan se hace en el portal.
 - `createStripePortalSession`: callable autenticado. Valida congregacion, permisos de pago y que exista `stripeCustomerId`. Devuelve la URL del portal de facturacion.
 - `getStripeBillingUsage`: callable autenticado. Devuelve solo el conteo de usuarios activos para la pantalla de billing.
 - `stripeWebhook`: endpoint HTTP que verifica firma de Stripe y actualiza `congregations/{congregationId}.billing`.
@@ -114,7 +114,9 @@ billingExemption: {
 }
 ```
 
-Si `billingExemption.exempt` es `true`, no se inicia Checkout, no se bloquea acceso y no se envian recordatorios. En ese caso el cliente muestra estado exento y las funciones reflejan `billing.provider = "exempt"` y `billing.status = "exempt"` cuando se intenta iniciar un flujo de cobro.
+Si `billingExemption.exempt` es `true`, no se inicia Checkout, no se bloquea acceso y no se envian recordatorios. El cliente muestra estado exento y `billing` conserva el ultimo estado de Stripe para cuando termine la exencion. `billingExemption` guarda `grantedBy` y `grantedAt`, y cada cambio queda en `changeLogs`.
+
+Stripe no garantiza el orden de los eventos. `private/billing.lastStripeEventAt` guarda la fecha del ultimo aplicado: uno anterior, o de una suscripcion que ya no es la vigente, solo pasa al historial. Un evento que quedo a medias se retoma con el reintento de Stripe pasados 5 minutos.
 
 Historial de eventos Stripe:
 

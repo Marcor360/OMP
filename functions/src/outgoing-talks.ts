@@ -1,7 +1,8 @@
 import { enforceParticipationLimits } from './planning-schedules/participation-limits.js';
+import { hasPublishedWeekendAssignment } from './planning-schedules/talk-conflicts.js';
 import { assertAvailable } from './planning-schedules/unavailability.js';
 import { readParticipation } from './shared/participation.js';
-import { FieldValue, Timestamp } from 'firebase-admin/firestore';
+import { FieldValue, Timestamp, type DocumentReference, type Transaction } from 'firebase-admin/firestore';
 import { HttpsError, onCall, type CallableRequest } from 'firebase-functions/v2/https';
 
 import { adminDb } from './config/firebaseAdmin.js';
@@ -248,8 +249,8 @@ const isUserAssignedToMeeting = (data: Record<string, unknown>, userId: string):
   normalizeText(data.chairmanUserId) === userId ||
   (Array.isArray(data.assignedUserIds) && data.assignedUserIds.includes(userId));
 
-const assertNoWeekendMeetingAssignmentConflict = async (params: {
-  congregationId: string;
+const assertNoWeekendMeetingAssignmentConflict = async (transaction: Transaction, params: {
+  congregation: DocumentReference;
   speakerUserId: string;
   weekStartDate: string;
   weekEndDate: string;
@@ -263,21 +264,17 @@ const assertNoWeekendMeetingAssignmentConflict = async (params: {
 
   endDate.setHours(23, 59, 59, 999);
 
-  const snapshot = await adminDb
-    .collection('congregations')
-    .doc(params.congregationId)
-    .collection('meetings')
+  const meetings = await transaction.get(params.congregation.collection('meetings')
     .where('meetingDate', '>=', Timestamp.fromDate(startDate))
     .where('meetingDate', '<=', Timestamp.fromDate(endDate))
-    .limit(20)
-    .get();
-
-  const conflict = snapshot.docs.find((doc) => {
+    .limit(20));
+  const isAssigned = meetings.docs.some((doc) => {
     const data = doc.data() as Record<string, unknown>;
     return isWeekendMeetingData(data) && isUserAssignedToMeeting(data, params.speakerUserId);
-  });
+  }) || await hasPublishedWeekendAssignment(transaction, params.congregation, params.speakerUserId,
+    { start: params.weekStartDate, end: params.weekEndDate });
 
-  if (conflict) {
+  if (isAssigned) {
     throw new HttpsError(
       'failed-precondition',
       'No se puede asignar. Este hermano ya tiene una asignacion en la reunion de fin de semana de esa semana.'
@@ -291,19 +288,10 @@ const writeOutgoingTalk = async (params: {
   isCreate: boolean;
 }) => {
   const requester = await getRequesterProfile(params.requesterUid);
-  await assertAdministrativeBillingAccess(params.payload.congregationId);
   assertOutgoingTalkManager(requester, params.payload.congregationId);
+  await assertAdministrativeBillingAccess(params.payload.congregationId);
   const speaker = await resolveSpeaker(params.payload.speakerUserId, params.payload.congregationId);
   const week = getWeekRangeForDate(params.payload.talkDate);
-
-  if (params.payload.status === 'scheduled') {
-    await assertNoWeekendMeetingAssignmentConflict({
-      congregationId: params.payload.congregationId,
-      speakerUserId: params.payload.speakerUserId,
-      weekStartDate: week.weekStartDate,
-      weekEndDate: week.weekEndDate,
-    });
-  }
 
   const collectionRef = adminDb
     .collection('congregations')
@@ -345,6 +333,9 @@ const writeOutgoingTalk = async (params: {
       throw new HttpsError('permission-denied', 'No puedes editar salidas de otra congregación.');
     }
     if (payload.status === 'scheduled') {
+      await assertNoWeekendMeetingAssignmentConflict(transaction, {
+        congregation: collectionRef.parent!, speakerUserId: speaker.uid, ...week,
+      });
       const scheduled = await transaction.get(collectionRef.where('speakerUserId', '==', speaker.uid)
         .where('status', '==', 'scheduled').where('weekStartDate', '==', week.weekStartDate).limit(2));
       if (scheduled.docs.some(doc => doc.id !== ref.id)) {
@@ -434,8 +425,8 @@ const updateOutgoingTalkStatus = async (
     throw new HttpsError('invalid-argument', 'outgoingTalkId es obligatorio.');
   }
   const requester = await getRequesterProfile(request.auth.uid);
-  await assertAdministrativeBillingAccess(payload.congregationId);
   assertOutgoingTalkManager(requester, payload.congregationId);
+  await assertAdministrativeBillingAccess(payload.congregationId);
 
   const ref = adminDb
     .collection('congregations')

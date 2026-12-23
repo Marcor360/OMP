@@ -143,6 +143,12 @@ export const ERROR_CATALOG = defineErrors({
     en: { cause: 'The congregation {name} is deactivated. Reason: {reason}.', fix: 'Contact your congregation administrator.' },
     why: 'La congregación fue bloqueada desde la administración general, por ejemplo por mantenimiento o por pago.',
   },
+  'SES-008': {
+    match: ['El acceso de la congregacion esta en pausa, bloqueado o en mantenimiento.'],
+    es: { cause: 'El acceso de tu congregación está en pausa.', fix: 'Contacta al administrador de tu congregación e inténtalo más tarde.' },
+    en: { cause: 'Your congregation’s access is paused.', fix: 'Contact your congregation administrator and try again later.' },
+    why: 'La administración general pausó, bloqueó o archivó la congregación, o hay un mantenimiento activo. Cloud Functions aplica el mismo bloqueo que las reglas de Firestore.',
+  },
 
   // ─── Permisos ───────────────────────────────────────────────────────────────
   'PER-001': {
@@ -194,7 +200,7 @@ export const ERROR_CATALOG = defineErrors({
   'PER-005': {
     match: [
       'Solo un administrador puede modificar a otro administrador.',
-      'Solo un administrador puede cambiar la contrasena de otro administrador.',
+      'Solo un administrador puede cambiar contrasenas.',
       'Solo un administrador puede desactivar a otro administrador.',
       'Solo un administrador puede eliminar a otro administrador.',
     ],
@@ -440,6 +446,12 @@ export const ERROR_CATALOG = defineErrors({
     es: { cause: '{name} tiene la cuenta inactiva.', fix: 'Actívala o elige a otra persona.' },
     en: { cause: '{name} has an inactive account.', fix: 'Activate it or choose someone else.' },
     why: 'Se intentó asignar a una persona desactivada.',
+  },
+  'USR-022': {
+    match: ['Esta cuenta esta protegida por el sistema principal.'],
+    es: { cause: 'Esta cuenta está protegida y no se puede modificar.', fix: 'Contacta a la administración general de OMP.' },
+    en: { cause: 'This account is protected and cannot be changed.', fix: 'Contact OMP’s general administration.' },
+    why: 'Es una cuenta del sistema principal o de la administración general; un administrador de congregación no puede cambiarla.',
   },
 
   // ─── Reuniones ──────────────────────────────────────────────────────────────
@@ -748,6 +760,19 @@ export const ERROR_CATALOG = defineErrors({
     es: { cause: 'No puedes cambiar las ausencias de esa persona.', fix: 'Pide a un administrador o a un encargado de asignaciones que lo haga.' },
     en: { cause: 'You cannot change that person’s absences.', fix: 'Ask an administrator or someone in charge of assignments to do it.' },
     why: 'Solo administradores y encargados de reuniones, asignaciones o acomodadores pueden marcar ausencias ajenas, y solo en su congregación.',
+  },
+
+  'PLA-020': {
+    match: ['Hay asignaciones fuera del periodo de la lista. Vuelve a cargar las reuniones.'],
+    es: { cause: 'Hay asignaciones fuera de las fechas de la lista.', fix: 'Vuelve a cargar las reuniones del periodo y guarda otra vez.' },
+    en: { cause: 'Some assignments fall outside the schedule dates.', fix: 'Reload the meetings for the period and save again.' },
+    why: 'Se cambiaron las fechas de la lista sin volver a cargar sus reuniones.',
+  },
+  'PLA-021': {
+    match: ['Los puestos de una lista publicada solo se cambian con Sustituir, desde la lista.'],
+    es: { cause: 'Ese puesto pertenece a una lista publicada.', fix: 'Abre la lista en el planificador y usa Sustituir.' },
+    en: { cause: 'That role belongs to a published schedule.', fix: 'Open the schedule in the planner and use Substitute.' },
+    why: 'El editor de la reunión no puede quitar a quien está confirmado en la lista publicada.',
   },
 
   // ─── Salidas a discursar ────────────────────────────────────────────────────
@@ -1094,6 +1119,12 @@ export const ERROR_CATALOG = defineErrors({
     es: { cause: 'El valor de la exención no es válido.', fix: 'Actualiza la app y vuelve a cambiar la exención.' },
     en: { cause: 'The exemption value is not valid.', fix: 'Update the app and change the exemption again.' },
     why: 'La app envió un valor distinto de sí o no.',
+  },
+  'PAG-009': {
+    match: ['La congregacion ya tiene una suscripcion vigente.'],
+    es: { cause: 'La congregación ya tiene un plan contratado.', fix: 'En Pagos usa «Abrir portal de Stripe» para cambiar de plan, pagar un adeudo o actualizar la tarjeta.' },
+    en: { cause: 'The congregation already has a plan.', fix: 'In Billing, open the Stripe portal to change plans, settle a debt or update the card.' },
+    why: 'Contratar otro plan crearía una segunda suscripción y un cobro doble. No se hizo ningún cargo.',
   },
 
   // ─── Notificaciones ─────────────────────────────────────────────────────────

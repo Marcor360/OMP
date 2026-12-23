@@ -46,6 +46,7 @@ Busca aquí el código que reporte el usuario. El texto sale en español o en in
 | `SES-005` | Tu perfil está inactivo o tiene datos incompletos. | Falta el rol o la congregación en el perfil, el rol no es admin, supervisor o user, o la cuenta está inactiva. | Pide a un administrador que revise tu estado, rol y congregación. |
 | `SES-006` | La cuenta activa cambió mientras se guardaba. | Se cerró sesión o entró otro usuario en el mismo dispositivo antes de que terminara la operación. | Verifica con qué usuario entraste y repite la acción. |
 | `SES-007` | La congregación {name} está desactivada. Motivo: {reason}. | La congregación fue bloqueada desde la administración general, por ejemplo por mantenimiento o por pago. | Contacta al administrador de tu congregación. |
+| `SES-008` | El acceso de tu congregación está en pausa. | La administración general pausó, bloqueó o archivó la congregación, o hay un mantenimiento activo. Cloud Functions aplica el mismo bloqueo que las reglas de Firestore. | Contacta al administrador de tu congregación e inténtalo más tarde. |
 
 ## Permisos (PER)
 
@@ -93,6 +94,7 @@ Busca aquí el código que reporte el usuario. El texto sale en español o en in
 | `USR-019` | No se pudo confirmar que los cambios del usuario se guardaron. | El perfil leído después de guardar no coincide con lo enviado, por red inestable o porque otra persona lo editó a la vez. | Vuelve a abrir el usuario, revisa sus datos y guarda de nuevo si falta algo. |
 | `USR-020` | La persona seleccionada no pertenece a esta congregación. | El usuario cambió de congregación o la lista en pantalla estaba desactualizada. | Actualiza la lista y elige a otra persona. |
 | `USR-021` | {name} tiene la cuenta inactiva. | Se intentó asignar a una persona desactivada. | Actívala o elige a otra persona. |
+| `USR-022` | Esta cuenta está protegida y no se puede modificar. | Es una cuenta del sistema principal o de la administración general; un administrador de congregación no puede cambiarla. | Contacta a la administración general de OMP. |
 
 ## Reuniones (REU)
 
@@ -150,6 +152,8 @@ Busca aquí el código que reporte el usuario. El texto sale en español o en in
 | `PLA-017` | Las fechas de la ausencia no son válidas. | El rango está invertido, ya terminó o queda demasiado lejos. | Elige una fecha final igual o posterior a la inicial, que no haya pasado y dentro de los próximos dos años. |
 | `PLA-018` | Esa persona ya tiene 20 ausencias registradas. | Se limita a 20 ausencias vigentes por persona. | Elimina una que ya no haga falta o une fechas cercanas. |
 | `PLA-019` | No puedes cambiar las ausencias de esa persona. | Solo administradores y encargados de reuniones, asignaciones o acomodadores pueden marcar ausencias ajenas, y solo en su congregación. | Pide a un administrador o a un encargado de asignaciones que lo haga. |
+| `PLA-020` | Hay asignaciones fuera de las fechas de la lista. | Se cambiaron las fechas de la lista sin volver a cargar sus reuniones. | Vuelve a cargar las reuniones del periodo y guarda otra vez. |
+| `PLA-021` | Ese puesto pertenece a una lista publicada. | El editor de la reunión no puede quitar a quien está confirmado en la lista publicada. | Abre la lista en el planificador y usa Sustituir. |
 
 ## Salidas a discursar (DIS)
 
@@ -238,6 +242,7 @@ Busca aquí el código que reporte el usuario. El texto sale en español o en in
 | `PAG-006` | Los pagos no están configurados en el servidor. | Falta un secreto de Stripe en Cloud Functions. Se resuelve con `firebase functions:secrets:set` y un despliegue. | Comparte este código con el equipo técnico de OMP. |
 | `PAG-007` | No se encontró la congregación. | El documento de la congregación no existe o el perfil apunta a un identificador incorrecto. | Cierra sesión, vuelve a entrar y reintenta. |
 | `PAG-008` | El valor de la exención no es válido. | La app envió un valor distinto de sí o no. | Actualiza la app y vuelve a cambiar la exención. |
+| `PAG-009` | La congregación ya tiene un plan contratado. | Contratar otro plan crearía una segunda suscripción y un cobro doble. No se hizo ningún cargo. | En Pagos usa «Abrir portal de Stripe» para cambiar de plan, pagar un adeudo o actualizar la tarjeta. |
 
 ## Notificaciones (NOT)
 

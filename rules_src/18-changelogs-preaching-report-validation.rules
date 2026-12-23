@@ -1,33 +1,6 @@
     // =========================================================================
-    // CHANGE LOGS
+    // INFORMES DE PREDICACION
     // =========================================================================
-
-    function allowedChangeLogKeys() {
-      return [
-        'congregationId',
-        'actorUserId',
-        'actorName',
-        'action',
-        'entityType',
-        'entityId',
-        'description',
-        'metadata',
-        'createdAt'
-      ];
-    }
-
-    function validChangeLogData(data, congregationId) {
-      return hasOnlyKeys(data, allowedChangeLogKeys())
-        && hasAllKeys(data, ['congregationId', 'actorUserId', 'action', 'entityType', 'entityId', 'createdAt'])
-        && data.congregationId == congregationId
-        && data.actorUserId == currentUid()
-        && isNonEmptyString(data.action)
-        && isNonEmptyString(data.entityType)
-        && isNonEmptyString(data.entityId)
-        && (!('actorName' in data) || data.actorName is string)
-        && (!('description' in data) || data.description is string)
-        && (!('metadata' in data) || data.metadata is map);
-    }
 
     function validMonthId(monthId) {
       return monthId is string

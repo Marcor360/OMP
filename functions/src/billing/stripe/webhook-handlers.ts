@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+
 import { FieldValue, getFirestore } from 'firebase-admin/firestore';
 import { logger } from 'firebase-functions/v2';
 import { onRequest } from 'firebase-functions/v2/https';
@@ -20,6 +22,7 @@ import {
   getInvoiceUrl,
   getObjectMetadata,
   getSubscriptionItems,
+  isStaleBillingEvent,
   readPrivateBilling,
   resolveCustomerId,
   resolveSubscriptionId,
@@ -27,6 +30,7 @@ import {
   timestampFromSeconds,
   updateCongregationFromSubscription,
   type BillingState,
+  type PrivateBillingState,
   type StripeWebhookEvent,
 } from './billing-state.js';
 import {
@@ -79,7 +83,7 @@ const handleInvoiceStatus = async (
   status: 'active' | 'past_due' | 'payment_action_required',
   lastPaymentStatus: 'paid' | 'payment_failed' | 'action_required',
   event?: Pick<StripeWebhookEvent, 'id' | 'created'>
-): Promise<string | null> => {
+): Promise<{ congregationId: string; applied: boolean } | null> => {
   const subscriptionId = getInvoiceSubscriptionId(invoice);
   if (!subscriptionId) return null;
   const congregationId = await findCongregationBySubscription(subscriptionId);
@@ -89,7 +93,7 @@ const handleInvoiceStatus = async (
   const privateRef = getCongregationPrivateBillingRef(congregationId);
 
   return getFirestore().runTransaction(async (transaction) => {
-    const snap = await transaction.get(ref);
+    const [snap, privateSnap] = await Promise.all([transaction.get(ref), transaction.get(privateRef)]);
     if (!snap.exists) {
       logger.info('[billing] invoice event for deleted congregation ignored', {
         congregationId,
@@ -101,6 +105,18 @@ const handleInvoiceStatus = async (
     const existingBilling = (snap.data() as Record<string, unknown>).billing as
       | BillingState
       | undefined;
+    const stale = isStaleBillingEvent({
+      billing: existingBilling,
+      privateBilling: privateSnap.data() as PrivateBillingState | undefined,
+      subscriptionId,
+      status,
+      event,
+    });
+    if (stale) {
+      logger.info('[billing] stale invoice event ignored', { congregationId, eventId: event?.id });
+      return { congregationId, applied: false };
+    }
+
     transaction.update(ref, {
       'billing.status': status,
       'billing.updatedAt': FieldValue.serverTimestamp(),
@@ -113,11 +129,12 @@ const handleInvoiceStatus = async (
         lastInvoiceId: asTrimmedString(invoice.id),
         lastInvoiceUrl: getInvoiceUrl(invoice),
         lastStripeEventId: event?.id ?? null,
+        ...(event ? { lastStripeEventAt: getEventTimestamp(event) } : {}),
         updatedAt: FieldValue.serverTimestamp(),
       },
       { merge: true }
     );
-    return congregationId;
+    return { congregationId, applied: true };
   });
 };
 
@@ -221,8 +238,10 @@ const writeBillingHistory = async (
     );
 };
 
+/** `key` identifica el aviso: repetirlo no crea otra notificacion ni otro push. */
 const createBillingNotification = async (params: {
   congregationId: string;
+  key: string;
   userIds: string[];
   title: string;
   body: string;
@@ -232,12 +251,20 @@ const createBillingNotification = async (params: {
   if (uniqueUserIds.length === 0) return;
 
   const db = getFirestore();
-  const batch = db.batch();
   const notificationsRef = getCongregationRef(params.congregationId).collection('notifications');
+  const refs = uniqueUserIds.map((userId) =>
+    notificationsRef.doc(
+      `billing-${createHash('sha256').update(JSON.stringify([params.key, userId])).digest('hex')}`
+    )
+  );
+  const existing = await db.getAll(...refs);
+  if (existing.every((snap) => snap.exists)) return;
 
-  uniqueUserIds.forEach((userId) => {
-    const notificationRef = notificationsRef.doc();
-    batch.set(notificationRef, {
+  const batch = db.batch();
+  uniqueUserIds.forEach((userId, index) => {
+    if (existing[index].exists) return;
+    const notificationRef = refs[index];
+    batch.create(notificationRef, {
       notificationId: notificationRef.id,
       congregationId: params.congregationId,
       userId,
@@ -259,11 +286,13 @@ const createBillingNotification = async (params: {
 
 export const notifyPaymentFailed = async (
   congregationId: string,
-  invoice: Record<string, unknown>
+  invoice: Record<string, unknown>,
+  eventId: string
 ): Promise<void> => {
   const userIds = await getBillingReminderTargets(congregationId);
   await createBillingNotification({
     congregationId,
+    key: eventId,
     userIds,
     title: 'Pago de OMP no procesado',
     body: 'No se pudo procesar el pago de OMP Suite. Actualiza el metodo de pago para evitar restricciones administrativas.',
@@ -300,7 +329,7 @@ export const stripeWebhook = onRequest(
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       logger.error('[billing] webhook signature verification failed', { message });
-      response.status(400).send(`Webhook Error: ${message}`);
+      response.status(400).send('Invalid Stripe signature');
       return;
     }
 
@@ -319,6 +348,11 @@ export const stripeWebhook = onRequest(
       const message = error instanceof Error ? error.message : String(error);
       logger.error('[billing] webhook claim failed', { eventId: event.id, message });
       response.status(500).send('Webhook claim failed');
+      return;
+    }
+    if (claim === 'in_progress') {
+      // Otra entrega lo procesa: si se interrumpe, el reintento de Stripe lo retoma.
+      response.status(409).send('Event is being processed');
       return;
     }
     if (claim === 'duplicate') {
@@ -342,22 +376,15 @@ export const stripeWebhook = onRequest(
         event.type === 'customer.subscription.deleted'
       ) {
         congregationId = await updateCongregationFromSubscription(eventObject, undefined, event);
-      } else if (event.type === 'invoice.paid') {
-        congregationId = await handleInvoiceStatus(eventObject, 'active', 'paid', event);
-      } else if (event.type === 'invoice.payment_failed') {
-        congregationId = await handleInvoiceStatus(eventObject, 'past_due', 'payment_failed', event);
-        if (congregationId) {
-          await notifyPaymentFailed(congregationId, eventObject);
-        }
-      } else if (event.type === 'invoice.payment_action_required') {
-        congregationId = await handleInvoiceStatus(
-          eventObject,
-          'payment_action_required',
-          'action_required',
-          event
-        );
-        if (congregationId) {
-          await notifyPaymentFailed(congregationId, eventObject);
+      } else {
+        const result = await (event.type === 'invoice.paid'
+          ? handleInvoiceStatus(eventObject, 'active', 'paid', event)
+          : event.type === 'invoice.payment_failed'
+            ? handleInvoiceStatus(eventObject, 'past_due', 'payment_failed', event)
+            : handleInvoiceStatus(eventObject, 'payment_action_required', 'action_required', event));
+        congregationId = result?.congregationId ?? null;
+        if (result?.applied && event.type !== 'invoice.paid') {
+          await notifyPaymentFailed(result.congregationId, eventObject, event.id);
         }
       }
 

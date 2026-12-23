@@ -234,7 +234,7 @@ export function UsersListScreen() {
               <ThemedText style={styles.loadMoreErrorText}>{error}</ThemedText>
               <ThemedText style={styles.retryText}>{t('common.retry')}</ThemedText>
             </TouchableOpacity>
-          ) : null
+          ) : undefined
         }
         showsVerticalScrollIndicator={false}
       />

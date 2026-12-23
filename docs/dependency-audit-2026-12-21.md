@@ -1,5 +1,7 @@
 # Auditoría de dependencias — 2026-12-21
 
+> Histórico. La referencia vigente es `dependency-audit-2026-12-23.md`.
+
 Comandos: `npm audit --omit=dev` (app) y `npm --prefix functions audit --omit=dev`.
 
 ## Corregido

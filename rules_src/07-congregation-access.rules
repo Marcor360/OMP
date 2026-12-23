@@ -24,16 +24,21 @@
     // Keep the document read in the guarded caller above. Besides avoiding
     // repeated get() expressions, this preserves the short-circuit for a
     // congregation that does not exist.
+    // diff() y get() toleran campos ausentes. Leerlos con data.campo es un error
+    // que anula el cortocircuito, evalua tambien el vencimiento y rechaza a una
+    // congregacion activa cuyo documento cambio hace menos de 5 horas.
     function congregationDataAccessBlocked(data) {
       return (
-          data.disabled == true
-          || data.deactivated == true
-          || data.accessDisabled == true
-          || data.isActive == false
-          || data.active == false
-          || data.enabled == false
+          data.diff({
+            'disabled': true,
+            'deactivated': true,
+            'accessDisabled': true,
+            'isActive': false,
+            'active': false,
+            'enabled': false
+          }).unchangedKeys().size() > 0
           || data.get('lifecycleStatus', 'active') != 'active'
-          || data.status in [
+          || data.get('status', '') in [
             'inactive',
             'inactivo',
             'disabled',
@@ -93,16 +98,16 @@
       return !billingExemptionActive(data)
         && 'billing' in data
         && data.billing is map
-        && data.billing.provider == 'stripe'
+        && data.billing.get('provider', '') == 'stripe'
         && (
-          data.billing.adminRestricted == true
-          || data.billing.status in [
+          data.billing.get('adminRestricted', false) == true
+          || data.billing.get('status', '') in [
             'unpaid',
             'canceled',
             'incomplete_expired'
           ]
           || (
-            data.billing.status in [
+            data.billing.get('status', '') in [
               'past_due',
               'payment_action_required',
               'incomplete'
@@ -131,15 +136,15 @@
     }
 
     function systemMaintenanceDataBlocked(data) {
-      return (
-          data.maintenanceMode == true
-          || data.systemMaintenance == true
-          || data.disableCongregations == true
-          || data.allCongregationsDisabled == true
-          || data.congregationsDisabled == true
-          || data.enabled == false
-          || data.isActive == false
-        )
+      return data.diff({
+          'maintenanceMode': true,
+          'systemMaintenance': true,
+          'disableCongregations': true,
+          'allCongregationsDisabled': true,
+          'congregationsDisabled': true,
+          'enabled': false,
+          'isActive': false
+        }).unchangedKeys().size() > 0
         && !accessBlockExpired(data);
     }
 

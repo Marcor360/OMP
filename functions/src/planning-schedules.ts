@@ -1,4 +1,5 @@
 import { enforceParticipationLimits } from './planning-schedules/participation-limits.js';
+import { assertNoOutgoingTalkConflict } from './planning-schedules/talk-conflicts.js';
 import { assertAvailable, readUnavailability } from './planning-schedules/unavailability.js';
 import { isUnavailableOn, readUnavailablePeriods } from './shared/unavailability.js';
 import { meetingStartMinute, programReservations, participationAllows, readParticipation } from './shared/participation.js';
@@ -9,7 +10,6 @@ import {
   QueryDocumentSnapshot,
   Timestamp,
   Transaction,
-  WriteBatch,
 } from 'firebase-admin/firestore';
 import { logger } from 'firebase-functions/v2';
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
@@ -44,7 +44,7 @@ import {
 } from './shared/planning-meetings.js';
 import { isElderOrServant } from './shared/privileges.js';
 import { buildProgramSections } from './shared/meeting-program-templates.js';
-import { assertAdministrativeBillingAccess } from './users/authorization.js';
+import { assertAdministrativeBillingAccess, assertCongregationAccess } from './users/authorization.js';
 
 export type { RequesterProfile } from './planning-schedules/permissions.js';
 export { assertHospitalityEditor, assertHospitalityManager } from './planning-schedules/permissions.js';
@@ -235,7 +235,7 @@ const parsePlanningDay = (value: unknown, fieldName: string): number => {
 export const parsePlanningWindow = (
   startDateKey: string,
   endDateKey: string,
-  todayKey = formatDateKey(new Date())
+  todayKey = zonedDateKey(new Date(), DEFAULT_PLANNING_TIME_ZONE)
 ): { startDate: Date; endDate: Date; monthIds: string[] } => {
   const startDate = parseDateKey(startDateKey);
   const endDate = parseDateKey(endDateKey);
@@ -373,11 +373,12 @@ const readPublishRange = (data: Record<string, unknown>, congregationId: string)
   return { startDate, endDate };
 };
 
-const getScheduleForPublish = async (params: {
+// Validacion temprana fuera de transaccion: solo para fallar rapido.
+const assertPublishable = async (params: {
   congregationId: string;
   collectionName: 'cleaningSchedules' | 'hospitalitySchedules';
   scheduleId: string;
-}): Promise<Record<string, unknown>> => {
+}): Promise<void> => {
   const ref = adminDb
     .collection('congregations')
     .doc(params.congregationId)
@@ -391,8 +392,6 @@ const getScheduleForPublish = async (params: {
 
   const data = snap.data() as Record<string, unknown>;
   await assertNoPublishedOverlap({ ...params, ...readPublishRange(data, params.congregationId) });
-
-  return data;
 };
 
 // Publicacion idempotente: un reintento sobre una lista ya publicada no reescribe publishedAt.
@@ -402,7 +401,7 @@ const publishCleaningSchedule = async (params: {
   requesterUid: string;
 }): Promise<void> => {
   const collectionName = 'cleaningSchedules';
-  await getScheduleForPublish({ ...params, collectionName });
+  await assertPublishable({ ...params, collectionName });
   const ref = adminDb.collection('congregations').doc(params.congregationId)
     .collection(collectionName).doc(params.scheduleId);
   await adminDb.runTransaction(async (transaction) => {
@@ -556,111 +555,6 @@ const normalizeHospitalityItem = (value: FirestoreRecord): HospitalityScheduleIt
   };
 };
 
-const getWeekStartDateKey = (dateKey: string): string => {
-  const date = parseDateKey(dateKey);
-  if (!date) throw new HttpsError('failed-precondition', 'La fecha de reunion no es valida.');
-  const shift = date.getDay() === 0 ? -6 : 1 - date.getDay();
-  date.setDate(date.getDate() + shift);
-  return formatDateKey(date);
-};
-
-const getWeekEndDateKey = (weekStartDate: string): string => {
-  const date = parseDateKey(weekStartDate);
-  if (!date) throw new HttpsError('failed-precondition', 'La semana de salida no es valida.');
-  date.setDate(date.getDate() + 6);
-  return formatDateKey(date);
-};
-
-const assertNoHospitalityOutgoingTalkConflicts = async (params: {
-  congregationId: string;
-  scheduleId: string;
-  scheduleData: Record<string, unknown>;
-}): Promise<void> => {
-  const startDate = normalizeText(params.scheduleData.startDate);
-  const endDate = normalizeText(params.scheduleData.endDate);
-  if (!startDate || !endDate) {
-    throw new HttpsError('failed-precondition', 'La lista no tiene rango valido.');
-  }
-
-  const startWeek = getWeekStartDateKey(startDate);
-  const endWeek = getWeekStartDateKey(endDate);
-  const [itemsSnap, outgoingSnap] = await Promise.all([
-    adminDb
-      .collection('congregations')
-      .doc(params.congregationId)
-      .collection('hospitalitySchedules')
-      .doc(params.scheduleId)
-      .collection('items')
-      .where('status', '==', 'scheduled')
-      .get(),
-    adminDb
-      .collection('congregations')
-      .doc(params.congregationId)
-      .collection('outgoingTalks')
-      .where('status', '==', 'scheduled')
-      .where('weekStartDate', '>=', startWeek)
-      .where('weekStartDate', '<=', endWeek)
-      .get(),
-  ]);
-
-  const outgoingTalks = outgoingSnap.docs.map((docSnap) => docSnap.data() as FirestoreRecord);
-  for (const itemDoc of itemsSnap.docs) {
-    const item = normalizeHospitalityItem(itemDoc.data() as FirestoreRecord);
-    if (!item || item.meetingType !== 'weekend') continue;
-
-    const conflict = outgoingTalks.find((talk) => {
-      const weekStartDate = normalizeText(talk.weekStartDate);
-      return normalizeText(talk.speakerUserId) === item.userId &&
-        Boolean(
-          weekStartDate &&
-          item.meetingDate >= weekStartDate &&
-          item.meetingDate <= getWeekEndDateKey(weekStartDate)
-        );
-    });
-    if (!conflict) continue;
-
-    const name = normalizeText(conflict.speakerName) ?? item.userNameSnapshot;
-    const date = normalizeText(conflict.talkDate) ?? item.meetingDate;
-    throw new HttpsError(
-      'failed-precondition',
-      `${name} no puede tener asignaciones el fin de semana: sale a discursar esa semana (${date}).`
-    );
-  }
-};
-
-// Version acotada a un solo usuario/fecha de assertNoHospitalityOutgoingTalkConflicts,
-// usada por la sustitucion puntual (AM-4) en vez de recorrer todo el rango de la lista.
-// Reutiliza la misma forma de query (status + rango de weekStartDate) para no requerir
-// un indice compuesto nuevo.
-const assertNoSingleHospitalitySubstitutionConflict = async (params: {
-  congregationId: string;
-  meetingDate: string;
-  newUserId: string;
-  newUserName: string;
-}): Promise<void> => {
-  const weekStart = getWeekStartDateKey(params.meetingDate);
-  const outgoingSnap = await adminDb
-    .collection('congregations')
-    .doc(params.congregationId)
-    .collection('outgoingTalks')
-    .where('status', '==', 'scheduled')
-    .where('weekStartDate', '>=', weekStart)
-    .where('weekStartDate', '<=', weekStart)
-    .get();
-
-  const conflict = outgoingSnap.docs
-    .map((docSnap) => docSnap.data() as FirestoreRecord)
-    .find((talk) => normalizeText(talk.speakerUserId) === params.newUserId);
-
-  if (!conflict) return;
-
-  const date = normalizeText(conflict.talkDate) ?? params.meetingDate;
-  throw new HttpsError(
-    'failed-precondition',
-    `${params.newUserName} no puede tener asignaciones el fin de semana: sale a discursar esa semana (${date}).`
-  );
-};
-
 // Espejo del backend de isEligibleForHospitalityRole
 // (src/modules/assignments/utils/hospitality-eligibility.ts). Todos los roles de
 // hospitalidad exigen anciano o siervo ministerial; si eso cambia, actualizar ambos.
@@ -744,21 +638,32 @@ const publishEligibleHospitalitySchedule = async (params: {
     }
     await assertAvailable(transaction, ref.parent.parent!,
       items.map(item => ({ uid: item.userId, date: item.meetingDate, name: item.userNameSnapshot })));
+    await assertNoOutgoingTalkConflict(transaction, ref.parent.parent!, items.map(item => ({
+      uid: item.userId, date: item.meetingDate, name: item.userNameSnapshot, meetingType: item.meetingType })));
     await enforceParticipationLimits(transaction, ref.parent.parent!, proposed, { scheduleId: ref.id });
     transaction.update(ref, { status: 'published', updatedBy: params.requesterUid,
       updatedAt: FieldValue.serverTimestamp(), publishedAt: FieldValue.serverTimestamp() });
   });
 };
 
-export const isReaderRole = (roleKey: HospitalityRoleKey): boolean =>
+export const isReaderRole = (roleKey: string): boolean =>
   roleKey === 'watchtowerReader' || roleKey === 'midweekBibleStudyReader';
 
-const createHospitalityAssignee = (item: HospitalityScheduleItem): FirestoreRecord => ({
-  id: `${item.roleKey}-${item.userId}`,
-  assigneeType: 'registeredUser',
-  assigneeUserId: item.userId,
-  assigneeNameSnapshot: item.userNameSnapshot,
-});
+/** Quien sigue en su puesto conserva sus avisos enviados; quien entra nuevo los recibe. */
+const createHospitalityAssignee = (item: HospitalityScheduleItem, previous?: FirestoreRecord): FirestoreRecord => {
+  const current = (Array.isArray(previous?.assignees) ? previous.assignees : [])
+    .map(asRecord)
+    .find((assignee) => assignee?.assigneeUserId === item.userId);
+  return {
+    id: `${item.roleKey}-${item.userId}`,
+    assigneeType: 'registeredUser',
+    assigneeUserId: item.userId,
+    assigneeNameSnapshot: item.userNameSnapshot,
+    // Firestore rechaza undefined: solo se copian los avisos que existen.
+    ...(current?.publishNotificationSentAt ? { publishNotificationSentAt: current.publishNotificationSentAt } : {}),
+    ...(current?.reminderSentAt ? { reminderSentAt: current.reminderSentAt } : {}),
+  };
+};
 
 const markHospitalityAssignment = (assignment: FirestoreRecord): FirestoreRecord => ({
   ...assignment,
@@ -767,14 +672,14 @@ const markHospitalityAssignment = (assignment: FirestoreRecord): FirestoreRecord
   sourceModule: 'hospitalityMicrophones',
 });
 
-const createHospitalityAssignment = (item: HospitalityScheduleItem): FirestoreRecord =>
+const createHospitalityAssignment = (item: HospitalityScheduleItem, previous?: FirestoreRecord): FirestoreRecord =>
   markHospitalityAssignment({
     assignmentKey: `${HOSPITALITY_SECTION_KEY}-${item.roleKey}`,
     sectionKey: HOSPITALITY_SECTION_KEY,
     title: HOSPITALITY_ROLE_LABELS[item.roleKey] ?? item.roleLabel,
     roleLabel: item.roleLabel || HOSPITALITY_ROLE_LABELS[item.roleKey],
     assignmentScope: 'internal',
-    assignees: [createHospitalityAssignee(item)],
+    assignees: [createHospitalityAssignee(item, previous)],
   });
 
 export const isControlledReaderAssignment = (sectionKey: string, assignment: FirestoreRecord): boolean => {
@@ -823,19 +728,9 @@ export const applyReaderItemsToSections = (
         }
 
         placed = true;
-        const existingAssignee = Array.isArray(assignment.assignees)
-          ? assignment.assignees.find((assignee) => assignee && typeof assignee === 'object') as FirestoreRecord | undefined
-          : undefined;
-
         return markHospitalityAssignment({
           ...assignment,
-          assignees: [
-            {
-              ...createHospitalityAssignee(item),
-              publishNotificationSentAt: existingAssignee?.publishNotificationSentAt,
-              reminderSentAt: existingAssignee?.reminderSentAt,
-            },
-          ],
+          assignees: [createHospitalityAssignee(item, assignment)],
         });
       }),
     };
@@ -858,15 +753,17 @@ export const upsertHospitalitySection = (
   const controlledKeys = new Set(
     items.map((item) => `${HOSPITALITY_SECTION_KEY}-${item.roleKey}`)
   );
-  const existingAssignments = existingSection
-    ? getSectionAssignments(existingSection).filter(
-        (assignment) => !controlledKeys.has(normalizeText(assignment.assignmentKey) ?? '')
-      )
-    : [];
+  const previousAssignments = existingSection ? getSectionAssignments(existingSection) : [];
+  const existingAssignments = previousAssignments.filter(
+    (assignment) => !controlledKeys.has(normalizeText(assignment.assignmentKey) ?? '')
+  );
   const orderedSectionItems = [...sectionItems].sort(
     (left, right) => HOSPITALITY_ROLE_ORDER[left.roleKey] - HOSPITALITY_ROLE_ORDER[right.roleKey]
   );
-  const controlledAssignments = orderedSectionItems.map((item) => createHospitalityAssignment(item));
+  const controlledAssignments = orderedSectionItems.map((item) => createHospitalityAssignment(
+    item,
+    previousAssignments.find(({ assignmentKey }) => assignmentKey === `${HOSPITALITY_SECTION_KEY}-${item.roleKey}`)
+  ));
   const nextSection: FirestoreRecord = {
     ...(existingSection ?? {}),
     sectionKey: HOSPITALITY_SECTION_KEY,
@@ -954,19 +851,6 @@ export const applyHospitalityItemsToMeetingSections = (
   return sections;
 };
 
-const groupHospitalityItemsByMeeting = (
-  items: HospitalityScheduleItem[]
-): Map<string, HospitalityScheduleItem[]> => {
-  const grouped = new Map<string, HospitalityScheduleItem[]>();
-
-  items.forEach((item) => {
-    const key = `${item.meetingDate}::${item.meetingType}`;
-    grouped.set(key, [...(grouped.get(key) ?? []), item]);
-  });
-
-  return grouped;
-};
-
 // Clasifica una reunion como 'midweek' o 'weekend' a partir de meetingCategory/type.
 // Devuelve null para cualquier otra cosa (reuniones especiales: asamblea, visita
 // del superintendente, etc.) en vez de adivinar -- antes, cualquier reunion no
@@ -1010,14 +894,16 @@ const findMeetingForDateAndType = async (params: {
   meetingDate: string;
   meetingType: HospitalityMeetingType;
   preferredMeetingId?: string;
+  transaction?: Transaction;
 }): Promise<DocumentSnapshot | undefined> => {
+  const { transaction } = params;
   if (params.preferredMeetingId) {
     const preferredRef = adminDb
       .collection('congregations')
       .doc(params.congregationId)
       .collection('meetings')
       .doc(params.preferredMeetingId);
-    const preferredSnap = await preferredRef.get();
+    const preferredSnap = await (transaction ? transaction.get(preferredRef) : preferredRef.get());
 
     if (
       preferredSnap.exists &&
@@ -1034,15 +920,15 @@ const findMeetingForDateAndType = async (params: {
   }
 
   const range = dayRange(params.meetingDate);
-  const meetingsSnap = await adminDb
+  const meetingsQuery = adminDb
     .collection('congregations')
     .doc(params.congregationId)
     .collection('meetings')
     .where('meetingDate', '>=', range.start)
     .where('meetingDate', '<=', range.end)
     .orderBy('meetingDate', 'asc')
-    .limit(MEETING_MATCH_QUERY_LIMIT)
-    .get();
+    .limit(MEETING_MATCH_QUERY_LIMIT);
+  const meetingsSnap = await (transaction ? transaction.get(meetingsQuery) : meetingsQuery.get());
 
   const candidates = meetingsSnap.docs.filter(
     (doc) => classifyMeetingKind(doc.data() as FirestoreRecord) === params.meetingType
@@ -1061,99 +947,94 @@ const findMeetingForDateAndType = async (params: {
   return candidates[0];
 };
 
-// Sincroniza una unica reunion a partir de los items de hospitalidad ya resueltos
-// para esa fecha/tipo. Compartido entre la sincronizacion masiva al publicar y la
-// sustitucion puntual de una asignacion (AM-4), para no duplicar la logica de merge
-// de secciones. Si se pasa `batch`, la escritura se agrega al batch en vez de aplicarse
-// de inmediato, permitiendo agruparla atomicamente con otras escrituras del llamador.
-const syncSingleMeetingFromItems = async (params: {
-  congregationId: string;
-  meetingDate: string;
-  meetingType: HospitalityMeetingType;
-  items: HospitalityScheduleItem[];
-  requesterUid: string;
-  batch?: WriteBatch;
-}): Promise<{ synced: boolean }> => {
-  const meetingDoc = await findMeetingForDateAndType({
-    congregationId: params.congregationId,
-    meetingDate: params.meetingDate,
-    meetingType: params.meetingType,
-    preferredMeetingId: params.items[0]?.meetingId,
-  });
-
-  if (!meetingDoc) {
-    return { synced: false };
-  }
-
-  const meetingData = meetingDoc.data() as FirestoreRecord;
-  const sections = applyHospitalityItemsToMeetingSections(
-    meetingData,
-    params.items,
-    params.meetingType
-  );
-
-  // Compatibilidad con esqueletos creados por versiones anteriores. El planificador
-  // ya no publica reuniones: solo actualiza sus asignaciones y las devuelve a revision.
+// Escritura de las secciones de una reunion a partir de sus items. El planificador no publica
+// reuniones: a las que creo (tambien las de versiones anteriores) las devuelve a revision.
+const buildHospitalityMeetingUpdate = (
+  meeting: DocumentSnapshot,
+  items: HospitalityScheduleItem[],
+  meetingType: HospitalityMeetingType,
+  requesterUid: string
+): FirestoreRecord => {
+  const data = meeting.data() as FirestoreRecord;
+  const sections = applyHospitalityItemsToMeetingSections(data, items, meetingType);
   const isPlanningSkeleton =
-    normalizeText(meetingData.origin) === 'hospitalityPlanning' ||
-    meetingDoc.id.startsWith('planning-');
-
-  const updatePayload: FirestoreRecord = {
+    normalizeText(data.origin) === 'hospitalityPlanning' || meeting.id.startsWith('planning-');
+  return {
     sections,
     assignedUserIds: collectAssignedUserIdsFromSections(sections),
     updatedAt: FieldValue.serverTimestamp(),
-    updatedBy: params.requesterUid,
+    updatedBy: requesterUid,
+    ...(isPlanningSkeleton ? { publicationStatus: 'awaiting_assignments' } : {}),
   };
-
-  if (isPlanningSkeleton) {
-    updatePayload.publicationStatus = 'awaiting_assignments';
-  }
-
-  if (params.batch) {
-    params.batch.update(meetingDoc.ref, updatePayload);
-  } else {
-    await meetingDoc.ref.update(updatePayload);
-  }
-
-  return { synced: true };
 };
+
+const activeItemsForMeetingQuery = (
+  scheduleRef: DocumentReference,
+  { meetingDate, meetingType }: Pick<HospitalityScheduleItem, 'meetingDate' | 'meetingType'>
+) => scheduleRef.collection('items')
+  .where('meetingDate', '==', meetingDate)
+  .where('meetingType', '==', meetingType)
+  .where('status', '==', 'scheduled');
+
+// Los items y la reunion se leen y escriben en la misma transaccion: una sustitucion o una
+// edicion simultanea no se pierde.
+const syncMeetingFromSchedule = (params: {
+  congregationId: string;
+  scheduleRef: DocumentReference;
+  meeting: Pick<HospitalityScheduleItem, 'meetingDate' | 'meetingType'>;
+  requesterUid: string;
+}): Promise<boolean> => adminDb.runTransaction(async (transaction) => {
+  const [schedule, itemsSnap] = await Promise.all([
+    transaction.get(params.scheduleRef),
+    transaction.get(activeItemsForMeetingQuery(params.scheduleRef, params.meeting)),
+  ]);
+  const items = itemsSnap.docs
+    .map((doc) => normalizeHospitalityItem(doc.data() as FirestoreRecord))
+    .filter((item): item is HospitalityScheduleItem => item !== null);
+  if (schedule.get('status') !== 'published' || items.length === 0) return false;
+
+  const meeting = await findMeetingForDateAndType({
+    congregationId: params.congregationId,
+    ...params.meeting,
+    preferredMeetingId: items[0].meetingId,
+    transaction,
+  });
+  if (!meeting) return false;
+  transaction.update(meeting.ref,
+    buildHospitalityMeetingUpdate(meeting, items, params.meeting.meetingType, params.requesterUid));
+  return true;
+});
 
 const syncHospitalityScheduleToMeetings = async (params: {
   congregationId: string;
   scheduleId: string;
   requesterUid: string;
 }): Promise<{ syncedMeetings: number; missingMeetings: number }> => {
-  const itemsSnap = await adminDb
-    .collection('congregations')
-    .doc(params.congregationId)
-    .collection('hospitalitySchedules')
-    .doc(params.scheduleId)
-    .collection('items')
-    .where('status', '==', 'scheduled')
-    .get();
-
-  const items = itemsSnap.docs
+  const scheduleRef = adminDb.collection('congregations').doc(params.congregationId)
+    .collection('hospitalitySchedules').doc(params.scheduleId);
+  const itemsSnap = await scheduleRef.collection('items').where('status', '==', 'scheduled').get();
+  const meetings = new Map(itemsSnap.docs
     .map((itemDoc) => normalizeHospitalityItem(itemDoc.data() as FirestoreRecord))
-    .filter((item): item is HospitalityScheduleItem => item !== null);
-  const grouped = groupHospitalityItemsByMeeting(items);
+    .filter((item): item is HospitalityScheduleItem => item !== null)
+    .map((item) => [`${item.meetingDate}::${item.meetingType}`, item]));
   let syncedMeetings = 0;
-  let missingMeetings = 0;
 
-  for (const groupedItems of grouped.values()) {
-    const firstItem = groupedItems[0];
-    const result = await syncSingleMeetingFromItems({
-      congregationId: params.congregationId,
-      meetingDate: firstItem.meetingDate,
-      meetingType: firstItem.meetingType,
-      items: groupedItems,
-      requesterUid: params.requesterUid,
-    });
-
-    if (result.synced) syncedMeetings += 1;
-    else missingMeetings += 1;
+  for (const { meetingDate, meetingType } of meetings.values()) {
+    try {
+      const synced = await syncMeetingFromSchedule({
+        ...params, scheduleRef, meeting: { meetingDate, meetingType },
+      });
+      if (synced) syncedMeetings += 1;
+    } catch (error) {
+      // La lista ya esta publicada: se intentan las demas y la app pide publicar otra vez por las que faltan.
+      logger.error('[hospitalityPlanning] No se pudo sincronizar una reunion', {
+        congregationId: params.congregationId, scheduleId: params.scheduleId, meetingDate, meetingType,
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
   }
 
-  return { syncedMeetings, missingMeetings };
+  return { syncedMeetings, missingMeetings: meetings.size - syncedMeetings };
 };
 
 // Esqueleto de reunion creado por ensurePlanningMeetingsByManager cuando no
@@ -1178,8 +1059,8 @@ export const ensurePlanningMeetingsByManager = onCall(
     }
 
     const requester = await getRequesterProfile(request.auth.uid);
-    await assertAdministrativeBillingAccess(congregationId);
     assertHospitalityManager(requester, congregationId);
+    await assertAdministrativeBillingAccess(congregationId);
     const payload = parseEnsurePlanningMeetingsPayload(request.data);
     const candidates = buildPlanningMeetingCandidates(payload);
 
@@ -1216,12 +1097,14 @@ export const ensurePlanningMeetingsByManager = onCall(
       const { toCreate, createdMidweek, createdWeekend, existing } =
         reconcilePlanningMeetingCandidates(candidates, existingMeetings);
 
-      for (const candidate of toCreate) {
-        transaction.create(
-          meetings.doc(planningMeetingDocId(candidate.dateKey, candidate.meetingType)),
-          buildPlanningMeetingSkeleton({ ...candidate, requesterUid, timeZone })
-        );
-      }
+      // El ID puede seguir ocupado por la reunion original de ese dia si despues se movio a otra semana.
+      const refs = toCreate.map((candidate) =>
+        meetings.doc(planningMeetingDocId(candidate.dateKey, candidate.meetingType)));
+      const taken = refs.length > 0 ? await transaction.getAll(...refs) : [];
+      toCreate.forEach((candidate, index) => transaction.create(
+        taken[index].exists ? meetings.doc(`${refs[index].id}-${meetings.doc().id}`) : refs[index],
+        buildPlanningMeetingSkeleton({ ...candidate, requesterUid, timeZone })
+      ));
 
       return { ok: true, createdMidweek, createdWeekend, existing };
     });
@@ -1237,8 +1120,8 @@ export const publishCleaningScheduleByManager = onCall(
 
     const payload = parsePayload(request.data);
     const requester = await getRequesterProfile(request.auth.uid);
-    await assertAdministrativeBillingAccess(payload.congregationId);
     assertCleaningManager(requester, payload.congregationId);
+    await assertAdministrativeBillingAccess(payload.congregationId);
 
     await publishCleaningSchedule({
       congregationId: payload.congregationId,
@@ -1268,18 +1151,13 @@ export const publishHospitalityScheduleByManager = onCall(
 
     const payload = parsePayload(request.data);
     const requester = await getRequesterProfile(request.auth.uid);
-    await assertAdministrativeBillingAccess(payload.congregationId);
     assertHospitalityManager(requester, payload.congregationId);
+    await assertAdministrativeBillingAccess(payload.congregationId);
 
-    const scheduleData = await getScheduleForPublish({
+    await assertPublishable({
       congregationId: payload.congregationId,
       collectionName: 'hospitalitySchedules',
       scheduleId: payload.scheduleId,
-    });
-    await assertNoHospitalityOutgoingTalkConflicts({
-      congregationId: payload.congregationId,
-      scheduleId: payload.scheduleId,
-      scheduleData,
     });
     await publishEligibleHospitalitySchedule({ ...payload, requesterUid: request.auth.uid });
 
@@ -1307,8 +1185,8 @@ export const substituteHospitalityAssignmentByManager = onCall(
 
     const payload = parseSubstitutePayload(request.data);
     const requester = await getRequesterProfile(request.auth.uid);
-    await assertAdministrativeBillingAccess(payload.congregationId);
     assertHospitalityManager(requester, payload.congregationId);
+    await assertAdministrativeBillingAccess(payload.congregationId);
 
     const scheduleRef = adminDb
       .collection('congregations')
@@ -1374,15 +1252,6 @@ export const substituteHospitalityAssignmentByManager = onCall(
     const newUserName =
       normalizeText(newUserData.displayName) ?? normalizeText(newUserData.email) ?? 'Usuario';
 
-    if (item.meetingType === 'weekend') {
-      await assertNoSingleHospitalitySubstitutionConflict({
-        congregationId: payload.congregationId,
-        meetingDate: item.meetingDate,
-        newUserId: payload.newUserId,
-        newUserName,
-      });
-    }
-
     let meetingDoc = await findMeetingForDateAndType({
       congregationId: payload.congregationId,
       meetingDate: item.meetingDate,
@@ -1402,10 +1271,7 @@ export const substituteHospitalityAssignmentByManager = onCall(
     const meetingSynced = await adminDb.runTransaction(async (transaction) => {
       const [lockSnapshot, scheduleCurrent, itemCurrent, siblingSnapshot, userCurrent, meetingCurrent, occupiedSnapshot] = await Promise.all([
         transaction.get(lockRef), transaction.get(scheduleRef), transaction.get(itemRef),
-        transaction.get(scheduleRef.collection('items')
-          .where('meetingDate', '==', item.meetingDate)
-          .where('meetingType', '==', item.meetingType)
-          .where('status', '==', 'scheduled')),
+        transaction.get(activeItemsForMeetingQuery(scheduleRef, item)),
         transaction.get(adminDb.collection('users').doc(payload.newUserId)),
         meetingRef ? transaction.get(meetingRef) : Promise.resolve(undefined),
         item.meetingId ? transaction.get(scheduledHospitalityItemsForMeeting(payload.congregationId, item.meetingId)) : Promise.resolve(undefined),
@@ -1425,7 +1291,7 @@ export const substituteHospitalityAssignmentByManager = onCall(
       assertProgramAvailability(meetingData, item.roleKey, payload.newUserId);
       const isLegacyChairman = !normalizeText(meetingData?.chairmanUserId)
         && normalizeComparableText(meetingData?.chairman) === normalizeComparableText(newUserName);
-      if (meetingCurrent?.exists && (
+      if (item.roleKey !== 'chairman' && meetingCurrent?.exists && (
         normalizeText(meetingData?.chairmanUserId) === payload.newUserId || isLegacyChairman
       )) {
         throw new HttpsError('failed-precondition', 'La persona dirige esta reunion y no puede recibir otra asignacion operativa.');
@@ -1446,6 +1312,8 @@ export const substituteHospitalityAssignmentByManager = onCall(
         : entry.item);
       await assertAvailable(transaction, scheduleRef.parent.parent!,
         [{ uid: payload.newUserId, date: item.meetingDate, name: newUserName }]);
+      await assertNoOutgoingTalkConflict(transaction, scheduleRef.parent.parent!,
+        [{ uid: payload.newUserId, date: item.meetingDate, name: newUserName, meetingType: item.meetingType }]);
       const profile = readParticipation(userCurrent.get('participation'));
       if (profile) await enforceParticipationLimits(transaction, scheduleRef.parent.parent!,
         [{ uid: payload.newUserId, date: item.meetingDate, profile }], { itemPath: itemRef.path });
@@ -1459,15 +1327,8 @@ export const substituteHospitalityAssignmentByManager = onCall(
         updatedAt: FieldValue.serverTimestamp(),
       });
       if (meetingRef && meetingCurrent?.exists) {
-        const meetingData = meetingCurrent.data() as FirestoreRecord;
-        const sections = applyHospitalityItemsToMeetingSections(meetingData, updatedItems, item.meetingType);
-        const isPlanningSkeleton = normalizeText(meetingData.origin) === 'hospitalityPlanning' || meetingRef.id.startsWith('planning-');
-        const updatePayload: FirestoreRecord = {
-          sections, assignedUserIds: collectAssignedUserIdsFromSections(sections),
-          updatedAt: FieldValue.serverTimestamp(), updatedBy: request.auth!.uid,
-        };
-        if (isPlanningSkeleton) updatePayload.publicationStatus = 'awaiting_assignments';
-        transaction.update(meetingRef, updatePayload);
+        transaction.update(meetingRef,
+          buildHospitalityMeetingUpdate(meetingCurrent, updatedItems, item.meetingType, request.auth!.uid));
       }
       return Boolean(meetingRef && meetingCurrent?.exists);
     });
@@ -1484,8 +1345,8 @@ export const assignHospitalityAssignmentByManager = onCall(
     if (!request.auth?.uid) throw new HttpsError('unauthenticated', 'Debes iniciar sesion.');
     const payload = parseAssignPayload(request.data);
     const requester = await getRequesterProfile(request.auth.uid);
-    await assertAdministrativeBillingAccess(payload.congregationId);
     assertHospitalityManager(requester, payload.congregationId);
+    await assertAdministrativeBillingAccess(payload.congregationId);
     const scheduleRef = adminDb.collection('congregations').doc(payload.congregationId)
       .collection('hospitalitySchedules').doc(payload.scheduleId);
     const schedule = await scheduleRef.get();
@@ -1522,8 +1383,7 @@ export const assignHospitalityAssignmentByManager = onCall(
       const [lockSnapshot, scheduleCurrent, itemCurrent, meetingCurrent, userCurrent, siblings, occupied] = await Promise.all([
         transaction.get(lockRef), transaction.get(scheduleRef), transaction.get(itemRef),
         transaction.get(meetingRef), transaction.get(adminDb.collection('users').doc(payload.newUserId)),
-        transaction.get(scheduleRef.collection('items').where('meetingDate', '==', item.meetingDate)
-          .where('meetingType', '==', item.meetingType).where('status', '==', 'scheduled')),
+        transaction.get(activeItemsForMeetingQuery(scheduleRef, item)),
         transaction.get(scheduledHospitalityItemsForMeeting(payload.congregationId, payload.meetingId)),
       ]);
       if (!scheduleCurrent.exists || scheduleCurrent.get('status') !== 'published') {
@@ -1541,7 +1401,7 @@ export const assignHospitalityAssignmentByManager = onCall(
       assertProgramAvailability(meetingData, item.roleKey, payload.newUserId);
       const isLegacyChairman = !normalizeText(meetingData.chairmanUserId)
         && normalizeComparableText(meetingData.chairman) === normalizeComparableText(userCurrent.get('displayName'));
-      if (normalizeText(meetingData.chairmanUserId) === payload.newUserId || isLegacyChairman) {
+      if (item.roleKey !== 'chairman' && (normalizeText(meetingData.chairmanUserId) === payload.newUserId || isLegacyChairman)) {
         throw new HttpsError('failed-precondition', 'La persona dirige esta reunion y no puede recibir otra asignacion operativa.');
       }
       if (siblings.docs.some((doc) => normalizeText((doc.data() as FirestoreRecord).userId) === payload.newUserId)) {
@@ -1553,17 +1413,16 @@ export const assignHospitalityAssignmentByManager = onCall(
       }
       const existingItems = siblings.docs.map((doc) => normalizeHospitalityItem(doc.data() as FirestoreRecord))
         .filter((value): value is HospitalityScheduleItem => value !== null);
-      const sections = applyHospitalityItemsToMeetingSections(meetingCurrent.data() as FirestoreRecord, [...existingItems, item], item.meetingType);
-      const isPlanningSkeleton = normalizeText((meetingCurrent.data() as FirestoreRecord).origin) === 'hospitalityPlanning' || meetingRef.id.startsWith('planning-');
-      const meetingUpdate: FirestoreRecord = { sections, assignedUserIds: collectAssignedUserIdsFromSections(sections), updatedAt: FieldValue.serverTimestamp(), updatedBy: request.auth!.uid };
-      if (isPlanningSkeleton) meetingUpdate.publicationStatus = 'awaiting_assignments';
       await assertAvailable(transaction, scheduleRef.parent.parent!,
         [{ uid: payload.newUserId, date: item.meetingDate, name: item.userNameSnapshot }]);
+      await assertNoOutgoingTalkConflict(transaction, scheduleRef.parent.parent!,
+        [{ uid: payload.newUserId, date: item.meetingDate, name: item.userNameSnapshot, meetingType: item.meetingType }]);
       const profile = readParticipation(userCurrent.get('participation'));
       if (profile) await enforceParticipationLimits(transaction, scheduleRef.parent.parent!,
         [{ uid: payload.newUserId, date: item.meetingDate, profile }], { itemPath: itemRef.path });
       transaction.create(itemRef, { ...item, congregationId: payload.congregationId, scheduleId: payload.scheduleId, status: 'scheduled', createdBy: request.auth!.uid, updatedBy: request.auth!.uid, createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
-      transaction.update(meetingRef, meetingUpdate);
+      transaction.update(meetingRef,
+        buildHospitalityMeetingUpdate(meetingCurrent, [...existingItems, item], item.meetingType, request.auth!.uid));
       transaction.set(lockRef, { revision: lockSnapshot.exists && typeof lockSnapshot.get('revision') === 'number' ? (lockSnapshot.get('revision') as number) + 1 : 1, updatedAt: FieldValue.serverTimestamp() });
       return true;
     });
@@ -1731,7 +1590,7 @@ const hospitalityMeetingLockRef = (congregationId: string, meetingId: string, da
   adminDb.collection('congregations').doc(congregationId)
     .collection('hospitalityPlanningLocks').doc(`${meetingId || dateKey}-${type}`);
 
-const scheduledHospitalityItemsForMeeting = (congregationId: string, meetingId: string) =>
+export const scheduledHospitalityItemsForMeeting = (congregationId: string, meetingId: string) =>
   adminDb.collectionGroup('items')
     .where('congregationId', '==', congregationId)
     .where('meetingId', '==', meetingId)
@@ -1778,52 +1637,44 @@ export const saveHospitalityScheduleDraftByManager = onCall(
     const requesterUid = request.auth.uid;
     const payload = parseSaveHospitalityScheduleDraftPayload(request.data);
     const requester = await getRequesterProfile(requesterUid);
-    await assertAdministrativeBillingAccess(payload.congregationId);
     assertHospitalityEditor(requester, payload.congregationId);
+    await assertAdministrativeBillingAccess(payload.congregationId);
 
     const window = parsePlanningWindow(payload.startDateKey, payload.endDateKey);
+    if (payload.items.some(({ meetingDate }) => meetingDate < payload.startDateKey || meetingDate > payload.endDateKey)) {
+      throw new HttpsError(
+        'invalid-argument', 'Hay asignaciones fuera del periodo de la lista. Vuelve a cargar las reuniones.'
+      );
+    }
     const schedulesRef = adminDb
       .collection('congregations')
       .doc(payload.congregationId)
       .collection('hospitalitySchedules');
 
-    // --- Resolucion del schedule (solo lectura; nada se escribe todavia) ---
-    let scheduleRef: DocumentReference;
-    let created: boolean;
-    let existingScheduleData: FirestoreRecord | undefined;
+    const newScheduleRef = schedulesRef.doc();
 
-    if (payload.scheduleId) {
-      scheduleRef = schedulesRef.doc(payload.scheduleId);
-      const snap = await scheduleRef.get();
-      if (!snap.exists) {
+    // Dentro de la transaccion: dos primeros guardados simultaneos del mismo rango no crean dos borradores.
+    const resolveDraft = async (transaction: Transaction): Promise<DocumentSnapshot | undefined> => {
+      if (!payload.scheduleId) {
+        const drafts = await transaction.get(schedulesRef
+          .where('status', '==', 'draft')
+          .where('startDate', '==', payload.startDateKey)
+          .where('endDate', '==', payload.endDateKey)
+          .limit(1));
+        return drafts.docs[0];
+      }
+      const draft = await transaction.get(schedulesRef.doc(payload.scheduleId));
+      if (!draft.exists) {
         throw new HttpsError('not-found', 'Lista no encontrada.');
       }
-      const data = snap.data() as FirestoreRecord;
-      if (normalizeText(data.congregationId) !== payload.congregationId) {
+      if (normalizeText(draft.get('congregationId')) !== payload.congregationId) {
         throw new HttpsError('permission-denied', 'La lista no pertenece a esta congregacion.');
       }
-      if (data.status !== 'draft') {
+      if (draft.get('status') !== 'draft') {
         throw new HttpsError('failed-precondition', 'Solo se pueden guardar borradores.');
       }
-      existingScheduleData = data;
-      created = false;
-    } else {
-      const matchSnap = await schedulesRef
-        .where('status', '==', 'draft')
-        .where('startDate', '==', payload.startDateKey)
-        .where('endDate', '==', payload.endDateKey)
-        .limit(1)
-        .get();
-
-      if (!matchSnap.empty) {
-        scheduleRef = matchSnap.docs[0].ref;
-        existingScheduleData = matchSnap.docs[0].data() as FirestoreRecord;
-        created = false;
-      } else {
-        scheduleRef = schedulesRef.doc();
-        created = true;
-      }
-    }
+      return draft;
+    };
 
     // --- Validar TODOS los items antes de escribir nada ---
     const userIds = Array.from(new Set(payload.items.map((item) => item.userId)));
@@ -1892,19 +1743,15 @@ export const saveHospitalityScheduleDraftByManager = onCall(
     // La transaccion comparte un lock por reunion con altas/sustituciones
     // publicadas. Esto serializa escritores concurrentes; cada reintento vuelve
     // a comprobar el documento de lista y los ocupantes bajo el lock.
-    const itemsRef = scheduleRef.collection('items');
     const totalMeetings = new Set(validItems.map((item) => item.meetingId)).size;
-    let nextDraftRevision = 1;
-    await adminDb.runTransaction(async (transaction) => {
-      const scheduleSnapshot = created ? null : await transaction.get(scheduleRef);
-      if (scheduleSnapshot && (!scheduleSnapshot.exists || scheduleSnapshot.get('status') !== 'draft')) {
-        throw new HttpsError('failed-precondition', 'Solo se pueden guardar borradores.');
-      }
-      const currentScheduleData = scheduleSnapshot?.data() as FirestoreRecord | undefined;
-      assertExpectedDraftRevision(payload.expectedRevision, currentScheduleData);
-      nextDraftRevision = readDraftRevision(currentScheduleData) + 1;
-      const existingItemsSnapshot = created ? null : await transaction.get(itemsRef);
-      const currentItems = existingItemsSnapshot?.docs ?? [];
+    const saved = await adminDb.runTransaction(async (transaction) => {
+      const draft = await resolveDraft(transaction);
+      const scheduleRef = draft?.ref ?? newScheduleRef;
+      const itemsRef = scheduleRef.collection('items');
+      const draftData = draft?.data() as FirestoreRecord | undefined;
+      assertExpectedDraftRevision(payload.expectedRevision, draftData);
+      const draftRevision = readDraftRevision(draftData) + 1;
+      const currentItems = draft ? (await transaction.get(itemsRef)).docs : [];
       const [lockSnapshots, meetingSnapshots, occupiedSnapshots, currentUserSnapshots] = await Promise.all([
         Promise.all(lockRefs.map((ref) => transaction.get(ref))),
         Promise.all(meetingRefs.map((ref) => transaction.get(ref))),
@@ -1984,23 +1831,22 @@ export const saveHospitalityScheduleDraftByManager = onCall(
         totalMeetings,
         status: 'draft',
         optionalRoles: payload.optionalRoles,
-        draftRevision: nextDraftRevision,
-        createdBy: created ? requesterUid : (normalizeText(existingScheduleData?.createdBy) ?? requesterUid),
-        createdAt: created ? FieldValue.serverTimestamp() : (existingScheduleData?.createdAt ?? FieldValue.serverTimestamp()),
+        draftRevision,
+        createdBy: normalizeText(draftData?.createdBy) ?? requesterUid,
+        createdAt: draftData?.createdAt ?? FieldValue.serverTimestamp(),
         updatedBy: requesterUid,
         updatedAt: FieldValue.serverTimestamp(),
       });
+      return { scheduleId: scheduleRef.id, created: !draft, draftRevision };
     });
 
     return {
       ok: true,
-      scheduleId: scheduleRef.id,
-      created,
+      ...saved,
       savedItems: validItems.length,
       droppedItems,
       startDate: payload.startDateKey,
       endDate: payload.endDateKey,
-      draftRevision: nextDraftRevision,
     };
   }
 );
@@ -2039,53 +1885,41 @@ export const archiveHospitalityScheduleByManager = onCall(
     const requesterUid = request.auth.uid;
     const payload = parseArchiveHospitalitySchedulePayload(request.data);
     const requester = await getRequesterProfile(requesterUid);
-    await assertAdministrativeBillingAccess(payload.congregationId);
     assertHospitalityEditor(requester, payload.congregationId);
+    await assertAdministrativeBillingAccess(payload.congregationId);
 
     const scheduleRef = adminDb
       .collection('congregations')
       .doc(payload.congregationId)
       .collection('hospitalitySchedules')
       .doc(payload.scheduleId);
-    const scheduleSnap = await scheduleRef.get();
+    const today = zonedDateKey(new Date(), DEFAULT_PLANNING_TIME_ZONE);
 
-    if (!scheduleSnap.exists) {
-      throw new HttpsError('not-found', 'Lista no encontrada.');
-    }
+    return adminDb.runTransaction(async (transaction) => {
+      const schedule = await transaction.get(scheduleRef);
+      if (!schedule.exists) {
+        throw new HttpsError('not-found', 'Lista no encontrada.');
+      }
+      if (normalizeText(schedule.get('congregationId')) !== payload.congregationId) {
+        throw new HttpsError('permission-denied', 'La lista no pertenece a esta congregacion.');
+      }
+      const isPublished = schedule.get('status') === 'published';
+      if (isPublished) {
+        assertHospitalityManager(requester, payload.congregationId);
+      }
+      if (schedule.get('status') === 'archived') {
+        return { ok: true as const, cancelledItems: 0 };
+      }
 
-    const scheduleData = scheduleSnap.data() as FirestoreRecord;
-    if (normalizeText(scheduleData.congregationId) !== payload.congregationId) {
-      throw new HttpsError('permission-denied', 'La lista no pertenece a esta congregacion.');
-    }
-
-    if (scheduleData.status === 'published') {
-      assertHospitalityManager(requester, payload.congregationId);
-    }
-
-    if (scheduleData.status === 'archived') {
-      return { ok: true, cancelledItems: 0 };
-    }
-
-    const itemsSnap = await scheduleRef.collection('items').where('status', '==', 'scheduled').get();
-    const batch = adminDb.batch();
-
-    batch.update(scheduleRef, {
-      status: 'archived',
-      updatedBy: requesterUid,
-      updatedAt: FieldValue.serverTimestamp(),
+      // Lo ya cumplido de una lista publicada sigue activo: es el historial con el que se rota
+      // y se cuentan los limites del mes.
+      const items = await transaction.get(scheduleRef.collection('items').where('status', '==', 'scheduled'));
+      const pending = items.docs.filter((item) => !isPublished || !(item.get('meetingDate') < today));
+      const change = { updatedBy: requesterUid, updatedAt: FieldValue.serverTimestamp() };
+      transaction.update(scheduleRef, { status: 'archived', ...change });
+      pending.forEach((item) => transaction.update(item.ref, { status: 'cancelled', ...change }));
+      return { ok: true as const, cancelledItems: pending.length };
     });
-
-    itemsSnap.docs.forEach((doc) => {
-      batch.update(doc.ref, {
-        status: 'cancelled',
-        updatedBy: requesterUid,
-        updatedAt: FieldValue.serverTimestamp(),
-      });
-    });
-
-    await batch.commit();
-
-    return { ok: true, cancelledItems: itemsSnap.size };
   }
 );
 
@@ -2098,10 +1932,11 @@ export const getHospitalityPlanningAvailability = onCall({ region: 'us-central1'
     servicePosition: assignment.position, serviceDepartment: assignment.department,
   }))].some(assignment => assignment.servicePosition === 'encargado' && assignment.serviceDepartment === 'discursos');
   if (!managesTalks) assertHospitalityEditor(requester, congregationId);
+  await assertCongregationAccess(congregationId);
   const window = parsePlanningWindow(String(request.data.startDate), String(request.data.endDate));
   const previousMonth = new Date(window.startDate.getFullYear(), window.startDate.getMonth() - 1, 1);
   const lastDay = new Date(window.endDate.getFullYear(), window.endDate.getMonth() + 1, 0);
-  const endOfLastWeek = getWeekEndDateKey(getWeekStartDateKey(formatDateKey(lastDay)));
+  const endOfLastWeek = addDaysToDateKey(planningWeekStart(formatDateKey(lastDay)), 6);
   const months = [formatDateKey(previousMonth).slice(0, 7), ...window.monthIds];
   const congregation = adminDb.collection('congregations').doc(congregationId);
   const [schedules, talks, absences] = await Promise.all([

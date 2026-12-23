@@ -119,7 +119,7 @@ export function UserPickerModal({
             contentContainerStyle={styles.listContent}
             ListEmptyComponent={(search.trim() ? noSearchResultsLabel : emptyLabel) ? (
               <ThemedText style={styles.emptyText}>{search.trim() ? noSearchResultsLabel : emptyLabel}</ThemedText>
-            ) : null}
+            ) : undefined}
             renderItem={({ item }) => {
               const selected = item.uid === selectedUserId;
               const disabledReason = disabledReasons[item.uid];

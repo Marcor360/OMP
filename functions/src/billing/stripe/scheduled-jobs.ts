@@ -2,6 +2,7 @@ import { FieldValue, getFirestore } from 'firebase-admin/firestore';
 import { logger } from 'firebase-functions/v2';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 
+import { isCongregationAccessBlocked } from '../../shared/congregation-access.js';
 import { getBillingReminderTargets } from './authorization.js';
 import { planBillingReminder } from './billing-reminders.js';
 import {
@@ -29,7 +30,7 @@ export const sendBillingPaymentReminders = onSchedule(
 
     for (const congregationDoc of congregationDocs) {
       const data = congregationDoc.data() as Record<string, unknown>;
-      if (isBillingExempt(data)) continue;
+      if (isBillingExempt(data) || isCongregationAccessBlocked(data, nowMs)) continue;
 
       const reminder = planBillingReminder(congregationDoc.id, data, nowMs);
       if (!reminder) continue;
@@ -43,6 +44,7 @@ export const sendBillingPaymentReminders = onSchedule(
 
       await createBillingNotificationForSchedule({
         congregationId: congregationDoc.id,
+        key: reminder.key,
         userIds,
         title: reminder.title,
         body: reminder.body,

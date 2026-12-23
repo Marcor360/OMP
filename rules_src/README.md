@@ -36,7 +36,7 @@ correspondiente aqui y corre `npm run build:rules`.
 | `15-cleaning-groups-validation.rules` | Validacion de grupos de limpieza |
 | `16-notifications-outgoing-validation.rules` | Validacion de notificaciones y discursos salientes |
 | `17-scheduling-validation.rules` | Validacion de calendarios de reuniones/limpieza/hospitalidad |
-| `18-changelogs-preaching-report-validation.rules` | Validacion de `changeLogs` e informes de predicacion |
+| `18-changelogs-preaching-report-validation.rules` | Validacion de informes de predicacion |
 | `19-root-system-collections.rules` | Reglas de `/system`, `/systemAnnouncements`, `/superAdmins` |
 | `20-root-users-events-collections.rules` | Reglas de `/events` y `/users` (con `pushTokens`, `viewedAnnouncements`, `private` anidados) |
 | `21-congregations-people-meetings.rules` | Apertura de `/congregations/{congregationId}` y reglas de `persons`, `meetings` (+ `assignments` anidado), `assignments` suelto, `territories`, `preachingGroups`, `monthlyTerritoryAssignments`, `territorySchedule` |

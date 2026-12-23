@@ -8,7 +8,11 @@ export const WEBHOOK_EVENTS_RETENTION_DAYS = 30;
 
 const DAY_IN_MS = 24 * 60 * 60 * 1000;
 
-export type WebhookClaimResult = 'claimed' | 'duplicate';
+// Mayor que el tiempo maximo de la funcion: pasado este plazo, el proceso que la
+// reclamo se interrumpio sin poder liberarla.
+export const WEBHOOK_CLAIM_LEASE_MS = 5 * 60 * 1000;
+
+export type WebhookClaimResult = 'claimed' | 'duplicate' | 'in_progress';
 
 /**
  * Detecta el error ALREADY_EXISTS de Firestore, que `.create()` lanza al apuntar
@@ -23,10 +27,27 @@ export const isAlreadyExistsError = (error: unknown): boolean => {
   return code === 6 || code === 'already-exists' || code === 'ALREADY_EXISTS';
 };
 
+const reclaimAbandonedEvent = (ref: DocumentReference): Promise<WebhookClaimResult> =>
+  ref.firestore.runTransaction(async (transaction) => {
+    const snap = await transaction.get(ref);
+    // Se libero entre el create() y esta lectura: el reintento lo reclamara.
+    if (!snap.exists) return 'in_progress';
+    if (snap.get('status') === 'processed') return 'duplicate';
+
+    const receivedAt = snap.get('receivedAt');
+    if (receivedAt instanceof Timestamp && receivedAt.toMillis() + WEBHOOK_CLAIM_LEASE_MS > Date.now()) {
+      return 'in_progress';
+    }
+    transaction.update(ref, { receivedAt: FieldValue.serverTimestamp() });
+    return 'claimed';
+  });
+
 /**
  * Reclama el evento de forma atomica con `.create()`.
  * - `claimed`: somos los primeros en procesarlo.
- * - `duplicate`: ya estaba reclamado; el llamador debe cortar sin reprocesar.
+ * - `duplicate`: ya se proceso; el llamador debe cortar sin reprocesar.
+ * - `in_progress`: otra entrega lo procesa; el llamador debe pedir un reintento.
+ * Una reclamacion abandonada se retoma al vencer WEBHOOK_CLAIM_LEASE_MS.
  * Cualquier otro error se relanza (no se puede asumir idempotencia).
  */
 export const claimWebhookEvent = async (
@@ -43,7 +64,7 @@ export const claimWebhookEvent = async (
     return 'claimed';
   } catch (error) {
     if (isAlreadyExistsError(error)) {
-      return 'duplicate';
+      return reclaimAbandonedEvent(ref);
     }
     throw error;
   }

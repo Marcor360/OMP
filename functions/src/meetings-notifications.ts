@@ -10,6 +10,7 @@ import {
 } from './modules/notifications/notification.firestore.js';
 import {
   MeetingAssignmentTarget,
+  collectRegisteredInternalAssignmentTargets,
   getPendingReminderTargets,
   getUnnotifiedPublishTargets,
   markPublishNotificationSentAt,
@@ -171,6 +172,30 @@ const notifyMeetingTarget = async (params: {
   return true;
 };
 
+/**
+ * Marca lo enviado sobre la reunion actual, no sobre la copia leida al empezar: mientras se enviaban
+ * los avisos alguien pudo sustituir a una persona.
+ */
+const saveDeliveryMarkers = async (
+  { congregationId, meetingId }: { congregationId: string; meetingId: string },
+  deliveredTargetKeys: Set<string>,
+  mark: typeof markPublishNotificationSentAt
+): Promise<void> => {
+  const ref = adminDb.collection('congregations').doc(congregationId).collection('meetings').doc(meetingId);
+  await adminDb.runTransaction(async (transaction) => {
+    const meeting = await transaction.get(ref);
+    if (!meeting.exists) return;
+    const sections = normalizeMeetingSectionsFromDoc(meeting.data() as Record<string, unknown>);
+    const isStillAssigned = collectRegisteredInternalAssignmentTargets(sections)
+      .some(({ targetKey }) => deliveredTargetKeys.has(targetKey));
+    if (!isStillAssigned) return;
+    transaction.update(ref, {
+      sections: toFirestoreSectionsPayload(mark(sections, deliveredTargetKeys, Timestamp.now())),
+      updatedAt: FieldValue.serverTimestamp(),
+    });
+  });
+};
+
 const processPublishedMeetingNotifications = async (params: {
   congregationId: string;
   meetingId: string;
@@ -234,22 +259,7 @@ const processPublishedMeetingNotifications = async (params: {
     return;
   }
 
-  const now = Timestamp.now();
-  const sectionsWithMarkers = markPublishNotificationSentAt(
-    sections,
-    deliveredTargetKeys,
-    now
-  );
-
-  await adminDb
-    .collection('congregations')
-    .doc(params.congregationId)
-    .collection('meetings')
-    .doc(params.meetingId)
-    .update({
-      sections: toFirestoreSectionsPayload(sectionsWithMarkers),
-      updatedAt: FieldValue.serverTimestamp(),
-    });
+  await saveDeliveryMarkers(params, deliveredTargetKeys, markPublishNotificationSentAt);
 
   logger.info('Notificaciones de reunion procesadas', {
     meetingId: params.meetingId,
@@ -316,22 +326,7 @@ const processReminderForMeeting = async (params: {
     return;
   }
 
-  const now = Timestamp.now();
-  const sectionsWithMarkers = markReminderSentAt(
-    sections,
-    deliveredTargetKeys,
-    now
-  );
-
-  await adminDb
-    .collection('congregations')
-    .doc(params.congregationId)
-    .collection('meetings')
-    .doc(params.meetingId)
-    .update({
-      sections: toFirestoreSectionsPayload(sectionsWithMarkers),
-      updatedAt: FieldValue.serverTimestamp(),
-    });
+  await saveDeliveryMarkers(params, deliveredTargetKeys, markReminderSentAt);
 
   logger.info('Recordatorios de reunion procesados', {
     meetingId: params.meetingId,

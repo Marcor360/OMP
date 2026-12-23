@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { type ComponentRef, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   ScrollView,
@@ -132,7 +132,7 @@ export function MeetingFormScreen() {
   } = useMeetingsManagementPermission();
   const colors = useAppColors();
   const styles = createStyles(colors);
-  const scrollRef = useRef<ScrollView | null>(null);
+  const scrollRef = useRef<ComponentRef<typeof ScrollView> | null>(null);
 
   const mode: Mode = id ? 'edit' : 'create';
   const isAssignmentEditor = source === 'assignments' && mode === 'edit';
