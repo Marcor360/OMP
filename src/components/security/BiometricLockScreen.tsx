@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AuthButton } from '@/src/components/auth/AuthButton';
+import { AuthShell } from '@/src/components/auth/AuthShell';
 import { ThemedText } from '@/src/components/themed-text';
 import { useAppLock } from '@/src/context/app-lock-context';
 import { useAuth } from '@/src/context/auth-context';
@@ -10,6 +11,7 @@ import { useI18n } from '@/src/i18n';
 import {
   authenticateLocally,
   getBiometricAvailability,
+  isFaceUnlockOnly,
 } from '@/src/services/security/biometric-service';
 import { type AppColors as AppColorSet, useAppColors } from '@/src/styles';
 
@@ -17,15 +19,15 @@ type ScreenState = 'checking' | 'prompting' | 'error' | 'unsupported';
 
 export function BiometricLockScreen() {
   const colors = useAppColors();
-  const insets = useSafeAreaInsets();
-  const styles = createStyles(colors, insets.top, insets.bottom);
+  const styles = createStyles(colors);
   const { t } = useI18n();
   const { unlock } = useAppLock();
-  const { logout } = useAuth();
+  const { user, logout } = useAuth();
 
   const [state, setState] = useState<ScreenState>('checking');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [loggingOut, setLoggingOut] = useState(false);
+  const [usesFace, setUsesFace] = useState(false);
   const attemptInFlightRef = useRef(false);
 
   const attemptUnlock = async () => {
@@ -70,6 +72,7 @@ export function BiometricLockScreen() {
   };
 
   useEffect(() => {
+    void isFaceUnlockOnly().then(setUsesFace);
     void attemptUnlock();
     // Solo se intenta automaticamente una vez al montar esta pantalla (cada
     // bloqueo nuevo remonta el componente). Reintentos posteriores son manuales.
@@ -88,180 +91,102 @@ export function BiometricLockScreen() {
 
   const isUnsupported = state === 'unsupported';
   const isChecking = state === 'checking' || state === 'prompting';
+  const unlockLabel = t('session.lock.unlockButton');
 
   return (
-    <View style={styles.container}>
+    <AuthShell>
       <View style={styles.content}>
-        <View style={styles.brandWrap}>
-          <View style={styles.brandBadge}>
-            <ThemedText style={styles.brandBadgeText}>OMP</ThemedText>
-          </View>
-        </View>
-
-        <View style={styles.iconWrap}>
-          <Ionicons
-            name={isUnsupported ? 'alert-circle-outline' : 'lock-closed-outline'}
-            size={40}
-            color={isUnsupported ? colors.error : colors.primary}
-          />
-        </View>
-
-        <ThemedText style={styles.title}>
-          {isUnsupported ? t('session.lock.unsupportedTitle') : t('session.lock.title')}
-        </ThemedText>
-        <ThemedText style={styles.description}>
-          {isUnsupported
-            ? t('session.lock.unsupportedDescription')
-            : t('session.lock.description')}
-        </ThemedText>
-
-        {errorMessage ? (
-          <ThemedText style={styles.errorText} accessibilityLiveRegion="polite">
-            {errorMessage}
+        <View>
+          <ThemedText style={styles.title} accessibilityRole="header">
+            {t(isUnsupported ? 'session.lock.unsupportedTitle' : 'session.lock.title')}
           </ThemedText>
-        ) : null}
-
-        {isChecking ? (
-          <ActivityIndicator size="small" color={colors.primary} style={styles.spinner} />
-        ) : null}
-
-        <View style={styles.actions}>
-          {!isUnsupported ? (
-            <TouchableOpacity
-              style={[styles.button, styles.primaryButton]}
-              onPress={() => void attemptUnlock()}
-              disabled={isChecking}
-              activeOpacity={0.85}
-              accessibilityRole="button"
-              accessibilityLabel={
-                state === 'error' ? t('session.lock.retryButton') : t('session.lock.unlockButton')
-              }
-            >
-              <ThemedText style={styles.primaryButtonText}>
-                {state === 'error' ? t('session.lock.retryButton') : t('session.lock.unlockButton')}
-              </ThemedText>
-            </TouchableOpacity>
-          ) : null}
-
-          <TouchableOpacity
-            style={[styles.button, styles.secondaryButton]}
-            onPress={() => void handleLogout()}
-            disabled={loggingOut}
-            activeOpacity={0.85}
-            accessibilityRole="button"
-            accessibilityLabel={t('session.lock.logoutButton')}
-          >
-            {loggingOut ? (
-              <ActivityIndicator size="small" color={colors.textSecondary} />
-            ) : (
-              <ThemedText style={styles.secondaryButtonText}>
-                {t('session.lock.logoutButton')}
-              </ThemedText>
-            )}
-          </TouchableOpacity>
+          <ThemedText style={styles.description}>
+            {t(isUnsupported ? 'session.lock.unsupportedDescription' : 'session.lock.description')}
+          </ThemedText>
+          {user?.email ? <ThemedText style={styles.account}>{user.email}</ThemedText> : null}
         </View>
+
+        {isUnsupported ? null : (
+          <Pressable
+            style={({ pressed }) => [styles.unlock, pressed && styles.pressed]}
+            onPress={() => void attemptUnlock()}
+            disabled={isChecking}
+            accessibilityRole="button"
+            accessibilityLabel={unlockLabel}
+            accessibilityState={{ disabled: isChecking, busy: isChecking }}
+          >
+            <View style={styles.unlockIcon}>
+              {isChecking ? (
+                <ActivityIndicator size="large" color={colors.onPrimary} />
+              ) : (
+                <Ionicons name={usesFace ? 'scan-outline' : 'finger-print'} size={60} color={colors.onPrimary} />
+              )}
+            </View>
+            <ThemedText style={styles.unlockLabel}>{unlockLabel}</ThemedText>
+            {errorMessage ? (
+              <ThemedText style={styles.error} accessibilityLiveRegion="polite">{errorMessage}</ThemedText>
+            ) : null}
+          </Pressable>
+        )}
+
+        <AuthButton
+          label={t('session.lock.logoutButton')}
+          variant="secondary"
+          onPress={() => void handleLogout()}
+          busy={loggingOut}
+        />
       </View>
-    </View>
+    </AuthShell>
   );
 }
 
-const createStyles = (colors: AppColorSet, topInset: number, bottomInset: number) =>
+const createStyles = (colors: AppColorSet) =>
   StyleSheet.create({
-    container: {
-      flex: 1,
-      backgroundColor: colors.backgroundLight,
-      alignItems: 'center',
-      justifyContent: 'center',
-      paddingTop: Math.max(topInset, 24),
-      paddingBottom: Math.max(bottomInset, 24),
-      paddingHorizontal: 24,
-    },
     content: {
-      width: '100%',
-      maxWidth: 380,
-      alignItems: 'center',
-      gap: 6,
-    },
-    brandWrap: {
-      marginBottom: 20,
-    },
-    brandBadge: {
-      width: 64,
-      height: 64,
-      borderRadius: 18,
-      backgroundColor: colors.primary,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    brandBadgeText: {
-      color: colors.onPrimary,
-      fontSize: 18,
-      fontWeight: '900',
-      letterSpacing: 0.5,
-    },
-    iconWrap: {
-      width: 76,
-      height: 76,
-      borderRadius: 38,
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: colors.surfaceRaised,
-      borderWidth: 1,
-      borderColor: colors.border,
-      marginBottom: 16,
+      flexGrow: 1,
+      justifyContent: 'space-between',
+      gap: 32,
     },
     title: {
-      fontSize: 20,
+      fontSize: 30,
+      lineHeight: 36,
       fontWeight: '800',
-      color: colors.textPrimary,
-      textAlign: 'center',
+      letterSpacing: -0.5,
     },
     description: {
-      fontSize: 14,
-      color: colors.textMuted,
-      textAlign: 'center',
-      lineHeight: 20,
       marginTop: 4,
-      marginBottom: 8,
+      color: colors.textMuted,
+      fontSize: 16,
     },
-    errorText: {
-      fontSize: 13,
-      color: colors.error,
-      textAlign: 'center',
+    account: {
+      marginTop: 12,
+      fontSize: 15,
       fontWeight: '600',
-      marginBottom: 8,
     },
-    spinner: {
-      marginBottom: 8,
+    unlock: {
+      alignItems: 'center',
+      gap: 14,
     },
-    actions: {
-      width: '100%',
-      gap: 10,
-      marginTop: 16,
+    pressed: {
+      opacity: 0.7,
     },
-    button: {
-      minHeight: 48,
-      borderRadius: 12,
+    unlockIcon: {
+      width: 112,
+      height: 112,
       alignItems: 'center',
       justifyContent: 'center',
-      paddingHorizontal: 16,
-    },
-    primaryButton: {
+      borderRadius: 56,
       backgroundColor: colors.primary,
     },
-    primaryButtonText: {
-      color: colors.onPrimary,
-      fontSize: 15,
-      fontWeight: '800',
-    },
-    secondaryButton: {
-      borderWidth: 1,
-      borderColor: colors.border,
-      backgroundColor: colors.backgroundMedium,
-    },
-    secondaryButtonText: {
-      color: colors.textSecondary,
-      fontSize: 14,
+    unlockLabel: {
+      color: colors.primary,
+      fontSize: 17,
       fontWeight: '700',
+    },
+    error: {
+      color: colors.error,
+      fontSize: 14,
+      lineHeight: 20,
+      textAlign: 'center',
     },
   });

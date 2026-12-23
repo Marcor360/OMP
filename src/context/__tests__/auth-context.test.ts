@@ -32,7 +32,13 @@ const mockLoginWithEmail = jest.fn(async (_credentials: unknown) => undefined);
 const mockLogout = jest.fn(async () => {
   authStateCallback?.(null);
 });
+const mockLoginWithToken = jest.fn(async (_token: string) => undefined);
+const mockRequestPasskeyToken = jest.fn(async () => 'passkey-token');
+jest.mock('@/src/services/auth/passkey-service', () => ({
+  requestPasskeyToken: () => mockRequestPasskeyToken(),
+}));
 jest.mock('@/src/services/auth-service', () => ({
+  loginWithToken: (token: string) => mockLoginWithToken(token),
   loginWithEmail: (credentials: unknown) => mockLoginWithEmail(credentials),
   logout: () => mockLogout(),
 }));
@@ -205,6 +211,27 @@ describe('AuthProvider - web inactivity policy', () => {
 
     expect(latestCtx?.showInactivityWarning).toBe(true);
     expect(mockLogout).not.toHaveBeenCalled();
+  });
+
+  it('opens the session with the token obtained from the fingerprint', async () => {
+    await mount();
+    await act(async () => {
+      await latestCtx?.loginWithPasskey();
+    });
+
+    expect(mockClearLocalSessionData).toHaveBeenCalled();
+    expect(mockLoginWithToken).toHaveBeenCalledWith('passkey-token');
+  });
+
+  it('keeps local data when the fingerprint is rejected', async () => {
+    await mount();
+    mockClearLocalSessionData.mockClear();
+    mockLoginWithToken.mockClear();
+    mockRequestPasskeyToken.mockRejectedValueOnce(new Error('rejected'));
+
+    await expect(latestCtx?.loginWithPasskey()).rejects.toThrow('rejected');
+    expect(mockClearLocalSessionData).not.toHaveBeenCalled();
+    expect(mockLoginWithToken).not.toHaveBeenCalled();
   });
 
   it('extendSession dismisses the warning and keeps the session alive', async () => {

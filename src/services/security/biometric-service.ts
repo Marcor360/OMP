@@ -36,6 +36,18 @@ export const getBiometricAvailability = async (): Promise<BiometricAvailability>
   }
 };
 
+/** true en equipos que solo ofrecen reconocimiento facial, como los iPhone con Face ID. */
+export const isFaceUnlockOnly = async (): Promise<boolean> => {
+  if (Platform.OS === 'web') return false;
+  const { FACIAL_RECOGNITION, FINGERPRINT } = LocalAuthentication.AuthenticationType;
+  try {
+    const types = await LocalAuthentication.supportedAuthenticationTypesAsync();
+    return types.includes(FACIAL_RECOGNITION) && !types.includes(FINGERPRINT);
+  } catch {
+    return false;
+  }
+};
+
 export const authenticateLocally = async (options: {
   promptMessage: string;
   cancelLabel: string;

@@ -211,6 +211,10 @@ function ProtectedContent() {
           options={{ title: t('settings.screen.language'), headerShown: false }}
         />
         <Stack.Screen
+          name="settings/fingerprint"
+          options={{ title: t('settings.screen.fingerprint'), headerShown: false }}
+        />
+        <Stack.Screen
           name="settings/about"
           options={{ title: t('settings.screen.about'), headerShown: false }}
         />
