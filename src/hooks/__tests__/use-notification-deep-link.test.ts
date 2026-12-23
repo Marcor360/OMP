@@ -5,6 +5,8 @@ import { act, create } from 'react-test-renderer';
 import { useNotificationDeepLink } from '@/src/hooks/use-notification-deep-link';
 
 const mockPush = jest.fn();
+const session = { congregationId: 'cong-1', isSessionValid: true, loadingProfile: false };
+let mockUser = session;
 let mockLastResponse: unknown = null;
 let mockEmitResponse: ((response: unknown) => void) | undefined;
 
@@ -15,7 +17,7 @@ jest.mock('expo-router', () => {
 jest.mock('@/src/utils/runtime', () => ({ canUseRemotePushNotifications: true }));
 jest.mock('@/src/context/app-lock-context', () => ({ useAppLock: () => ({ isAppLocked: false }) }));
 jest.mock('@/src/context/user-context', () => ({
-  useUser: () => ({ congregationId: 'cong-1', isSessionValid: true, loadingProfile: false }),
+  useUser: () => mockUser,
 }));
 jest.mock('@/src/services/notifications/expo-notifications-module', () => ({
   loadExpoNotifications: async () => ({
@@ -63,6 +65,7 @@ describe('useNotificationDeepLink', () => {
   beforeEach(() => {
     mockPush.mockClear();
     mockLastResponse = null;
+    mockUser = session;
     AppState.currentState = 'active';
     jest.spyOn(AppState, 'addEventListener').mockImplementation((_type, listener) => {
       emitAppState = (state) => {
@@ -115,5 +118,28 @@ describe('useNotificationDeepLink', () => {
 
     unmount(await mount());
     expect(mockPush).toHaveBeenCalledWith(URL);
+  });
+
+  it('opens the home screen when the notification belongs to another congregation', async () => {
+    mockUser = { ...session, congregationId: 'cong-2' };
+    mockLastResponse = response;
+    unmount(await mount());
+    expect(mockPush).toHaveBeenCalledWith('/(protected)/(tabs)/');
+  });
+
+  it('opens nothing while the account has no valid session', async () => {
+    mockUser = { ...session, isSessionValid: false };
+    mockLastResponse = response;
+    unmount(await mount());
+    expect(mockPush).not.toHaveBeenCalled();
+  });
+
+  it('ignores addresses outside the app', async () => {
+    mockLastResponse = {
+      notification: { request: { identifier: 'r', content: { data: { url: 'https://example.invalid/x' } } } },
+    };
+    unmount(await mount());
+    expect(mockPush).toHaveBeenCalledTimes(1);
+    expect(mockPush.mock.calls[0][0]).toMatch(/^\/\(protected\)/);
   });
 });
