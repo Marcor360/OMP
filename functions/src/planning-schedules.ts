@@ -21,14 +21,26 @@ import {
   assertHospitalityManager,
   getRequesterProfile,
 } from './planning-schedules/permissions.js';
-import { dayRange, formatDateKey, parseDateKey } from './planning-schedules/date-utils.js';
 import {
-  buildPlanningMeetingCandidates,
+  dayRange,
+  formatDateKey,
+  parseDateKey,
+  resolveTimeZone,
+  zonedDateKey,
+  zonedDayRange,
+} from './planning-schedules/date-utils.js';
+import {
   buildPlanningMeetingSkeleton,
   planningMeetingDocId,
-  reconcilePlanningMeetingCandidates,
   type HospitalityMeetingType,
 } from './planning-schedules/generation.js';
+import {
+  addDaysToDateKey,
+  buildPlanningMeetingCandidates,
+  DEFAULT_PLANNING_TIME_ZONE,
+  planningWeekStart,
+  reconcilePlanningMeetingCandidates,
+} from './shared/planning-meetings.js';
 import { assertAdministrativeBillingAccess } from './users/authorization.js';
 
 export type { RequesterProfile } from './planning-schedules/permissions.js';
@@ -46,6 +58,7 @@ type EnsurePlanningMeetingsPayload = {
   endDate?: unknown;
   midweekDay?: unknown;
   weekendDay?: unknown;
+  timeZone?: unknown;
 };
 
 type SubstituteHospitalityAssignmentPayload = {
@@ -122,12 +135,7 @@ const HOSPITALITY_ROLE_ORDER: Record<HospitalityRoleKey, number> = {
   midweekBibleStudyReader: 8,
 };
 
-export {
-  buildPlanningMeetingCandidates,
-  buildPlanningMeetingSkeleton,
-  planningMeetingDocId,
-  reconcilePlanningMeetingCandidates,
-} from './planning-schedules/generation.js';
+export { buildPlanningMeetingSkeleton, planningMeetingDocId } from './planning-schedules/generation.js';
 export { PLANNING_MEETING_TITLES } from './planning-schedules/generation.js';
 
 const normalizeText = (value: unknown): string | undefined => {
@@ -223,7 +231,8 @@ const parsePlanningDay = (value: unknown, fieldName: string): number => {
 // con criterios que puedan divergir.
 export const parsePlanningWindow = (
   startDateKey: string,
-  endDateKey: string
+  endDateKey: string,
+  todayKey = formatDateKey(new Date())
 ): { startDate: Date; endDate: Date; monthIds: string[] } => {
   const startDate = parseDateKey(startDateKey);
   const endDate = parseDateKey(endDateKey);
@@ -231,7 +240,7 @@ export const parsePlanningWindow = (
     throw new HttpsError('invalid-argument', 'El rango de fechas no es valido.');
   }
 
-  if (formatDateKey(endDate) < formatDateKey(new Date())) {
+  if (formatDateKey(endDate) < todayKey) {
     throw new HttpsError('invalid-argument', 'La lista no puede cubrir un rango completamente anterior a hoy.');
   }
 
@@ -263,10 +272,12 @@ const parseEnsurePlanningMeetingsPayload = (
   raw: unknown
 ): {
   congregationId: string;
-  startDate: Date;
-  endDate: Date;
+  startDate: string;
+  endDate: string;
   midweekDay: number;
   weekendDay: number;
+  timeZone: string;
+  today: string;
 } => {
   const data = raw as EnsurePlanningMeetingsPayload;
   const congregationId = normalizeText(data?.congregationId);
@@ -280,12 +291,16 @@ const parseEnsurePlanningMeetingsPayload = (
     );
   }
 
-  const { startDate, endDate } = parsePlanningWindow(startDateKey, endDateKey);
+  const timeZone = resolveTimeZone(data.timeZone, DEFAULT_PLANNING_TIME_ZONE);
+  const today = zonedDateKey(new Date(), timeZone);
+  parsePlanningWindow(startDateKey, endDateKey, today);
 
   return {
     congregationId,
-    startDate,
-    endDate,
+    startDate: startDateKey,
+    endDate: endDateKey,
+    timeZone,
+    today,
     midweekDay: parsePlanningDay(data.midweekDay, 'midweekDay'),
     weekendDay: parsePlanningDay(data.weekendDay, 'weekendDay'),
   };
@@ -1154,11 +1169,12 @@ export const ensurePlanningMeetingsByManager = onCall(
     const candidates = buildPlanningMeetingCandidates(payload);
 
     // Una unica query de rango para todo el intervalo en vez de una consulta por
-    // candidato (hasta ~18 round-trips en serie para una lista tipica): se indexa
-    // en memoria por `${dateKey}::${meetingType}` usando el mismo clasificador
-    // que findMeetingForDateAndType.
-    const rangeStart = dayRange(formatDateKey(payload.startDate)).start;
-    const rangeEnd = dayRange(formatDateKey(payload.endDate)).end;
+    // candidato (hasta ~18 round-trips en serie para una lista tipica), con el
+    // mismo clasificador que findMeetingForDateAndType. Abarca semanas completas:
+    // si la semana ya tiene su reunion otro dia, no se crea una segunda.
+    const { timeZone } = payload;
+    const rangeStart = zonedDayRange(planningWeekStart(payload.startDate), timeZone).start;
+    const rangeEnd = zonedDayRange(addDaysToDateKey(planningWeekStart(payload.endDate), 6), timeZone).end;
     const meetings = adminDb.collection('congregations')
       .doc(payload.congregationId)
       .collection('meetings');
@@ -1169,23 +1185,21 @@ export const ensurePlanningMeetingsByManager = onCall(
 
     return adminDb.runTransaction(async (transaction) => {
       const existingMeetingsSnap = await transaction.get(meetingsInRange);
-      const existingKeys = new Set<string>();
-      existingMeetingsSnap.docs.forEach((doc) => {
+      const existingMeetings = existingMeetingsSnap.docs.flatMap((doc) => {
         const data = doc.data() as FirestoreRecord;
-        const meetingDateValue = data.meetingDate;
-        if (!(meetingDateValue instanceof Timestamp)) return;
-        const kind = classifyMeetingKind(data);
-        if (!kind) return;
-        existingKeys.add(`${formatDateKey(meetingDateValue.toDate())}::${kind}`);
+        const meetingType = classifyMeetingKind(data);
+        return meetingType && data.meetingDate instanceof Timestamp
+          ? [{ dateKey: zonedDateKey(data.meetingDate.toDate(), timeZone), meetingType }]
+          : [];
       });
 
       const { toCreate, createdMidweek, createdWeekend, existing } =
-        reconcilePlanningMeetingCandidates(candidates, existingKeys);
+        reconcilePlanningMeetingCandidates(candidates, existingMeetings);
 
       for (const candidate of toCreate) {
         transaction.create(
           meetings.doc(planningMeetingDocId(candidate.dateKey, candidate.meetingType)),
-          buildPlanningMeetingSkeleton({ ...candidate, requesterUid })
+          buildPlanningMeetingSkeleton({ ...candidate, requesterUid, timeZone })
         );
       }
 

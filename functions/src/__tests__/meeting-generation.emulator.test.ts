@@ -3,6 +3,7 @@ import { getFirestore, Timestamp } from 'firebase-admin/firestore';
 import { createMeetingByManager } from '../meetings-management.js';
 import { ensurePlanningMeetingsByManager } from '../planning-schedules.js';
 import { formatDateKey } from '../planning-schedules/date-utils.js';
+import { addDaysToDateKey } from '../shared/planning-meetings.js';
 
 jest.setTimeout(30_000);
 
@@ -79,6 +80,24 @@ describeEmulator('meeting creation across managers', () => {
 
     await expect(planning()).resolves.toMatchObject({ createdMidweek: 0, existing: 1 });
     expect((await meetings.get()).docs.map((doc) => doc.id)).toEqual([meetingId]);
+  });
+
+  it('no crea una segunda reunion en una semana que ya tiene la suya', async () => {
+    const nextMonday = new Date();
+    nextMonday.setUTCDate(nextMonday.getUTCDate() + ((8 - nextMonday.getUTCDay()) % 7 || 7));
+    const monday = nextMonday.toISOString().slice(0, 10);
+    const run = (midweekDay: number, startDate: string, endDate: string) => ensurePlanningMeetingsByManager.run({
+      auth: { uid, token: { uid } },
+      data: { congregationId, startDate, endDate, midweekDay, weekendDay: 0 },
+    } as Parameters<typeof ensurePlanningMeetingsByManager.run>[0]);
+    const thursday = addDaysToDateKey(monday, 3);
+
+    await expect(run(2, monday, addDaysToDateKey(monday, 1))).resolves.toMatchObject({ createdMidweek: 1 });
+    // El rango empieza despues de la reunion del martes, pero es la misma semana.
+    await expect(run(4, thursday, thursday)).resolves.toMatchObject({ createdMidweek: 0, existing: 1 });
+    const [meeting] = (await meetings.get()).docs;
+    expect(meeting.id).toBe(`planning-${addDaysToDateKey(monday, 1)}-midweek`);
+    expect((meeting.data().meetingDate as Timestamp).toDate().toISOString().slice(11)).toBe('06:00:00.000Z');
   });
 
   it('creates only one meeting when both managers run concurrently', async () => {

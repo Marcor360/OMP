@@ -12,6 +12,8 @@ export type EnsurePlanningMeetingsParams = {
   endDate: string;
   midweekDay: number;
   weekendDay: number;
+  /** Zona horaria del dispositivo, para guardar cada reunión en su día local. */
+  timeZone?: string;
 };
 
 export type EnsurePlanningMeetingsResult = {

@@ -10,14 +10,17 @@
 import { Timestamp } from 'firebase-admin/firestore';
 
 import {
-  buildPlanningMeetingCandidates,
   buildPlanningMeetingSkeleton,
   classifyMeetingKind,
   hospitalityScheduleItemDocId,
   isPreferredMeetingMatch,
   planningMeetingDocId,
-  reconcilePlanningMeetingCandidates,
 } from '../planning-schedules.js';
+import { resolveTimeZone, zonedDateKey, zonedDayRange } from '../planning-schedules/date-utils.js';
+import {
+  buildPlanningMeetingCandidates,
+  reconcilePlanningMeetingCandidates,
+} from '../shared/planning-meetings.js';
 
 // ─── Espejo minimo de validMeetingData (rules_src/11-meetings-validation.rules) ──
 // No importa el .rules (no es TS); replica solo lo necesario para verificar que
@@ -113,7 +116,7 @@ describe('buildPlanningMeetingSkeleton', () => {
     expect('origin' in skeleton).toBe(false);
   });
 
-  it('fija meetingDate a las 00:00 del dia y startDate <= endDate', () => {
+  it('fija meetingDate a las 00:00 de la congregacion y startDate <= endDate', () => {
     const skeleton = buildPlanningMeetingSkeleton({
       dateKey: '2026-09-02',
       meetingType: 'midweek',
@@ -123,9 +126,9 @@ describe('buildPlanningMeetingSkeleton', () => {
     const meetingDate = skeleton.meetingDate as Timestamp;
     const startDate = skeleton.startDate as Timestamp;
     const endDate = skeleton.endDate as Timestamp;
-    const local = meetingDate.toDate();
-    expect(local.getHours()).toBe(0);
-    expect(local.getMinutes()).toBe(0);
+    // Medianoche en Ciudad de Mexico (UTC-6), no la del servidor.
+    expect(meetingDate.toDate().toISOString()).toBe('2026-09-02T06:00:00.000Z');
+    expect(endDate.toDate().toISOString()).toBe('2026-09-03T05:59:59.999Z');
     expect(startDate.toMillis()).toBeLessThanOrEqual(endDate.toMillis());
   });
 });
@@ -140,11 +143,11 @@ describe('planningMeetingDocId', () => {
 describe('buildPlanningMeetingCandidates + reconcilePlanningMeetingCandidates', () => {
   // Miercoles=midweekDay 3, Sabado=weekendDay 6 (getDay(): 0=domingo).
   const fourWeekRange = {
-    startDate: new Date(2026, 7, 3), // lunes 3 de agosto de 2026
-    endDate: new Date(2026, 7, 30), // domingo 30 de agosto de 2026 (4 semanas)
+    startDate: '2026-08-03', // lunes
+    endDate: '2026-08-30', // domingo (4 semanas)
     midweekDay: 3,
     weekendDay: 6,
-    today: new Date(2026, 7, 1),
+    today: '2026-08-01',
   };
 
   it('genera 4 candidatos midweek y 4 weekend para un rango de 4 semanas', () => {
@@ -155,7 +158,7 @@ describe('buildPlanningMeetingCandidates + reconcilePlanningMeetingCandidates', 
 
   it('sin reuniones previas: createdMidweek=4, createdWeekend=4, existing=0', () => {
     const candidates = buildPlanningMeetingCandidates(fourWeekRange);
-    const result = reconcilePlanningMeetingCandidates(candidates, new Set());
+    const result = reconcilePlanningMeetingCandidates(candidates, []);
 
     expect(result.createdMidweek).toBe(4);
     expect(result.createdWeekend).toBe(4);
@@ -165,8 +168,7 @@ describe('buildPlanningMeetingCandidates + reconcilePlanningMeetingCandidates', 
 
   it('idempotencia: segunda invocacion con las 8 reuniones ya creadas -> created 0/0, existing 8', () => {
     const candidates = buildPlanningMeetingCandidates(fourWeekRange);
-    const existingKeys = new Set(candidates.map((c) => `${c.dateKey}::${c.meetingType}`));
-    const result = reconcilePlanningMeetingCandidates(candidates, existingKeys);
+    const result = reconcilePlanningMeetingCandidates(candidates, candidates);
 
     expect(result.createdMidweek).toBe(0);
     expect(result.createdWeekend).toBe(0);
@@ -176,33 +178,61 @@ describe('buildPlanningMeetingCandidates + reconcilePlanningMeetingCandidates', 
 
   it('reconoce parcialmente: algunas fechas ya tienen reunion, otras no', () => {
     const candidates = buildPlanningMeetingCandidates(fourWeekRange);
-    const partialExisting = new Set([`${candidates[0].dateKey}::${candidates[0].meetingType}`]);
-    const result = reconcilePlanningMeetingCandidates(candidates, partialExisting);
+    const result = reconcilePlanningMeetingCandidates(candidates, [candidates[0]]);
 
     expect(result.existing).toBe(1);
     expect(result.toCreate).toHaveLength(7);
   });
 
-  it('una reunion in_progress existente cuenta como existente, sin importar su status', () => {
+  it('no duplica la semana si la reunion existente es otro dia', () => {
     const candidates = buildPlanningMeetingCandidates(fourWeekRange);
-    const existing = new Set([`${candidates[0].dateKey}::${candidates[0].meetingType}`]);
-    const result = reconcilePlanningMeetingCandidates(candidates, existing);
-    expect(result.existing).toBe(1);
-    expect(result.toCreate).not.toContainEqual(candidates[0]);
+    const result = reconcilePlanningMeetingCandidates(candidates, [
+      { dateKey: '2026-08-04', meetingType: 'midweek' }, // martes de la primera semana
+      { dateKey: '2026-08-09', meetingType: 'weekend' }, // domingo de la primera semana
+    ]);
+    expect(result.existing).toBe(2);
+    expect(result.toCreate.map((c) => c.dateKey)).not.toContain('2026-08-05');
+    expect(result.toCreate.map((c) => c.dateKey)).not.toContain('2026-08-08');
+    expect(result.toCreate).toHaveLength(6);
   });
 
   it('no propone ayer, pero si hoy y manana', () => {
     const candidates = buildPlanningMeetingCandidates({
-      startDate: new Date(2026, 8, 24),
-      endDate: new Date(2026, 8, 26),
+      startDate: '2026-09-24',
+      endDate: '2026-09-26',
       midweekDay: 5,
       weekendDay: 6,
-      today: new Date(2026, 8, 25),
+      today: '2026-09-25',
     });
     expect(candidates).toEqual([
       { dateKey: '2026-09-25', meetingType: 'midweek' },
       { dateKey: '2026-09-26', meetingType: 'weekend' },
     ]);
+  });
+});
+
+describe('fechas en la zona horaria de la congregacion', () => {
+  it.each([
+    ['America/Mexico_City', '2026-12-30T06:00:00.000Z'],
+    ['America/Cancun', '2026-12-30T05:00:00.000Z'],
+    ['America/Tijuana', '2026-12-30T08:00:00.000Z'],
+    ['Europe/Madrid', '2026-12-29T23:00:00.000Z'],
+  ])('medianoche en %s', (timeZone, expected) => {
+    const { start } = zonedDayRange('2026-12-30', timeZone);
+    expect(start.toDate().toISOString()).toBe(expected);
+    expect(zonedDateKey(start.toDate(), timeZone)).toBe('2026-12-30');
+  });
+
+  it('respeta un cambio de horario dentro del dia', () => {
+    const { start, end } = zonedDayRange('2026-03-08', 'America/Tijuana');
+    expect(start.toDate().toISOString()).toBe('2026-03-08T08:00:00.000Z');
+    expect(end.toDate().toISOString()).toBe('2026-03-09T06:59:59.999Z');
+  });
+
+  it('usa la zona por defecto si la recibida no es valida', () => {
+    expect(resolveTimeZone('No/Existe', 'America/Mexico_City')).toBe('America/Mexico_City');
+    expect(resolveTimeZone(undefined, 'America/Mexico_City')).toBe('America/Mexico_City');
+    expect(resolveTimeZone('America/Cancun', 'America/Mexico_City')).toBe('America/Cancun');
   });
 });
 
