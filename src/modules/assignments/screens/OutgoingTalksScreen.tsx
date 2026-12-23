@@ -469,7 +469,7 @@ export function OutgoingTalksScreen() {
                       accessibilityLabel={`${t('assignments.dateLabel')} ${formatDay(talkDate)}`}
                       accessibilityHint={t('common.datePickerDefaultTitle')}
                     >
-                      <ThemedText>{formatDay(talkDate)}</ThemedText>
+                      <ThemedText style={styles.dateText}>{formatDay(talkDate)}</ThemedText>
                     </TouchableOpacity>
                   </Field>
                 </View>
@@ -645,6 +645,7 @@ const createStyles = (colors: AppColorSet) =>
       justifyContent: 'center',
     },
     disabled: { opacity: 0.6 },
+    dateText: { color: colors.textPrimary, fontSize: 14, lineHeight: 20 },
     hintText: { color: colors.textMuted, fontSize: 12 },
     errorText: { color: colors.error, fontSize: 12 },
     notice: {
