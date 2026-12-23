@@ -19,6 +19,8 @@ const DEVELOPER_MESSAGES = [
   /^App Check (token is not a JWT|token has no expiration|attestation timed out)$/,
   // Lo captura el avance del recorrido: queda pendiente y se reintenta.
   /^Tour sync timed out$/,
+  // La lectura de la plantilla de usuarios los sustituye por un texto traducido.
+  /^Workbook (part missing|part malformed|too large)$/,
   /^Play Integrity is only available on Android$/,
 ];
 

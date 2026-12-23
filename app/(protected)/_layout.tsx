@@ -168,6 +168,7 @@ function ProtectedContent() {
             <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
             <Stack.Screen name="users/[id]" options={{ headerShown: false }} />
             <Stack.Screen name="users/create" options={{ headerShown: false }} />
+            <Stack.Screen name="users/import" options={{ headerShown: false }} />
             <Stack.Screen name="users/edit/[id]" options={{ headerShown: false }} />
             <Stack.Screen name="meetings/[id]" options={{ headerShown: false }} />
             <Stack.Screen name="meetings/create" options={{ headerShown: false }} />

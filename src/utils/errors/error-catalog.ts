@@ -453,6 +453,24 @@ export const ERROR_CATALOG = defineErrors({
     en: { cause: 'This account is protected and cannot be changed.', fix: 'Contact OMP’s general administration.' },
     why: 'Es una cuenta del sistema principal o de la administración general; un administrador de congregación no puede cambiarla.',
   },
+  'USR-023': {
+    match: ['Solo un administrador puede usar la carga masiva de usuarios.'],
+    es: { cause: 'La carga masiva de usuarios es solo para administradores.', fix: 'Pide a un administrador que la haga.' },
+    en: { cause: 'Bulk user upload is for administrators only.', fix: 'Ask an administrator to do it.' },
+    why: 'La plantilla cambia roles, cargos y contraseñas iniciales; esos datos no se delegan a supervisores.',
+  },
+  'USR-024': {
+    match: ['La plantilla de usuarios no es válida. Descárgala de nuevo.'],
+    es: { cause: 'La plantilla de usuarios contiene datos que OMP no reconoce.', fix: 'Descarga una plantilla nueva, copia tus cambios y vuelve a cargarla.' },
+    en: { cause: 'The user template contains data OMP does not recognize.', fix: 'Download a new template, copy your changes and upload it again.' },
+    why: 'Una celda supera 200 caracteres, el archivo tiene más de 1000 filas o la versión de la app no coincide con la de Functions.',
+  },
+  'USR-025': {
+    match: ['Otra carga de usuarios está en curso en esta congregación.'],
+    es: { cause: 'Otra carga de usuarios está en curso en esta congregación.', fix: 'Espera unos minutos y vuelve a intentarlo.' },
+    en: { cause: 'Another user upload is running in this congregation.', fix: 'Wait a few minutes and try again.' },
+    why: 'Solo se permite una carga a la vez para no crear usuarios duplicados. Si una se interrumpe, el bloqueo vence en 6 minutos.',
+  },
 
   // ─── Reuniones ──────────────────────────────────────────────────────────────
   'REU-001': {

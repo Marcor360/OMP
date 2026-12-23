@@ -14,6 +14,7 @@ import type {
   DepartmentPermissions,
   Gender,
   ListUsersPayload,
+  NameParts,
   PermissionAction,
   PermissionDepartment,
   RequesterProfile,
@@ -586,6 +587,23 @@ export const parseCreateUserPayload = (raw: unknown): CreateUserPayload => {
   };
 };
 
+const parseNameParts = (value: unknown): NameParts | undefined => {
+  if (value === undefined) return undefined;
+  const source = (value ?? {}) as Record<string, unknown>;
+  const firstName = normalizeText(source.firstName);
+  const lastName = normalizeText(source.lastName);
+  if (!firstName || !lastName) throw new HttpsError('invalid-argument', 'Payload invalido.');
+  return {
+    firstName,
+    middleName: normalizeText(source.middleName),
+    lastName,
+    secondLastName: normalizeText(source.secondLastName),
+  };
+};
+
+const joinNameParts = (names: NameParts | undefined): string | undefined =>
+  names && [names.firstName, names.middleName, names.lastName, names.secondLastName].filter(Boolean).join(' ');
+
 export const parseUpdateUserPayload = (raw: unknown): UpdateUserPayload => {
   if (typeof raw !== 'object' || raw === null) {
     throw new HttpsError('invalid-argument', 'Payload invalido.');
@@ -606,7 +624,8 @@ export const parseUpdateUserPayload = (raw: unknown): UpdateUserPayload => {
   const legacyFirstName = normalizeText(root.firstName);
   const legacyLastName = normalizeText(root.lastName);
   const legacyDisplayName = [legacyFirstName, legacyLastName].filter(Boolean).join(' ').trim();
-  const displayName = normalizeText(nested.displayName) ?? (legacyDisplayName || undefined);
+  const nameParts = parseNameParts(nested.nameParts);
+  const displayName = joinNameParts(nameParts) ?? normalizeText(nested.displayName) ?? (legacyDisplayName || undefined);
 
   const roleCandidate = nested.role ?? root.role;
   const role = roleCandidate !== undefined ? roleCandidate : undefined;
@@ -661,6 +680,7 @@ export const parseUpdateUserPayload = (raw: unknown): UpdateUserPayload => {
   return {
     uid,
     displayName,
+    nameParts,
     role: role as Role | undefined,
     isActive,
     phone: normalizeText(nested.phone),

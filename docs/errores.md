@@ -95,6 +95,9 @@ Busca aquí el código que reporte el usuario. El texto sale en español o en in
 | `USR-020` | La persona seleccionada no pertenece a esta congregación. | El usuario cambió de congregación o la lista en pantalla estaba desactualizada. | Actualiza la lista y elige a otra persona. |
 | `USR-021` | {name} tiene la cuenta inactiva. | Se intentó asignar a una persona desactivada. | Actívala o elige a otra persona. |
 | `USR-022` | Esta cuenta está protegida y no se puede modificar. | Es una cuenta del sistema principal o de la administración general; un administrador de congregación no puede cambiarla. | Contacta a la administración general de OMP. |
+| `USR-023` | La carga masiva de usuarios es solo para administradores. | La plantilla cambia roles, cargos y contraseñas iniciales; esos datos no se delegan a supervisores. | Pide a un administrador que la haga. |
+| `USR-024` | La plantilla de usuarios contiene datos que OMP no reconoce. | Una celda supera 200 caracteres, el archivo tiene más de 1000 filas o la versión de la app no coincide con la de Functions. | Descarga una plantilla nueva, copia tus cambios y vuelve a cargarla. |
+| `USR-025` | Otra carga de usuarios está en curso en esta congregación. | Solo se permite una carga a la vez para no crear usuarios duplicados. Si una se interrumpe, el bloqueo vence en 6 minutos. | Espera unos minutos y vuelve a intentarlo. |
 
 ## Reuniones (REU)
 

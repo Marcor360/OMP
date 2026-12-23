@@ -9,6 +9,9 @@ export {
   updateUserPasswordByAdmin,
   disableUserByAdmin,
   deleteUserByAdmin,
+  getUserImportTemplateByAdmin,
+  previewUserImportByAdmin,
+  applyUserImportByAdmin,
 } from './users.js';
 
 export {
