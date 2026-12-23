@@ -3,6 +3,7 @@ import * as WebBrowser from 'expo-web-browser';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Platform, StyleSheet, TouchableOpacity, View } from 'react-native';
 
+import { useTourTarget } from '@/src/features/guided-tour/hooks/use-tour-target';
 import { ErrorState } from '@/src/components/common/ErrorState';
 import { LoadingState } from '@/src/components/common/LoadingState';
 import { PageHeader } from '@/src/components/layout/PageHeader';
@@ -91,6 +92,7 @@ export function BillingScreen() {
   const { appUser, congregationId, loadingProfile } = useUser();
   const { formatDate, t } = useI18n();
   const colors = useAppColors();
+  const summaryTarget = useTourTarget('billing.summary');
   const styles = createStyles(colors);
   const [summary, setSummary] = useState<CongregationBillingSummary | null>(null);
   const [activeUsersCount, setActiveUsersCount] = useState<number | null>(null);
@@ -222,7 +224,7 @@ export function BillingScreen() {
     <ScreenContainer refreshing={loading} onRefresh={refresh}>
       <PageHeader title={t('billing.title')} subtitle={t('billing.subtitle')} showBack style={styles.header} />
 
-      <View style={styles.summary}>
+      <View {...summaryTarget} style={styles.summary}>
         <View style={styles.summaryHeader}>
           <View>
             <ThemedText style={styles.eyebrow}>{t('billing.currentPlan')}</ThemedText>

@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import React, { useCallback, useState } from 'react';
 import { StyleSheet, TouchableOpacity, View } from 'react-native';
 
+import { useTourTarget } from '@/src/features/guided-tour/hooks/use-tour-target';
 import { ErrorState } from '@/src/components/common/ErrorState';
 import { useI18n } from '@/src/i18n/index';
 import { LoadingState } from '@/src/components/common/LoadingState';
@@ -35,6 +36,8 @@ const noop = (): void => undefined;
 
 export function OrganizationChart() {
   const colors = useAppColors();
+  const chartTarget = useTourTarget('organization.chart');
+  const actionsTarget = useTourTarget('organization.actions');
   const styles = createStyles(colors);
   const { t } = useI18n();
   const { showToast } = useToast();
@@ -146,7 +149,7 @@ export function OrganizationChart() {
         showBack
         actions={
           canManage ? (
-            <View style={styles.headerActions}>
+            <View {...actionsTarget} style={styles.headerActions}>
               <TouchableOpacity
                 style={styles.headerButton}
                 onPress={() => {
@@ -173,7 +176,7 @@ export function OrganizationChart() {
         }
       />
 
-      <View style={styles.content}>
+      <View {...chartTarget} style={styles.content}>
         {orgChart.tree.warnings.map((warning) => (
           <View key={warning} style={styles.warningBanner}>
             <Ionicons name="warning-outline" size={16} color={colors.warning} />

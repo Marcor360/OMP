@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react';
 import { ActivityIndicator, SectionList, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
+import { useTourTarget } from '@/src/features/guided-tour/hooks/use-tour-target';
 import { EmptyState } from '@/src/components/common/EmptyState';
 import { getPrivilegeLabels } from '@/src/utils/users/user-labels';
 import { ErrorState } from '@/src/components/common/ErrorState';
@@ -30,6 +31,7 @@ type ReportSection = { key: string; title: string; data: ReportItem[]; empty: Re
 
 export function PreachingManagerPanel({ congregationId, enabled }: PreachingManagerPanelProps) {
   const colors = useAppColors();
+  const monthTarget = useTourTarget('preachingManager.month');
   const styles = createStyles(colors);
   const { t, formatDate } = useI18n();
   const [exporting, setExporting] = useState(false);
@@ -165,7 +167,7 @@ export function PreachingManagerPanel({ congregationId, enabled }: PreachingMana
       showsVerticalScrollIndicator={false}
       ListHeaderComponent={
         <View style={styles.header}>
-          <View style={styles.monthBar}>
+          <View {...monthTarget} style={styles.monthBar}>
             <TouchableOpacity
               style={styles.monthButton}
               onPress={() => setMonthId(shiftMonthId(monthId, -1))}

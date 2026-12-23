@@ -24,7 +24,7 @@ export function RolePositionSection({
 
   return (
     <>
-      <Field label={t('users.form.role')}>
+      <Field label={t('users.form.role')} tourTarget="userForm.role">
         <View style={styles.roleRow}>
           {roles.map((item) => {
             const disabledByRequiredAssignment = state.requiresAdminElder && item !== 'admin';

@@ -1,11 +1,11 @@
 import React from 'react';
 import {
   ActivityIndicator,
-  ScrollView,
   TouchableOpacity,
   View,
 } from 'react-native';
 
+import { TourScrollView } from '@/src/features/guided-tour/components/TourScrollView';
 import { LoadingState } from '@/src/components/common/LoadingState';
 import { PageHeader } from '@/src/components/layout/PageHeader';
 import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
@@ -34,7 +34,7 @@ export function UserFormScreen() {
         title={mode === 'create' ? t('forms.user.createTitle') : t('forms.user.editTitle')}
         showBack
       />
-      <ScrollView
+      <TourScrollView
         contentContainerStyle={styles.form}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
@@ -80,7 +80,7 @@ export function UserFormScreen() {
             </ThemedText>
           )}
         </TouchableOpacity>
-      </ScrollView>
+      </TourScrollView>
     </ScreenContainer>
   );
 }

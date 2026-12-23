@@ -19,6 +19,8 @@ import {
 import { SystemAnnouncementGate } from '@/src/components/announcements/SystemAnnouncementGate';
 import { BillingRestrictionGate } from '@/src/components/billing/BillingRestrictionGate';
 import { InactivityWarningModal } from '@/src/components/session/InactivityWarningModal';
+import { GuidedTourProvider } from '@/src/features/guided-tour/GuidedTourProvider';
+import { GuidedTourLayer } from '@/src/features/guided-tour/components/GuidedTourLayer';
 import { buildPathWithParams } from '@/src/utils/navigation/redirect';
 import { CleaningCacheProvider } from '@/src/modules/cleaning/context/CleaningCacheContext';
 import { reconcileAssignmentIntents } from '@/src/services/assignments/pending-assignment-service';
@@ -160,65 +162,70 @@ function ProtectedContent() {
         onExtendSession={extendSession}
         onLogout={() => void logout()}
       />
-      <Stack screenOptions={{ headerShown: false }}>
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="users/[id]" options={{ headerShown: false }} />
-        <Stack.Screen name="users/create" options={{ headerShown: false }} />
-        <Stack.Screen name="users/edit/[id]" options={{ headerShown: false }} />
-        <Stack.Screen name="meetings/[id]" options={{ headerShown: false }} />
-        <Stack.Screen name="meetings/create" options={{ headerShown: false }} />
-        <Stack.Screen name="meetings/edit/[id]" options={{ headerShown: false }} />
-        <Stack.Screen name="meetings/manage" options={{ headerShown: false }} />
-        <Stack.Screen name="meetings/midweek" options={{ headerShown: false }} />
-        <Stack.Screen name="meetings/midweek/create" options={{ headerShown: false }} />
-        <Stack.Screen name="meetings/midweek/[id]" options={{ headerShown: false }} />
-        <Stack.Screen name="assignments/[id]" options={{ headerShown: false }} />
-        <Stack.Screen name="assignments/create" options={{ headerShown: false }} />
-        <Stack.Screen name="assignments/edit/[id]" options={{ headerShown: false }} />
-        <Stack.Screen name="assignments/outgoing-talks" options={{ headerShown: false }} />
-        <Stack.Screen name="assignments/hospitality-microphones" options={{ headerShown: false }} />
-        <Stack.Screen name="assignments/unavailability" options={{ headerShown: false }} />
-        <Stack.Screen name="assignments/readers" options={{ headerShown: false }} />
-        <Stack.Screen name="assignments/review" options={{ headerShown: false }} />
-        <Stack.Screen name="events/create" options={{ headerShown: false }} />
-        <Stack.Screen name="events/edit/[id]" options={{ headerShown: false }} />
-        {/* Módulo de limpieza */}
-        <Stack.Screen name="cleaning/index" options={{ headerShown: false }} />
-        <Stack.Screen name="cleaning/create" options={{ headerShown: false }} />
-        <Stack.Screen name="cleaning/schedule" options={{ headerShown: false }} />
-        <Stack.Screen name="cleaning/[id]" options={{ headerShown: false }} />
-        <Stack.Screen name="cleaning/edit/[id]" options={{ headerShown: false }} />
-        {/* Módulo: Contador de Horas de Predicación (100% local, sin Firebase) */}
-        <Stack.Screen name="field-service" options={{ headerShown: false }} />
-        <Stack.Screen name="preaching/manager" options={{ headerShown: false }} />
-        <Stack.Screen name="preaching/territories" options={{ headerShown: false }} />
-        <Stack.Screen name="preaching/territories/manage" options={{ headerShown: false }} />
-        <Stack.Screen name="territories/index" options={{ headerShown: false }} />
-        <Stack.Screen name="territories/manage" options={{ headerShown: false }} />
-        <Stack.Screen name="notifications/index" options={{ headerShown: false }} />
-        <Stack.Screen name="organization-chart" options={{ headerShown: false }} />
-        <Stack.Screen name="billing/index" options={{ headerShown: false }} />
-        <Stack.Screen name="billing/success" options={{ headerShown: false }} />
-        <Stack.Screen name="billing/cancel" options={{ headerShown: false }} />
-        <Stack.Screen name="unauthorized" options={{ headerShown: false }} />
-        {/* Settings */}
-        <Stack.Screen
-          name="settings/theme"
-          options={{ title: t('settings.screen.theme'), headerShown: false }}
-        />
-        <Stack.Screen
-          name="settings/language"
-          options={{ title: t('settings.screen.language'), headerShown: false }}
-        />
-        <Stack.Screen
-          name="settings/fingerprint"
-          options={{ title: t('settings.screen.fingerprint'), headerShown: false }}
-        />
-        <Stack.Screen
-          name="settings/about"
-          options={{ title: t('settings.screen.about'), headerShown: false }}
-        />
-      </Stack>
+      <GuidedTourProvider>
+        <GuidedTourLayer>
+          <Stack screenOptions={{ headerShown: false }}>
+            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+            <Stack.Screen name="users/[id]" options={{ headerShown: false }} />
+            <Stack.Screen name="users/create" options={{ headerShown: false }} />
+            <Stack.Screen name="users/edit/[id]" options={{ headerShown: false }} />
+            <Stack.Screen name="meetings/[id]" options={{ headerShown: false }} />
+            <Stack.Screen name="meetings/create" options={{ headerShown: false }} />
+            <Stack.Screen name="meetings/edit/[id]" options={{ headerShown: false }} />
+            <Stack.Screen name="meetings/manage" options={{ headerShown: false }} />
+            <Stack.Screen name="meetings/midweek" options={{ headerShown: false }} />
+            <Stack.Screen name="meetings/midweek/create" options={{ headerShown: false }} />
+            <Stack.Screen name="meetings/midweek/[id]" options={{ headerShown: false }} />
+            <Stack.Screen name="assignments/[id]" options={{ headerShown: false }} />
+            <Stack.Screen name="assignments/create" options={{ headerShown: false }} />
+            <Stack.Screen name="assignments/edit/[id]" options={{ headerShown: false }} />
+            <Stack.Screen name="assignments/outgoing-talks" options={{ headerShown: false }} />
+            <Stack.Screen name="assignments/hospitality-microphones" options={{ headerShown: false }} />
+            <Stack.Screen name="assignments/unavailability" options={{ headerShown: false }} />
+            <Stack.Screen name="assignments/readers" options={{ headerShown: false }} />
+            <Stack.Screen name="assignments/review" options={{ headerShown: false }} />
+            <Stack.Screen name="events/create" options={{ headerShown: false }} />
+            <Stack.Screen name="events/edit/[id]" options={{ headerShown: false }} />
+            {/* Módulo de limpieza */}
+            <Stack.Screen name="cleaning/index" options={{ headerShown: false }} />
+            <Stack.Screen name="cleaning/create" options={{ headerShown: false }} />
+            <Stack.Screen name="cleaning/schedule" options={{ headerShown: false }} />
+            <Stack.Screen name="cleaning/[id]" options={{ headerShown: false }} />
+            <Stack.Screen name="cleaning/edit/[id]" options={{ headerShown: false }} />
+            {/* Módulo: Contador de Horas de Predicación (100% local, sin Firebase) */}
+            <Stack.Screen name="field-service" options={{ headerShown: false }} />
+            <Stack.Screen name="preaching/manager" options={{ headerShown: false }} />
+            <Stack.Screen name="preaching/territories" options={{ headerShown: false }} />
+            <Stack.Screen name="preaching/territories/manage" options={{ headerShown: false }} />
+            <Stack.Screen name="territories/index" options={{ headerShown: false }} />
+            <Stack.Screen name="territories/manage" options={{ headerShown: false }} />
+            <Stack.Screen name="notifications/index" options={{ headerShown: false }} />
+            <Stack.Screen name="learning" options={{ headerShown: false }} />
+            <Stack.Screen name="organization-chart" options={{ headerShown: false }} />
+            <Stack.Screen name="billing/index" options={{ headerShown: false }} />
+            <Stack.Screen name="billing/success" options={{ headerShown: false }} />
+            <Stack.Screen name="billing/cancel" options={{ headerShown: false }} />
+            <Stack.Screen name="unauthorized" options={{ headerShown: false }} />
+            {/* Settings */}
+            <Stack.Screen
+              name="settings/theme"
+              options={{ title: t('settings.screen.theme'), headerShown: false }}
+            />
+            <Stack.Screen
+              name="settings/language"
+              options={{ title: t('settings.screen.language'), headerShown: false }}
+            />
+            <Stack.Screen
+              name="settings/fingerprint"
+              options={{ title: t('settings.screen.fingerprint'), headerShown: false }}
+            />
+            <Stack.Screen
+              name="settings/about"
+              options={{ title: t('settings.screen.about'), headerShown: false }}
+            />
+          </Stack>
+        </GuidedTourLayer>
+      </GuidedTourProvider>
     </>
   );
 }

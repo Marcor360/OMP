@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { StyleSheet, TouchableOpacity, View } from 'react-native';
 
+import { useTourTarget } from '@/src/features/guided-tour/hooks/use-tour-target';
 import { EmptyState } from '@/src/components/common/EmptyState';
 import { ErrorState } from '@/src/components/common/ErrorState';
 import { LoadingState } from '@/src/components/common/LoadingState';
@@ -32,6 +33,7 @@ export function TerritoriesScreen() {
   const router = useRouter();
   const { language, t } = useI18n();
   const colors = useAppColors();
+  const monthTarget = useTourTarget('territories.month');
   const styles = createStyles(colors);
   const { appUser, uid, congregationId, loadingProfile, profileError } = useUser();
   const monthId = getCurrentMonthId();
@@ -78,35 +80,37 @@ export function TerritoriesScreen() {
         }
       />
 
-      {congregationCount + groupCount === 0 ? (
-        <EmptyState
-          icon="map-outline"
-          title={t('territories.emptyDay')}
-          description={t('territories.monthlyEmptyDescription')}
-        />
-      ) : (
-        <View style={styles.sectionList}>
-          <TerritorySection
-            title={t('territories.wholeCongregation')}
-            subtitle={`${congregationCount} ${t(
-              congregationCount === 1 ? 'territories.countOne' : 'territories.countMany'
-            )}`}
-            targets={data?.congregationTargets ?? []}
-            territoriesById={data?.territoriesById ?? new Map()}
+      <View {...monthTarget}>
+        {congregationCount + groupCount === 0 ? (
+          <EmptyState
+            icon="map-outline"
+            title={t('territories.emptyDay')}
+            description={t('territories.monthlyEmptyDescription')}
           />
-
-          {data?.userGroup ? (
+        ) : (
+          <View style={styles.sectionList}>
             <TerritorySection
-              title={t('territories.myPreachingGroup')}
-              subtitle={`${data.userGroup.name} · ${groupCount} ${t(
-                groupCount === 1 ? 'territories.countOne' : 'territories.countMany'
+              title={t('territories.wholeCongregation')}
+              subtitle={`${congregationCount} ${t(
+                congregationCount === 1 ? 'territories.countOne' : 'territories.countMany'
               )}`}
-              targets={data.groupTargets}
-              territoriesById={data.territoriesById}
+              targets={data?.congregationTargets ?? []}
+              territoriesById={data?.territoriesById ?? new Map()}
             />
-          ) : null}
-        </View>
-      )}
+
+            {data?.userGroup ? (
+              <TerritorySection
+                title={t('territories.myPreachingGroup')}
+                subtitle={`${data.userGroup.name} · ${groupCount} ${t(
+                  groupCount === 1 ? 'territories.countOne' : 'territories.countMany'
+                )}`}
+                targets={data.groupTargets}
+                territoriesById={data.territoriesById}
+              />
+            ) : null}
+          </View>
+        )}
+      </View>
     </ScreenContainer>
   );
 }

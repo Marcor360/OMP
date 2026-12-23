@@ -3,6 +3,7 @@ import { StyleSheet, TouchableOpacity, View } from 'react-native';
 import { type Href, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 
+import { useTourTarget } from '@/src/features/guided-tour/hooks/use-tour-target';
 import { useI18n } from '@/src/i18n';
 import { EventCard } from '@/src/components/cards/EventCard';
 import { ThemedText } from '@/src/components/themed-text';
@@ -42,6 +43,7 @@ export function DashboardEventsSection({
   const router = useRouter();
   const { t } = useI18n();
   const colors = useAppColors();
+  const eventsTarget = useTourTarget('home.events');
   const styles = createStyles(colors);
 
   const handleDelete = async (event: CongregationEvent) => {
@@ -69,7 +71,7 @@ export function DashboardEventsSection({
   };
 
   return (
-    <View style={styles.section}>
+    <View {...eventsTarget} style={styles.section}>
       <View style={styles.sectionHeader}>
         <ThemedText style={styles.sectionTitle}>{t('events.title')}</ThemedText>
         {canManage ? (

@@ -3,6 +3,7 @@ import { ActivityIndicator, StyleSheet, TouchableOpacity, View } from 'react-nat
 import { Ionicons } from '@expo/vector-icons';
 import { type Href, useRouter } from 'expo-router';
 
+import { useTourTarget } from '@/src/features/guided-tour/hooks/use-tour-target';
 import { ThemedText } from '@/src/components/themed-text';
 import { type AppTranslationKey, useI18n } from '@/src/i18n/index';
 import { getPlanningHealth, type PlanningHealth } from '@/src/services/planning/planning-health-service';
@@ -37,6 +38,7 @@ type Props = {
 
 export function PlanningHealthCard({ congregationId, routes, reloadToken }: Props) {
   const colors = useAppColors();
+  const planningTarget = useTourTarget('home.planning');
   const styles = createStyles(colors);
   const router = useRouter();
   const { t } = useI18n();
@@ -72,7 +74,7 @@ export function PlanningHealthCard({ congregationId, routes, reloadToken }: Prop
   const pending = indicators.filter((indicator) => indicator.value > 0);
 
   return (
-    <View style={styles.card} accessibilityRole="summary">
+    <View {...planningTarget} style={styles.card} accessibilityRole="summary">
       <View style={styles.heading}>
         <Ionicons name="pulse-outline" size={20} color={colors.primary} />
         <ThemedText style={styles.title}>{t('dashboard.planningHealth.title')}</ThemedText>

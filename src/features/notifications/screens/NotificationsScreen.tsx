@@ -3,6 +3,7 @@ import { SectionList, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { type Href, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 
+import { useTourTarget } from '@/src/features/guided-tour/hooks/use-tour-target';
 import { EmptyState } from '@/src/components/common/EmptyState';
 import { ErrorState } from '@/src/components/common/ErrorState';
 import { LoadingState } from '@/src/components/common/LoadingState';
@@ -75,6 +76,7 @@ const groupNotifications = (notifications: AppNotification[]): NotificationSecti
 export function NotificationsScreen() {
   const router = useRouter();
   const colors = useAppColors();
+  const filtersTarget = useTourTarget('notifications.filters');
   const styles = createStyles(colors);
   const { t } = useI18n();
   const [filter, setFilter] = useState<NotificationFilter>('all');
@@ -165,7 +167,7 @@ export function NotificationsScreen() {
         contentContainerStyle={styles.listContent}
         ListHeaderComponent={
           <View>
-            <View style={styles.filterRow} accessibilityRole="tablist">
+            <View {...filtersTarget} style={styles.filterRow} accessibilityRole="tablist">
               {FILTERS.map((item) => {
                 const selected = filter === item.key;
                 return (

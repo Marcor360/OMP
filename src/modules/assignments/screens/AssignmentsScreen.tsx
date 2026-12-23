@@ -3,6 +3,7 @@ import { FlatList, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 
+import { useTourTarget } from '@/src/features/guided-tour/hooks/use-tour-target';
 import { EmptyState } from '@/src/components/common/EmptyState';
 import { ErrorState } from '@/src/components/common/ErrorState';
 import { LoadingState } from '@/src/components/common/LoadingState';
@@ -37,6 +38,9 @@ const layout = StyleSheet.create({
 export function AssignmentsScreen() {
   const router = useRouter();
   const colors = useAppColors();
+  const readersTarget = useTourTarget('assignments.readers');
+  const reviewTarget = useTourTarget('assignments.review');
+  const createTarget = useTourTarget('assignments.create');
   const styles = createStyles(colors);
   const { appUser, congregationId, loadingProfile, profileError, uid } = useUser();
   const { t } = useI18n();
@@ -144,6 +148,7 @@ export function AssignmentsScreen() {
               </TouchableOpacity>
             ) : null}
             <TouchableOpacity
+              {...readersTarget}
               style={styles.createButton}
               onPress={() => router.push('/(protected)/assignments/readers' as never)}
               activeOpacity={0.8}
@@ -153,6 +158,7 @@ export function AssignmentsScreen() {
             </TouchableOpacity>
             {canCreateAssignments ? (
               <TouchableOpacity
+                {...reviewTarget}
                 accessibilityRole="button"
                 style={styles.createButton}
                 onPress={() => router.push('/(protected)/assignments/review' as never)}
@@ -163,6 +169,7 @@ export function AssignmentsScreen() {
             ) : null}
             {canCreateAssignments ? (
               <TouchableOpacity
+                {...createTarget}
                 style={styles.createButton}
                 onPress={() => router.push('/(protected)/assignments/create' as never)}
                 activeOpacity={0.8}

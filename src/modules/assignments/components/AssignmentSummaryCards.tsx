@@ -2,6 +2,7 @@ import React from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import { StyleSheet, TouchableOpacity, View } from 'react-native';
 
+import { useTourTarget } from '@/src/features/guided-tour/hooks/use-tour-target';
 import { ThemedText } from '@/src/components/themed-text';
 import { useI18n } from '@/src/i18n/index';
 import {
@@ -55,11 +56,12 @@ export function AssignmentSummaryCards({
   onSelect,
 }: AssignmentSummaryCardsProps) {
   const colors = useAppColors();
+  const categoriesTarget = useTourTarget('assignments.categories');
   const styles = createStyles(colors);
   const { t } = useI18n();
 
   return (
-    <View style={styles.container}>
+    <View {...categoriesTarget} style={styles.container}>
       {CATEGORY_ORDER.map((category) => {
         const accent = CATEGORY_ACCENT(colors, category);
         const selected = category === activeTab;

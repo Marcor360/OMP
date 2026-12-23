@@ -6,6 +6,7 @@ import { type EdgeInsets, useSafeAreaInsets } from 'react-native-safe-area-conte
 import { ThemedText } from '@/src/components/themed-text';
 import { useI18n } from '@/src/i18n';
 import { type AppColors as AppColorSet, useAppColors } from '@/src/styles';
+import { useBlockingModal } from '@/src/utils/ui/blocking-modals';
 
 interface InactivityWarningModalProps {
   visible: boolean;
@@ -23,6 +24,7 @@ export function InactivityWarningModal({
   const colors = useAppColors();
   const insets = useSafeAreaInsets();
   const { t } = useI18n();
+  useBlockingModal(visible);
   const styles = useMemo(() => createStyles(colors, insets), [colors, insets]);
 
   return (

@@ -9,13 +9,13 @@ import {
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 
+import { useTourTarget } from '@/src/features/guided-tour/hooks/use-tour-target';
 import { ErrorState } from '@/src/components/common/ErrorState';
 import { LoadingState } from '@/src/components/common/LoadingState';
 import { PageHeader } from '@/src/components/layout/PageHeader';
 import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
 import { PreachingReportModal } from '@/src/components/preaching/PreachingReportModal';
 import { ThemedText } from '@/src/components/themed-text';
-import { useGuidedTour } from '@/src/features/guided-tour/GuidedTour';
 import { useUser } from '@/src/context/user-context';
 import { usePreachingReport } from '@/src/hooks/usePreachingReport';
 import { useI18n } from '@/src/i18n/index';
@@ -53,7 +53,10 @@ export function PreachingScreen() {
   const { width } = useWindowDimensions();
   const { language, t } = useI18n();
   const colors = useAppColors();
-  const tour = useGuidedTour();
+  const monthTarget = useTourTarget('reports.month');
+  const statusTarget = useTourTarget('reports.status');
+  const sendTarget = useTourTarget('reports.send');
+  const accessTarget = useTourTarget('preaching.access');
   const styles = createStyles(colors);
   const useTwoColumns = width >= 768;
   const { appUser, congregationId, loadingProfile, profileError } = useUser();
@@ -194,7 +197,7 @@ export function PreachingScreen() {
         </View>
       </View>
 
-      <View style={styles.monthSelector}>
+      <View {...monthTarget} style={styles.monthSelector}>
         <MonthButton
           label={getLocalizedMonthName(previousMonthId, language)}
           active={monthId === previousMonthId}
@@ -207,7 +210,7 @@ export function PreachingScreen() {
         />
       </View>
 
-      <View style={styles.statusCard}>
+      <View {...statusTarget} style={styles.statusCard}>
         <View style={styles.statusHeader}>
           <ThemedText style={styles.statusTitle}>
             {report
@@ -251,7 +254,8 @@ export function PreachingScreen() {
       ) : null}
 
       <TouchableOpacity
-        style={[styles.primaryButton, tour?.active?.id === 'report' && { borderWidth: 3, borderColor: colors.textPrimary }]}
+        {...sendTarget}
+        style={styles.primaryButton}
         onPress={() => setModalVisible(true)}
         activeOpacity={0.85}
       >
@@ -263,7 +267,7 @@ export function PreachingScreen() {
         </ThemedText>
       </TouchableOpacity>
 
-      <View style={styles.accessSection}>
+      <View {...accessTarget} style={styles.accessSection}>
         <ThemedText style={styles.accessTitle}>{t('preachingHub.accessTitle')}</ThemedText>
         <View style={styles.navGrid}>
           {userIsPioneer ? (

@@ -3,6 +3,7 @@ import { FlatList, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 
+import { useTourTarget } from '@/src/features/guided-tour/hooks/use-tour-target';
 import { MeetingCard } from '@/src/components/cards/MeetingCard';
 import { EmptyState } from '@/src/components/common/EmptyState';
 import { ErrorState } from '@/src/components/common/ErrorState';
@@ -63,6 +64,8 @@ export function MeetingsListScreen() {
   const { appUser, congregationId, loadingProfile } = useUser();
   const { t, locale } = useI18n();
   const colors = useAppColors();
+  const countTarget = useTourTarget('meetings.count');
+  const manageTarget = useTourTarget('meetings.manage');
   const styles = createStyles(colors);
   const canManage = canManageMeetings(appUser);
 
@@ -172,12 +175,12 @@ export function MeetingsListScreen() {
         ListHeaderComponent={
           <>
             <View style={styles.headerRow}>
-              <ThemedText style={styles.headerCount}>
+              <ThemedText {...countTarget} style={styles.headerCount}>
                 {meetings.length} {t('meetings.list.publishedCount')}
               </ThemedText>
               <View style={styles.headerActions}>
                 {canManage ? (
-                  <TouchableOpacity style={styles.manageButton} onPress={() => router.push('/(protected)/meetings/manage')}>
+                  <TouchableOpacity {...manageTarget} style={styles.manageButton} onPress={() => router.push('/(protected)/meetings/manage')}>
                     <Ionicons name="shield-checkmark-outline" size={16} color={colors.primary} />
                     <ThemedText style={styles.manageButtonText}>
                       {t('meetings.list.manage')}

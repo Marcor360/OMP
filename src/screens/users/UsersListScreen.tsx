@@ -3,6 +3,7 @@ import { ActivityIndicator, View, StyleSheet, FlatList, TouchableOpacity } from 
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 
+import { useTourTarget } from '@/src/features/guided-tour/hooks/use-tour-target';
 import { UserCard } from '@/src/components/cards/UserCard';
 import { EmptyState } from '@/src/components/common/EmptyState';
 import { ErrorState } from '@/src/components/common/ErrorState';
@@ -10,7 +11,6 @@ import { LoadingState } from '@/src/components/common/LoadingState';
 import { PageHeader } from '@/src/components/layout/PageHeader';
 import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
 import { ThemedText } from '@/src/components/themed-text';
-import { useGuidedTour } from '@/src/features/guided-tour/GuidedTour';
 import { useUser } from '@/src/context/user-context';
 import { getUsersPage } from '@/src/services/users/users-service';
 import { type AppColors as AppColorSet, useAppColors } from '@/src/styles';
@@ -40,8 +40,9 @@ const mergeUsers = (current: AppUser[], incoming: AppUser[]): AppUser[] => {
 export function UsersListScreen() {
   const router = useRouter();
   const { appUser, congregationId, loadingProfile } = useUser();
-  const tour = useGuidedTour();
   const colors = useAppColors();
+  const countTarget = useTourTarget('users.count');
+  const createTarget = useTourTarget('users.create');
   const styles = createStyles(colors);
   const { t } = useI18n();
 
@@ -171,12 +172,13 @@ export function UsersListScreen() {
   const header = (
     <>
       <View style={styles.toolbar}>
-        <ThemedText style={styles.count}>
+        <ThemedText {...countTarget} style={styles.count}>
           {total ?? users.length} {(total ?? users.length) === 1 ? t('users.count.singular') : t('users.count.plural')}
         </ThemedText>
         {canCreateUsers ? (
           <TouchableOpacity
-            style={[styles.addButton, tour?.active?.id === 'create-user' && { borderWidth: 3, borderColor: colors.textPrimary }]}
+            {...createTarget}
+            style={styles.addButton}
             onPress={() => router.push('/(protected)/users/create')}
             activeOpacity={0.8}
           >
@@ -203,7 +205,7 @@ export function UsersListScreen() {
         data={users}
         keyExtractor={(item) => item.uid}
         renderItem={({ item }) => (
-          <View style={[styles.cardRow, tour?.active?.id === 'edit-user' && { borderLeftWidth: 3, borderColor: colors.primary }]}>
+          <View style={styles.cardRow}>
             <UserCard user={item} />
           </View>
         )}
