@@ -1,0 +1,76 @@
+name: Android release smoke test
+
+# Compila el APK de release con R8 y lo abre en un emulador. No firma con la llave
+# de subida, no publica y no contacta Firebase.
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/android-release-smoke.yml'
+      - 'app.json'
+      - 'package-lock.json'
+      - 'plugins/**'
+      - 'scripts/android-*.cjs'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-release-smoke-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    name: Release APK on an emulator
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      CI: 'true'
+      SYSTEM_IMAGE: system-images;android-35;google_apis;x86_64
+      EXPO_PUBLIC_FIREBASE_PROJECT_ID: demo-omp
+      EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN: demo-omp.invalid
+      EXPO_PUBLIC_FIREBASE_API_KEY: synthetic
+      EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET: demo-omp.invalid
+      EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: '1'
+      EXPO_PUBLIC_FIREBASE_APP_ID: '1:1:android:1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: npm ci
+      - run: npm run android:prebuild
+      - run: npm run android:check-r8
+      - name: Assemble release APK
+        working-directory: android
+        run: ./gradlew :app:assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon
+      - name: Start emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
+          (yes || true) | sdkmanager --install emulator platform-tools "$SYSTEM_IMAGE" > /dev/null
+          echo no | avdmanager create avd --name smoke --package "$SYSTEM_IMAGE" --device pixel_6
+          nohup emulator -avd smoke -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > emulator.log 2>&1 &
+          timeout 300 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+          for scale in window_animation_scale transition_animation_scale animator_duration_scale; do
+            adb shell settings put global "$scale" 0
+          done
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+      - name: Walk through the app
+        run: node scripts/android-smoke.cjs android/app/build/outputs/apk/release/app-release.apk android-smoke
+      - name: Keep screenshots and logs
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: android-smoke
+          path: |
+            android-smoke
+            emulator.log
+          if-no-files-found: ignore
