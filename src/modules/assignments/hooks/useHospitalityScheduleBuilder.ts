@@ -5,6 +5,14 @@ import { meetingStartMinute, programReservations } from '@/functions/src/shared/
 import { unavailableUserIdsOn } from '@/functions/src/shared/unavailability';
 import { isHospitalityMicrophonesControlledReader } from '../utils/meeting-readers';
 import { choiceKey, explainAutomaticChoices } from '../utils/choice-explanations';
+import {
+  buildPlanningMonths,
+  hasEmptyMonth,
+  type PlanningMonth,
+  planningMonthLabel,
+  rangeAfterCreating,
+  toPlanningMeeting,
+} from '../utils/planning-months';
 import { createParticipationTally, isAvailableForSlot, isCandidateForSlot } from '../utils/planning-fairness';
 import { explainHospitalityVacancies, unavailableForRole } from '../utils/vacancy-diagnostics';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -43,6 +51,7 @@ import type {
 } from '@/src/types/hospitality-microphones';
 import type { Meeting } from '@/src/types/meeting';
 import { formatDateKey, parseDateKey } from '@/src/utils/dates/date-key';
+import type { PlanningMeetingCandidate } from '@/functions/src/shared/planning-meetings';
 import { getWeekRangeForDate } from '@/src/utils/dates/week-range';
 import { isFirebaseErrorCode } from '@/src/lib/firebase/errors';
 import { formatFirestoreError } from '@/src/utils/errors/errors';
@@ -394,6 +403,11 @@ export function useHospitalityScheduleBuilder() {
   const [history, setHistory] = useState<PlanningAvailability['history']>([]);
   const [outgoingByDate, setOutgoingByDate] = useState<Record<string, Set<string>>>({});
   const loadedScopeRef = useRef<string | null>(null);
+  /** Periodo y reuniones de la última carga; con ellos se sabe qué meses faltan por crear. */
+  const [loadedPeriod, setLoadedPeriod] = useState<{ start: string; end: string; meetings: PlanningMeetingCandidate[] } | null>(null);
+  const [monthsPanel, setMonthsPanel] = useState<'auto' | 'open' | 'closed'>('auto');
+  /** Si la persona eligió los días, una carga no los cambia por los más usados. */
+  const daysChosenRef = useRef(false);
 
   const namespace = uid && congregationId ? draftNamespace(uid, congregationId) : null;
   const loadedDraft = useRef<{ key: string; location: DraftLocation; baseTitle: string; baseOptions: HospitalityOptionalRoles; base: HospitalityPlanningRow[] } | null>(null);
@@ -442,7 +456,8 @@ export function useHospitalityScheduleBuilder() {
       const location = { scheduleId: params?.schedule?.id ?? null, start: rangeStart, end: rangeEnd };
       const key = planningDraftKey(namespace, location);
       const [loadedMeetings, loadedItems, availability, local, refreshedUsers] = await Promise.all([
-        getMeetingsByWeek(congregationId, parsedStart, parsedEnd, {
+        // Semanas completas: una reunión fuera del periodo también cuenta para no duplicar esa semana.
+        getMeetingsByWeek(congregationId, getWeekRangeForDate(rangeStart).startDate, getWeekRangeForDate(rangeEnd).endDate, {
           includeMidweek: true,
           publicationStatus: 'all',
           forceServer: params?.forceMeetingsFromServer ?? false,
@@ -463,7 +478,7 @@ export function useHospitalityScheduleBuilder() {
       const keepOptions = local && (!params?.schedule || sameOptions(baseOptions, local.baseOptions));
       const keepTitle = local && (!params?.schedule || baseTitle === local.baseTitle);
       const nextRows = buildRowsFromMeetings(loadedMeetings, loadedItems, keepOptions ? local.optionalRoles : effectiveOptionalRoles, params?.schedule?.status !== 'published')
-        .filter((row) => row.meetingDate >= todayKey())
+        .filter((row) => row.meetingDate >= todayKey() && row.meetingDate >= rangeStart && row.meetingDate <= rangeEnd)
         .map((row) => ({ ...row, unavailable: unavailableUserIdsOn(availability.unavailable, row.meetingDate) }));
       const nextOutgoing: Record<string, Set<string>> = {};
       nextRows.filter((row) => row.meetingType === 'weekend').forEach((row) => {
@@ -520,8 +535,16 @@ export function useHospitalityScheduleBuilder() {
       }
       if (request !== loadSequence.current) return;
       setOutgoingByDate(nextOutgoing);
-      setMidweekDay(getMostFrequentMeetingDay(loadedMeetings, 'midweek', 3));
-      setWeekendDay(getMostFrequentMeetingDay(loadedMeetings, 'weekend', 0));
+      setLoadedPeriod({
+        start: rangeStart,
+        end: rangeEnd,
+        meetings: loadedMeetings.flatMap((meeting) =>
+          toPlanningMeeting(meeting, formatDateKey(toDate(meeting.meetingDate ?? meeting.startDate))) ?? []),
+      });
+      if (!daysChosenRef.current) {
+        setMidweekDay(getMostFrequentMeetingDay(loadedMeetings, 'midweek', 3));
+        setWeekendDay(getMostFrequentMeetingDay(loadedMeetings, 'weekend', 0));
+      }
     } catch (requestError) {
       if (request === loadSequence.current) setError(formatFirestoreError(requestError));
     } finally {
@@ -727,22 +750,64 @@ export function useHospitalityScheduleBuilder() {
     }
   }, [describeSaveError, loadRows, optionalRoles, saveDraft, t]);
 
-  const handleGenerateMeetings = useCallback(async () => {
-    if (!congregationId) return;
+  const planningMonths = useMemo(() => loadedPeriod && !isPublishedView
+    && loadedPeriod.start === startDate && loadedPeriod.end === endDate
+    ? buildPlanningMonths({ startDate, endDate, midweekDay, weekendDay, today: todayKey(), meetings: loadedPeriod.meetings })
+    : [], [endDate, isPublishedView, loadedPeriod, midweekDay, startDate, weekendDay]);
+  // Se pregunta sola cuando un mes no tiene reuniones; si no, solo cuando la persona abre el panel.
+  const monthsPanelVisible = canPublish && planningMonths.length > 0
+    && (monthsPanel === 'open' || (monthsPanel === 'auto' && hasEmptyMonth(planningMonths)));
+
+  const reviewMonths = useCallback(async () => {
+    await loadCurrentRange();
+    setMonthsPanel('open');
+  }, [loadCurrentRange]);
+
+  /** Crea solo los meses elegidos y deja el periodo de trabajo en los meses que tienen reuniones. */
+  const createMonths = useCallback(async (months: PlanningMonth[]) => {
+    if (!congregationId || !months.length) return;
     setGeneratingMeetings(true);
     try {
-      const result = await ensurePlanningMeetings({ congregationId, startDate, endDate, midweekDay, weekendDay });
-      await loadCurrentRange(true);
-      showAlert(t('hospitality.scheduleGeneratedTitle'), t('hospitality.scheduleGeneratedMsg', {
-        created: result.createdMidweek + result.createdWeekend,
-        existing: result.existing,
-      }));
+      const result = await ensurePlanningMeetings({
+        congregationId,
+        startDate: months[0].startDate,
+        endDate: months[months.length - 1].endDate,
+        midweekDay,
+        weekendDay,
+        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      });
+      const schedule = selectedSchedule?.startDate === startDate && selectedSchedule.endDate === endDate
+        ? selectedSchedule : null;
+      const range = schedule
+        ? { startDate, endDate }
+        : rangeAfterCreating(planningMonths, months.map((month) => month.id)) ?? { startDate, endDate };
+      setSelectedSchedule(schedule);
+      setStartDate(range.startDate);
+      setEndDate(range.endDate);
+      setMonthsPanel('auto');
+      await loadRows({
+        forceMeetingsFromServer: true,
+        rangeStart: range.startDate,
+        rangeEnd: range.endDate,
+        schedule,
+        optionalRoles,
+        autoFill: true,
+      });
+      const created = result.createdMidweek + result.createdWeekend;
+      const names = months.map((month) => planningMonthLabel(month.id, locale)).join(', ');
+      showAlert(
+        t(created > 0 ? 'hospitality.scheduleGeneratedTitle' : 'hospitality.scheduleAlreadyExistTitle'),
+        [
+          created > 0 ? t('hospitality.scheduleGeneratedMsg', { count: created, months: names }) : '',
+          result.existing > 0 ? t('hospitality.scheduleExistingMsg', { count: result.existing }) : '',
+        ].filter(Boolean).join(' ')
+      );
     } catch (requestError) {
       showAlert(t('hospitality.scheduleGenerateFailed'), formatFirestoreError(requestError));
     } finally {
       setGeneratingMeetings(false);
     }
-  }, [congregationId, endDate, loadCurrentRange, midweekDay, startDate, t, weekendDay]);
+  }, [congregationId, endDate, loadRows, locale, midweekDay, optionalRoles, planningMonths, selectedSchedule, startDate, t, weekendDay]);
 
   const publishNow = useCallback(async () => {
     if (!congregationId || !uid) return;
@@ -1032,11 +1097,13 @@ export function useHospitalityScheduleBuilder() {
     state: { draftNotice, loading, saving, publishing, generatingMeetings, substituting, archiving, error, isPublishedView },
     setup: {
       title, setTitle: (value: string) => { setTitle(value); updateSelections(rows, value); }, startDate, setStartDate, endDate, setEndDate,
-      midweekDay, setMidweekDay, weekendDay, setWeekendDay,
+      midweekDay, setMidweekDay: (day: number) => { daysChosenRef.current = true; setMidweekDay(day); },
+      weekendDay, setWeekendDay: (day: number) => { daysChosenRef.current = true; setWeekendDay(day); },
       optionalRoles, setOptionalRoles: (value: HospitalityOptionalRoles) => { setOptionalRoles(value); updateSelections(rows, title, value); },
     },
     schedules,
     selectedSchedule,
+    months: { items: planningMonths, visible: monthsPanelVisible },
     rows,
     weekGroups: groupRowsByWeek(rows, locale),
     users,
@@ -1058,7 +1125,7 @@ export function useHospitalityScheduleBuilder() {
     actions: {
       reload: loadInitial,
       loadRows,
-      loadCurrentRange,
+      loadMeetings: () => { setMonthsPanel('auto'); return loadCurrentRange(true); },
       openSchedule,
       save: handleSave,
       publish: () => void requestPublish(),
@@ -1066,7 +1133,9 @@ export function useHospitalityScheduleBuilder() {
         if (canEdit && !isPublishedView) updateSelections(markAutomatic(rows, fillHospitalityVacancies(rows, users, optionalRoles, outgoingByDate, history)));
       },
       redoAutomatic: () => void redoAutomatic(),
-      generateMeetings: handleGenerateMeetings,
+      reviewMonths,
+      createMonths,
+      dismissMonths: () => setMonthsPanel('closed'),
       archiveSchedule: (schedule: HospitalitySchedule) => void handleArchiveSchedule(schedule),
     },
     helpers: { compactDate: (dateKey: string) => compactDate(dateKey, locale), cellConflict, choiceReason, choiceDetail },

@@ -14,8 +14,10 @@ import { HospitalityMeetingCard } from '@/src/modules/assignments/components/Hos
 import { HospitalityRoleGrid } from '@/src/modules/assignments/components/HospitalityRoleGrid';
 import { HospitalityScheduleFooter } from '@/src/modules/assignments/components/HospitalityScheduleFooter';
 import { HospitalityScheduleSetup } from '@/src/modules/assignments/components/HospitalityScheduleSetup';
+import { PlanningMonthsPanel } from '@/src/modules/assignments/components/PlanningMonthsPanel';
 import { UserPickerModal } from '@/src/modules/assignments/components/UserPickerModal';
-import { useHospitalityScheduleBuilder } from '@/src/modules/assignments/hooks/useHospitalityScheduleBuilder';
+import { VacancySummary } from '@/src/modules/assignments/components/VacancySummary';
+import { useHospitalityScheduleBuilder, WEEKDAYS } from '@/src/modules/assignments/hooks/useHospitalityScheduleBuilder';
 import { filterEligibleUsers } from '@/src/modules/assignments/utils/hospitality-eligibility';
 import { type AppColors as AppColorSet, useAppColors } from '@/src/styles';
 
@@ -80,7 +82,7 @@ function PlannerScreen() {
               attendantExtra: t('hospitality.scheduleUseAttendantExtra'),
               midweekDay: t('hospitality.scheduleMidweekDay'),
               weekendDay: t('hospitality.scheduleWeekendDay'),
-              generate: t('hospitality.scheduleGenerateMeetings'),
+              generate: t('hospitality.monthsOpen'),
               generating: t('hospitality.scheduleGeneratingMeetings'),
               load: t('hospitality.autoLoadMeetings'),
               published: t('hospitality.scheduleStatusPublished'),
@@ -101,11 +103,23 @@ function PlannerScreen() {
             onMidweekDayChange={setup.setMidweekDay}
             onWeekendDayChange={setup.setWeekendDay}
             onOptionalRolesChange={setup.setOptionalRoles}
-            onGenerate={actions.generateMeetings}
-            onLoad={() => void actions.loadCurrentRange(true)}
+            onGenerate={() => void actions.reviewMonths()}
+            onLoad={() => void actions.loadMeetings()}
             onOpenSchedule={(schedule) => void actions.openSchedule(schedule)}
             onArchiveSchedule={actions.archiveSchedule}
           />
+
+          {builder.months.visible ? (
+            <PlanningMonthsPanel
+              months={builder.months.items}
+              midweekDay={t(`hospitality.weekdays.${WEEKDAYS[setup.midweekDay]}`)}
+              weekendDay={t(`hospitality.weekdays.${WEEKDAYS[setup.weekendDay]}`)}
+              busy={busy}
+              onCreate={(months) => void actions.createMonths(months)}
+              onReview={() => router.push('/(protected)/meetings/manage')}
+              onDismiss={actions.dismissMonths}
+            />
+          ) : null}
 
           {state.draftNotice ? <ThemedText accessibilityLiveRegion="polite">{state.draftNotice}</ThemedText> : null}
           {builder.rows.length > 0 && !state.isPublishedView && (
@@ -119,16 +133,11 @@ function PlannerScreen() {
                   <ThemedText style={styles.eligibilityButtonText}>{t('hospitality.redoAutomatic', { count: progress.automaticCount })}</ThemedText>
                 </TouchableOpacity>
               )}
-              {progress.vacancies.length > 0 && (
-                <View style={styles.vacancyList} accessibilityLabel={t('hospitality.vacancyTitle')}>
-                  <ThemedText style={styles.eligibilityTitle}>{t('hospitality.vacancyTitle')}</ThemedText>
-                  {progress.vacancies.map((vacancy) => (
-                    <ThemedText key={`${vacancy.meetingId}:${vacancy.roleKey}`} style={styles.eligibilityText}>
-                      {`${helpers.compactDate(vacancy.meetingDate)} · ${roleLabel(vacancy.roleKey)}: ${t(`hospitality.vacancyReasons.${vacancy.reason}`)}`}
-                    </ThemedText>
-                  ))}
-                </View>
-              )}
+              <VacancySummary
+                vacancies={progress.vacancies}
+                formatDate={helpers.compactDate}
+                onOpenProfiles={() => router.push('/(protected)/(tabs)/users')}
+              />
             </View>
           )}
           {!hasEligibleUsers ? (
@@ -148,7 +157,7 @@ function PlannerScreen() {
             </View>
           ) : null}
 
-          {builder.rows.length === 0 ? (
+          {builder.rows.length === 0 && builder.months.visible ? null : builder.rows.length === 0 ? (
             <EmptyState icon="calendar-clear-outline" title={t('hospitality.scheduleEmptyTitle')} description={t('hospitality.scheduleEmptyDesc')} />
           ) : isDesktop ? (
             <HospitalityRoleGrid
@@ -264,7 +273,6 @@ const createStyles = (colors: AppColorSet) => StyleSheet.create({
   eligibilityTitle: { color: colors.textPrimary, fontSize: 13, fontWeight: '800' },
   eligibilityText: { color: colors.textSecondary, fontSize: 11 },
   vacancyPanel: { gap: 10 },
-  vacancyList: { gap: 2 },
   eligibilityButton: { minHeight: 36, paddingHorizontal: 12, borderWidth: 1, borderColor: colors.warning, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
   eligibilityButtonText: { color: colors.warning, fontSize: 11, fontWeight: '800' },
 });

@@ -1,10 +1,10 @@
 import { FieldValue } from 'firebase-admin/firestore';
 
+import { DEFAULT_PLANNING_TIME_ZONE, type PlanningMeetingType } from '../shared/planning-meetings.js';
+import { zonedDateKey, zonedDayRange } from './date-utils.js';
 import { buildProgramSections } from '../shared/meeting-program-templates.js';
-import { dayRange, formatDateKey } from './date-utils.js';
 
-export type HospitalityMeetingType = 'midweek' | 'weekend';
-export type PlanningMeetingCandidate = { dateKey: string; meetingType: HospitalityMeetingType };
+export type HospitalityMeetingType = PlanningMeetingType;
 type FirestoreRecord = Record<string, unknown>;
 
 export const PLANNING_MEETING_TITLES: Record<HospitalityMeetingType, string> = {
@@ -19,8 +19,15 @@ export const buildPlanningMeetingSkeleton = (params: {
   dateKey: string;
   meetingType: HospitalityMeetingType;
   requesterUid: string;
+  timeZone?: string;
 }): FirestoreRecord => {
-  const range = dayRange(params.dateKey);
+  // Medianoche de la congregación, igual que las reuniones creadas desde la app.
+  // Con la medianoche del servidor (UTC) en México se mostraban un día antes.
+  // Al este de UTC se conserva la medianoche UTC: allí ya cae en el mismo día, y la
+  // sincronización busca la reunión por su día UTC.
+  const zoned = zonedDayRange(params.dateKey, params.timeZone ?? DEFAULT_PLANNING_TIME_ZONE);
+  const utc = zonedDayRange(params.dateKey, 'UTC');
+  const range = zoned.start.toMillis() >= utc.start.toMillis() ? zoned : utc;
   return {
     type: params.meetingType,
     meetingCategory: params.meetingType,
@@ -38,45 +45,13 @@ export const buildPlanningMeetingSkeleton = (params: {
   };
 };
 
-export const buildPlanningMeetingCandidates = (params: {
-  startDate: Date;
-  endDate: Date;
-  midweekDay: number;
-  weekendDay: number;
-  today?: Date;
-}): PlanningMeetingCandidate[] => {
-  const candidates: PlanningMeetingCandidate[] = [];
-  const cursor = new Date(params.startDate);
-  const todayKey = formatDateKey(params.today ?? new Date());
-  while (cursor <= params.endDate) {
-    const dateKey = formatDateKey(cursor);
-    if (dateKey < todayKey) {
-      cursor.setDate(cursor.getDate() + 1);
-      continue;
-    }
-    if (cursor.getDay() === params.midweekDay) candidates.push({ dateKey, meetingType: 'midweek' });
-    if (cursor.getDay() === params.weekendDay) candidates.push({ dateKey, meetingType: 'weekend' });
-    cursor.setDate(cursor.getDate() + 1);
-  }
-  return candidates;
-};
-
-export const reconcilePlanningMeetingCandidates = (
-  candidates: PlanningMeetingCandidate[],
-  existingKeys: Set<string>
-): { toCreate: PlanningMeetingCandidate[]; createdMidweek: number; createdWeekend: number; existing: number } => {
-  let createdMidweek = 0;
-  let createdWeekend = 0;
-  let existing = 0;
-  const toCreate: PlanningMeetingCandidate[] = [];
-  for (const candidate of candidates) {
-    if (existingKeys.has(`${candidate.dateKey}::${candidate.meetingType}`)) {
-      existing += 1;
-      continue;
-    }
-    toCreate.push(candidate);
-    if (candidate.meetingType === 'midweek') createdMidweek += 1;
-    else createdWeekend += 1;
-  }
-  return { toCreate, createdMidweek, createdWeekend, existing };
+/**
+ * Dia de una reunion existente. Los esqueletos de versiones anteriores se guardaron a
+ * medianoche UTC: su dia es el del ID, no el que resulta al convertir la hora.
+ */
+export const existingMeetingDateKey = (docId: string, meetingDate: Date, timeZone: string): string => {
+  const legacyDateKey = docId.match(/^planning-(\d{4}-\d{2}-\d{2})-/)?.[1];
+  return legacyDateKey && meetingDate.toISOString() === `${legacyDateKey}T00:00:00.000Z`
+    ? legacyDateKey
+    : zonedDateKey(meetingDate, timeZone);
 };

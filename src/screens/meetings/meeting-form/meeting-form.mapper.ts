@@ -55,6 +55,35 @@ export const MIDWEEK_MEETING_DAY_OPTIONS: { value: MidweekMeetingDay; offset: nu
   { value: 'friday', offset: 4 },
 ];
 
+export const WEEKEND_MEETING_DAY_OPTIONS: { value: WeekendMeetingDay; offset: number }[] = [
+  { value: 'saturday', offset: 0 },
+  { value: 'sunday', offset: 1 },
+];
+
+export type MeetingDayChoice<Day extends string> = { value: Day; date: Date; isPast: boolean };
+
+/** Días de la semana elegida con su fecha. Los anteriores a hoy no se pueden elegir. */
+export const buildMeetingDayChoices = <Day extends string>(
+  options: readonly { value: Day; offset: number }[],
+  rangeStart: Date,
+  today: Date = getTodayStart()
+): MeetingDayChoice<Day>[] =>
+  options.map(({ value, offset }) => {
+    const date = new Date(rangeStart);
+    date.setDate(date.getDate() + offset);
+    date.setHours(0, 0, 0, 0);
+    return { value, date, isPast: date < today };
+  });
+
+/** Si el día elegido ya pasó, toma el primero que todavía se puede usar. */
+export const resolveOpenMeetingDay = <Day extends string>(
+  choices: readonly MeetingDayChoice<Day>[],
+  chosen: Day
+): Day => {
+  const isOpen = choices.some(({ value, isPast }) => value === chosen && !isPast);
+  return isOpen ? chosen : choices.find(({ isPast }) => !isPast)?.value ?? chosen;
+};
+
 const pad = (value: number): string => String(value).padStart(2, '0');
 
 export const formatDateInput = (value: Date): string => {
