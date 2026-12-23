@@ -37,6 +37,8 @@
         ) || (
           validSelfNotificationPreferencesUpdate(userId)
         ) || (
+          validSelfPhoneUpdate(userId)
+        ) || (
           validSelfUserUpdate(userId)
         ) || (
           // Gestion de grupos de limpieza: solo campos de membresia de limpieza.

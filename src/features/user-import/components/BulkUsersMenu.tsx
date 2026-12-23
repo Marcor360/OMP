@@ -3,6 +3,7 @@ import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
 import { ThemedText } from '@/src/components/themed-text';
+import { useTourTarget } from '@/src/features/guided-tour/hooks/use-tour-target';
 import { useI18n } from '@/src/i18n/index';
 import { type AppColors, useAppColors } from '@/src/styles';
 
@@ -17,6 +18,7 @@ export function BulkUsersMenu({ isDownloading, onDownload, onUpload }: BulkUsers
   const { t } = useI18n();
   const colors = useAppColors();
   const styles = createStyles(colors);
+  const target = useTourTarget('users.import');
   const [isOpen, setIsOpen] = useState(false);
 
   const options = [
@@ -26,6 +28,7 @@ export function BulkUsersMenu({ isDownloading, onDownload, onUpload }: BulkUsers
 
   return (
     <View
+      {...target}
       style={styles.container}
       // En pantallas táctiles el toque ya llega como clic; abrir aquí lo cerraría enseguida.
       onPointerEnter={(event) => event.nativeEvent.pointerType === 'mouse' && setIsOpen(true)}

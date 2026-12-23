@@ -7,6 +7,7 @@ import {
   __setUserRepositoryForTests,
   getCurrentUserProfile,
   subscribeToUser,
+  updateOwnPhone,
 } from '@/src/services/users/users-service';
 import type { AppUser } from '@/src/types/user';
 
@@ -58,6 +59,8 @@ class FakeUserRepository implements UserRepository {
     return { users: [], cursor: null, hasMore: false, total: 0 };
   }
 
+  updateOwnPhone = jest.fn(async (_uid: string, _phone: string | null) => undefined);
+
   subscribeToUser(
     uid: string,
     callback: (user: AppUser | null) => void
@@ -87,6 +90,13 @@ describe('users-service repository port', () => {
       uid: 'user-1',
       options: { forceServer: true },
     });
+  });
+
+  it('updateOwnPhone removes the phone when it is empty', async () => {
+    await updateOwnPhone('user-1', '55 1234 5678');
+    await updateOwnPhone('user-1', '');
+
+    expect(repo.updateOwnPhone.mock.calls).toEqual([['user-1', '55 1234 5678'], ['user-1', null]]);
   });
 
   it('subscribeToUser delivers null when the repository emits null', () => {

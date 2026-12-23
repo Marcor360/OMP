@@ -11,10 +11,12 @@ import {
   Timestamp,
   collection,
   deleteDoc,
+  deleteField,
   doc,
   getDoc,
   getDocs,
   query,
+  serverTimestamp,
   setDoc,
   updateDoc,
   where,
@@ -556,5 +558,59 @@ describe('derivedPermissions (Fase 0)', () => {
 
   it('sin permissions ni derivedPermissions, un miembro comun no puede leer otro perfil', async () => {
     await assertFails(getDoc(doc(authedDb('member'), 'users/supervisor')));
+  });
+
+  describe('teléfono propio', () => {
+    const change = (uid: string, changes: Record<string, unknown>, target = uid) =>
+      updateDoc(doc(authedDb(uid), `users/${target}`), {
+        updatedAt: serverTimestamp(), updatedBy: uid, updatedByName: deleteField(), updatedByEmail: deleteField(), ...changes,
+      });
+
+    it.each(['member', 'supervisor', 'admin'])('%s cambia y quita su propio teléfono', async (uid) => {
+      await assertSucceeds(change(uid, { phone: '+52 (55) 1234-5678' }));
+      await assertSucceeds(change(uid, { phone: deleteField() }));
+    });
+
+    it.each(['member', 'supervisor', 'admin'])('%s con nombramientos y cuenta protegida también puede', async (uid) => {
+      await testEnv.withSecurityRulesDisabled((context) =>
+        updateDoc(doc(context.firestore(), `users/${uid}`), {
+          privileges: { isElder: true, isRegularPioneer: true },
+          participation: { active: true, monthlyLimit: 2, roles: { microphones: true } },
+          serviceAssignments: [{ position: 'coordinador' }, { position: 'encargado', department: 'predicacion' }],
+          isPrimaryAdmin: uid === 'admin',
+          protectedFromDeletion: uid === 'admin',
+          phone: '5500000000',
+        }));
+      await assertSucceeds(change(uid, { phone: '5512345678' }));
+      await assertFails(change(uid, { phone: '5512345678', privileges: {} }));
+    });
+
+    it('rechaza formatos no válidos', async () => {
+      for (const phone of ['123', 'abcdefgh', '1234567890123456', '55 1234 5678 <b>', 5512345678]) {
+        await assertFails(change('member', { phone }));
+      }
+    });
+
+    it('no permite cambiar rol, congregación, permisos ni otros datos junto con el teléfono', async () => {
+      for (const extra of [
+        { role: 'admin' }, { congregationId: 'c2' }, { permissions: { usuarios: { manage: true } } },
+        { email: 'otro@example.com' }, { isActive: false }, { updatedByName: 'Admin' }, { updatedBy: 'admin' },
+      ]) {
+        await assertFails(change('member', { phone: '5512345678', ...extra }));
+      }
+    });
+
+    it('no permite cambiar el teléfono de otra persona', async () => {
+      await assertFails(change('member', { phone: '5512345678' }, 'supervisor'));
+      await assertFails(change('member', { phone: '5512345678' }, 'other'));
+    });
+
+    it.each(['inactive', 'suspendedMember'])('no permite el cambio a %s', async (uid) => {
+      await assertFails(change(uid, { phone: '5512345678' }));
+    });
+
+    it('no permite saltarse el formato por otra vía', async () => {
+      await assertFails(updateDoc(doc(authedDb('member'), 'users/member'), { phone: 'abc', updatedAt: serverTimestamp() }));
+    });
   });
 });
