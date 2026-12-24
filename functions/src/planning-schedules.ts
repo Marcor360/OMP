@@ -1327,13 +1327,12 @@ export const substituteHospitalityAssignmentByManager = onCall(
           ? (lockSnapshot.get('revision') as number) + 1 : 1,
         updatedAt: FieldValue.serverTimestamp(),
       });
-      if (meetingRef && meetingCurrent?.exists) {
-        transaction.update(meetingRef,
-          buildHospitalityMeetingUpdate(meetingCurrent, updatedItems, item.meetingType, request.auth!.uid));
-      }
+      const meetingUpdate = meetingRef && meetingCurrent?.exists
+        ? buildHospitalityMeetingUpdate(meetingCurrent, updatedItems, item.meetingType, request.auth!.uid) : null;
+      if (meetingRef && meetingUpdate) transaction.update(meetingRef, meetingUpdate);
       return {
-        meetingSynced: Boolean(meetingRef && meetingCurrent?.exists),
-        isMeetingPublished: meetingData?.publicationStatus === 'published',
+        meetingSynced: meetingUpdate !== null,
+        isMeetingPublished: { ...meetingData, ...meetingUpdate }.publicationStatus === 'published',
         previousUserId: normalizeText(itemCurrent.get('userId')) ?? null,
       };
     });
@@ -1431,10 +1430,10 @@ export const assignHospitalityAssignmentByManager = onCall(
       if (profile) await enforceParticipationLimits(transaction, scheduleRef.parent.parent!,
         [{ uid: payload.newUserId, date: item.meetingDate, profile }], { itemPath: itemRef.path });
       transaction.create(itemRef, { ...item, congregationId: payload.congregationId, scheduleId: payload.scheduleId, status: 'scheduled', createdBy: request.auth!.uid, updatedBy: request.auth!.uid, createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
-      transaction.update(meetingRef,
-        buildHospitalityMeetingUpdate(meetingCurrent, [...existingItems, item], item.meetingType, request.auth!.uid));
+      const meetingUpdate = buildHospitalityMeetingUpdate(meetingCurrent, [...existingItems, item], item.meetingType, request.auth!.uid);
+      transaction.update(meetingRef, meetingUpdate);
       transaction.set(lockRef, { revision: lockSnapshot.exists && typeof lockSnapshot.get('revision') === 'number' ? (lockSnapshot.get('revision') as number) + 1 : 1, updatedAt: FieldValue.serverTimestamp() });
-      return meetingData.publicationStatus === 'published';
+      return { ...meetingData, ...meetingUpdate }.publicationStatus === 'published';
     });
     await notifyHospitalityAssignmentChange({
       congregationId: payload.congregationId, scheduleId: payload.scheduleId,

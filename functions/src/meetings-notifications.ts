@@ -86,11 +86,10 @@ const buildNotificationId = (params: {
   meetingId: string;
   assignmentKey: string;
   userId: string;
-}): string => {
-  return `meeting_${params.kind}_${sanitizeIdChunk(params.meetingId)}_${sanitizeIdChunk(
-    params.assignmentKey
-  )}_${sanitizeIdChunk(params.userId)}`;
-};
+  eventId?: string;
+}): string =>
+  ['meeting', params.kind, ...[params.meetingId, params.assignmentKey, params.userId, params.eventId]
+    .filter((chunk) => chunk !== undefined).map(sanitizeIdChunk)].join('_');
 
 const buildNotificationMessage = (params: {
   kind: MeetingNoticeKind;
@@ -131,6 +130,8 @@ const notifyMeetingTarget = async (params: {
   meetingDateLabel: string;
   target: MeetingAssignmentTarget;
   sentBy: string | null;
+  /** Distingue avisos que pueden repetirse; es estable entre reintentos del mismo cambio. */
+  eventId?: string;
 }): Promise<boolean> => {
   const settings = await getUserNotificationSettings(params.target.userId);
 
@@ -164,6 +165,7 @@ const notifyMeetingTarget = async (params: {
       meetingId: params.meetingId,
       assignmentKey: params.target.assignmentKey,
       userId: params.target.userId,
+      eventId: params.eventId,
     }),
     userId: params.target.userId,
     congregationId: params.congregationId,
@@ -213,8 +215,9 @@ const processWithdrawnAssignments = async (params: {
   meetingId: string;
   beforeData: Record<string, unknown>;
   afterData: Record<string, unknown>;
+  eventId: string;
 }): Promise<void> => {
-  const { congregationId, meetingId, beforeData, afterData } = params;
+  const { congregationId, meetingId, beforeData, afterData, eventId } = params;
   const targets = getWithdrawnTargets(
     normalizeMeetingSectionsFromDoc(beforeData),
     normalizeMeetingSectionsFromDoc(afterData)
@@ -223,7 +226,7 @@ const processWithdrawnAssignments = async (params: {
   await Promise.all(targets.map(async (target) => {
     try {
       await notifyMeetingTarget({
-        notificationKind: 'withdrawn', congregationId, meetingId, target,
+        notificationKind: 'withdrawn', congregationId, meetingId, target, eventId,
         meetingType: resolveMeetingType(afterData),
         meetingDateLabel: resolveMeetingDateLabel(afterData),
         sentBy: normalizeText(afterData.updatedBy) ?? null,
@@ -395,7 +398,7 @@ export const notifyMeetingPublicationAndChanges = onDocumentWritten(
     const afterData = event.data.after.data() as Record<string, unknown>;
 
     if (beforeData) {
-      await processWithdrawnAssignments({ congregationId, meetingId, beforeData, afterData });
+      await processWithdrawnAssignments({ congregationId, meetingId, beforeData, afterData, eventId: event.id });
     }
 
     await processPublishedMeetingNotifications({

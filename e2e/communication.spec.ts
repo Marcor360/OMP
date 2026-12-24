@@ -1,6 +1,6 @@
 import type { RulesTestEnvironment } from '@firebase/rules-unit-testing';
 import { expect, type Page } from '@playwright/test';
-import { collection, doc, getDoc, getDocs, query, setDoc, updateDoc, where } from 'firebase/firestore';
+import { collection, doc, getDoc, getDocs, query, serverTimestamp, setDoc, updateDoc, where } from 'firebase/firestore';
 import { randomUUID } from 'node:crypto';
 
 import {
@@ -89,6 +89,20 @@ test('a monthly report reaches the preaching manager once, and nobody else', asy
   const report = (await readCollection(environment, reports))[0];
   expect(report, reports).toMatchObject({ userId: members.user.uid, bibleStudies: 2 });
   await expect(getDocs(collection(asMember(environment, members.supervisor), reports))).rejects.toMatchObject({ code: 'permission-denied' });
+
+  await sendReport(user, 'Editar informe', '5');
+  await expect.poll(async () => (await readCollection(environment, reports)).map(({ bibleStudies }) => bibleStudies), SLOW).toEqual([5]);
+  await manager.getByRole('button', { name: 'Actualizar informes' }).click();
+  await expect(manager.getByText(members.user.displayName)).toHaveCount(1, SLOW);
+});
+
+test('a corrected phone reaches whoever manages people', async ({ environment, openSession }) => {
+  const { members } = await seedMembers(environment, ['admin', 'user']);
+  await updateDoc(doc(asMember(environment, members.user), 'users', members.user.uid), {
+    phone: '5559876543', updatedBy: members.user.uid, updatedAt: serverTimestamp(),
+  });
+  const admin = await openSession(members.admin, { path: `/users/${members.user.uid}` });
+  await expect(admin.getByText('5559876543')).toBeVisible(SLOW);
 });
 
 test('an absence reaches the person who assigns and blocks the assignment on the server', async ({ environment, openSession }) => {
@@ -134,6 +148,21 @@ for (const status of ['awaiting_assignments', 'published']) {
     expect(await noticesFor(environment, members.user)).toHaveLength(0);
   });
 }
+
+test('a substitution in a planned meeting tells the new person at once, because the meeting returns to preparation', async ({ environment }) => {
+  const { congregationId, members } = await seedMembers(environment, ['hospitalityManager', 'elder', 'servant']);
+  const { payload } = await seedHospitalityDraft(environment, members.hospitalityManager, members.elder, 'awaiting_assignments');
+  succeeded(await callAs(members.hospitalityManager, PUBLISH_LIST, payload));
+  await asServer(environment, (database) => updateDoc(doc(database, `congregations/${congregationId}/meetings/weekend`), {
+    origin: 'hospitalityPlanning', publicationStatus: 'published',
+  }));
+
+  succeeded(await callAs(members.hospitalityManager, 'substituteHospitalityAssignmentByManager', {
+    congregationId, scheduleId: 'list', itemId: 'microphone', newUserId: members.servant.uid,
+  }));
+  expect(await readDocument(environment, `congregations/${congregationId}/meetings/weekend`)).toMatchObject({ publicationStatus: 'awaiting_assignments' });
+  expect(await titlesFor(environment, members.servant)).toEqual(['Tienes una nueva asignación']);
+});
 
 test('a published event reaches its audience and disappears when it is deleted', async ({ environment, openSession }) => {
   const { congregationId, members } = await seedMembers(environment, ['eventsSupervisor', 'user', 'supervisor']);
@@ -253,6 +282,13 @@ test('changing a part of a published meeting tells who leaves it, and the new pe
   await publishAgain();
   await expect.poll(() => titlesFor(environment, members.servant), SLOW).toEqual(['Tienes una nueva asignación']);
   expect(await titlesFor(environment, members.elder)).toEqual(['Tienes una nueva asignación', 'Ya no tienes una asignación']);
+
+  const withdrawals = async () => (await titlesFor(environment, members.elder)).filter((title) => title === 'Ya no tienes una asignación').length;
+  succeeded(await assign(members.admin, members.elder));
+  await publishAgain();
+  await expect.poll(async () => JSON.stringify(await readDocument(environment, path)), SLOW).toContain('publishNotificationSentAt');
+  succeeded(await assign(members.admin, members.servant));
+  await expect.poll(withdrawals, SLOW).toBe(2);
   expect(await noticesFor(environment, members.user)).toHaveLength(0);
 });
 
