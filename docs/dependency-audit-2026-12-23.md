@@ -13,6 +13,7 @@ Sustituye a `dependency-audit-2026-12-21.md` como referencia vigente. Se midió 
 | firebase-functions | 7.4.0 | 7.4.1 | Parche |
 | actions/checkout, setup-node, setup-java, cache | v4 | v7, v7, v6, v6 | Node 20 ya no tiene soporte |
 | @react-navigation/native | 7.5.2 | eliminada | Sin uso; Expo Router trae su propia copia |
+| firebase-tools | 15.38.1 | 16.0.0 | tar 8.1.9; retira uuid 9, gaxios 6 y @opentelemetry/core 1. Los emuladores exigen Java 25 |
 
 `functions/` y `functions-auth-gen1/` tienen ahora su propio `.npmrc` con la espera de 7 días. npm no hereda el de la raíz.
 
@@ -36,8 +37,7 @@ Comprobación de exposición: la función vulnerable, llamada directamente, tard
 | decode-uri-component | 0.2.2 | 0.5.1 | GHSA-qr28-fpjm-wq7f (alto), GHSA-vcc3-ghjq-m6fr | Ninguna conocida | query-string 7 no puede cargar un paquete solo ESM | La ruta vulnerable no se ejecuta | Expo SDK 58 |
 | domutils | 3.2.2 | 4.1.2 | GHSA-42h4-gpjh-8xhf y GHSA-67qx-9g9r-35qr (altos), más 4 moderados | Ninguna | react-native-svg pide css-select 5 | OMP solo usa `Svg` y `Path`, nunca CSS ni SVG externos | react-native-svg con css-select 7 |
 | css-what | 6.2.2 | 8.1.0 | 3 moderados | Ninguna | Igual que domutils | Igual que domutils | Igual que domutils |
-| tar | 7.5.24 | 8.0.2 o posterior | 22 avisos, casi todos altos | Equipo de desarrollo y CI | firebase-tools 15 pide tar 7 | Solo procesa descargas de Firebase y npm; no está en la app ni en Functions | firebase-tools 16 y Java 25 |
-| uuid, glob, @opentelemetry/core | 9.0.1, 10.5.0, 1.30.1 | 11.1.1, 13.0.7, 2.8.0 | Moderados | Equipo de desarrollo y CI | firebase-tools 15 | Igual que tar | firebase-tools 16 |
+| glob y minimatch | 10.5.0 y 9.0.9 | 13.0.7 y 11.0.8 | GHSA-3g3m-2fjr-6pw4, GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4 (moderados) | Equipo de desarrollo y CI | archiver 7 y exegesis 4, que usa firebase-tools 16, piden glob 10 | Solo procesan rutas del propio repositorio; no están en la app ni en Functions | firebase-tools con archiver y exegesis más recientes |
 | parse5 | 7.3.0 | 8.1.1 | GHSA-wp8c-jm64-5g84 (alto) | Solo pruebas | jest-expo 57 usa jsdom 20 | Solo lee HTML de las propias pruebas | jest-expo con un jsdom más reciente |
 
 ## Overrides añadidos
@@ -53,7 +53,7 @@ Ambos paquetes son herramientas de compilación y no entran en la app.
 
 | Origen | Ruta | Qué lo corrige |
 |---|---|---|
-| tar, uuid, glob, @opentelemetry/core | firebase-tools 15 | firebase-tools 16, que exige Java 25 para los emuladores |
+| glob, minimatch | firebase-tools 16 > archiver 7 y exegesis 4 | Una versión de firebase-tools que los actualice |
 | parse5 | jest-expo > jsdom 20 | Una versión de jest-expo con jsdom más reciente |
 
 ## Versiones mayores no aplicadas
