@@ -88,7 +88,7 @@ const updateProfile = (environment: RulesTestEnvironment, uid: string, changes: 
 
 const GENERAL_IDS = [
   'intro', 'profile', 'meetings', 'assignments', 'availability', 'reports', 'my-territories',
-  'notifications', 'organization', 'cleaning',
+  'notifications', 'organization', 'cleaning', 'preferences',
 ];
 
 const shownTours = async (page: Page) =>
@@ -209,7 +209,7 @@ test('[8] combines several responsibilities without repeating tours', async ({ p
   await signIn(page, supervisor);
   await openCenter(page);
   const ids = await shownTours(page);
-  expect(ids).toEqual([...GENERAL_IDS, 'preferences', 'admin-panel', 'planner', 'cleaning-admin']);
+  expect(ids).toEqual([...GENERAL_IDS, 'admin-panel', 'planner', 'cleaning-admin']);
 });
 
 test('[9, 21] a general user sees only personal tours', async ({ page, environment }) => {
@@ -471,7 +471,7 @@ test('[21] saved progress of a forbidden tour does not reveal it', async ({ page
   await signIn(page, member);
   await openCenter(page);
   await expect(item(page, 'users-admin')).toHaveCount(0);
-  await expect(page.getByText('1 de 10 recorridos completados')).toBeVisible();
+  await expect(page.getByText('1 de 11 recorridos completados')).toBeVisible();
 });
 
 test('[22] signing out during a tour does not mix accounts', async ({ page, environment }) => {
@@ -493,7 +493,7 @@ test('[22] signing out during a tour does not mix accounts', async ({ page, envi
   await expect(invitation(page)).toBeVisible(SLOW);
   await button(page, 'Ahora no').click();
   await openCenter(page);
-  await expect(page.getByText('0 de 10 recorridos completados')).toBeVisible();
+  await expect(page.getByText('0 de 11 recorridos completados')).toBeVisible();
   await expect(item(page, 'intro')).toContainText('Pendiente');
 });
 

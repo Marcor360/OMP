@@ -1,6 +1,6 @@
 import { defineConfig } from '@playwright/test';
 
-import { LOCAL_ONLY_BROWSER_ARGS } from './support/emulator-guard';
+import { LOCAL_ONLY_BROWSER_ARGS, LOCAL_ONLY_PROXY } from './support/emulator-guard';
 
 export default defineConfig({
   testDir: '.',
@@ -15,10 +15,14 @@ export default defineConfig({
   reporter: 'list',
   use: {
     baseURL: 'http://127.0.0.1:8081',
-    browserName: 'chromium',
     trace: 'retain-on-failure',
-    launchOptions: { args: LOCAL_ONLY_BROWSER_ARGS },
   },
+  projects: [
+    { name: 'chromium', use: { browserName: 'chromium', launchOptions: { args: LOCAL_ONLY_BROWSER_ARGS } } },
+    // Los demás motores comprueban lo que depende del navegador, no cada regla de negocio.
+    { name: 'firefox', testMatch: '**/cross-browser.spec.ts', use: { browserName: 'firefox', proxy: LOCAL_ONLY_PROXY } },
+    { name: 'webkit', testMatch: '**/cross-browser.spec.ts', use: { browserName: 'webkit', proxy: LOCAL_ONLY_PROXY } },
+  ],
   webServer: {
     command: 'npx expo start --web --port 8081 --clear',
     cwd: '..',

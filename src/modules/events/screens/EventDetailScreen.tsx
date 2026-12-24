@@ -4,7 +4,7 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
 import { buildEventShifts, EVENT_TIME_ZONE } from '@/functions/src/shared/event-planning';
-import { ErrorState } from '@/src/components/common/ErrorState';
+import { ErrorScreen } from '@/src/components/common/ErrorScreen';
 import { LoadingState } from '@/src/components/common/LoadingState';
 import { EventCard } from '@/src/components/cards/EventCard';
 import { PageHeader } from '@/src/components/layout/PageHeader';
@@ -68,7 +68,7 @@ export function EventDetailScreen() {
     : hasCurrentEvent ? eventState.error : null;
 
   if (loading) return <LoadingState message={t('eventDetail.loading')} />;
-  if (error || !event) return <ErrorState message={error ?? t('eventDetail.notFound')} />;
+  if (error || !event) return <ErrorScreen title={t('eventDetail.title')} message={error ?? t('eventDetail.notFound')} />;
 
   const formatEventDate = (date: Date): string =>
     formatDate(date, {

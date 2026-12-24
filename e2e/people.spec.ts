@@ -120,3 +120,28 @@ test('protected and administrator accounts resist deletion and deactivation', as
   expect(outcome).toMatchObject({ ok: false, status: 'PERMISSION_DENIED' });
   expect(await readDocument(environment, `users/${members.admin.uid}`)).toMatchObject({ isActive: true });
 });
+
+test('a supervisor with permission over users creates and edits people without touching roles', async ({ environment, openSession }) => {
+  const { members } = await seedMembers(environment, ['usersSupervisor', 'user']);
+  const page = await openSession(members.usersSupervisor);
+  const uid = await createFromForm(page, 'Delia', 'Delegada');
+  await expect(page.getByText('Delia Delegada')).toBeVisible(SLOW);
+  expect(await readDocument(environment, `users/${uid}`)).toMatchObject({ role: 'user', isActive: true, createdBy: members.usersSupervisor.uid });
+
+  await page.goto(`/users/edit/${members.user.uid}`);
+  await page.getByLabel('Teléfono').fill('5551234567');
+  await saveUser(page);
+  expect(await readDocument(environment, `users/${members.user.uid}`)).toMatchObject({ phone: '5551234567', role: 'user' });
+});
+
+test('a general user opens settings and changes their own notices, without congregation data', async ({ environment, openSession }) => {
+  const { members } = await seedMembers(environment, ['user']);
+  const page = await openSession(members.user, { path: '/' });
+  await page.getByRole('tab', { name: 'Configuración' }).click();
+  await expect(page.getByText('Tema', { exact: true })).toBeVisible(SLOW);
+  await expect(page.getByText('Administración', { exact: true })).toHaveCount(0);
+  await expect(page.getByText('Plan', { exact: false }).filter({ visible: true })).toHaveCount(0);
+
+  await page.getByRole('switch').last().click();
+  await expect.poll(async () => (await readDocument(environment, `users/${members.user.uid}`))?.eventsNotifications, SLOW).toBe(false);
+});

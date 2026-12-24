@@ -40,6 +40,18 @@ Prioridad para ampliar pruebas:
 - Navegacion.
 - Visibilidad de modulos.
 
+## Navegadores
+
+`e2e/cross-browser.spec.ts` reúne lo que depende del navegador: rutas directas, recarga, teclado, foco de los diálogos, ancho de teléfono y pérdida de conexión. Se ejecuta en Chromium con `npm run test:e2e` y en Firefox y WebKit con `npm run test:e2e:browsers` (antes, `npx playwright install firefox webkit`). Las reglas de negocio se prueban solo en Chromium. Al cambiar de página, WebKit informa como error la escucha de Firestore interrumpida; la prueba descarta solo ese mensaje.
+
+WebKit de Playwright no es Safari: la instalación en iPhone, los avisos push y la entrada con huella se comprueban en un dispositivo.
+
+## APK de Android
+
+El workflow `android-release-smoke.yml` compila el APK de release con R8 y lo recorre en un emulador con `scripts/android-smoke.cjs`: primer arranque, idioma, login, teclado, botón Atrás, segundo arranque, permisos y cierres inesperados. Corre cuando cambian las dependencias, `app.json` o los plugins, y a mano desde Actions. Deja las capturas en el resultado.
+
+No inicia sesión: la huella, los avisos push, App Check y el recorrido con datos necesitan un teléfono y la compilación firmada.
+
 ## Validación con Node 24
 
 Usa Node 24.12 o posterior de la línea 24 para OMP y Cloud Functions. Java 25
@@ -56,7 +68,7 @@ y compila Functions con `npm --prefix functions run build` y
 
 ```bash
 ./node_modules/.bin/firebase emulators:exec --only auth,firestore,functions --project demo-omp \
-  './node_modules/.bin/playwright test -c e2e/playwright.config.ts --workers=2'
+  './node_modules/.bin/playwright test -c e2e/playwright.config.ts --project=chromium --workers=2'
 ```
 
 Si usas un Chromium instalado, configura su ruta en tu configuración local de

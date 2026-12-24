@@ -4,6 +4,7 @@ import { StyleSheet, TextInput, TouchableOpacity, View } from 'react-native';
 
 import { accessibilityStateProps } from '@/src/lib/accessibility-state';
 import { useTourTarget } from '@/src/features/guided-tour/hooks/use-tour-target';
+import { ErrorScreen } from '@/src/components/common/ErrorScreen';
 import { ErrorState } from '@/src/components/common/ErrorState';
 import { LoadingState } from '@/src/components/common/LoadingState';
 import { PageHeader } from '@/src/components/layout/PageHeader';
@@ -97,7 +98,7 @@ export function TerritoriesManageScreen() {
       </ScreenContainer>
     );
   }
-  if (error) return <ErrorState message={error} />;
+  if (error) return <ErrorScreen title={t('territories.manageTitle')} message={error} />;
 
   return (
     <ScreenContainer>
@@ -140,8 +141,10 @@ export function TerritoriesManageScreen() {
                 t('territoriesManagement.tabs.territories'),
                 t('territoriesManagement.territorySaved')
               );
+              return true;
             } catch (saveError) {
               showAlert(t('common.error'), formatFirestoreError(saveError));
+              return false;
             }
           }}
           onDeactivate={async (territoryId) => {
@@ -246,7 +249,7 @@ function TerritoryCatalogSection({
   territories: Territory[];
   canManage: boolean;
   saving: boolean;
-  onSave: (draft: TerritoryDraft) => Promise<void>;
+  onSave: (draft: TerritoryDraft) => Promise<boolean>;
   onDeactivate: (territoryId: string) => Promise<void>;
 }) {
   const { t } = useI18n();
@@ -295,8 +298,8 @@ function TerritoryCatalogSection({
           style={[styles.primaryButton, saving && styles.disabledButton]}
           disabled={saving}
           onPress={async () => {
-            await onSave(draft);
-            setDraft(emptyTerritoryDraft());
+            const saved = await onSave(draft);
+            if (saved) setDraft(emptyTerritoryDraft());
           }}
           accessibilityRole="button"
         >

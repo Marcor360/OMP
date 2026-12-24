@@ -82,7 +82,7 @@ export function UserImportScreen() {
   return (
     <ScreenContainer scrollable={false} padded={false}>
       <PageHeader title={t('users.import.title')} showBack fallbackRoute={USERS_ROUTE} />
-      {appUser?.role === 'admin' ? renderStep() : <ErrorState message={t('users.permission.adminOnlyList')} />}
+      {appUser?.role === 'admin' ? renderStep() : <ErrorState denied message={t('users.permission.adminOnlyList')} />}
     </ScreenContainer>
   );
 }

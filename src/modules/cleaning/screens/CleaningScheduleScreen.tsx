@@ -11,7 +11,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 
 import { accessibilityStateProps } from '@/src/lib/accessibility-state';
 import { EmptyState } from '@/src/components/common/EmptyState';
-import { ErrorState } from '@/src/components/common/ErrorState';
+import { ErrorScreen } from '@/src/components/common/ErrorScreen';
 import { DatePickerModal } from '@/src/components/forms/DatePickerModal';
 import { LoadingState } from '@/src/components/common/LoadingState';
 import { PageHeader } from '@/src/components/layout/PageHeader';
@@ -373,15 +373,15 @@ export function CleaningScheduleScreen() {
   }
 
   if (!congregationId) {
-    return <ErrorState message={profileError ?? t('dashboard.noCongregation')} />;
+    return <ErrorScreen title={t('cleaning.scheduleTitle')} message={profileError ?? t('dashboard.noCongregation')} />;
   }
 
   if (!canManage) {
-    return <ErrorState message={t('cleaning.scheduleNoPermission')} />;
+    return <ErrorScreen denied title={t('cleaning.scheduleTitle')} message={t('cleaning.scheduleNoPermission')} />;
   }
 
   if (error) {
-    return <ErrorState message={error} onRetry={() => void loadInitial()} />;
+    return <ErrorScreen title={t('cleaning.scheduleTitle')} message={error} onRetry={() => void loadInitial()} />;
   }
 
   return (

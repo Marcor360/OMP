@@ -186,7 +186,7 @@ export const toCreatePayload = (params: BuildUserPayloadParams): CreateUserByAdm
   const { departmentLabel, servicePosition, serviceDepartment } =
     getPrimaryAssignmentParts(params.serviceAssignments);
 
-  return {
+  const personalData = {
     firstName: normalizedFirstName,
     middleName: normalizedMiddle,
     lastName: normalizedLastName,
@@ -199,23 +199,31 @@ export const toCreatePayload = (params: BuildUserPayloadParams): CreateUserByAdm
       normalizedSecondLastName,
     ]),
     email: params.email,
-    role: params.role,
     congregationId: params.congregationId,
     gender: params.gender,
     phone: normalizedPhone,
+    isActive: true,
+  };
+
+  // Un permiso delegado crea personas, pero no asigna rol, privilegios ni
+  // funciones: el servidor rechaza la solicitud completa si los recibe.
+  if (!params.isAdmin) return { ...personalData, role: 'user' };
+
+  return {
+    ...personalData,
+    role: params.role,
     department: departmentLabel,
     servicePosition,
     serviceDepartment,
     serviceAssignments: params.serviceAssignments,
-    ...(params.isAdmin && params.participation ? { participation: params.participation } : {}),
-    ...(params.isAdmin && params.meetingParts ? { meetingParts: params.meetingParts } : {}),
-    ...(params.isAdmin && params.monthlyLimits ? { monthlyLimits: params.monthlyLimits } : {}),
+    ...(params.participation ? { participation: params.participation } : {}),
+    ...(params.meetingParts ? { meetingParts: params.meetingParts } : {}),
+    ...(params.monthlyLimits ? { monthlyLimits: params.monthlyLimits } : {}),
     privileges: params.privileges,
     responsibilities: params.responsibilities,
     permissions: params.role === 'supervisor' ? params.permissions : undefined,
     isElder: params.privileges.isElder === true,
     isMinisterialServant: params.privileges.isMinisterialServant === true,
-    isActive: true,
   };
 };
 

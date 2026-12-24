@@ -6,6 +6,7 @@ import {
 } from 'react-native';
 
 import { TourScrollView } from '@/src/features/guided-tour/components/TourScrollView';
+import { ErrorScreen } from '@/src/components/common/ErrorScreen';
 import { LoadingState } from '@/src/components/common/LoadingState';
 import { PageHeader } from '@/src/components/layout/PageHeader';
 import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
@@ -26,12 +27,15 @@ export function UserFormScreen() {
   const { t } = useI18n();
   const { mode, state, actions } = useUserForm();
 
+  const title = t(mode === 'create' ? 'forms.user.createTitle' : 'forms.user.editTitle');
+
   if (state.loading || state.loadingProfile) return <LoadingState />;
+  if (!state.canEdit) return <ErrorScreen denied title={title} message={t('users.form.noPermission')} />;
 
   return (
     <ScreenContainer scrollable={false} padded={false}>
       <PageHeader
-        title={mode === 'create' ? t('forms.user.createTitle') : t('forms.user.editTitle')}
+        title={title}
         showBack
       />
       <TourScrollView
@@ -39,14 +43,6 @@ export function UserFormScreen() {
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
-        {!state.canEdit ? (
-          <View style={styles.permissionNotice}>
-            <ThemedText style={styles.permissionText}>
-              {t('users.form.noPermission')}
-            </ThemedText>
-          </View>
-        ) : null}
-
         {mode === 'create' && state.planUsage ? (
           <View style={styles.planNotice}>
             <ThemedText style={styles.planTitle}>{state.planUsage.planLabel}</ThemedText>
@@ -62,9 +58,14 @@ export function UserFormScreen() {
 
         <PersonalDataSection mode={mode} state={state} actions={actions} />
         <RolePositionSection state={state} actions={actions} />
-        <ServiceAssignmentsSection state={state} actions={actions} />
-        <PermissionsSection state={state} actions={actions} />
-        <PrivilegesSection state={state} actions={actions} />
+        {/* El servidor solo acepta estos datos de un administrador. */}
+        {state.isAdmin ? (
+          <>
+            <ServiceAssignmentsSection state={state} actions={actions} />
+            <PermissionsSection state={state} actions={actions} />
+            <PrivilegesSection state={state} actions={actions} />
+          </>
+        ) : null}
 
         <TouchableOpacity
           style={[styles.saveButton, (state.saving || !state.canEdit) && styles.saveButtonDisabled]}

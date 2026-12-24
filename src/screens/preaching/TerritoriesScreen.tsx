@@ -4,7 +4,7 @@ import { StyleSheet, TouchableOpacity, View } from 'react-native';
 
 import { useTourTarget } from '@/src/features/guided-tour/hooks/use-tour-target';
 import { EmptyState } from '@/src/components/common/EmptyState';
-import { ErrorState } from '@/src/components/common/ErrorState';
+import { ErrorScreen } from '@/src/components/common/ErrorScreen';
 import { LoadingState } from '@/src/components/common/LoadingState';
 import { PageHeader } from '@/src/components/layout/PageHeader';
 import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
@@ -45,12 +45,10 @@ export function TerritoriesScreen() {
   if (loadingProfile || loading) return <LoadingState message={t('territories.loading')} />;
 
   if (!appUser || !appUser.isActive || !congregationId) {
-    return (
-      <ErrorState message={profileError ?? t('territories.activeAccountRequired')} />
-    );
+    return <ErrorScreen title={t('territories.title')} message={profileError ?? t('territories.activeAccountRequired')} />;
   }
 
-  if (error) return <ErrorState message={error} />;
+  if (error) return <ErrorScreen title={t('territories.title')} message={error} />;
 
   return (
     <ScreenContainer>

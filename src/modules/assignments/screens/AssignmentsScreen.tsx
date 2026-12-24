@@ -6,6 +6,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useCongregationName } from '@/src/hooks/use-congregation-name';
 import { useTourTarget } from '@/src/features/guided-tour/hooks/use-tour-target';
 import { EmptyState } from '@/src/components/common/EmptyState';
+import { ErrorScreen } from '@/src/components/common/ErrorScreen';
 import { ErrorState } from '@/src/components/common/ErrorState';
 import { LoadingState } from '@/src/components/common/LoadingState';
 import { PageHeader } from '@/src/components/layout/PageHeader';
@@ -104,7 +105,7 @@ export function AssignmentsScreen() {
   }
 
   if (!congregationId) {
-    return <ErrorState message={profileError ?? t('assignments.noActiveCongregationConsult')} />;
+    return <ErrorScreen title={t('dashboard.assignments')} message={profileError ?? t('assignments.noActiveCongregationConsult')} />;
   }
 
   if (loading) {
@@ -232,8 +233,8 @@ export function AssignmentsScreen() {
           <View style={styles.emptyWrap}>
             <EmptyState
               icon="list-outline"
-              title={t('assignments.emptyFilterTitle')}
-              description={t('assignments.emptyFilterDesc')}
+              title={t(activeTab === 'all' ? 'assignments.emptyTitle' : 'assignments.emptyFilterTitle')}
+              description={t(activeTab === 'all' ? 'assignments.emptyDesc' : 'assignments.emptyFilterDesc')}
             />
           </View>
         }

@@ -16,6 +16,9 @@ export const LOCAL_ONLY_BROWSER_ARGS = [
   '--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE localhost , EXCLUDE 127.0.0.1',
 ];
 
+/** Equivalente para Firefox y WebKit: todo lo que no es local va a un proxy que no existe. */
+export const LOCAL_ONLY_PROXY = { server: 'http://127.0.0.1:9', bypass: 'localhost,127.0.0.1' };
+
 /** Detiene las pruebas antes de cualquier escritura si el destino no es un emulador local. */
 export const assertEmulatorTarget = (env: Record<string, string | undefined> = process.env): void => {
   for (const name of ['GCLOUD_PROJECT', 'GOOGLE_CLOUD_PROJECT', 'EXPO_PUBLIC_FIREBASE_PROJECT_ID']) {

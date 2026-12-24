@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Button, View } from 'react-native';
 
+import { ErrorScreen } from '@/src/components/common/ErrorScreen';
 import { ErrorState } from '@/src/components/common/ErrorState';
 import { PageHeader } from '@/src/components/layout/PageHeader';
 import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
@@ -38,7 +39,7 @@ export function AssignmentReviewScreen() {
   }, [canReview, congregationId, scope]);
 
   if (!canReview || !congregationId) {
-    return <ErrorState message={t('assignments.pendingSaves.denied')} />;
+    return <ErrorScreen denied title={t('meetings.workReview.duplicates')} message={t('assignments.pendingSaves.denied')} />;
   }
 
   return (

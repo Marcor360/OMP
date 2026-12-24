@@ -25,11 +25,10 @@ export function RolePositionSection({
 
   return (
     <>
-      <Field label={t('users.form.role')} tourTarget="userForm.role">
+      {state.isAdmin ? <Field label={t('users.form.role')} tourTarget="userForm.role">
         <View style={styles.roleRow}>
           {roles.map((item) => {
             const disabledByRequiredAssignment = state.requiresAdminElder && item !== 'admin';
-            const disabled = !state.isAdmin || disabledByRequiredAssignment;
 
             return (
               <TouchableOpacity
@@ -40,11 +39,11 @@ export function RolePositionSection({
                   disabledByRequiredAssignment && styles.departmentChipDisabled,
                 ]}
                 onPress={() => {
-                  if (disabled) return;
+                  if (disabledByRequiredAssignment) return;
                   actions.setRole(item);
                 }}
                 activeOpacity={0.8}
-                disabled={disabled}
+                disabled={disabledByRequiredAssignment}
                 accessibilityRole="button"
                 {...accessibilityStateProps({ selected: state.role === item })}
               >
@@ -66,7 +65,7 @@ export function RolePositionSection({
             {t('users.form.roleRequired')}
           </ThemedText>
         ) : null}
-      </Field>
+      </Field> : null}
 
       <Field label={t('users.form.gender')} error={state.errors.gender}>
         <View style={styles.roleRow}>

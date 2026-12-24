@@ -29,7 +29,7 @@ import { useAppColors } from '@/src/styles';
 import { useUser } from '@/src/context/user-context';
 import { isPioneer } from '@/src/types/user';
 import { LoadingState } from '@/src/components/common/LoadingState';
-import { ErrorState } from '@/src/components/common/ErrorState';
+import { ErrorScreen } from '@/src/components/common/ErrorScreen';
 import { EmptyState } from '@/src/components/common/EmptyState';
 import { EventButton } from '@/src/modules/events/components/EventPlanningFields';
 import { PageHeader } from '@/src/components/layout/PageHeader';
@@ -193,7 +193,7 @@ export function FieldServiceScreen() {
   }
 
   if (loading) return <LoadingState message={t('common.loading')} />;
-  if (error) return <ErrorState message={error} onRetry={reload} />;
+  if (error) return <ErrorScreen title={t('fieldService.title')} message={error} onRetry={reload} />;
 
   const visibleMonthLabel = formatMonthHeader(calYear, calMonth);
   const isCurrentMonth =

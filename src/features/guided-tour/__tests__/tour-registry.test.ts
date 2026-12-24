@@ -20,7 +20,7 @@ const stepsFor = (tourId: string, changes: Partial<AppUser>): string[] | undefin
 
 const GENERAL = [
   'intro', 'profile', 'meetings', 'assignments', 'availability', 'reports', 'my-territories',
-  'notifications', 'organization', 'cleaning',
+  'notifications', 'organization', 'cleaning', 'preferences',
 ];
 
 describe('catálogo', () => {
@@ -68,7 +68,7 @@ describe('permisos', () => {
   });
 
   it('does not treat the supervisor role as a permission', () => {
-    expect(idsFor({ role: 'supervisor' })).toEqual([...GENERAL, 'preferences']);
+    expect(idsFor({ role: 'supervisor' })).toEqual(GENERAL);
   });
 
   it('does not grant tools because of a congregation privilege', () => {
