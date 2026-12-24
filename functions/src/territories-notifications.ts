@@ -104,7 +104,7 @@ export const remindNextMonthTerritoryAssignments = onSchedule(
               userIds: [userDoc.id],
               congregationId: congregationDoc.id,
               title: "Territorios del proximo mes",
-              body: `Faltan pocos dias para terminar el mes. Agrega los territorios de ${nextMonthName}.`,
+              body: `Faltan pocos días para terminar el mes. Agrega los territorios de ${nextMonthName}.`,
               type: "assignment",
               category: "platform",
               assignmentId: `territories:${nextMonthId}`,

@@ -26,7 +26,7 @@ import { useCleaningCache } from '@/src/modules/cleaning/context/CleaningCacheCo
 import { updateCleaningGroup } from '@/src/modules/cleaning/services/cleaning-service';
 
 import { LoadingState } from '@/src/components/common/LoadingState';
-import { ErrorState } from '@/src/components/common/ErrorState';
+import { ErrorScreen } from '@/src/components/common/ErrorScreen';
 import { PageHeader } from '@/src/components/layout/PageHeader';
 import { formatFirestoreError } from '@/src/utils/errors/errors';
 
@@ -39,7 +39,7 @@ export function EditCleaningGroupScreen({ groupId }: EditCleaningGroupScreenProp
   const colors = useAppColors();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { congregationId, loading: permLoading } = useCleaningPermission();
+  const { canManage, congregationId, loading: permLoading } = useCleaningPermission();
   const { group, loading, error, refresh } = useCleaningGroupDetail(
     groupId,
     congregationId
@@ -184,7 +184,8 @@ export function EditCleaningGroupScreen({ groupId }: EditCleaningGroupScreenProp
   });
 
   if (permLoading || loading) return <LoadingState message={t('cleaning.loadingGroup')} />;
-  if (error || !group) return <ErrorState message={error ?? t('cleaning.groupNotFound')} onRetry={refresh} />;
+  if (!canManage) return <ErrorScreen denied title={t('cleaning.editTitle')} message={t('cleaning.noManagePermission')} />;
+  if (error || !group) return <ErrorScreen title={t('cleaning.editTitle')} message={error ?? t('cleaning.groupNotFound')} onRetry={refresh} />;
 
   return (
     <SafeAreaView style={styles.container}>

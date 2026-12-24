@@ -6,7 +6,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { StyleSheet, TouchableOpacity, useWindowDimensions, View } from 'react-native';
 
 import { EmptyState } from '@/src/components/common/EmptyState';
-import { ErrorState } from '@/src/components/common/ErrorState';
+import { ErrorScreen } from '@/src/components/common/ErrorScreen';
 import { LoadingState } from '@/src/components/common/LoadingState';
 import { PageHeader } from '@/src/components/layout/PageHeader';
 import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
@@ -21,6 +21,7 @@ import { VacancySummary } from '@/src/modules/assignments/components/VacancySumm
 import { useHospitalityScheduleBuilder, WEEKDAYS } from '@/src/modules/assignments/hooks/useHospitalityScheduleBuilder';
 import { filterEligibleUsers } from '@/src/modules/assignments/utils/hospitality-eligibility';
 import { type AppColors as AppColorSet, useAppColors } from '@/src/styles';
+import { canViewUsers } from '@/src/utils/permissions/permissions';
 
 export function HospitalityMicrophonesScheduleScreen() {
   const { uid, congregationId } = useUser();
@@ -34,6 +35,7 @@ function PlannerScreen() {
   const { width } = useWindowDimensions();
   const isDesktop = width >= 900;
   const [expandedMeetingId, setExpandedMeetingId] = useState<string | null>(null);
+  const { appUser } = useUser();
   const builder = useHospitalityScheduleBuilder();
   const { auth, state, setup, progress, picker, actions, helpers, t } = builder;
   const busy = state.saving || state.publishing || state.generatingMeetings || state.substituting || state.archiving;
@@ -46,15 +48,16 @@ function PlannerScreen() {
     return <LoadingState message={t('hospitality.scheduleLoading')} />;
   }
   if (!auth.congregationId) {
-    return <ErrorState message={auth.profileError ?? t('dashboard.noCongregation')} />;
+    return <ErrorScreen title={t('hospitality.scheduleTitle')} message={auth.profileError ?? t('dashboard.noCongregation')} />;
   }
   if (!auth.canEdit) {
-    return <ErrorState message={t('hospitality.scheduleNoPermission')} />;
+    return <ErrorScreen denied title={t('hospitality.scheduleTitle')} message={t('hospitality.scheduleNoPermission')} />;
   }
   if (state.error) {
-    return <ErrorState message={state.error} onRetry={() => void actions.reload()} />;
+    return <ErrorScreen title={t('hospitality.scheduleTitle')} message={state.error} onRetry={() => void actions.reload()} />;
   }
 
+  const openProfiles = canViewUsers(appUser) ? () => router.push('/(protected)/(tabs)/users') : undefined;
   const roleLabel = (roleKey: Parameters<typeof helpers.cellConflict>[1]) =>
     t(`hospitality.roles.${roleKey}`);
 
@@ -137,7 +140,7 @@ function PlannerScreen() {
               <VacancySummary
                 vacancies={progress.vacancies}
                 formatDate={helpers.compactDate}
-                onOpenProfiles={() => router.push('/(protected)/(tabs)/users')}
+                onOpenProfiles={openProfiles}
               />
             </View>
           )}
@@ -148,13 +151,11 @@ function PlannerScreen() {
                 <ThemedText style={styles.eligibilityTitle}>{t('hospitality.eligibilityBannerTitle')}</ThemedText>
                 <ThemedText style={styles.eligibilityText}>{t('hospitality.eligibilityBannerMessage')}</ThemedText>
               </View>
-              <TouchableOpacity
-                style={styles.eligibilityButton}
-                onPress={() => router.push('/(protected)/(tabs)/users')}
-                accessibilityRole="button"
-              >
-                <ThemedText style={styles.eligibilityButtonText}>{t('hospitality.eligibilityBannerAction')}</ThemedText>
-              </TouchableOpacity>
+              {openProfiles ? (
+                <TouchableOpacity style={styles.eligibilityButton} onPress={openProfiles} accessibilityRole="button">
+                  <ThemedText style={styles.eligibilityButtonText}>{t('hospitality.eligibilityBannerAction')}</ThemedText>
+                </TouchableOpacity>
+              ) : null}
             </View>
           ) : null}
 

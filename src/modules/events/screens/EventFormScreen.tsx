@@ -7,6 +7,7 @@ import {
   DEFAULT_EVENT_TEAM_SIZE, EVENT_AUDIENCES, EVENT_CATEGORIES, EVENT_LIMITS, eventDay, validateEventSchedules,
   type EventAudience, type EventPerson,
 } from '@/functions/src/shared/event-planning';
+import { ErrorScreen } from '@/src/components/common/ErrorScreen';
 import { ErrorState } from '@/src/components/common/ErrorState';
 import { LoadingState } from '@/src/components/common/LoadingState';
 import { PageHeader } from '@/src/components/layout/PageHeader';
@@ -36,9 +37,9 @@ export function EventFormScreen({ mode = 'create' }: { mode?: 'create' | 'edit' 
 
   if (loadingProfile) return <LoadingState message={t('events.loading')} />;
   if (!uid || !congregationId || !appUser?.isActive || !canManageEvents(appUser)) {
-    return <ErrorState message={t('events.noPermission')} />;
+    return <ErrorScreen denied title={t(mode === 'edit' ? 'events.edit' : 'events.new')} message={t('events.noPermission')} />;
   }
-  if (mode === 'edit' && !id) return <ErrorState message={t('eventDetail.notFound')} />;
+  if (mode === 'edit' && !id) return <ErrorScreen title={t(mode === 'edit' ? 'events.edit' : 'events.new')} message={t('eventDetail.notFound')} />;
   const eventId = mode === 'edit' ? id ?? null : null;
   const draftKey = eventDraftKey(uid, congregationId, eventId);
   return <EventEditor key={draftKey} uid={uid} congregationId={congregationId} eventId={eventId}

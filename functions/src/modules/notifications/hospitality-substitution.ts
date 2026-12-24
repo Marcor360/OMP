@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { logger } from 'firebase-functions/v2';
 
+import { longDateLabel } from '../../shared/date-label.js';
 import { createInternalNotification, getUserNotificationSettings } from './notification.firestore.js';
 
 export type HospitalityAssignmentChange = {
@@ -16,16 +17,11 @@ export type HospitalityAssignmentChange = {
   sentBy: string;
 };
 
-const dateLabel = (dateKey: string): string =>
-  new Date(`${dateKey}T00:00:00.000Z`).toLocaleDateString('es-MX', {
-    weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC',
-  });
-
 export const buildHospitalityChangeNotices = (
   change: HospitalityAssignmentChange
 ): { userId: string; title: string; body: string }[] => {
   if (change.previousUserId === change.newUserId) return [];
-  const detail = `${change.roleLabel}, ${dateLabel(change.meetingDate)}`;
+  const detail = `${change.roleLabel}, ${longDateLabel(change.meetingDate)}`;
 
   return [
     ...(change.isMeetingPublished ? [] : [{

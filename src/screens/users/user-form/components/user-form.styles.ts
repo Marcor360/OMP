@@ -208,18 +208,6 @@ export const createUserFormStyles = (colors: AppColorSet) =>
       fontWeight: '700',
       fontSize: 16,
     },
-    permissionNotice: {
-      borderWidth: 1,
-      borderColor: colors.warning + '66',
-      backgroundColor: colors.warning + '20',
-      borderRadius: 10,
-      padding: 12,
-    },
-    permissionText: {
-      fontSize: 13,
-      color: colors.warning,
-      fontWeight: '600',
-    },
     permissionGroups: {
       gap: 12,
     },

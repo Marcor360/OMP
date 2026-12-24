@@ -4,7 +4,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
 import { capitalizeFirst } from '@/src/utils/capitalize-first';
-import { ErrorState } from '@/src/components/common/ErrorState';
+import { ErrorScreen } from '@/src/components/common/ErrorScreen';
 import { LoadingState } from '@/src/components/common/LoadingState';
 import { PageHeader } from '@/src/components/layout/PageHeader';
 import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
@@ -183,7 +183,7 @@ export function MeetingDetailScreen() {
   };
 
   if (loading || loadingProfile) return <LoadingState message={t('meetings.detail.loading')} />;
-  if (error || !meeting) return <ErrorState message={error ?? getErrorText('REU-001')} />;
+  if (error || !meeting) return <ErrorScreen title={t('tabs.meetings')} message={error ?? getErrorText('REU-001')} />;
 
   return (
     <ScreenContainer scrollable={false} padded={false}>

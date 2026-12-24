@@ -240,7 +240,7 @@ export function SettingsScreen() {
         <View style={styles.wrap}>
           <View style={[styles.hero, { flexDirection: isWide ? 'row' : 'column' }]}>
             <AccountCard appUser={appUser} isWide={isWide} />
-            {canViewCongregationPlan ? (
+            {canViewCongregationPlan && (loadingPlan || planUsage || canViewCongregationBilling) ? (
               <PlanCard
                 planUsage={planUsage}
                 loadingPlan={loadingPlan}
