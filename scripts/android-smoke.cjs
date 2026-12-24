@@ -87,6 +87,7 @@ async function main([apk, output = 'android-smoke']) {
     } catch (error) {
       capture('fallo');
       writeFileSync(join(output, 'logcat.txt'), adb('logcat', '-d'));
+      console.error(adb('logcat', '-d', '-b', 'crash').slice(0, 4000));
       throw new Error(`${name}: ${error.message}`);
     }
   };

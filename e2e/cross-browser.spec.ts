@@ -10,7 +10,7 @@ const DATE_BUTTON = /^Fecha \*/;
 const heading = (page: Page, name: string) => page.getByRole('heading', { name, exact: true }).first();
 
 /** Al salir de una página, WebKit informa como error la escucha de Firestore que esa salida interrumpe. */
-const INTERRUPTED_LISTENER = /\/Firestore\/Listen\/channel\?.* due to access control checks\.$/;
+const INTERRUPTED_LISTENER = /\.Firestore\/Listen\/channel\?.* due to access control checks\.$/;
 
 const watchCrashes = (page: Page): string[] => {
   const crashes: string[] = [];
