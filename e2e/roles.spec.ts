@@ -33,7 +33,10 @@ const ALLOWED: Partial<Record<ProfileName, Area[]>> = {
   hospitalityManager: ['assignments', 'hospitalityPlanner'],
   hospitalityAssistant: ['hospitalityPlanner'],
   treasurer: [],
+  coordinatorSupervisor: ['users'],
   admin: ALL_AREAS.filter((area) => area !== 'preaching'),
+  coordinator: ALL_AREAS.filter((area) => area !== 'preaching'),
+  secretary: ALL_AREAS.filter((area) => area !== 'preaching'),
 };
 
 const workspaceArea = (page: Page, area: Area) => page.getByTestId(`workspace-area:${area}`);

@@ -44,6 +44,7 @@ import {
 } from './shared/planning-meetings.js';
 import { isElderOrServant } from './shared/privileges.js';
 import { buildProgramSections } from './shared/meeting-program-templates.js';
+import { notifyHospitalityAssignmentChange } from './modules/notifications/hospitality-substitution.js';
 import { assertAdministrativeBillingAccess, assertCongregationAccess } from './users/authorization.js';
 
 export type { RequesterProfile } from './planning-schedules/permissions.js';
@@ -1268,7 +1269,7 @@ export const substituteHospitalityAssignmentByManager = onCall(
     const lockRef = hospitalityMeetingLockRef(
       payload.congregationId, item.meetingId ?? '', item.meetingDate, item.meetingType
     );
-    const meetingSynced = await adminDb.runTransaction(async (transaction) => {
+    const { meetingSynced, isMeetingPublished, previousUserId } = await adminDb.runTransaction(async (transaction) => {
       const [lockSnapshot, scheduleCurrent, itemCurrent, siblingSnapshot, userCurrent, meetingCurrent, occupiedSnapshot] = await Promise.all([
         transaction.get(lockRef), transaction.get(scheduleRef), transaction.get(itemRef),
         transaction.get(activeItemsForMeetingQuery(scheduleRef, item)),
@@ -1326,11 +1327,19 @@ export const substituteHospitalityAssignmentByManager = onCall(
           ? (lockSnapshot.get('revision') as number) + 1 : 1,
         updatedAt: FieldValue.serverTimestamp(),
       });
-      if (meetingRef && meetingCurrent?.exists) {
-        transaction.update(meetingRef,
-          buildHospitalityMeetingUpdate(meetingCurrent, updatedItems, item.meetingType, request.auth!.uid));
-      }
-      return Boolean(meetingRef && meetingCurrent?.exists);
+      const meetingUpdate = meetingRef && meetingCurrent?.exists
+        ? buildHospitalityMeetingUpdate(meetingCurrent, updatedItems, item.meetingType, request.auth!.uid) : null;
+      if (meetingRef && meetingUpdate) transaction.update(meetingRef, meetingUpdate);
+      return {
+        meetingSynced: meetingUpdate !== null,
+        isMeetingPublished: { ...meetingData, ...meetingUpdate }.publicationStatus === 'published',
+        previousUserId: normalizeText(itemCurrent.get('userId')) ?? null,
+      };
+    });
+    await notifyHospitalityAssignmentChange({
+      congregationId: payload.congregationId, scheduleId: payload.scheduleId,
+      roleLabel: HOSPITALITY_ROLE_LABELS[item.roleKey], meetingDate: item.meetingDate,
+      previousUserId, newUserId: payload.newUserId, isMeetingPublished, sentBy: request.auth.uid,
     });
 
     return { ok: true, meetingSynced };
@@ -1379,7 +1388,7 @@ export const assignHospitalityAssignmentByManager = onCall(
       roleKey: payload.roleKey, roleLabel: HOSPITALITY_ROLE_LABELS[payload.roleKey], userId: payload.newUserId,
       userNameSnapshot: normalizeText(userData.displayName) ?? normalizeText(userData.email) ?? 'Usuario',
     };
-    const meetingSynced = await adminDb.runTransaction(async (transaction) => {
+    const isMeetingPublished = await adminDb.runTransaction(async (transaction) => {
       const [lockSnapshot, scheduleCurrent, itemCurrent, meetingCurrent, userCurrent, siblings, occupied] = await Promise.all([
         transaction.get(lockRef), transaction.get(scheduleRef), transaction.get(itemRef),
         transaction.get(meetingRef), transaction.get(adminDb.collection('users').doc(payload.newUserId)),
@@ -1421,12 +1430,17 @@ export const assignHospitalityAssignmentByManager = onCall(
       if (profile) await enforceParticipationLimits(transaction, scheduleRef.parent.parent!,
         [{ uid: payload.newUserId, date: item.meetingDate, profile }], { itemPath: itemRef.path });
       transaction.create(itemRef, { ...item, congregationId: payload.congregationId, scheduleId: payload.scheduleId, status: 'scheduled', createdBy: request.auth!.uid, updatedBy: request.auth!.uid, createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
-      transaction.update(meetingRef,
-        buildHospitalityMeetingUpdate(meetingCurrent, [...existingItems, item], item.meetingType, request.auth!.uid));
+      const meetingUpdate = buildHospitalityMeetingUpdate(meetingCurrent, [...existingItems, item], item.meetingType, request.auth!.uid);
+      transaction.update(meetingRef, meetingUpdate);
       transaction.set(lockRef, { revision: lockSnapshot.exists && typeof lockSnapshot.get('revision') === 'number' ? (lockSnapshot.get('revision') as number) + 1 : 1, updatedAt: FieldValue.serverTimestamp() });
-      return true;
+      return { ...meetingData, ...meetingUpdate }.publicationStatus === 'published';
     });
-    return { ok: true, itemId, meetingSynced };
+    await notifyHospitalityAssignmentChange({
+      congregationId: payload.congregationId, scheduleId: payload.scheduleId,
+      roleLabel: item.roleLabel, meetingDate: item.meetingDate,
+      previousUserId: null, newUserId: payload.newUserId, isMeetingPublished, sentBy: request.auth.uid,
+    });
+    return { ok: true, itemId, meetingSynced: true };
   }
 );
 

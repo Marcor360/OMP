@@ -25,7 +25,7 @@ Esta matriz mantiene alineados UI, Cloud Functions y Firestore Rules. Las reglas
 | Organigrama | Usuario activo con congregacion | Admin, coordinador/secretario, `organigrama.create/manage` | Admin, coordinador/secretario, `organigrama.edit/manage` | Admin | N/A | `organigrama.manage` | Rules + servicios |
 | Billing | Admin ve estado; pagos segun cargo/permisos | Coordinador, secretario, tesoreria, `pagos.create/manage` | Stripe webhook | N/A | Stripe webhook | `pagos.manage` | Functions + Stripe webhook |
 | Notificaciones | Usuario activo destinatario | Funciones autorizadas | Marcar leido por destinatario | No destructivo desde cliente | Backend | Backend | Functions + Rules |
-| Configuracion | Admin, supervisor, `configuracion.view` | Admin | Admin, `configuracion.edit/manage` | Admin | N/A | `configuracion.manage` | Rules |
+| Configuracion | Todos (preferencias propias); plan y administracion: admin, supervisor, `configuracion.view` | Admin | Admin, `configuracion.edit/manage` | Admin | N/A | `configuracion.manage` | Rules |
 
 ## Estado De Endurecimiento
 

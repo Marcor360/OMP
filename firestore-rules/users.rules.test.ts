@@ -451,6 +451,15 @@ describe('sensitive user writes', () => {
     await assertFails(updateDoc(ref, {protectedFromDeletion: true, updatedAt: Timestamp.now()}));
   });
 
+  it('lets only active accounts change their own preferences', async () => {
+    await testEnv.withSecurityRulesDisabled((context) => setDoc(doc(context.firestore(), 'users/removed'),
+      userDoc({ uid: 'removed', role: 'user', congregationId: 'c1', isActive: false })));
+    const change = { eventsNotifications: false, updatedAt: Timestamp.now() };
+    await assertSucceeds(updateDoc(doc(authedDb('member'), 'users/member'), change));
+    await assertFails(updateDoc(doc(authedDb('removed'), 'users/removed'), change));
+    await assertFails(updateDoc(doc(authedDb('removed'), 'users/removed'), { displayName: 'Otro', updatedAt: Timestamp.now() }));
+  });
+
   it('accepts acomodadores_microfonos and rejects unknown permission keys', async () => {
     const valid = userDoc({
       uid: 'hospitality-manager', role: 'supervisor', congregationId: 'c1',

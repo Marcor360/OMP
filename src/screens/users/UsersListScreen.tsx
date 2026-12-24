@@ -226,7 +226,7 @@ export function UsersListScreen() {
       {!canCreateUsers ? (
         <View style={styles.permissionNotice}>
           <ThemedText style={styles.permissionText}>
-            {t('users.permission.adminOnlyList')}
+            {t('users.form.noPermission')}
           </ThemedText>
         </View>
       ) : null}

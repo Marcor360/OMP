@@ -15,6 +15,7 @@ import {
   collectRegisteredInternalAssignmentTargets,
   getPendingReminderTargets,
   getUnnotifiedPublishTargets,
+  getWithdrawnTargets,
   markPublishNotificationSentAt,
   markReminderSentAt,
   normalizeMeetingSectionsFromDoc,
@@ -24,6 +25,7 @@ import {
   toFirestoreSectionsPayload,
 } from './modules/meetings/meeting-sections.js';
 
+type MeetingNoticeKind = 'publish' | 'update' | 'reminder' | 'withdrawn';
 type PublicationStatus = 'draft' | 'awaiting_assignments' | 'published';
 
 const NOTIFICATION_REGION = 'us-central1';
@@ -80,18 +82,17 @@ const resolveMeetingDateLabel = (data: Record<string, unknown>): string => {
 };
 
 const buildNotificationId = (params: {
-  kind: 'publish' | 'update' | 'reminder';
+  kind: MeetingNoticeKind;
   meetingId: string;
   assignmentKey: string;
   userId: string;
-}): string => {
-  return `meeting_${params.kind}_${sanitizeIdChunk(params.meetingId)}_${sanitizeIdChunk(
-    params.assignmentKey
-  )}_${sanitizeIdChunk(params.userId)}`;
-};
+  eventId?: string;
+}): string =>
+  ['meeting', params.kind, ...[params.meetingId, params.assignmentKey, params.userId, params.eventId]
+    .filter((chunk) => chunk !== undefined).map(sanitizeIdChunk)].join('_');
 
 const buildNotificationMessage = (params: {
-  kind: 'publish' | 'update' | 'reminder';
+  kind: MeetingNoticeKind;
   meetingType: 'midweek' | 'weekend';
   assignmentTitle: string;
   meetingDateLabel: string;
@@ -108,6 +109,13 @@ const buildNotificationMessage = (params: {
     };
   }
 
+  if (params.kind === 'withdrawn') {
+    return {
+      title: 'Ya no tienes una asignación',
+      body: `Se retiró tu asignación: ${params.assignmentTitle} en la ${meetingLabel} del ${params.meetingDateLabel}.`,
+    };
+  }
+
   return {
     title: 'Recordatorio de asignación',
     body: `Recordatorio: ${params.assignmentTitle} en la ${meetingLabel} del ${params.meetingDateLabel}.`,
@@ -115,13 +123,15 @@ const buildNotificationMessage = (params: {
 };
 
 const notifyMeetingTarget = async (params: {
-  notificationKind: 'publish' | 'update' | 'reminder';
+  notificationKind: MeetingNoticeKind;
   congregationId: string;
   meetingId: string;
   meetingType: 'midweek' | 'weekend';
   meetingDateLabel: string;
   target: MeetingAssignmentTarget;
   sentBy: string | null;
+  /** Distingue avisos que pueden repetirse; es estable entre reintentos del mismo cambio. */
+  eventId?: string;
 }): Promise<boolean> => {
   const settings = await getUserNotificationSettings(params.target.userId);
 
@@ -155,6 +165,7 @@ const notifyMeetingTarget = async (params: {
       meetingId: params.meetingId,
       assignmentKey: params.target.assignmentKey,
       userId: params.target.userId,
+      eventId: params.eventId,
     }),
     userId: params.target.userId,
     congregationId: params.congregationId,
@@ -196,6 +207,34 @@ const saveDeliveryMarkers = async (
       updatedAt: FieldValue.serverTimestamp(),
     });
   });
+};
+
+/** Editar una reunión publicada la devuelve a preparación, por eso no depende del estado. */
+const processWithdrawnAssignments = async (params: {
+  congregationId: string;
+  meetingId: string;
+  beforeData: Record<string, unknown>;
+  afterData: Record<string, unknown>;
+  eventId: string;
+}): Promise<void> => {
+  const { congregationId, meetingId, beforeData, afterData, eventId } = params;
+  const targets = getWithdrawnTargets(
+    normalizeMeetingSectionsFromDoc(beforeData),
+    normalizeMeetingSectionsFromDoc(afterData)
+  );
+
+  await Promise.all(targets.map(async (target) => {
+    try {
+      await notifyMeetingTarget({
+        notificationKind: 'withdrawn', congregationId, meetingId, target, eventId,
+        meetingType: resolveMeetingType(afterData),
+        meetingDateLabel: resolveMeetingDateLabel(afterData),
+        sentBy: normalizeText(afterData.updatedBy) ?? null,
+      });
+    } catch (error) {
+      logger.error('Error avisando de una asignacion retirada', { meetingId, assignmentKey: target.assignmentKey, error });
+    }
+  }));
 };
 
 const processPublishedMeetingNotifications = async (params: {
@@ -357,6 +396,10 @@ export const notifyMeetingPublicationAndChanges = onDocumentWritten(
       ? (event.data.before.data() as Record<string, unknown>)
       : null;
     const afterData = event.data.after.data() as Record<string, unknown>;
+
+    if (beforeData) {
+      await processWithdrawnAssignments({ congregationId, meetingId, beforeData, afterData, eventId: event.id });
+    }
 
     await processPublishedMeetingNotifications({
       congregationId,

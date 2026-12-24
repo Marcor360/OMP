@@ -34,6 +34,7 @@ const ELDER = { isElder: true, isMinisterialServant: false };
 export const PROFILES = {
   admin: { role: 'admin', displayName: 'Ada Administra' },
   coordinator: { role: 'admin', displayName: 'Carlos Coordina', assignments: [{ position: 'coordinador' }], privileges: ELDER },
+  coordinatorSupervisor: { role: 'supervisor', displayName: 'Cora Coordina', assignments: [{ position: 'coordinador' }], privileges: ELDER },
   secretary: { role: 'admin', displayName: 'Saul Secretario', assignments: [{ position: 'secretario' }], privileges: ELDER },
 
   supervisor: { role: 'supervisor', displayName: 'Sergio Sinpermisos' },

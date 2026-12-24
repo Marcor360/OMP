@@ -44,7 +44,7 @@ import { userDocRef } from '@/src/lib/firebase/refs';
 import { isExpoGo } from '@/src/utils/runtime';
 import { canViewBilling } from '@/src/utils/users/billing-permissions';
 import {
-  canAccessSettings,
+  canViewCongregationSettings,
   canManageAssignments,
   canManageCleaning,
   canManageEvents,
@@ -126,10 +126,10 @@ export function SettingsScreen() {
     useState<NotificationPreferenceState>(() => notificationPreferencesFromUser(appUser));
   const [savingNotificationPreference, setSavingNotificationPreference] =
     useState<NotificationPreferenceKey | null>(null);
-  const canViewCongregationPlan = canAccessSettings(appUser);
+  const canViewCongregationPlan = canViewCongregationSettings(appUser);
   const canViewCongregationBilling = canViewBilling(appUser);
   const canViewAdministration =
-    canAccessSettings(appUser) ||
+    canViewCongregationSettings(appUser) ||
     canViewUsers(appUser) ||
     canManageMeetings(appUser) ||
     canManageAssignments(appUser) ||

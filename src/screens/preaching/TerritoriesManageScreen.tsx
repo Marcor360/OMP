@@ -141,8 +141,10 @@ export function TerritoriesManageScreen() {
                 t('territoriesManagement.tabs.territories'),
                 t('territoriesManagement.territorySaved')
               );
+              return true;
             } catch (saveError) {
               showAlert(t('common.error'), formatFirestoreError(saveError));
+              return false;
             }
           }}
           onDeactivate={async (territoryId) => {
@@ -247,7 +249,7 @@ function TerritoryCatalogSection({
   territories: Territory[];
   canManage: boolean;
   saving: boolean;
-  onSave: (draft: TerritoryDraft) => Promise<void>;
+  onSave: (draft: TerritoryDraft) => Promise<boolean>;
   onDeactivate: (territoryId: string) => Promise<void>;
 }) {
   const { t } = useI18n();
@@ -296,8 +298,8 @@ function TerritoryCatalogSection({
           style={[styles.primaryButton, saving && styles.disabledButton]}
           disabled={saving}
           onPress={async () => {
-            await onSave(draft);
-            setDraft(emptyTerritoryDraft());
+            const saved = await onSave(draft);
+            if (saved) setDraft(emptyTerritoryDraft());
           }}
           accessibilityRole="button"
         >
