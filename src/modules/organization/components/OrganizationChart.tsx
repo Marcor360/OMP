@@ -3,7 +3,7 @@ import React, { useCallback, useState } from 'react';
 import { StyleSheet, TouchableOpacity, View } from 'react-native';
 
 import { useTourTarget } from '@/src/features/guided-tour/hooks/use-tour-target';
-import { ErrorState } from '@/src/components/common/ErrorState';
+import { ErrorScreen } from '@/src/components/common/ErrorScreen';
 import { useI18n } from '@/src/i18n/index';
 import { LoadingState } from '@/src/components/common/LoadingState';
 import { PageHeader } from '@/src/components/layout/PageHeader';
@@ -132,11 +132,11 @@ export function OrganizationChart() {
   }
 
   if (!canView) {
-    return <ErrorState message={getErrorText('PER-016')} />;
+    return <ErrorScreen denied title={t('organizationChart.title')} message={getErrorText('PER-016')} />;
   }
 
   if (orgChart.error) {
-    return <ErrorState message={orgChart.error} onRetry={orgChart.refresh} />;
+    return <ErrorScreen title={t('organizationChart.title')} message={orgChart.error} onRetry={orgChart.refresh} />;
   }
 
   const hasDepartments = orgChart.departments.some((department) => department.isActive);

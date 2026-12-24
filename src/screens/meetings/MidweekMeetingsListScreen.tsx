@@ -12,7 +12,7 @@ import { accessibilityStateProps } from '@/src/lib/accessibility-state';
 import { MidweekMeetingCard } from '@/src/components/cards/MidweekMeetingCard';
 import { useI18n } from '@/src/i18n/index';
 import { EmptyState } from '@/src/components/common/EmptyState';
-import { ErrorState } from '@/src/components/common/ErrorState';
+import { ErrorScreen } from '@/src/components/common/ErrorScreen';
 import { LoadingState } from '@/src/components/common/LoadingState';
 import { PageHeader } from '@/src/components/layout/PageHeader';
 import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
@@ -117,7 +117,7 @@ export function MidweekMeetingsListScreen() {
   }
 
   if (error) {
-    return <ErrorState message={error} onRetry={onRefresh} />;
+    return <ErrorScreen title={t('meetings.midweekList.title')} message={error} onRetry={onRefresh} />;
   }
 
   const listHeader = (

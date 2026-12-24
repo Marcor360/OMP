@@ -5,7 +5,7 @@ import { randomUUID } from 'expo-crypto';
 import { EVENT_LIMITS } from '@/functions/src/shared/event-planning';
 import { TourScrollView } from '@/src/features/guided-tour/components/TourScrollView';
 import { useTourTarget } from '@/src/features/guided-tour/hooks/use-tour-target';
-import { ErrorState } from '@/src/components/common/ErrorState';
+import { ErrorScreen } from '@/src/components/common/ErrorScreen';
 import { LoadingState } from '@/src/components/common/LoadingState';
 import { PageHeader } from '@/src/components/layout/PageHeader';
 import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
@@ -27,7 +27,7 @@ export function ServiceGroupsScreen() {
   const { t } = useI18n();
   if (loadingProfile) return <LoadingState message={t('events.loading')} />;
   if (!uid || !congregationId || appUser?.role !== 'admin' || !appUser.isActive) {
-    return <ErrorState message={t('events.noPermission')} />;
+    return <ErrorScreen denied title={t('events.serviceGroups')} message={t('events.noPermission')} />;
   }
   return <ServiceGroupsManager key={JSON.stringify([uid, congregationId])} congregationId={congregationId} />;
 }

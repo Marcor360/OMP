@@ -6,7 +6,7 @@ import { ThemedText } from '@/src/components/themed-text';
 import { useOptionalI18n } from '@/src/i18n/index';
 import { type AppColors as AppColorSet, useAppColors } from '@/src/styles';
 
-interface ErrorStateProps {
+export interface ErrorStateProps {
   message?: string;
   /** La cuenta no tiene permiso: no es un fallo de la app. */
   denied?: boolean;

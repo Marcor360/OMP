@@ -6,7 +6,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { TourScrollView } from '@/src/features/guided-tour/components/TourScrollView';
 import { useTourTarget } from '@/src/features/guided-tour/hooks/use-tour-target';
 import { EmptyState } from '@/src/components/common/EmptyState';
-import { ErrorState } from '@/src/components/common/ErrorState';
+import { ErrorScreen } from '@/src/components/common/ErrorScreen';
 import { LoadingState } from '@/src/components/common/LoadingState';
 import { PageHeader } from '@/src/components/layout/PageHeader';
 import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
@@ -136,8 +136,8 @@ function PublishedScheduleView({ scheduleId }: { scheduleId?: string }) {
   );
 
   if (loadingProfile || loading) return <LoadingState message={t('hospitality.readersLoading')} />;
-  if (!congregationId) return <ErrorState message={profileError ?? t('dashboard.noCongregation')} />;
-  if (error) return <ErrorState message={error} onRetry={() => void load()} />;
+  if (!congregationId) return <ErrorScreen title={t('hospitality.readersTitle')} message={profileError ?? t('dashboard.noCongregation')} />;
+  if (error) return <ErrorScreen title={t('hospitality.readersTitle')} message={error} onRetry={() => void load()} />;
 
   return (
     <ScreenContainer scrollable={false} padded={false}>

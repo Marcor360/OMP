@@ -5,7 +5,7 @@ import { ActivityIndicator, Platform, StyleSheet, TouchableOpacity, View } from 
 
 import { describeBillingStatus } from '@/src/utils/billing/billing-status-label';
 import { useTourTarget } from '@/src/features/guided-tour/hooks/use-tour-target';
-import { ErrorState } from '@/src/components/common/ErrorState';
+import { ErrorScreen } from '@/src/components/common/ErrorScreen';
 import { LoadingState } from '@/src/components/common/LoadingState';
 import { PageHeader } from '@/src/components/layout/PageHeader';
 import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
@@ -214,11 +214,11 @@ export function BillingScreen() {
   }
 
   if (!canView) {
-    return <ErrorState message={t('billing.error.noPermission')} />;
+    return <ErrorScreen denied title={t('billing.title')} message={t('billing.error.noPermission')} />;
   }
 
   if (error) {
-    return <ErrorState message={error} onRetry={refresh} />;
+    return <ErrorScreen title={t('billing.title')} message={error} onRetry={refresh} />;
   }
 
   return (
