@@ -39,6 +39,10 @@ export const getDevicePasskeyId = (): Promise<string | null> => AsyncStorage.get
 export const isPasskeyCanceled = (error: unknown): boolean =>
   error instanceof Error && (error.name === 'NotAllowedError' || error.name === 'AbortError');
 
+/** El navegador no llegó a la función: aún no está publicada o no hay conexión. El SDK lo indica con estado 0. */
+export const isPasskeyServiceUnreachable = (error: unknown): boolean =>
+  error instanceof Error && error.message.endsWith('[0]');
+
 const describeDevice = (): string => {
   const { userAgent } = navigator;
   const find = (names: Record<string, RegExp>) =>

@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 import { doc, updateDoc } from 'firebase/firestore';
 
-import { login, test } from './fixtures';
+import { login, test, type AdminScenario } from './fixtures';
 
 // WebAuthn no admite direcciones IP: estas pruebas entran por localhost.
 const ORIGIN = 'http://localhost:8081';
@@ -33,13 +33,31 @@ const signOut = async (page: Page) => {
   await expect(page).toHaveURL(/\/login(?:\?|$)/, { timeout: 15_000 });
 };
 
-test.beforeEach(async ({ page, adminScenario }) => {
-  await addVirtualAuthenticator(page);
-  await login(page, adminScenario, 'es', ORIGIN);
+const openFingerprintSettings = async (page: Page, credentials: AdminScenario) => {
+  await login(page, credentials, 'es', ORIGIN);
   await page.goto(`${ORIGIN}/settings/fingerprint`);
+};
+
+test('a computer without a reader sees that the feature is not available', async ({ page, adminScenario }) => {
+  await openFingerprintSettings(page, adminScenario);
+
+  await expect(page.getByText('No cuentas con esta funcionalidad')).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByLabel('Confirma tu contraseña')).toHaveCount(0);
+});
+
+test('a missing server function is not shown as a technical error', async ({ page, adminScenario }) => {
+  await addVirtualAuthenticator(page);
+  // Una función sin publicar responde 404 sin CORS y el navegador bloquea la solicitud.
+  await page.route('**/listPasskeys', (route) => route.abort());
+  await openFingerprintSettings(page, adminScenario);
+
+  await expect(page.getByText('Entrar con huella no está disponible por ahora')).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText(/internal|SIS-004/)).toHaveCount(0);
 });
 
 test('turns on fingerprint sign-in, uses it and removes it', async ({ page, adminScenario }) => {
+  await addVirtualAuthenticator(page);
+  await openFingerprintSettings(page, adminScenario);
   await activateFingerprint(page, 'wrong-password');
   await expect(page.getByText('Correo o contraseña incorrectos.')).toBeVisible({ timeout: 15_000 });
   await activateFingerprint(page, adminScenario.password);
@@ -59,6 +77,8 @@ test('turns on fingerprint sign-in, uses it and removes it', async ({ page, admi
 });
 
 test('a deactivated account cannot return with its saved fingerprint', async ({ page, adminScenario, environment }) => {
+  await addVirtualAuthenticator(page);
+  await openFingerprintSettings(page, adminScenario);
   await activateFingerprint(page, adminScenario.password);
   await expect(page.getByText('La huella está activada en este equipo.')).toBeVisible({ timeout: 15_000 });
   await signOut(page);

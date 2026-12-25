@@ -48,6 +48,7 @@ it('ignores the HTTP status that the Functions SDK adds to each message', () => 
   expect(describeError(inactive)).toMatch(/^Your account is inactive\./);
   setActiveLocale('es');
   expect(describeError(functionsError('internal', 'internal [500]'))).toContain('SIS-004');
+  expect(describeError(functionsError('internal', 'internal [0]'))).toBe(getErrorText('SIS-004'));
   expect(describeError(functionsError('failed-precondition', 'Mensaje nuevo. [400]'))).toBe('Mensaje nuevo. (Código SIS-010)');
 });
 

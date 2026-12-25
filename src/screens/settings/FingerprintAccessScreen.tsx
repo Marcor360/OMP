@@ -5,6 +5,7 @@ import { ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { accessibilityStateProps } from '@/src/lib/accessibility-state';
 import { AuthButton } from '@/src/components/auth/AuthButton';
 import { AuthTextField } from '@/src/components/auth/AuthTextField';
+import { EmptyState } from '@/src/components/common/EmptyState';
 import { ErrorState } from '@/src/components/common/ErrorState';
 import { LoadingState } from '@/src/components/common/LoadingState';
 import { useContentColumn } from '@/src/components/layout/content-width';
@@ -17,6 +18,7 @@ import {
   deletePasskey,
   getDevicePasskeyId,
   isPasskeyCanceled,
+  isPasskeyServiceUnreachable,
   isPasskeySupported,
   listPasskeys,
   registerPasskey,
@@ -26,13 +28,22 @@ import { type AppColors, useAppColors } from '@/src/styles';
 import { describeError } from '@/src/utils/errors/error-text';
 import { confirmAlert } from '@/src/utils/ui/alerts';
 
-type AccessState = { supported: boolean; devicePasskeyId: string | null; passkeys: Passkey[] };
+type AccessState = {
+  supported: boolean;
+  reachable: boolean;
+  devicePasskeyId: string | null;
+  passkeys: Passkey[];
+};
 
 const loadAccessState = async (): Promise<AccessState> => {
-  const [supported, devicePasskeyId, passkeys] = await Promise.all([
-    isPasskeySupported(), getDevicePasskeyId(), listPasskeys(),
-  ]);
-  return { supported, devicePasskeyId, passkeys };
+  const [supported, devicePasskeyId] = await Promise.all([isPasskeySupported(), getDevicePasskeyId()]);
+  try {
+    return { supported, reachable: true, devicePasskeyId, passkeys: await listPasskeys() };
+  } catch (error) {
+    // Que el equipo sea compatible no depende del servidor: su fallo no debe ocultarlo.
+    if (supported && !isPasskeyServiceUnreachable(error)) throw error;
+    return { supported, reachable: false, devicePasskeyId, passkeys: [] };
+  }
 };
 
 /** Solo web: activa la huella en este equipo y administra los demás. */
@@ -112,7 +123,29 @@ export function FingerprintAccessScreen() {
 
   const isEnabledHere = access?.passkeys.some(({ id }) => id === access.devicePasskeyId) ?? false;
 
-  const renderForm = ({ supported }: AccessState) => {
+  const renderAccess = ({ supported, reachable }: AccessState) => {
+    if (!supported) {
+      return (
+        <EmptyState
+          icon="finger-print"
+          title={t('settings.fingerprint.unsupportedTitle')}
+          description={t('settings.fingerprint.unsupported')}
+          actionLabel={t('settings.fingerprint.checkAgain')}
+          onAction={() => void refresh()}
+        />
+      );
+    }
+    if (!reachable) {
+      return (
+        <EmptyState
+          icon="cloud-offline-outline"
+          title={t('settings.fingerprint.unavailableTitle')}
+          description={t('settings.fingerprint.unavailable')}
+          actionLabel={t('common.retry')}
+          onAction={() => void refresh()}
+        />
+      );
+    }
     if (isEnabledHere) {
       return (
         <View style={styles.status}>
@@ -121,7 +154,6 @@ export function FingerprintAccessScreen() {
         </View>
       );
     }
-    if (!supported) return <ThemedText style={styles.muted}>{t('settings.fingerprint.unsupported')}</ThemedText>;
     return (
       <View style={styles.form}>
         <AuthTextField
@@ -153,8 +185,10 @@ export function FingerprintAccessScreen() {
       {!access && !loadError ? <LoadingState message={t('common.loading')} /> : null}
       {access && !loadError ? (
         <ScrollView contentContainerStyle={[styles.content, column]} keyboardShouldPersistTaps="handled">
-          <ThemedText style={styles.description}>{t('settings.fingerprint.description')}</ThemedText>
-          {renderForm(access)}
+          {access.supported && access.reachable ? (
+            <ThemedText style={styles.description}>{t('settings.fingerprint.description')}</ThemedText>
+          ) : null}
+          {renderAccess(access)}
 
           {access.passkeys.length > 0 ? (
             <View>
@@ -194,6 +228,7 @@ export function FingerprintAccessScreen() {
 const createStyles = (colors: AppColors) =>
   StyleSheet.create({
     content: {
+      flexGrow: 1,
       gap: 24,
       padding: 16,
     },
