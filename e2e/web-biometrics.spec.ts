@@ -16,6 +16,11 @@ const addFingerprintReader = async (page: Page) => {
 
 test('the web never offers biometrics, even on a computer with a reader', async ({ page, adminScenario }) => {
   await addFingerprintReader(page);
+  // Sin idioma guardado, la app pide elegirlo antes de mostrar el login.
+  await page.addInitScript(() => {
+    localStorage.setItem('@omp/language', 'es');
+    localStorage.setItem('@omp/language-onboarding-complete', '1');
+  });
   await page.goto(`${ORIGIN}/login`);
   await expect(page.getByRole('button', { name: 'Iniciar sesión' })).toBeVisible({ timeout: 20_000 });
   await expect(page.getByText(BIOMETRIC_TEXT)).toHaveCount(0);
