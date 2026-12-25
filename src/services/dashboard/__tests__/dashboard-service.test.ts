@@ -79,7 +79,8 @@ it('hides drafts and past meetings left in an old summary', async () => {
   expect((await load(false)).recentMeetings.map(({ id }) => id)).toEqual(['next']);
 });
 
-it('gives whoever manages assignments the congregation totals without downloading assignments', async () => {
-  expect((await load(true)).metrics).toEqual(metrics);
-  expect(own).not.toHaveBeenCalled();
+it('gives whoever manages assignments the congregation totals and their own reminders', async () => {
+  const data = await load(true);
+  expect(data.metrics).toEqual(metrics);
+  expect(data.pendingAssignments.map(({ id }) => id)).toEqual(['soon', 'january']);
 });

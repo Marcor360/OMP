@@ -52,6 +52,11 @@ beforeEach(() => {
       ? [meeting('mine', 5, 'u1'), meeting('theirs', 12, 'u2')]
       : [
           docOf('task', { title: 'Tarea', assignedToUid: 'u1', dueDate: day(19) }, { id: 'draft', parent: { id: 'meetings' } }),
+          // Fecha guardada como objeto simple por versiones anteriores del formulario.
+          docOf('old-task', { title: 'Antigua', assignedToUid: 'u1', dueDate: { seconds: day(5).toMillis() / 1000, nanoseconds: 0 } },
+            { id: 'mine', parent: { id: 'meetings' } }),
+          docOf('last-month', { title: 'Pasada', assignedToUid: 'u1', dueDate: Timestamp.fromDate(new Date(2026, 10, 19)) },
+            { id: 'draft', parent: { id: 'meetings' } }),
           docOf('loose', { title: 'Suelta', assignedToUid: 'u1', dueDate: day(19) }, { id: 'c1', parent: { id: 'congregations' } }),
         ],
   }));
@@ -61,7 +66,20 @@ beforeEach(() => {
 it('returns only the parts of the person, once each', async () => {
   const ids = (await getMeetingPanelAssignments(options)).map(({ id }) => id).sort();
   // El 12 ya tiene reunión publicada: manda su programa, no la lista.
-  expect(ids).toEqual(['hospitality-list:list:item-2026-12-26', 'mine:reader', 'task']);
+  expect(ids).toEqual(['hospitality-list:list:item-2026-12-26', 'mine:reader', 'old-task', 'task']);
+});
+
+it('takes the meeting type from the meeting, not from the weekday', async () => {
+  read.mockImplementation(async ({ cacheKey, mapSnapshot }) => mapSnapshot({
+    docs: cacheKey.includes('/published-meetings/')
+      ? [meeting('tuesday', 8, 'u2')]
+      : [
+          docOf('published', { assignedToUid: 'u1', dueDate: day(8) }, { id: 'tuesday', parent: { id: 'meetings' } }),
+          docOf('draft', { assignedToUid: 'u1', dueDate: day(9), meetingType: 'weekend' }, { id: 'hidden', parent: { id: 'meetings' } }),
+        ],
+  }));
+  listItems.mockResolvedValue([]);
+  expect((await getMeetingPanelAssignments(options)).map(({ meetingType }) => meetingType)).toEqual(['weekend', 'weekend']);
 });
 
 it('asks Firestore only for published meetings of the month and for own assignments', async () => {

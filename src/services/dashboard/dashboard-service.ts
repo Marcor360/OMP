@@ -247,7 +247,7 @@ export const getDashboardData = async (params: {
   const useSummaryCounts = summary !== null && canManageAssignments;
   const [recentMeetings, personalAssignments, users] = await Promise.all([
     summary ? mapSummaryMeetingsToCards(summary) : getUpcomingMeetings(congregationId, today, forceServer),
-    useSummaryCounts ? [] : getPersonalAssignments({
+    getPersonalAssignments({
       congregationId, uid, cleaningGroupId, forceServer, bounds: getMonthWithUpcomingDays(today, UPCOMING_DAYS),
     }),
     !summary && isAdmin ? getAllUsers(congregationId, { forceServer }).catch(() => []) : [],

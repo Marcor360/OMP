@@ -46,6 +46,11 @@ describeEmulator('dashboard summary', () => {
       meetings.doc('today').collection('assignments').doc('task').set({
         congregationId, title: 'Tarea', assignedToName: 'Ana Reservada', status: 'pending', dueDate: midnight('2026-12-16'),
       }),
+      ...['2026-11-21', '2026-12-20'].map((dateKey) =>
+        meetings.doc('draft').collection('assignments').doc(`old-${dateKey}`).set({
+          congregationId, title: 'Tarea antigua', status: 'pending',
+          dueDate: { seconds: midnight(dateKey).seconds, nanoseconds: 0 },
+        })),
     ]);
   });
 
@@ -62,7 +67,7 @@ describeEmulator('dashboard summary', () => {
     expect(data?.upcomingMeetings.map(({ id }: { id: string }) => id)).toEqual(['today', 'next']);
     expect(data?.metrics).toEqual({
       totalUsers: 1, activeUsers: 1, totalMeetings: 2, scheduledMeetings: 2,
-      totalAssignments: 3, pendingAssignments: 2, completedAssignments: 1, overdueAssignments: 0,
+      totalAssignments: 4, pendingAssignments: 3, completedAssignments: 1, overdueAssignments: 0,
     });
     expect(JSON.stringify(data)).not.toContain('Ana Reservada');
   });

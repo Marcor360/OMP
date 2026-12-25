@@ -20,6 +20,7 @@ import { Assignment } from '@/src/modules/assignments/types/assignment.types';
 import {
   mapAssignmentFromCongregationDoc,
   mapAssignmentFromMeetingDoc,
+  toAssignmentDate,
 } from '@/src/modules/assignments/utils/assignment-mapper';
 import {
   mapHospitalityListItem,
@@ -68,25 +69,6 @@ interface MeetingLite {
   sections: MeetingProgramSection[];
 }
 
-const toDate = (value: unknown): Date | null => {
-  if (!value) return null;
-
-  if (value instanceof Date && !Number.isNaN(value.getTime())) {
-    return value;
-  }
-
-  if (value instanceof Timestamp) {
-    return value.toDate();
-  }
-
-  if (typeof value === 'string') {
-    const parsed = new Date(value);
-    if (!Number.isNaN(parsed.getTime())) return parsed;
-  }
-
-  return null;
-};
-
 const mapMeetingLite = (id: string, data: DocumentData): MeetingLite => ({
   id,
   type: data.type,
@@ -117,36 +99,27 @@ const getPublishedMeetings = ({ congregationId, bounds, forceServer }: Assignmen
     mapSnapshot: (snapshot) => snapshot.docs.map((meetingDoc) => mapMeetingLite(meetingDoc.id, meetingDoc.data())),
   });
 
-/** Sin leer la reunión, el día de la semana distingue entre semana y fin de semana. */
-const meetingTypeFromDate = (value: unknown): 'midweek' | 'weekend' => {
-  const day = toDate(value)?.getDay();
-  return day === 0 || day === 6 ? 'weekend' : 'midweek';
-};
-
+type MeetingAssignmentRow = { id: string; meetingId: string; data: DocumentData };
 type MeetingAssignmentQuery = {
   congregationId: string;
   owner: { field: 'assignedToUid' | 'cleaningGroupId'; value: string };
-  /** Sin rango trae las más recientes. */
-  bounds?: DateBounds;
   forceServer?: boolean;
 };
 
 /**
- * Asignaciones de reuniones que son de una persona o de su grupo de limpieza.
- * Incluye las de reuniones sin publicar: sus dueños ya recibieron el aviso.
+ * Asignaciones más recientes de una persona o de su grupo de limpieza. Incluye las de
+ * reuniones sin publicar: sus dueños ya recibieron el aviso. El rango se aplica al
+ * recibirlas porque las antiguas guardan la fecha como { seconds, nanoseconds } y
+ * Firestore las dejaría fuera de un filtro por fecha.
  */
 const listMeetingAssignmentsOf = (
-  { congregationId, owner, bounds, forceServer }: MeetingAssignmentQuery
-): Promise<Assignment[]> => getQueryCacheFirst<Assignment[]>({
-  cacheKey: `assignments-panel/${congregationId}/own/${owner.field}/${owner.value}/${bounds ? toRangeKey(bounds) : 'latest'}`,
+  { congregationId, owner, forceServer }: MeetingAssignmentQuery
+): Promise<MeetingAssignmentRow[]> => getQueryCacheFirst<MeetingAssignmentRow[]>({
+  cacheKey: `assignments-panel/${congregationId}/own/${owner.field}/${owner.value}`,
   query: query(
     collectionGroup(db, 'assignments'),
     where('congregationId', '==', congregationId),
     where(owner.field, '==', owner.value),
-    ...(bounds ? [
-      where('dueDate', '>=', Timestamp.fromDate(bounds.startDate)),
-      where('dueDate', '<=', Timestamp.fromDate(bounds.endDate)),
-    ] : []),
     orderBy('dueDate', 'desc'),
     limit(MAX_OWN_ASSIGNMENTS)
   ),
@@ -155,25 +128,40 @@ const listMeetingAssignmentsOf = (
   mapSnapshot: (snapshot) => snapshot.docs.flatMap((assignmentDoc) => {
     // El grupo también trae las tareas sueltas, que se leen aparte.
     const meetingRef = assignmentDoc.ref.parent.parent;
-    if (meetingRef?.parent.id !== 'meetings') return [];
-    const data = assignmentDoc.data();
-    return [mapAssignmentFromMeetingDoc(assignmentDoc.id, data, {
-      id: meetingRef.id,
-      congregationId,
-      type: meetingTypeFromDate(data.dueDate),
-      startDate: data.dueDate,
-    })];
+    return meetingRef?.parent.id === 'meetings'
+      ? [{ id: assignmentDoc.id, meetingId: meetingRef.id, data: assignmentDoc.data() }]
+      : [];
   }),
 });
 
 const listOwnMeetingAssignments = async (
-  { uid, cleaningGroupId, ...options }: Omit<AssignmentQueryOptions, 'bounds'> & { bounds?: DateBounds }
-): Promise<Assignment[]> => (await Promise.all([
+  { uid, cleaningGroupId, ...options }: Omit<AssignmentQueryOptions, 'bounds'>
+): Promise<MeetingAssignmentRow[]> => (await Promise.all([
   listMeetingAssignmentsOf({ ...options, owner: { field: 'assignedToUid', value: uid } }),
   cleaningGroupId
     ? listMeetingAssignmentsOf({ ...options, owner: { field: 'cleaningGroupId', value: cleaningGroupId } })
     : [],
 ])).flat();
+
+/** Las asignaciones nuevas guardan el tipo de su reunión; en las antiguas sin publicar solo queda el día. */
+const meetingTypeFromDate = (value: unknown): 'midweek' | 'weekend' => {
+  const day = toAssignmentDate(value)?.getDay();
+  return day === 0 || day === 6 ? 'weekend' : 'midweek';
+};
+
+const mapMeetingAssignmentRow = (
+  { id, meetingId, data }: MeetingAssignmentRow,
+  congregationId: string,
+  meetings: MeetingLite[] = []
+): Assignment => {
+  const date = data.dueDate ?? data.date;
+  return mapAssignmentFromMeetingDoc(id, data, {
+    id: meetingId,
+    congregationId,
+    type: data.meetingType ?? meetings.find((meeting) => meeting.id === meetingId)?.type ?? meetingTypeFromDate(date),
+    startDate: date,
+  });
+};
 
 const listOwnHospitalityItems = (
   { congregationId, uid, bounds }: AssignmentQueryOptions
@@ -190,7 +178,7 @@ const withoutPublishedMeetings = (
   meetings: MeetingLite[]
 ): HospitalityScheduleItem[] => {
   const published = new Set(meetings.flatMap((meeting) => {
-    const date = toDate(meeting.meetingDate);
+    const date = toAssignmentDate(meeting.meetingDate);
     return date ? [`${formatDateKey(date)}:${meeting.type === 'midweek' ? 'midweek' : 'weekend'}`] : [];
   }));
   return items.filter((item) => !published.has(`${item.meetingDate}:${item.meetingType}`));
@@ -229,7 +217,7 @@ const mapProgramAssignment = (
     category: meetingType,
     subType: null,
     meetingType,
-    date: toDate(meeting.meetingDate)?.toISOString() ?? new Date().toISOString(),
+    date: toAssignmentDate(meeting.meetingDate)?.toISOString() ?? new Date().toISOString(),
     assignedUsers,
     notes: section.title,
     status: 'pending',
@@ -306,6 +294,11 @@ export const mergePanelAssignments = (...sources: Assignment[][]): Assignment[] 
   return Array.from(bySource.values());
 };
 
+const matchBounds = (assignment: Assignment, bounds: DateBounds): boolean => {
+  const date = toAssignmentDate(assignment.date);
+  return date !== null && date >= bounds.startDate && date <= bounds.endDate;
+};
+
 /** Asignaciones propias del rango: solo reuniones publicadas, listas publicadas y las ya avisadas. */
 export const getMeetingPanelAssignments = async (options: AssignmentQueryOptions): Promise<Assignment[]> => {
   if (!options.congregationId || !options.uid) return [];
@@ -315,16 +308,12 @@ export const getMeetingPanelAssignments = async (options: AssignmentQueryOptions
     listOwnHospitalityItems(options),
   ]);
   return mergePanelAssignments(
-    own,
+    own.map((row) => mapMeetingAssignmentRow(row, options.congregationId, meetings))
+      .filter((assignment) => matchBounds(assignment, options.bounds)),
     listMeetingProgramAssignments(meetings, options.congregationId)
       .filter((assignment) => assignment.assignedUsers.some((person) => person.userId === options.uid)),
     withoutPublishedMeetings(listItems, meetings).map(mapHospitalityListItem),
   );
-};
-
-const matchBounds = (assignment: Assignment, bounds: DateBounds): boolean => {
-  const date = toDate(assignment.date);
-  return date !== null && date >= bounds.startDate && date <= bounds.endDate;
 };
 
 export const getAssignments = async (options: AssignmentQueryOptions): Promise<Assignment[]> => {
@@ -349,11 +338,14 @@ export const getCleaningGroupAssignments = async (params: {
   const { congregationId, cleaningGroupId, bounds, forceServer } = params;
   const [meetings, standalone] = await Promise.all([
     listMeetingAssignmentsOf({
-      congregationId, owner: { field: 'cleaningGroupId', value: cleaningGroupId }, bounds, forceServer,
+      congregationId, owner: { field: 'cleaningGroupId', value: cleaningGroupId }, forceServer,
     }),
     listStandaloneAssignments(congregationId, forceServer),
   ]);
-  return mergePanelAssignments(meetings, standalone.filter((assignment) => matchBounds(assignment, bounds)));
+  return mergePanelAssignments(
+    meetings.map((row) => mapMeetingAssignmentRow(row, congregationId)),
+    standalone
+  ).filter((assignment) => matchBounds(assignment, bounds));
 };
 
 export const getAssignmentById = async (
@@ -406,18 +398,9 @@ export const getAssignmentById = async (
     );
 
     if (meetingSnap.exists()) {
-      const assignmentData = meetingSnap.data();
-      const assignmentDate = assignmentData.dueDate ?? assignmentData.date;
-
-      return mapAssignmentFromMeetingDoc(
-        meetingSnap.id,
-        assignmentData,
-        {
-          id: params.meetingId,
-          congregationId,
-          type: meetingTypeFromDate(assignmentDate),
-          startDate: assignmentDate,
-        }
+      return mapMeetingAssignmentRow(
+        { id: meetingSnap.id, meetingId: params.meetingId, data: meetingSnap.data() },
+        congregationId
       );
     }
 
@@ -442,7 +425,8 @@ export const getAssignmentById = async (
     forceServer: true,
   });
 
-  return own.find((item) =>
+  const row = own.find((item) =>
     item.id === assignmentId && (!params.meetingId || item.meetingId === params.meetingId)
-  ) ?? null;
+  );
+  return row ? mapMeetingAssignmentRow(row, congregationId) : null;
 };

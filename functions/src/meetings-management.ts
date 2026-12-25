@@ -105,6 +105,16 @@ const ASSIGNMENT_PROTECTED_FIELDS = new Set([
 const sanitizeAssignmentInput = (data: Record<string, unknown>): Record<string, unknown> =>
   Object.fromEntries(Object.entries(data).filter(([key]) => !ASSIGNMENT_PROTECTED_FIELDS.has(key.split('.')[0])));
 
+/** La app envía las fechas como { seconds, nanoseconds }: guardadas así, ninguna consulta por fecha las encuentra. */
+const assignmentDates = (data: Record<string, unknown>): Record<string, unknown> =>
+  Object.fromEntries(['dueDate', 'date'].flatMap((key) => {
+    const timestamp = toTimestamp(data[key]);
+    return timestamp ? [[key, timestamp]] : [];
+  }));
+
+const meetingTypeOf = (meeting: Record<string, unknown>): 'midweek' | 'weekend' =>
+  meeting.type === 'midweek' || meeting.meetingCategory === 'midweek' ? 'midweek' : 'weekend';
+
 const assignmentCreationFingerprint = (data: Record<string, unknown>, assignedByName: string) =>
   createHash('sha256').update(JSON.stringify({ data, assignedByName }, (_key, value: unknown) => {
     if (!value || typeof value !== 'object' || Array.isArray(value)) return value;
@@ -1336,6 +1346,8 @@ export const createMeetingAssignmentByManager = onCall(
 
       transaction.create(ref, sanitizeForFirestore({
         ...assignmentData,
+        ...assignmentDates(assignmentData),
+        meetingType: meetingTypeOf(meetingSnap.data() as Record<string, unknown>),
         congregationId,
         meetingId,
         assignedByUid: uid,
@@ -1489,6 +1501,8 @@ export const updateMeetingAssignmentByManager = onCall(
     await ref.update(
       sanitizeForFirestore({
         ...assignmentData,
+        ...assignmentDates(merged),
+        meetingType: meetingTypeOf(meetingSnap.data() as Record<string, unknown>),
         congregationId,
         meetingId,
         updatedBy: request.auth.uid,

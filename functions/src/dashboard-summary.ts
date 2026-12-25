@@ -47,6 +47,10 @@ const monthRange = (today: string): { start: Timestamp; end: Timestamp } => {
   };
 };
 
+type PlainTimestamp = { seconds: number; nanoseconds: number };
+const toPlainTimestamp = ({ seconds, nanoseconds }: Timestamp): PlainTimestamp => ({ seconds, nanoseconds });
+const toDueDate = ({ seconds }: Timestamp | PlainTimestamp): Date => new Date(seconds * 1000);
+
 /**
  * Toda la congregación lee este documento: solo lleva reuniones publicadas y
  * conteos, nunca borradores ni nombres de personas.
@@ -74,13 +78,17 @@ const buildDashboardSummary = async (congregationId: string, now: Date): Promise
       .orderBy("meetingDate", "asc")
       .limit(MAX_MEETING_PREVIEWS)
       .get(),
-    db
+    // Las creadas a mano antes guardaron la fecha como objeto, y Firestore solo compara valores del mismo tipo.
+    Promise.all([
+      [month.start, month.end],
+      [toPlainTimestamp(month.start), { ...toPlainTimestamp(month.end), nanoseconds: 0 }],
+    ].map(([start, end]) => db
       .collectionGroup("assignments")
       .where("congregationId", "==", congregationId)
-      .where("dueDate", ">=", month.start)
-      .where("dueDate", "<=", month.end)
+      .where("dueDate", ">=", start)
+      .where("dueDate", "<=", end)
       .limit(MAX_ASSIGNMENTS_PER_MONTH)
-      .get(),
+      .get())),
   ]);
 
   const visibleUsers = getVisibleListedUsers(
@@ -93,10 +101,10 @@ const buildDashboardSummary = async (congregationId: string, now: Date): Promise
       dateKey, inMeeting: true, isProgramPart: true,
     }));
   });
-  const assignments = monthAssignments.docs.map((docSnap): DashboardAssignment => {
+  const assignments = monthAssignments.flatMap(({ docs }) => docs).map((docSnap): DashboardAssignment => {
     const { dueDate, status } = docSnap.data();
     return {
-      dateKey: zonedDateKey((dueDate as Timestamp).toDate(), TIME_ZONE),
+      dateKey: zonedDateKey(toDueDate(dueDate as Timestamp | PlainTimestamp), TIME_ZONE),
       status,
       inMeeting: docSnap.ref.parent.parent?.parent.id === "meetings",
       isProgramPart: false,

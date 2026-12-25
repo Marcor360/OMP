@@ -8,6 +8,7 @@ import {
   getMeetingWorkReview,
   retryMeetingCleaningSync,
   syncMeetingCleaningAssignmentsByManager,
+  updateMeetingAssignmentByManager,
   updateMeetingByManager,
 } from '../meetings-management.js';
 import { setMeetingPublicationStatus } from '../meetings-publication.js';
@@ -60,6 +61,28 @@ describeEmulator('meeting writes under retries and concurrent edits', () => {
       auth: authenticate(actor),
       data: { congregationId, meetingId: meeting.id, requestId, assignmentData: { title } },
     } as Parameters<typeof createMeetingAssignmentByManager.run>[0]);
+
+  it('stores the dates sent by the app as Timestamp, with the type of the meeting', async () => {
+    const dateOf = (seconds: number) => ({ seconds, nanoseconds: 0 });
+    const { assignmentId } = await createMeetingAssignmentByManager.run({
+      auth: authenticate(),
+      data: { congregationId, meetingId: meeting.id, assignmentData: { title: 'Con fecha', dueDate: dateOf(1_800_000_000) } },
+    } as Parameters<typeof createMeetingAssignmentByManager.run>[0]);
+    const ref = meeting.collection('assignments').doc(assignmentId);
+    const { type } = (await meeting.get()).data() as { type?: string };
+    try {
+      expect((await ref.get()).data()).toMatchObject({
+        dueDate: Timestamp.fromMillis(1_800_000_000_000), meetingType: type === 'midweek' ? 'midweek' : 'weekend',
+      });
+      await updateMeetingAssignmentByManager.run({
+        auth: authenticate(),
+        data: { congregationId, meetingId: meeting.id, assignmentId, assignmentData: { dueDate: dateOf(1_800_086_400) } },
+      } as Parameters<typeof updateMeetingAssignmentByManager.run>[0]);
+      expect((await ref.get()).get('dueDate')).toEqual(Timestamp.fromMillis(1_800_086_400_000));
+    } finally {
+      await ref.delete();
+    }
+  });
 
   it('rejects adding an absent person to a part but keeps other parts editable', async () => {
     const date = Timestamp.fromDate(new Date('2027-01-13T18:00:00Z'));
