@@ -163,6 +163,7 @@ export const convertLegacyMidweekSectionsToProgramSections = (
       title: assignment.title,
       roleLabel: undefined,
       assignmentScope: toProgramAssignmentScopeFromLegacy(assignment),
+      ...(assignment.participants[1]?.isAssistant ? { requiresAssistant: true } : {}),
       assignees:
         assignment.participants.length > 0
           ? assignment.participants.map(toProgramAssigneeFromLegacyParticipant)
@@ -255,9 +256,10 @@ export const convertProgramSectionsToLegacyMidweekSections = (
       roomKey: assignment.roomKey,
       startTime: assignment.startTime,
       endTime: assignment.endTime,
-      participants: assignment.assignees.map((assignee, assigneeIndex) =>
-        toLegacyParticipantFromProgramAssignee(assignee, assigneeIndex)
-      ),
+      participants: assignment.assignees.map((assignee, assigneeIndex) => ({
+        ...toLegacyParticipantFromProgramAssignee(assignee, assigneeIndex),
+        isAssistant: assignment.requiresAssistant === true && assigneeIndex === 1,
+      })),
       isOptional: undefined,
       assignmentType: 'other',
     })),
@@ -319,7 +321,11 @@ const normalizeSectionsForStorage = (
   sections.map((section) => ({
     ...section,
     assignments: section.assignments.map((assignment) => {
-      const normalizedAssignees = assignment.assignees.map(normalizeAssigneeForStorage);
+      // Una vacante de ayudante no debe convertir al titular en informativo.
+      const normalizedAssignees = assignment.assignees
+        .filter((person, index) => !(assignment.requiresAssistant && index === 1
+          && !person.assigneeUserId && !person.assigneeNameSnapshot?.trim()))
+        .map(normalizeAssigneeForStorage);
       const hasInformationalAssignee = normalizedAssignees.some(
         (assignee) => assignee.assigneeType === 'informational'
       );

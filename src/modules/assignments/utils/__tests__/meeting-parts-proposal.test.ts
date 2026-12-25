@@ -52,6 +52,48 @@ describe('resolveMeetingPart', () => {
   });
 });
 
+describe('ministry assistants', () => {
+  const paired = () => {
+    const sections = only('applyYourselfToTheFieldMinistry');
+    sections[0].assignments[0].requiresAssistant = true;
+    return sections;
+  };
+  const sister = (uid: string) => user(uid, ['ministry'], { gender: 'femenino' });
+  const brother = user('a', ['ministry'], { gender: 'masculino' });
+  const ids = (sections: MeetingProgramSection[]) =>
+    sections[0].assignments[0].assignees.map((person) => person.assigneeUserId);
+
+  it('picks a compatible pair, counts both in history and leaves unmarked parts single', () => {
+    const users = [brother, sister('b'), sister('c')];
+    const result = propose(paired(), users);
+    expect(ids(result.sections)).toEqual(['b', 'c']);
+    expect(meetingPartHistory(result.sections, DATE)).toEqual(['b', 'c'].map(uid => ({ uid, date: DATE, part: 'ministry' })));
+    expect(propose(only('applyYourselfToTheFieldMinistry'), users).filled).toBe(1);
+    expect(propose(result.sections, users).filled).toBe(0);
+  });
+
+  it('reserves a lead for the unmarked part without splitting a compatible pair', () => {
+    const sections = only('applyYourselfToTheFieldMinistry', 2);
+    sections[0].assignments[0].requiresAssistant = true;
+    const result = propose(sections, [brother, sister('b'), sister('c')]);
+    expect(ids(result.sections)).toEqual(['b', 'c']);
+    expect(uids(result.sections)).toEqual(['b', 'a']);
+  });
+
+  it('keeps a manual lead, excludes absent, busy, unmarked and capped assistants and reports a vacancy', () => {
+    const sections = paired();
+    sections[0].assignments[0].assignees[0].assigneeUserId = 'b';
+    const users = [brother, sister('b'), sister('c'), { ...sister('d'), monthlyLimits: { meetingParts: 1 } },
+      user('e', [], { gender: 'femenino' }), user('f', ['ministry'])];
+    const history: MeetingPartHistoryEntry[] = [{ uid: 'd', date: '2027-01-02', part: 'ministry' }];
+    expect(propose(sections, users, history, ['c']).vacancies[0].reason).toBe('assistant');
+    const result = propose(sections, users, history);
+    expect(ids(result.sections)).toEqual(['b', 'c']);
+    result.sections[0].assignments[0].assignees[1].assigneeUserId = 'a';
+    expect(ids(propose(result.sections, users).sections)).toEqual(['b', 'a']);
+  });
+});
+
 describe('proposeMeetingParts', () => {
   it('respects the monthly limit of parts and explains it', () => {
     const limited = servant('a', ['treasures']);

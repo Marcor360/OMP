@@ -52,6 +52,7 @@ export interface MeetingProgramAssignment {
   title: string;
   roleLabel?: string;
   assignmentScope: MeetingAssignmentScope;
+  requiresAssistant?: boolean;
   assignees: MeetingAssignmentAssignee[];
   controlledBy?: 'meetingEditor' | 'hospitalityMicrophones';
   lockedFromMeetingEditor?: boolean;
@@ -238,6 +239,7 @@ const normalizeAssignment = (
     roleLabel: normalizeText(raw.roleLabel),
     assignmentScope,
     assignees,
+    ...(sectionKey === 'applyYourselfToTheFieldMinistry' && raw.requiresAssistant === true ? { requiresAssistant: true } : {}),
     roomKey: normalizeText(raw.roomKey),
     startTime: normalizeText(raw.startTime),
     endTime: normalizeText(raw.endTime),

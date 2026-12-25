@@ -55,6 +55,7 @@ export interface NormalizedMeetingAssignment {
   endTime?: string;
   roomKey?: string;
   notes?: string;
+  requiresAssistant?: boolean;
   durationMinutes?: number;
   assignmentScope: MeetingAssignmentScope;
   assignees: NormalizedMeetingAssignee[];
@@ -285,6 +286,7 @@ const normalizeAssignment = (
     ...(typeof raw.durationMinutes === 'number' && Number.isFinite(raw.durationMinutes)
       ? { durationMinutes: raw.durationMinutes }
       : {}),
+    ...(sectionKey === 'applyYourselfToTheFieldMinistry' && raw.requiresAssistant === true ? { requiresAssistant: true } : {}),
     assignmentScope: normalizeAssignmentScope(raw, assignees),
     assignees,
     controlledBy:
@@ -629,7 +631,7 @@ export const toFirestoreSectionsPayload = (
       assignmentKey: assignment.assignmentKey,
       sectionKey: assignment.sectionKey,
       title: assignment.title,
-      ...definedFields(assignment, [...ASSIGNMENT_TEXT_FIELDS, 'durationMinutes']),
+      ...definedFields(assignment, [...ASSIGNMENT_TEXT_FIELDS, 'durationMinutes', 'requiresAssistant']),
       assignmentScope: assignment.assignmentScope,
       ...(assignment.controlledBy !== undefined ? { controlledBy: assignment.controlledBy } : {}),
       ...(assignment.lockedFromMeetingEditor !== undefined

@@ -50,10 +50,12 @@ export const resolveDirectoryDisplayName = (data: Record<string, unknown>): stri
 
 export const toPeopleDirectoryEntry = (
   uid: string,
-  data: Record<string, unknown>
+  data: Record<string, unknown>,
+  includeGender = false
 ): PeopleDirectoryEntry => ({
   uid,
   displayName: resolveDirectoryDisplayName(data),
+  ...(includeGender && (data.gender === 'masculino' || data.gender === 'femenino') ? { gender: data.gender } : {}),
   ...Object.fromEntries(
     PEOPLE_DIRECTORY_FIELDS.filter((field) => data[field] !== undefined).map((field) => [field, data[field]])
   ),
@@ -62,7 +64,7 @@ export const toPeopleDirectoryEntry = (
 // Espejo de los permisos que habilitan cada selector en
 // src/utils/permissions/permissions.ts: canManageMeetings, canManageAssignments,
 // canManageCleaning, canEditHospitalityAssignments y canManagePreachingGroups.
-export const canUsePeopleDirectory = (requester: PeopleDirectoryRequester): boolean => {
+const directoryPermissions = (requester: PeopleDirectoryRequester) => {
   const permissions = mergePermissions(
     requester.permissions,
     requester.derivedPermissions,
@@ -70,10 +72,19 @@ export const canUsePeopleDirectory = (requester: PeopleDirectoryRequester): bool
   );
   const can = (department: string, action: string) => hasPermission({ permissions }, department, action);
 
+  const meetingPlanner = ['reuniones', 'asignaciones'].some(
+    (department) => can(department, 'create') && can(department, 'edit')
+  );
+  return { meetingPlanner, can, permissions };
+};
+
+export const canPlanMeetingParts = (requester: PeopleDirectoryRequester) =>
+  directoryPermissions(requester).meetingPlanner;
+
+export const canUsePeopleDirectory = (requester: PeopleDirectoryRequester): boolean => {
+  const { meetingPlanner, can, permissions } = directoryPermissions(requester);
   return (
-    ['reuniones', 'asignaciones', 'limpieza'].some(
-      (department) => can(department, 'create') && can(department, 'edit')
-    ) ||
+    meetingPlanner || (can('limpieza', 'create') && can('limpieza', 'edit')) ||
     can('acomodadores_microfonos', 'edit') ||
     can('predicacion', 'manage') ||
     permissions.predicacion?.territories?.manage === true

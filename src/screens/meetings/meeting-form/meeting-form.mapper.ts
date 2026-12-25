@@ -9,6 +9,7 @@ import {
   MeetingCleaningAssignmentMode,
 } from '@/src/types/meeting';
 import {
+  createEmptyMeetingAssignee,
   MeetingProgramAssignment,
   MeetingProgramSection,
   MeetingProgramType,
@@ -192,7 +193,10 @@ const programAssignmentToEditorAssignment = (assignment: MeetingProgramAssignmen
   sourceModule:
     assignment.sourceModule ??
     (isHospitalityMicrophonesControlledReader(assignment) ? 'hospitalityMicrophones' : undefined),
-  participants: assignment.assignees.map((assignee) => {
+  participants: (assignment.requiresAssistant && assignment.assignees.length === 1
+    ? [...assignment.assignees, { ...createEmptyMeetingAssignee(), id: assignment.assignmentKey + '-assistant' }]
+    : assignment.assignees).map((assignee, index) => {
+    const isAssistant = assignment.requiresAssistant === true && index === 1;
     if (assignee.assigneeType === 'registeredUser') {
       return {
         id: assignee.id,
@@ -202,7 +206,7 @@ const programAssignmentToEditorAssignment = (assignment: MeetingProgramAssignmen
         specialRoleKey: undefined,
         roleLabel: undefined,
         gender: undefined,
-        isAssistant: false,
+        isAssistant,
       } as ParticipantAssignment;
     }
 
@@ -214,7 +218,7 @@ const programAssignmentToEditorAssignment = (assignment: MeetingProgramAssignmen
       specialRoleKey: undefined,
       roleLabel: undefined,
       gender: undefined,
-      isAssistant: false,
+      isAssistant,
     } as ParticipantAssignment;
   }),
   isOptional: false,
@@ -294,11 +298,15 @@ export const editorSectionToProgramSection = (
         sectionKey: currentSection.sectionKey,
         title: assignment.title,
         roleLabel: normalizeText(assignment.theme ?? ''),
-        assignmentScope: assignment.assignmentScope ?? 'internal',
+        assignmentScope: editorSection.id === 'applyYourselfToTheFieldMinistry' && participants.length > 0
+          && participants.every((person) => person.mode === 'user' && person.userId)
+          ? 'internal' : assignment.assignmentScope ?? 'internal',
         controlledBy: currentAssignment?.controlledBy ?? assignment.controlledBy,
         lockedFromMeetingEditor:
           currentAssignment?.lockedFromMeetingEditor ?? assignment.lockedFromMeetingEditor,
         sourceModule: currentAssignment?.sourceModule ?? assignment.sourceModule,
+        ...(editorSection.id === 'applyYourselfToTheFieldMinistry' && participants[1]?.isAssistant
+          ? { requiresAssistant: true } : {}),
         assignees: participants.map((participant) =>
           editorParticipantToProgramAssignee(participant, assignment.id, markers)
         ),

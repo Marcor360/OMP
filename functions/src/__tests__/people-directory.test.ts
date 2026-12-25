@@ -1,4 +1,5 @@
 import {
+  canPlanMeetingParts,
   canUsePeopleDirectory,
   resolveDirectoryDisplayName,
   toPeopleDirectoryEntry,
@@ -44,6 +45,14 @@ describe('people directory entry', () => {
       monthlyLimits: { meetingParts: 3 },
       cleaningGroupId: 'g1',
     });
+  });
+
+  it('limits gender to meeting planners in the restricted directory', () => {
+    const entry = (permissions: RequesterProfile['permissions']) =>
+      toPeopleDirectoryEntry('u', { gender: 'femenino' }, canPlanMeetingParts(profile({ permissions })));
+    expect(entry({ reuniones: { manage: true } }).gender).toBe('femenino');
+    expect(entry({ asignaciones: { manage: true } }).gender).toBe('femenino');
+    expect(entry({ limpieza: { manage: true } }).gender).toBeUndefined();
   });
 
   it('never falls back to the email as a name', () => {
