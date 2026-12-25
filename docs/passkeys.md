@@ -9,6 +9,18 @@
 
 El dato biométrico nunca sale del equipo. El servidor solo guarda una clave pública.
 
+## Qué ve cada equipo
+
+| Situación | Pantalla «Entrar con huella» |
+| --- | --- |
+| Sin huella, rostro ni PIN configurado | «No cuentas con esta funcionalidad» |
+| Compatible, pero las Functions no están publicadas o no hay conexión | «No está disponible por ahora», con reintento |
+| Compatible y con servicio | Formulario para activarla |
+
+El navegador solo informa si el equipo puede verificar a la persona; no distingue huella, rostro o PIN.
+Con las Functions de producción solo se activa desde `https://app.ompsuite.com`; `http://localhost:8081`
+funciona únicamente con los emuladores.
+
 ## Seguridad
 
 - Solo Cloud Functions lee y escribe `users/{uid}/passkeys` y `webauthnChallenges`.

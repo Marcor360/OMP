@@ -409,6 +409,10 @@ describe('sensitive user writes', () => {
       updatedAt: Timestamp.now(),
     }));
     await assertFails(updateDoc(ownRef, {
+      billingNotifications: 'no',
+      updatedAt: Timestamp.now(),
+    }));
+    await assertFails(updateDoc(ownRef, {
       platformNotifications: 'no',
       updatedAt: Timestamp.now(),
     }));
@@ -417,6 +421,17 @@ describe('sensitive user writes', () => {
       updatedAt: Timestamp.now(),
     }));
   });
+
+  it.each(['outgoingTalksNotifications', 'territoriesNotifications', 'billingNotifications'])(
+    'lets each member turn %s off and on again, even with every other preference saved', async (field) => {
+      const ownRef = doc(authedDb('member'), 'users/member');
+      await testEnv.withSecurityRulesDisabled((context) => updateDoc(doc(context.firestore(), 'users/member'), {
+        notificationsEnabled: true, platformNotifications: true, cleaningNotifications: true, hospitalityNotifications: true,
+        eventsNotifications: true, outgoingTalksNotifications: true, territoriesNotifications: true, billingNotifications: true,
+      }));
+      await assertSucceeds(updateDoc(ownRef, { [field]: false, updatedAt: Timestamp.now() }));
+      await assertSucceeds(updateDoc(ownRef, { [field]: true, updatedAt: Timestamp.now() }));
+    });
 
   it('keeps meeting part authorizations read-only for clients without blocking preferences', async () => {
     await testEnv.withSecurityRulesDisabled((context) =>

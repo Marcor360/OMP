@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { logger } from 'firebase-functions/v2';
 
 import { longDateLabel } from '../../shared/date-label.js';
+import { wantsNotification } from '../../shared/notification-preferences.js';
 import { createInternalNotification, getUserNotificationSettings } from './notification.firestore.js';
 
 export type HospitalityAssignmentChange = {
@@ -41,7 +42,7 @@ export const notifyHospitalityAssignmentChange = async (change: HospitalityAssig
     try {
       const settings = await getUserNotificationSettings(userId);
       if (!settings?.isActive || settings.congregationId !== congregationId
-        || !settings.notificationsEnabled || !settings.hospitalityNotifications) return;
+        || !wantsNotification(settings, 'hospitality')) return;
 
       await createInternalNotification({
         notificationId: `hospitality_change_${randomUUID()}`,

@@ -13,17 +13,17 @@ Sustituye a `dependency-audit-2026-12-21.md` como referencia vigente. Se midió 
 | firebase-functions | 7.4.0 | 7.4.1 | Parche |
 | actions/checkout, setup-node, setup-java, cache | v4 | v7, v7, v6, v6 | Node 20 ya no tiene soporte |
 | @react-navigation/native | 7.5.2 | eliminada | Sin uso; Expo Router trae su propia copia |
+| firebase-tools | 15.38.1 | 16.0.0 | tar 8.1.9; retira uuid 9, gaxios 6 y @opentelemetry/core 1. Los emuladores exigen Java 25 |
 
 `functions/` y `functions-auth-gen1/` tienen ahora su propio `.npmrc` con la espera de 7 días. npm no hereda el de la raíz.
 
 ## Avisos restantes en producción de la app
 
-`npm audit --omit=dev` baja de 23 a 7 avisos: 5 altos y 2 moderados, con dos orígenes. En `functions` y `functions-auth-gen1` hay 0.
+`npm audit` da 3 avisos altos, en producción y en total, y todos vienen de `decode-uri-component`. El 21 de diciembre eran 23 en producción. En `functions` y `functions-auth-gen1` hay 0.
 
 | Origen | Ruta | ¿Llega al usuario? | Qué lo corrige |
 |---|---|---|---|
 | decode-uri-component 0.2.2 | expo-router > query-string | No. Expo Router lee los parámetros con `URLSearchParams`; solo usa `query-string` para escribir rutas. | Expo SDK 58 |
-| css-what, domutils | react-native-svg > css-select | No. Solo los usa `react-native-svg/css`, que OMP no importa. | Que react-native-svg admita css-select 7 |
 
 No se fuerza `decode-uri-component` 0.5.1: solo publica ESM y `query-string` 7 espera una función al cargarlo con `require`, así que fallaría si algún código llegara a leer parámetros con ella.
 
@@ -34,11 +34,6 @@ Comprobación de exposición: la función vulnerable, llamada directamente, tard
 | Dependencia | Instalada | Candidata | Avisos | Exposición real | Bloqueo | Mitigación actual | Requisito futuro |
 |---|---|---|---|---|---|---|---|
 | decode-uri-component | 0.2.2 | 0.5.1 | GHSA-qr28-fpjm-wq7f (alto), GHSA-vcc3-ghjq-m6fr | Ninguna conocida | query-string 7 no puede cargar un paquete solo ESM | La ruta vulnerable no se ejecuta | Expo SDK 58 |
-| domutils | 3.2.2 | 4.1.2 | GHSA-42h4-gpjh-8xhf y GHSA-67qx-9g9r-35qr (altos), más 4 moderados | Ninguna | react-native-svg pide css-select 5 | OMP solo usa `Svg` y `Path`, nunca CSS ni SVG externos | react-native-svg con css-select 7 |
-| css-what | 6.2.2 | 8.1.0 | 3 moderados | Ninguna | Igual que domutils | Igual que domutils | Igual que domutils |
-| tar | 7.5.24 | 8.0.2 o posterior | 22 avisos, casi todos altos | Equipo de desarrollo y CI | firebase-tools 15 pide tar 7 | Solo procesa descargas de Firebase y npm; no está en la app ni en Functions | firebase-tools 16 y Java 25 |
-| uuid, glob, @opentelemetry/core | 9.0.1, 10.5.0, 1.30.1 | 11.1.1, 13.0.7, 2.8.0 | Moderados | Equipo de desarrollo y CI | firebase-tools 15 | Igual que tar | firebase-tools 16 |
-| parse5 | 7.3.0 | 8.1.1 | GHSA-wp8c-jm64-5g84 (alto) | Solo pruebas | jest-expo 57 usa jsdom 20 | Solo lee HTML de las propias pruebas | jest-expo con un jsdom más reciente |
 
 ## Overrides añadidos
 
@@ -46,15 +41,15 @@ Comprobación de exposición: la función vulnerable, llamada directamente, tard
 |---|---|---|---|
 | simple-plist > plist ^5.2.2 | GHSA-rwwr-mcmf-whxp | `expo prebuild` genera proyectos de iOS y Android idénticos a los anteriores | Cuando simple-plist admita plist 5 |
 | @expo/fingerprint > minimatch ^11.0.13 | GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4 | Misma huella de Android antes y después | Cuando Expo lo actualice |
+| archiver-utils y exegesis > glob ^14.0.6 | GHSA-3g3m-2fjr-6pw4 y los de minimatch | Se crea un zip, se expanden patrones y se cargan controladores con ambos paquetes | Cuando firebase-tools los actualice |
+| jsdom y @types/jsdom > parse5 ^8.1.1 | GHSA-wp8c-jm64-5g84 | 994 pruebas de la app | Cuando jest-expo use un jsdom más reciente |
+| react-native-svg > css-select ^7.0.0 y css-what ^8.1.0 | 9 avisos de domutils y css-what | `inlineStyles` da el mismo resultado con 12 selectores en css-select 5 y 7 | Cuando react-native-svg admita css-select 7 |
 
-Ambos paquetes son herramientas de compilación y no entran en la app.
+Salvo `css-select`, son herramientas de compilación o pruebas y no entran en la app. `css-select` solo lo carga `react-native-svg/css`, que OMP no importa. Si se empieza a usar, Jest necesitará transformar ese paquete, porque solo publica ESM.
 
 ## Avisos solo de desarrollo
 
-| Origen | Ruta | Qué lo corrige |
-|---|---|---|
-| tar, uuid, glob, @opentelemetry/core | firebase-tools 15 | firebase-tools 16, que exige Java 25 para los emuladores |
-| parse5 | jest-expo > jsdom 20 | Una versión de jest-expo con jsdom más reciente |
+Ninguno.
 
 ## Versiones mayores no aplicadas
 

@@ -3,6 +3,7 @@ import { logger } from "firebase-functions/v2";
 import { onSchedule } from "firebase-functions/v2/scheduler";
 
 import { isCongregationAccessBlocked } from "./shared/congregation-access.js";
+import { receivesTerritoryReminders, wantsNotification } from "./shared/notification-preferences.js";
 import { logOperationalMetric } from "./shared/observability.js";
 import { adminDb } from "./config/firebaseAdmin.js";
 
@@ -20,30 +21,6 @@ const getNextMonth = (date: Date): Date =>
 const getDaysUntilEndOfMonth = (date: Date): number => {
   const end = new Date(date.getFullYear(), date.getMonth() + 1, 0);
   return end.getDate() - date.getDate();
-};
-
-const isPreachingManagerOrAssistant = (data: Record<string, unknown>): boolean => {
-  const isPreachingDepartment =
-    data.serviceDepartment === "predicacion" || data.serviceDepartment === "territorios";
-
-  if (
-    data.servicePosition &&
-    (data.servicePosition === "encargado" || data.servicePosition === "auxiliar") &&
-    isPreachingDepartment
-  ) {
-    return true;
-  }
-
-  if (!Array.isArray(data.serviceAssignments)) return false;
-
-  return data.serviceAssignments.some((assignment) => {
-    if (!assignment || typeof assignment !== "object") return false;
-    const item = assignment as Record<string, unknown>;
-    return (
-      (item.position === "encargado" || item.position === "auxiliar") &&
-      (item.department === "predicacion" || item.department === "territorios")
-    );
-  });
 };
 
 const getMonthName = (date: Date): string =>
@@ -87,9 +64,10 @@ export const remindNextMonthTerritoryAssignments = onSchedule(
           .where("isActive", "==", true)
           .get();
 
-        const recipients = users.docs.filter((userDoc) =>
-          isPreachingManagerOrAssistant(userDoc.data() as Record<string, unknown>)
-        );
+        const recipients = users.docs.filter((userDoc) => {
+          const profile = userDoc.data();
+          return receivesTerritoryReminders(profile) && wantsNotification(profile, "territories");
+        });
 
         if (recipients.length === 0) continue;
 

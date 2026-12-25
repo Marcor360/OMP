@@ -174,3 +174,30 @@ test('a general user opens settings and changes their own notices, without congr
   await page.getByRole('switch').last().click();
   await expect.poll(async () => (await readDocument(environment, `users/${members.user.uid}`))?.eventsNotifications, SLOW).toBe(false);
 });
+
+const LIMITED_NOTICES = ['Acomodadores, micrófonos y lectores', 'Salidas a discursar', 'Territorios', 'Pagos de OMP Suite'];
+
+for (const { profile, visible, label, field } of [
+  { profile: 'user', visible: [], label: 'Reuniones', field: 'platformNotifications' },
+  {
+    profile: 'preachingManager', visible: ['Acomodadores, micrófonos y lectores', 'Salidas a discursar', 'Territorios'],
+    label: 'Territorios', field: 'territoriesNotifications',
+  },
+  { profile: 'treasurer', visible: ['Pagos de OMP Suite'], label: 'Pagos de OMP Suite', field: 'billingNotifications' },
+] as const) {
+  test(`${profile} sees only the notices that can reach them and turns one off`, async ({ environment, openSession }) => {
+    const { members } = await seedMembers(environment, [profile]);
+    const member: Member = members[profile];
+    const page = await openSession(member, { path: '/settings' });
+    await expect(page.getByText('Eventos de la congregación', { exact: true })).toBeVisible(SLOW);
+    for (const notice of LIMITED_NOTICES) {
+      await expect(page.getByText(notice, { exact: true })).toHaveCount((visible as readonly string[]).includes(notice) ? 1 : 0);
+    }
+
+    await page.getByRole('switch', { name: label, exact: true }).last().click();
+    await expect.poll(async () => (await readDocument(environment, `users/${member.uid}`))?.[field], SLOW).toBe(false);
+    // Guardar no debe recargar la pantalla ni perder el lugar donde estaba la persona.
+    await expect(page.getByText('Verificando acceso', { exact: false })).toHaveCount(0);
+    await expect(page.getByRole('switch', { name: label, exact: true }).last()).not.toBeChecked();
+  });
+}

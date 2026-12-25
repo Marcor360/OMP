@@ -1,6 +1,7 @@
 import { FieldValue } from 'firebase-admin/firestore';
 
 import { adminDb } from '../../config/firebaseAdmin.js';
+import { readNotificationPreferences } from '../../shared/notification-preferences.js';
 import { buildNotificationUrl } from './notification-routes.js';
 import {
   NotificationDocument,
@@ -119,10 +120,7 @@ export const getUserNotificationSettings = async (
     uid,
     congregationId: isNonEmptyString(data.congregationId) ? data.congregationId : null,
     isActive: resolveUserIsActive(data),
-    notificationsEnabled: data.notificationsEnabled !== false,
-    platformNotifications: data.platformNotifications !== false,
-    cleaningNotifications: data.cleaningNotifications !== false,
-    hospitalityNotifications: data.hospitalityNotifications !== false,
+    ...readNotificationPreferences(data),
   };
 };
 

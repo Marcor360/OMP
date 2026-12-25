@@ -8,6 +8,7 @@ import {
   createInternalNotification,
   getUserNotificationSettings,
 } from './modules/notifications/notification.firestore.js';
+import { wantsNotification } from './shared/notification-preferences.js';
 import { logOperationalMetric } from './shared/observability.js';
 import { isCongregationBlocked } from './users/authorization.js';
 import {
@@ -57,11 +58,6 @@ const resolvePublicationStatus = (
   if (value === 'awaiting_assignments' || value === 'published') return value;
   return 'draft';
 };
-
-const isPlatformNotificationEnabled = (settings: {
-  notificationsEnabled: boolean;
-  platformNotifications: boolean;
-}): boolean => settings.notificationsEnabled && settings.platformNotifications;
 
 const resolveMeetingContextFromPath = (
   path: string
@@ -146,7 +142,7 @@ const notifyMeetingTarget = async (params: {
     return false;
   }
 
-  if (!isPlatformNotificationEnabled(settings)) {
+  if (!wantsNotification(settings, 'platform')) {
     return false;
   }
 
