@@ -1,40 +1,47 @@
-/**
- * Pruebas unitarias — Resumen de dashboard
- *
- * Verifica el conteo de scheduledMeetings por publicationStatus,
- * replicando el filtro puro usado en refreshDashboardSummary.
- */
+import { countAssignedProgramParts, countAssignments, type DashboardAssignment } from '../shared/dashboard-counts.js';
 
-type MeetingDoc = { data: () => Record<string, unknown> };
+const TODAY = '2026-12-16'; // miércoles
 
-const countScheduledMeetings = (docs: MeetingDoc[]): number =>
-  docs.filter((docSnap) => docSnap.data().publicationStatus === 'published').length;
+const assignment = (overrides: Partial<DashboardAssignment>): DashboardAssignment => ({
+  dateKey: TODAY, inMeeting: false, isProgramPart: false, ...overrides,
+});
 
-const meetingDoc = (data: Record<string, unknown>): MeetingDoc => ({ data: () => data });
+describe('countAssignments', () => {
+  it('puts each assignment in one state so the counts add up', () => {
+    const counts = countAssignments([
+      assignment({ dateKey: '2026-12-01' }),
+      assignment({ dateKey: '2026-12-01', status: 'completed' }),
+      assignment({ dateKey: '2026-12-20' }),
+      assignment({ dateKey: '2026-12-02', inMeeting: true, isProgramPart: true }),
+      assignment({ dateKey: '2026-12-20', status: 'cancelled' }),
+    ], TODAY);
 
-describe('countScheduledMeetings (dashboard-summary)', () => {
-  it('cuenta las reuniones publicadas', () => {
-    const docs = [meetingDoc({ publicationStatus: 'published' })];
-    expect(countScheduledMeetings(docs)).toBe(1);
+    expect(counts).toEqual({
+      totalAssignments: 4, pendingAssignments: 1, completedAssignments: 2, overdueAssignments: 1,
+    });
   });
 
-  it('no cuenta reuniones en borrador', () => {
-    const docs = [meetingDoc({ publicationStatus: 'draft' })];
-    expect(countScheduledMeetings(docs)).toBe(0);
+  it('keeps meeting assignments pending until the Sunday of their week', () => {
+    const monday = assignment({ dateKey: '2026-12-14', inMeeting: true });
+    expect(countAssignments([monday], '2026-12-20').pendingAssignments).toBe(1);
+    expect(countAssignments([monday], '2026-12-21').overdueAssignments).toBe(1);
+  });
+});
+
+it('counts only enabled internal parts that have a registered person', () => {
+  const part = (assignmentKey: string, overrides: Record<string, unknown> = {}) => ({
+    assignmentKey, title: assignmentKey, assignmentScope: 'internal',
+    assignees: [{ id: 'p', assigneeType: 'registeredUser', assigneeUserId: 'u1', assigneeNameSnapshot: 'Ana' }],
+    ...overrides,
   });
 
-  it('no cuenta reuniones en espera de asignaciones', () => {
-    const docs = [meetingDoc({ publicationStatus: 'awaiting_assignments' })];
-    expect(countScheduledMeetings(docs)).toBe(0);
-  });
-
-  it('cuenta solo las publicadas dentro de un conjunto mixto', () => {
-    const docs = [
-      meetingDoc({ publicationStatus: 'published' }),
-      meetingDoc({ publicationStatus: 'draft' }),
-      meetingDoc({ publicationStatus: 'awaiting_assignments' }),
-      meetingDoc({ publicationStatus: 'published' }),
-    ];
-    expect(countScheduledMeetings(docs)).toBe(2);
-  });
+  expect(countAssignedProgramParts({
+    type: 'weekend',
+    sections: [
+      { sectionKey: 'watchtower', title: 'Atalaya', isEnabled: true, assignments: [
+        part('conductor'), part('reader', { assignees: [] }), part('notice', { assignmentScope: 'informational' }),
+      ] },
+      { sectionKey: 'extra', title: 'Extra', isEnabled: false, assignments: [part('hidden')] },
+    ],
+  })).toBe(1);
 });

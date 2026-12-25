@@ -619,6 +619,15 @@ export const canEditHospitalityAssignments = (
 export const canManageUnavailability = (user: Parameters<typeof canEditHospitalityAssignments>[0]): boolean =>
   canEditHospitalityAssignments(user) || canManageMeetings(user) || canManageAssignments(user);
 
+/**
+ * Quien planifica ve las reuniones sin publicar; los demás, solo las publicadas.
+ * Espejo de canReadMeetingDrafts() en rules_src/03-roles-and-managers.rules.
+ */
+export const canReadMeetingDrafts = (
+  user: (Parameters<typeof canManageUnavailability>[0] & Parameters<typeof hasGlobalScreenAccess>[0]) | null | undefined
+): boolean =>
+  canManageUnavailability(user) || canManageCleaning(user) || hasGlobalScreenAccess(user);
+
 const hasPreachingAssignment = (
   user:
     | Pick<AppUser, 'servicePosition' | 'serviceDepartment' | 'serviceAssignments'>

@@ -9,19 +9,26 @@ import {
 import { DashboardMetrics, DashboardSummary } from '@/src/types/dashboard';
 import { Meeting } from '@/src/types/meeting';
 import { isFirebaseErrorCode } from '@/src/lib/firebase/errors';
-import { getAssignments as getPanelAssignments } from '@/src/modules/assignments/services/assignments.service';
+import {
+  type AssignmentQueryOptions,
+  getAssignments as getPanelAssignments,
+} from '@/src/modules/assignments/services/assignments.service';
 import { Assignment as PanelAssignment } from '@/src/modules/assignments/types/assignment.types';
+import { sortAssignments } from '@/src/modules/assignments/utils/assignment-filters';
 import { getAllUsers } from '@/src/services/users/users-service';
 import { translateActive } from '@/src/i18n/translate';
+import { getMonthBounds, getMonthWithUpcomingDays } from '@/src/utils/dates/month-range';
 import { createLogger } from '@/src/utils/logger';
 
-const PENDING_PANEL_STATUSES = new Set(['pending', 'assigned', 'in_progress', 'overdue']);
+const UPCOMING_DAYS = 7;
+const MAX_PENDING_CARDS = 5;
+const MAX_MEETING_CARDS = 3;
 const log = createLogger('dashboard-service');
 
 const MEETING_ASSIGNMENT_CATEGORIES = new Set(['midweek', 'weekend']);
 
-const startOfTodayMillis = (): number => {
-  const today = new Date();
+const startOfTodayMillis = (now = Date.now()): number => {
+  const today = new Date(now);
   today.setHours(0, 0, 0, 0);
   return today.getTime();
 };
@@ -56,36 +63,16 @@ const getPanelAssignmentExpirationMillis = (assignment: PanelAssignment): number
   return isMeetingPanelAssignment(assignment) ? endOfWeekMillis(millis) : millis;
 };
 
-const getDashboardAssignmentExpirationMillis = (assignment: Assignment): number | null => {
-  const millis = toMillis(assignment.dueDate);
-  if (millis === null) return null;
+type PanelAssignmentState = 'pending' | 'completed' | 'overdue' | 'cancelled';
 
-  return assignment.meetingId ? endOfWeekMillis(millis) : millis;
+/** Cada asignación cae en un solo estado: así los conteos siempre suman el total. */
+export const getPanelAssignmentState = (assignment: PanelAssignment, now = Date.now()): PanelAssignmentState => {
+  if (assignment.status === 'completed' || assignment.status === 'cancelled') return assignment.status;
+  const expiresAt = getPanelAssignmentExpirationMillis(assignment);
+  if (expiresAt === null || expiresAt >= startOfTodayMillis(now)) return 'pending';
+  // Nadie marca como hecha una parte del programa: al pasar la reunión, ya se cumplió.
+  return assignment.sourceKey.startsWith('meeting-program:') ? 'completed' : 'overdue';
 };
-
-const countOverduePanelAssignments = (assignments: PanelAssignment[]): number => {
-  const now = Date.now();
-
-  return assignments.filter((assignment) => {
-    if (assignment.status && !PENDING_PANEL_STATUSES.has(assignment.status)) return false;
-    const expiresAt = getPanelAssignmentExpirationMillis(assignment);
-    return expiresAt !== null && expiresAt < now;
-  }).length;
-};
-
-const isPanelAssignmentPending = (assignment: PanelAssignment): boolean => {
-  if (!assignment.status) return true;
-  return PENDING_PANEL_STATUSES.has(assignment.status);
-};
-
-const isPanelAssignmentUpcoming = (assignment: PanelAssignment): boolean =>
-  (getPanelAssignmentExpirationMillis(assignment) ?? 0) >= startOfTodayMillis();
-
-const isDashboardAssignmentUpcoming = (assignment: Assignment): boolean =>
-  (getDashboardAssignmentExpirationMillis(assignment) ?? 0) >= startOfTodayMillis();
-
-const isPanelAssignmentCompleted = (assignment: PanelAssignment): boolean =>
-  assignment.status === 'completed';
 
 // Una asignacion de grupo de limpieza no tiene un assignedUsers[].userId real
 // (BUG-01: assignedToUid nunca debe ser un ID de grupo), asi que pertenecer al
@@ -172,61 +159,23 @@ const fallbackMeeting = (id: string): Meeting => {
   };
 };
 
-const fallbackAssignment = (id: string): Assignment => ({
-  id,
-  title: translateActive('dashboard.fallback.assignment'),
-  status: 'pending',
-  priority: 'medium',
-  assignedToUid: '',
-  assignedToName: translateActive('assignments.detailSection.unassigned'),
-  assignedByUid: 'system',
-  assignedByName: translateActive('dashboard.fallback.system'),
-  dueDate: Timestamp.now(),
-  createdAt: Timestamp.now(),
-  updatedAt: Timestamp.now(),
-});
-
 const mapSummaryMeetingsToCards = (summary: DashboardSummary): Meeting[] =>
-  summary.upcomingMeetings.slice(0, 3).map((item, index) => ({
-    ...fallbackMeeting(item.id || `summary-meeting-${index + 1}`),
-    id: item.id || `summary-meeting-${index + 1}`,
-    title: item.title,
-    publicationStatus: item.publicationStatus,
-    type: item.type ?? 'weekend',
-    meetingCategory:
-      item.meetingCategory ??
-      (item.type === 'midweek' ? 'midweek' : item.type === 'weekend' ? 'weekend' : 'general'),
-    startDate: item.startDate,
-    endDate: item.endDate ?? item.startDate,
-    location: item.location,
-  }));
-
-const mapSummaryAssignmentsToCards = (
-  summary: DashboardSummary,
-  uid?: string,
-  includeAll = false
-): Assignment[] => {
-  const mapped = summary.pendingAssignments.map((item, index) => ({
-    ...fallbackAssignment(item.id || `summary-assignment-${index + 1}`),
-    id: item.id || `summary-assignment-${index + 1}`,
-    title: item.title,
-    status: item.status ?? 'pending',
-    priority: item.priority ?? 'medium',
-    dueDate: item.dueDate,
-    assignedToUid: item.assignedToUid ?? '',
-    assignedToName: item.assignedToName ?? translateActive('assignments.detailSection.unassigned'),
-    meetingId: item.meetingId,
-  }));
-
-  if (includeAll || !uid) {
-    return mapped.filter(isDashboardAssignmentUpcoming).slice(0, 5);
-  }
-
-  return mapped
-    .filter((assignment) => !assignment.assignedToUid || assignment.assignedToUid === uid)
-    .filter(isDashboardAssignmentUpcoming)
-    .slice(0, 5);
-};
+  summary.upcomingMeetings
+    .filter((item) => item.publicationStatus === 'published' && (item.endDate ?? item.startDate).toMillis() >= startOfTodayMillis())
+    .slice(0, MAX_MEETING_CARDS)
+    .map((item, index) => ({
+      ...fallbackMeeting(item.id || `summary-meeting-${index + 1}`),
+      id: item.id || `summary-meeting-${index + 1}`,
+      title: item.title,
+      publicationStatus: item.publicationStatus,
+      type: item.type ?? 'weekend',
+      meetingCategory:
+        item.meetingCategory ??
+        (item.type === 'midweek' ? 'midweek' : item.type === 'weekend' ? 'weekend' : 'general'),
+      startDate: item.startDate,
+      endDate: item.endDate ?? item.startDate,
+      location: item.location,
+    }));
 
 export interface DashboardData {
   metrics: Partial<DashboardMetrics>;
@@ -234,6 +183,37 @@ export interface DashboardData {
   pendingAssignments: Assignment[];
   usedSummary: boolean;
 }
+
+const getUpcomingMeetings = (congregationId: string, today: Date, forceServer?: boolean): Promise<Meeting[]> => {
+  const { start, end } = toVisibleMeetingsRange(today);
+  return getMeetingsByWeek(congregationId, start, end, {
+    includeMidweek: true,
+    publicationStatus: 'published',
+    maxItems: 40,
+    forceServer,
+  });
+};
+
+const getPersonalAssignments = async (options: AssignmentQueryOptions): Promise<PanelAssignment[]> =>
+  (await getPanelAssignments(options))
+    .filter((assignment) => isPanelAssignmentForUser(assignment, options.uid, options.cleaningGroupId));
+
+/** Los totales son del mes en curso, igual que la pantalla de Asignaciones. */
+const countPersonalAssignments = (assignments: PanelAssignment[], today: Date) => {
+  const { startDate, endDate } = getMonthBounds(today);
+  const states = assignments
+    .filter(({ date }) => new Date(date) >= startDate && new Date(date) <= endDate)
+    .map((assignment) => getPanelAssignmentState(assignment))
+    .filter((state) => state !== 'cancelled');
+  const count = (expected: PanelAssignmentState) => states.filter((state) => state === expected).length;
+
+  return {
+    totalAssignments: states.length,
+    pendingAssignments: count('pending'),
+    completedAssignments: count('completed'),
+    overdueAssignments: count('overdue'),
+  };
+};
 
 /** Carga datos de dashboard minimizando lecturas masivas */
 export const getDashboardData = async (params: {
@@ -262,96 +242,38 @@ export const getDashboardData = async (params: {
     }
   }
 
-  if (summary) {
-    if (!canManageAssignments) {
-      const userAssignments = (await getPanelAssignments({
-        congregationId,
-        forceServer,
-      })).filter((assignment) => isPanelAssignmentForUser(assignment, uid, cleaningGroupId));
-      const pending = userAssignments
-        .filter(isPanelAssignmentPending)
-        .filter(isPanelAssignmentUpcoming);
-      const completed = userAssignments.filter(isPanelAssignmentCompleted);
-
-      return {
-        metrics: {
-          totalAssignments: userAssignments.length,
-          pendingAssignments: pending.length,
-          completedAssignments: completed.length,
-          overdueAssignments: countOverduePanelAssignments(userAssignments),
-        },
-        recentMeetings: mapSummaryMeetingsToCards(summary),
-        pendingAssignments: pending.slice(0, 5).map(mapPanelAssignmentToDashboardCard),
-        usedSummary: true,
-      };
-    }
-
-    const metrics = isAdmin
-      ? summary.metrics
-      : {
-          totalAssignments: summary.metrics.totalAssignments,
-          pendingAssignments: summary.metrics.pendingAssignments,
-          completedAssignments: summary.metrics.completedAssignments,
-          overdueAssignments: summary.metrics.overdueAssignments,
-        };
-
-    return {
-      metrics,
-      recentMeetings: mapSummaryMeetingsToCards(summary),
-      pendingAssignments: mapSummaryAssignmentsToCards(summary, uid, canManageAssignments),
-      usedSummary: true,
-    };
-  }
-
-  const { start, end } = toVisibleMeetingsRange();
-
-  const [meetings, panelAssignments, users] = await Promise.all([
-    getMeetingsByWeek(congregationId, start, end, {
-      includeMidweek: true,
-      publicationStatus: 'published',
-      maxItems: 40,
-      forceServer,
+  const today = new Date();
+  // Quien administra asignaciones ve los totales de la congregación; los demás, los suyos.
+  const useSummaryCounts = summary !== null && canManageAssignments;
+  const [recentMeetings, personalAssignments, users] = await Promise.all([
+    summary ? mapSummaryMeetingsToCards(summary) : getUpcomingMeetings(congregationId, today, forceServer),
+    getPersonalAssignments({
+      congregationId, uid, cleaningGroupId, forceServer, bounds: getMonthWithUpcomingDays(today, UPCOMING_DAYS),
     }),
-    getPanelAssignments({
-      congregationId,
-      forceServer,
-    }),
-    isAdmin
-      ? getAllUsers(congregationId, { forceServer }).catch(() => [])
-      : Promise.resolve([]),
+    !summary && isAdmin ? getAllUsers(congregationId, { forceServer }).catch(() => []) : [],
   ]);
 
-  const visibleAssignments = canManageAssignments
-    ? panelAssignments
-    : panelAssignments.filter((assignment) =>
-        isPanelAssignmentForUser(assignment, uid, cleaningGroupId)
-      );
-  const pending = visibleAssignments
-    .filter(isPanelAssignmentPending)
-    .filter(isPanelAssignmentUpcoming);
-  const completed = visibleAssignments.filter(isPanelAssignmentCompleted);
-  const metrics: Partial<DashboardMetrics> = {
-    ...getEmptyDashboardMetrics(),
-    totalMeetings: meetings.length,
-    scheduledMeetings: meetings.filter((meeting) => meeting.publicationStatus === 'published').length,
-    totalAssignments: visibleAssignments.length,
-    pendingAssignments: pending.length,
-    completedAssignments: completed.length,
-    overdueAssignments: countOverduePanelAssignments(visibleAssignments),
-  };
-
-  if (isAdmin) {
-    metrics.totalUsers = users.length;
-    metrics.activeUsers = users.filter((item) => item.isActive).length;
-  } else {
-    delete metrics.totalUsers;
-    delete metrics.activeUsers;
-  }
+  const { totalUsers, activeUsers, totalMeetings, scheduledMeetings, ...summaryCounts } =
+    summary?.metrics ?? getEmptyDashboardMetrics();
+  const adminMetrics = summary
+    ? { totalUsers, activeUsers, totalMeetings, scheduledMeetings }
+    : {
+        totalUsers: users.length,
+        activeUsers: users.filter((item) => item.isActive).length,
+        totalMeetings: recentMeetings.length,
+        scheduledMeetings: recentMeetings.length,
+      };
 
   return {
-    metrics,
-    recentMeetings: meetings.slice(0, 3),
-    pendingAssignments: pending.slice(0, 5).map(mapPanelAssignmentToDashboardCard),
-    usedSummary: false,
+    metrics: {
+      ...(useSummaryCounts ? summaryCounts : countPersonalAssignments(personalAssignments, today)),
+      ...(isAdmin ? adminMetrics : {}),
+    },
+    recentMeetings: recentMeetings.slice(0, MAX_MEETING_CARDS),
+    pendingAssignments: sortAssignments(personalAssignments)
+      .filter((assignment) => getPanelAssignmentState(assignment) === 'pending')
+      .slice(0, MAX_PENDING_CARDS)
+      .map(mapPanelAssignmentToDashboardCard),
+    usedSummary: summary !== null,
   };
 };

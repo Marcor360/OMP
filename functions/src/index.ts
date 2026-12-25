@@ -92,6 +92,9 @@ export {
 } from "./maintenance/scheduled-notifications-cleanup.js";
 
 export {
+  markDashboardStaleOnAssignmentWrite,
+  markDashboardStaleOnMeetingAssignmentWrite,
+  markDashboardStaleOnMeetingWrite,
   refreshDashboardSummaryForCurrentCongregation,
   scheduledDashboardSummaryRefresh,
 } from "./dashboard-summary.js";

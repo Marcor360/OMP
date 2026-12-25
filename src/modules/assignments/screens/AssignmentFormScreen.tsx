@@ -132,7 +132,7 @@ export function AssignmentFormScreen() {
   useEffect(() => {
     if (loadingProfile) return;
 
-    if (!congregationId) {
+    if (!congregationId || !canManage) {
       setLoading(false);
       return;
     }
@@ -144,14 +144,8 @@ export function AssignmentFormScreen() {
           includeMidweek: true,
           publicationStatus: 'all',
         });
-        const cleaningGroupsPromise =
-          canManage
-            ? getCleaningGroups(congregationId)
-            : Promise.resolve<CleaningGroup[]>([]);
-        const usersPromise =
-          canManage
-            ? getAllUsers(congregationId, { forceServer: true })
-            : Promise.resolve<AppUser[]>([]);
+        const cleaningGroupsPromise = getCleaningGroups(congregationId);
+        const usersPromise = getAllUsers(congregationId, { forceServer: true });
         const assignmentPromise =
           mode === 'edit' && id
             ? getAssignmentById(

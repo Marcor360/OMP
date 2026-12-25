@@ -44,7 +44,7 @@ const coerceString = (value: unknown): string | undefined => {
   return trimmed.length > 0 ? trimmed : undefined;
 };
 
-const toDate = (value: unknown): Date | null => {
+export const toAssignmentDate = (value: unknown): Date | null => {
   if (!value) return null;
 
   if (value instanceof Date && !Number.isNaN(value.getTime())) {
@@ -66,11 +66,15 @@ const toDate = (value: unknown): Date | null => {
     if (!Number.isNaN(fromString.getTime())) return fromString;
   }
 
+  // Las asignaciones creadas a mano antes del PR 103 guardaron así su fecha.
+  const { seconds } = value as { seconds?: unknown };
+  if (typeof seconds === 'number') return new Date(seconds * 1000);
+
   return null;
 };
 
 const toIso = (value: unknown): string | undefined => {
-  const parsed = toDate(value);
+  const parsed = toAssignmentDate(value);
   return parsed ? parsed.toISOString() : undefined;
 };
 

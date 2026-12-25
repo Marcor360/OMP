@@ -37,7 +37,7 @@ const STATE_FILTERS: StateFilter[] = ['all', 'in_progress', 'scheduled'];
 
 export function MidweekMeetingsListScreen() {
   const router = useRouter();
-  const { congregationId, loading: permLoading, canManage } = useMeetingsManagementPermission(false);
+  const { canReadDrafts, congregationId, loading: permLoading, canManage } = useMeetingsManagementPermission(false);
   const colors = useAppColors();
   const styles = createStyles(colors);
   const { t } = useI18n();
@@ -69,6 +69,7 @@ export function MidweekMeetingsListScreen() {
       const docs = await getMidweekMeetingsByWeek(congregationId, weekStart, weekEnd, {
         forceServer,
         maxItems: 60,
+        publishedOnly: !canReadDrafts,
       });
       setMeetings(docs);
       setError(null);
@@ -79,7 +80,7 @@ export function MidweekMeetingsListScreen() {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [congregationId, permLoading, weekEnd, weekStart]);
+  }, [canReadDrafts, congregationId, permLoading, weekEnd, weekStart]);
 
   useEffect(() => {
     void loadMeetings(false);

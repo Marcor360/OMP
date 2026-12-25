@@ -59,6 +59,26 @@ El rol `supervisor` por sí solo no da acceso a perfiles ajenos. Los campos del 
 
 Orden de despliegue de este cambio: Functions, después la app y al final Rules. Las versiones instaladas anteriores leen `/users` directamente al armar grupos de predicación; si Rules va primero, ese selector falla para los supervisores hasta que actualicen. `deploy:all` publica Rules primero, así que no debe usarse aquí.
 
+### Lectura de borradores
+
+Una reunión, su programa y las listas de acomodadores o limpieza solo son visibles para la congregación cuando se publican.
+
+| Dato | Congregación | Además |
+|---|---|---|
+| `meetings` y sus `assignments` | `publicationStatus == 'published'` | Quien planifica: `canReadMeetingDrafts()` en Rules y en `permissions.ts` |
+| `hospitalitySchedules` y `cleaningSchedules` con sus `items` | `status == 'published'` | Quien edita ese módulo |
+| Asignación propia o del grupo de limpieza propio | Siempre | Su dueño ya recibió el aviso al crearse |
+
+Una reunión sin `publicationStatus` cuenta como borrador. En una consulta, Rules exige que el filtro vaya en la consulta: la de un miembro lleva `publicationStatus == 'published'`, y la de asignaciones propias `congregationId` con `assignedToUid` o `cleaningGroupId`.
+
+`dashboardSummary` lo lee toda la congregación: solo lleva conteos y reuniones publicadas, sin nombres. Un cambio en reuniones o asignaciones lo marca con `stale`; la tarea de cada hora recalcula solo los marcados y a las 6:00 (Ciudad de México) todos.
+
+Orden de despliegue de este cambio: índices (esperar `READY`), Functions, Rules intermedias, web y app, y al final las Rules de este repositorio.
+
+- La app nueva consulta las asignaciones propias como grupo y las Rules anteriores lo niegan: Asignaciones e Inicio fallarían. Las Rules intermedias son las anteriores más `isOwnAssignment()` y el bloque `/{path=**}/assignments/{assignmentId}`.
+- Las versiones instaladas anteriores consultan sin filtro. Con las Rules finales, los miembros verán un error en Reuniones y Asignaciones hasta que actualicen.
+- Hasta publicar las Rules finales, los borradores siguen legibles fuera de la pantalla.
+
 `administrador` y `usuario` siguen aceptándose únicamente al leer documentos legacy en Rules y normalizadores. Las Functions de creación escriben exclusivamente `admin`, `supervisor` o `user`. Antes de retirar la compatibilidad se debe migrar cada documento existente, confirmar que no quedan roles legacy y ejecutar las pruebas de Rules para usuario propio, misma/otra congregación, usuarios inactivos y todos los roles.
 
 ### Cuentas protegidas y contraseñas

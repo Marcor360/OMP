@@ -51,7 +51,7 @@ beforeEach(async () => {
     isActive: true,
     congregationId: 'c1',
   });
-  await seed('congregations/c1/meetings/m1', { congregationId: 'c1', title: 'm1' });
+  await seed('congregations/c1/meetings/m1', { congregationId: 'c1', title: 'm1', publicationStatus: 'published' });
 });
 
 describe('administrative lifecycle', () => {

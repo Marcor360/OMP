@@ -12,6 +12,7 @@ import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
 import { ThemedText } from '@/src/components/themed-text';
 import { useUser } from '@/src/context/user-context';
 import { useI18n } from '@/src/i18n';
+import { isFirebaseErrorCode } from '@/src/lib/firebase/errors';
 import {
   buildMeetingProgramFromMeeting,
   getZoomFieldsFromSections,
@@ -91,7 +92,14 @@ export function MeetingDetailScreen() {
         setMeetingState({ requestKey, meeting: doc, error: null });
       })
       .catch((requestError) => {
-        if (active) setMeetingState({ requestKey, meeting: null, error: formatFirestoreError(requestError) });
+        if (!active) return;
+        // Las reglas niegan a los miembros una reunión sin publicar.
+        const unpublished = !canManage && isFirebaseErrorCode(requestError, 'permission-denied');
+        setMeetingState({
+          requestKey,
+          meeting: null,
+          error: unpublished ? getErrorText('PER-007') : formatFirestoreError(requestError),
+        });
       });
 
     return () => {

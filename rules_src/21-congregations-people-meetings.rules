@@ -60,7 +60,9 @@
       // MEETINGS
       // -----------------------------------------------------------------------
       match /meetings/{meetingId} {
-        allow get, list: if canAccessCongregationData(congregationId);
+        // La consulta de un miembro debe filtrar por publicationStatus == 'published'.
+        allow get, list: if (resource.data.publicationStatus == 'published' || canReadMeetingDrafts())
+          && canAccessCongregationData(congregationId);
 
         // Las mutaciones pasan por Cloud Functions para aplicar idempotencia,
         // ventana operativa, propiedad de campos y transiciones de estado.
@@ -71,8 +73,10 @@
         // ---------------------------------------------------------------------
         // ASSIGNMENTS
         // ---------------------------------------------------------------------
+        // Cada persona lee ademas las suyas aunque la reunion no este publicada:
+        // regla de grupo /{path=**}/assignments en 24-root-misc-collections.rules.
         match /assignments/{assignmentId} {
-          allow get, list: if canAccessCongregationData(congregationId);
+          allow get, list: if canReadMeetingAssignments(congregationId, meetingId);
 
           allow create, update: if false;
 

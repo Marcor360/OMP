@@ -1,4 +1,16 @@
     // =========================================================================
+    // REGLAS: ASIGNACIONES PROPIAS (consulta de grupo)
+    // Cada persona recibe el aviso de su asignacion al crearse, asi que puede
+    // leerla aunque la reunion siga sin publicarse. La consulta debe filtrar por
+    // congregationId y por assignedToUid o cleaningGroupId.
+    // =========================================================================
+
+    match /{path=**}/assignments/{assignmentId} {
+      allow get, list: if isOwnAssignment(resource.data)
+        && canAccessCongregationData(resource.data.congregationId);
+    }
+
+    // =========================================================================
     // REGLAS: DASHBOARD SUMMARY
     // Documento de resumen pre-calculado por Cloud Functions.
     // Solo lectura para usuarios activos de la misma congregacion.
