@@ -9,7 +9,6 @@ import {
   useWindowDimensions,
   type DimensionValue,
 } from 'react-native';
-import { serverTimestamp, updateDoc } from 'firebase/firestore';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Application from 'expo-application';
 import Constants from 'expo-constants';
@@ -19,12 +18,14 @@ import { accessibilityStateProps } from '@/src/lib/accessibility-state';
 import { TourScrollView } from '@/src/features/guided-tour/components/TourScrollView';
 import { useTourTarget } from '@/src/features/guided-tour/hooks/use-tour-target';
 import type { TourTargetId } from '@/src/features/guided-tour/model/tour-target-ids';
+import { NOTIFICATION_TOPIC_FIELDS } from '@/functions/src/shared/notification-preferences';
+import { useNotificationPreferences } from '@/src/features/notifications/hooks/use-notification-preferences';
+import { getNotificationTopics } from '@/src/features/notifications/utils/notification-topics';
 import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
 import { PageHeader } from '@/src/components/layout/PageHeader';
 import { ThemedText } from '@/src/components/themed-text';
 import { PermissionRow } from '@/src/components/common/PermissionRow';
 import { useAppTheme } from '@/src/context/theme-context';
-import { useToast } from '@/src/context/toast-context';
 import { useUser } from '@/src/context/user-context';
 import { type I18nContextType, useI18n } from '@/src/i18n/index';
 import { LANGUAGE_DISPLAY_NAME } from '@/src/i18n/language-options';
@@ -40,7 +41,6 @@ import { type AppColors, useAppColors } from '@/src/styles';
 import { LEGAL_LINKS } from '@/src/config/legal-links';
 import { showAlert } from '@/src/utils/ui/alerts';
 import { type BillingStatusTone, describeBillingStatus } from '@/src/utils/billing/billing-status-label';
-import { userDocRef } from '@/src/lib/firebase/refs';
 import { isExpoGo } from '@/src/utils/runtime';
 import { canViewBilling } from '@/src/utils/users/billing-permissions';
 import {
@@ -57,24 +57,6 @@ import {
 const CONTENT_MAX = 1040;
 const H_PADDING = 16;
 const GAP = 12;
-
-type NotificationPreferenceKey =
-  | 'notificationsEnabled'
-  | 'platformNotifications'
-  | 'cleaningNotifications'
-  | 'hospitalityNotifications'
-  | 'eventsNotifications';
-
-type NotificationPreferenceState = Record<NotificationPreferenceKey, boolean>;
-type NotificationPreferencePayload = Partial<Pick<AppUser, NotificationPreferenceKey>>;
-
-const notificationPreferencesFromUser = (user: AppUser | null): NotificationPreferenceState => ({
-  notificationsEnabled: user?.notificationsEnabled !== false,
-  platformNotifications: user?.platformNotifications !== false,
-  cleaningNotifications: user?.cleaningNotifications !== false,
-  hospitalityNotifications: user?.hospitalityNotifications !== false,
-  eventsNotifications: user?.eventsNotifications !== false,
-});
 
 type ChipTone = BillingStatusTone;
 type IoniconName = keyof typeof Ionicons.glyphMap;
@@ -113,8 +95,7 @@ const formatBillingDate = (
 export function SettingsScreen() {
   const router = useRouter();
   const { width } = useWindowDimensions();
-  const { appUser, congregationId, uid, refreshProfile } = useUser();
-  const { showToast } = useToast();
+  const { appUser, congregationId } = useUser();
   const { isDarkMode } = useAppTheme();
   const { t, language } = useI18n();
   const { styles } = useSettingsStyles();
@@ -122,10 +103,7 @@ export function SettingsScreen() {
   const [planUsage, setPlanUsage] = useState<CongregationPlanUsage | null>(null);
   const [loadingPlan, setLoadingPlan] = useState(false);
   const [billingSummary, setBillingSummary] = useState<CongregationBillingSummary | null>(null);
-  const [notificationPreferences, setNotificationPreferences] =
-    useState<NotificationPreferenceState>(() => notificationPreferencesFromUser(appUser));
-  const [savingNotificationPreference, setSavingNotificationPreference] =
-    useState<NotificationPreferenceKey | null>(null);
+  const notifications = useNotificationPreferences();
   const canViewCongregationPlan = canViewCongregationSettings(appUser);
   const canViewCongregationBilling = canViewBilling(appUser);
   const canViewAdministration =
@@ -140,10 +118,6 @@ export function SettingsScreen() {
   const contentWidth = Math.max(0, Math.min(width, CONTENT_MAX) - H_PADDING * 2);
   const tileWidth = (cols: number): number | '100%' =>
     isWide ? Math.floor((contentWidth - GAP * (cols - 1)) / cols) : '100%';
-
-  useEffect(() => {
-    setNotificationPreferences(notificationPreferencesFromUser(appUser));
-  }, [appUser]);
 
   useEffect(() => {
     if (!congregationId || !canViewCongregationPlan) {
@@ -206,31 +180,6 @@ export function SettingsScreen() {
 
   const handleNavigateToBilling = () => {
     router.push('/(protected)/billing');
-  };
-
-  const handleNotificationPreferenceChange = async (
-    field: NotificationPreferenceKey,
-    nextValue: boolean
-  ): Promise<void> => {
-    if (!uid || savingNotificationPreference) return;
-
-    const previousValue = notificationPreferences[field];
-    const payload: NotificationPreferencePayload = { [field]: nextValue };
-    setNotificationPreferences((current) => ({ ...current, [field]: nextValue }));
-    setSavingNotificationPreference(field);
-
-    try {
-      await updateDoc(userDocRef(uid), {
-        ...payload,
-        updatedAt: serverTimestamp(),
-      });
-      refreshProfile();
-    } catch {
-      setNotificationPreferences((current) => ({ ...current, [field]: previousValue }));
-      showToast(t('settings.notifications.saveError'), 'error');
-    } finally {
-      setSavingNotificationPreference(null);
-    }
   };
 
   return (
@@ -382,48 +331,23 @@ export function SettingsScreen() {
           <Section title={t('settings.notifications.title')} tourTarget="settings.notifications">
             <NotificationPreferenceRow
               label={t('settings.notifications.master')}
-              value={notificationPreferences.notificationsEnabled}
-              disabled={savingNotificationPreference !== null || !uid}
-              onValueChange={(next) =>
-                void handleNotificationPreferenceChange('notificationsEnabled', next)
-              }
+              value={notifications.preferences.notificationsEnabled}
+              disabled={notifications.locked}
+              onValueChange={(next) => void notifications.setPreference('notificationsEnabled', next)}
             />
-            <NotificationPreferenceRow
-              label={t('settings.notifications.platform')}
-              value={notificationPreferences.platformNotifications}
-              disabled={
-                !notificationPreferences.notificationsEnabled ||
-                savingNotificationPreference !== null || !uid
-              }
-              onValueChange={(next) => void handleNotificationPreferenceChange('platformNotifications', next)}
-            />
-            <NotificationPreferenceRow
-              label={t('settings.notifications.cleaning')}
-              value={notificationPreferences.cleaningNotifications}
-              disabled={
-                !notificationPreferences.notificationsEnabled ||
-                savingNotificationPreference !== null || !uid
-              }
-              onValueChange={(next) => void handleNotificationPreferenceChange('cleaningNotifications', next)}
-            />
-            <NotificationPreferenceRow
-              label={t('settings.notifications.hospitality')}
-              value={notificationPreferences.hospitalityNotifications}
-              disabled={
-                !notificationPreferences.notificationsEnabled ||
-                savingNotificationPreference !== null || !uid
-              }
-              onValueChange={(next) => void handleNotificationPreferenceChange('hospitalityNotifications', next)}
-            />
-            <NotificationPreferenceRow
-              label={t('settings.notifications.events')}
-              value={notificationPreferences.eventsNotifications}
-              disabled={
-                !notificationPreferences.notificationsEnabled ||
-                savingNotificationPreference !== null || !uid
-              }
-              onValueChange={(next) => void handleNotificationPreferenceChange('eventsNotifications', next)}
-            />
+            {getNotificationTopics(appUser).map(({ topic, labelKey, descriptionKey }) => {
+              const field = NOTIFICATION_TOPIC_FIELDS[topic];
+              return (
+                <NotificationPreferenceRow
+                  key={topic}
+                  label={t(labelKey)}
+                  description={t(descriptionKey)}
+                  value={notifications.preferences[field]}
+                  disabled={notifications.locked || !notifications.preferences.notificationsEnabled}
+                  onValueChange={(next) => void notifications.setPreference(field, next)}
+                />
+              );
+            })}
           </Section>
 
           <Section title={t('settings.section.application')} tourTarget="settings.application">
@@ -787,13 +711,19 @@ function SettingRow({
   );
 }
 
+/** react-native-web pinta el interruptor encendido con su propio verde e ignora `thumbColor`. */
+const webThumbProps = (colors: AppColors): object =>
+  Platform.OS === 'web' ? { activeThumbColor: colors.primary } : {};
+
 function NotificationPreferenceRow({
   label,
+  description,
   value,
   disabled,
   onValueChange,
 }: {
   label: string;
+  description?: string;
   value: boolean;
   disabled: boolean;
   onValueChange: (nextValue: boolean) => void;
@@ -809,9 +739,11 @@ function NotificationPreferenceRow({
         activeOpacity={0.7}
         accessibilityRole="switch"
         accessibilityLabel={label}
+        accessibilityHint={description}
         {...accessibilityStateProps({ checked: value, disabled })}
       >
         <ThemedText style={styles.preferenceLabel}>{label}</ThemedText>
+        {description ? <ThemedText style={styles.preferenceDescription}>{description}</ThemedText> : null}
       </TouchableOpacity>
       <Switch
         value={value}
@@ -820,6 +752,7 @@ function NotificationPreferenceRow({
         accessibilityLabel={label}
         trackColor={{ false: colors.border, true: colors.primary + '88' }}
         thumbColor={value ? colors.primary : colors.textDisabled}
+        {...webThumbProps(colors)}
       />
     </View>
   );
@@ -1160,6 +1093,11 @@ const createStyles = (colors: AppColors) =>
       fontSize: 14,
       fontWeight: '500',
       color: colors.textPrimary,
+    },
+    preferenceDescription: {
+      fontSize: 12,
+      lineHeight: 16,
+      color: colors.textMuted,
     },
     preferenceLabelButton: {
       minHeight: 44,

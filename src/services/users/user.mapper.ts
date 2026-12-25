@@ -1,5 +1,6 @@
 import { readMeetingParts } from '@/functions/src/shared/meeting-parts';
 import { readMonthlyLimits } from '@/functions/src/shared/monthly-limits';
+import { readNotificationPreferences } from '@/functions/src/shared/notification-preferences';
 import { readParticipation } from '@/functions/src/shared/participation';
 import {
   AppUser,
@@ -296,11 +297,7 @@ export const normalizeUser = (uid: string, data: Record<string, unknown>): AppUs
         ? data.cleaningGroupName
         : null,
     // Campos de notificaciones
-    notificationsEnabled: data.notificationsEnabled !== false,
-    platformNotifications: data.platformNotifications !== false,
-    cleaningNotifications: data.cleaningNotifications !== false,
-    hospitalityNotifications: data.hospitalityNotifications !== false,
-    eventsNotifications: data.eventsNotifications !== false,
+    ...readNotificationPreferences(data),
     createdBy: normalizeActorLabel(data.createdBy),
     createdByName: normalizeActorLabel(data.createdByName),
     createdByEmail: normalizeActorLabel(data.createdByEmail),
