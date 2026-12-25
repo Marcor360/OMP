@@ -222,7 +222,7 @@ export function BillingScreen() {
   }
 
   return (
-    <ScreenContainer refreshing={loading} onRefresh={refresh}>
+    <ScreenContainer width="detail" refreshing={loading} onRefresh={refresh}>
       <PageHeader title={t('billing.title')} subtitle={t('billing.subtitle')} showBack style={styles.header} />
 
       <View {...summaryTarget} style={styles.summary}>

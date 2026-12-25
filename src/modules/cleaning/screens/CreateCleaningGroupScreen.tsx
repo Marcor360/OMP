@@ -23,6 +23,7 @@ import { useCleaningCache } from '@/src/modules/cleaning/context/CleaningCacheCo
 
 import { ErrorScreen } from '@/src/components/common/ErrorScreen';
 import { LoadingState } from '@/src/components/common/LoadingState';
+import { useContentColumn } from '@/src/components/layout/content-width';
 import { PageHeader } from '@/src/components/layout/PageHeader';
 import { formatFirestoreError } from '@/src/utils/errors/errors';
 
@@ -36,6 +37,7 @@ const DEFAULT_FORM: CleaningGroupFormValues = {
 /** Pantalla para crear un nuevo grupo de limpieza. */
 export function CreateCleaningGroupScreen() {
   const colors = useAppColors();
+  const column = useContentColumn('form');
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { canManage, congregationId, loading: permLoading } = useCleaningPermission();
@@ -211,11 +213,11 @@ export function CreateCleaningGroupScreen() {
         style={styles.keyboardContainer}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
-      <PageHeader title={t('cleaning.createTitle')} showBack />
+      <PageHeader width="form" title={t('cleaning.createTitle')} showBack />
 
       <ScrollView
         style={styles.scroll}
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[styles.scrollContent, column]}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
       >
@@ -269,7 +271,7 @@ export function CreateCleaningGroupScreen() {
       {/* Botón crear */}
       <View style={styles.footer}>
         <TouchableOpacity
-          style={[styles.submitBtn, submitting && styles.submitBtnDisabled]}
+          style={[styles.submitBtn, column, submitting && styles.submitBtnDisabled]}
           onPress={handleSubmit}
           disabled={submitting}
           accessibilityRole="button"

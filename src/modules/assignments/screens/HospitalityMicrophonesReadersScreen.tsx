@@ -8,6 +8,7 @@ import { useTourTarget } from '@/src/features/guided-tour/hooks/use-tour-target'
 import { EmptyState } from '@/src/components/common/EmptyState';
 import { ErrorScreen } from '@/src/components/common/ErrorScreen';
 import { LoadingState } from '@/src/components/common/LoadingState';
+import { useContentColumn } from '@/src/components/layout/content-width';
 import { PageHeader } from '@/src/components/layout/PageHeader';
 import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
 import { ThemedText } from '@/src/components/themed-text';
@@ -99,6 +100,7 @@ export function HospitalityMicrophonesReadersScreen() {
 
 function PublishedScheduleView({ scheduleId }: { scheduleId?: string }) {
   const colors = useAppColors();
+  const column = useContentColumn('detail');
   const listTarget = useTourTarget('readers.list');
   const styles = createStyles(colors);
   const { width } = useWindowDimensions();
@@ -140,9 +142,9 @@ function PublishedScheduleView({ scheduleId }: { scheduleId?: string }) {
   if (error) return <ErrorScreen title={t('hospitality.readersTitle')} message={error} onRetry={() => void load()} />;
 
   return (
-    <ScreenContainer scrollable={false} padded={false}>
+    <ScreenContainer width="detail" scrollable={false} padded={false}>
       <PageHeader title={t('hospitality.readersTitle')} subtitle={t('hospitality.readersSubtitle')} showBack />
-      <TourScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+      <TourScrollView contentContainerStyle={[styles.scrollContent, column]} showsVerticalScrollIndicator={false}>
         <View {...listTarget} style={styles.content}>
           {items.length === 0 ? (
             <EmptyState icon="calendar-clear-outline" title={t('hospitality.publishedEmpty')} />
@@ -204,7 +206,7 @@ function PublishedScheduleView({ scheduleId }: { scheduleId?: string }) {
 
 const createStyles = (colors: AppColorSet) => StyleSheet.create({
   scrollContent: { padding: 16, paddingBottom: 32 },
-  content: { width: '100%', maxWidth: 900, alignSelf: 'center', gap: 22 },
+  content: { gap: 22 },
   section: { gap: 10 },
   sectionHeader: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   sectionTitle: { color: colors.textPrimary, fontSize: 16, fontWeight: '900' },

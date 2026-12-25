@@ -92,7 +92,7 @@ export function TerritoriesManageScreen() {
   if (loading) return <LoadingState message={t('territoriesManagement.loading')} />;
   if (!appUser || !canManageAny) {
     return (
-      <ScreenContainer>
+      <ScreenContainer width="detail">
         <PageHeader title={t('territories.manageTitle')} showBack style={styles.header} />
         <ErrorState denied message={t('territoriesManagement.noPermission')} />
       </ScreenContainer>
@@ -101,7 +101,7 @@ export function TerritoriesManageScreen() {
   if (error) return <ErrorScreen title={t('territories.manageTitle')} message={error} />;
 
   return (
-    <ScreenContainer>
+    <ScreenContainer width="detail">
       <PageHeader title={t('territories.manageTitle')} showBack style={styles.header} />
 
       <View {...tabsTarget} style={styles.tabs}>

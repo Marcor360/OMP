@@ -10,6 +10,7 @@ import {
 import { ErrorScreen } from '@/src/components/common/ErrorScreen';
 import { ErrorState } from '@/src/components/common/ErrorState';
 import { LoadingState } from '@/src/components/common/LoadingState';
+import { useContentColumn } from '@/src/components/layout/content-width';
 import { PageHeader } from '@/src/components/layout/PageHeader';
 import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
 import { ThemedText } from '@/src/components/themed-text';
@@ -92,7 +93,7 @@ function EventEditor({ uid, congregationId, eventId, draftKey, admin }: {
 
   const close = () => router.canGoBack() ? router.back() : router.replace('/(protected)/dashboard');
   return (
-    <ScreenContainer padded={false} scrollable={false}>
+    <ScreenContainer width="detail" padded={false} scrollable={false}>
       <PageHeader title={t(eventId ? 'events.edit' : 'events.new')} showBack />
       {loaded ? <EventEditorForm key={attempt} {...loaded} uid={uid} congregationId={congregationId} eventId={eventId}
         admin={admin} draftKey={draftKey} close={close} discard={discard} />
@@ -106,6 +107,7 @@ function EventEditorForm({ draft, restored, people, conflict, uid, congregationI
   eventId: string | null; admin: boolean; draftKey: string; close: () => void; discard: () => void;
 }) {
   const { t } = useI18n();
+  const column = useContentColumn('detail');
   const router = useRouter();
   const [values, setValues] = useState(draft.values);
   const [saving, setSaving] = useState(false);
@@ -188,7 +190,7 @@ function EventEditorForm({ draft, restored, people, conflict, uid, congregationI
   };
 
   return (
-    <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+    <ScrollView contentContainerStyle={[styles.content, column]} keyboardShouldPersistTaps="handled">
       {pending ? <ThemedText accessibilityRole="alert">{t('events.pending')}</ThemedText>
         : conflict ? <ThemedText accessibilityRole="alert">{t('events.conflict')}</ThemedText>
           : restored ? <ThemedText>{t('events.restored')}</ThemedText> : null}
@@ -296,5 +298,5 @@ function EventAudienceEditor({ audience, congregationId, admin, onChange, openGr
 }
 
 const styles = StyleSheet.create({
-  content: { width: '100%', maxWidth: 900, alignSelf: 'center', padding: 16, gap: 16, paddingBottom: 32 },
+  content: { padding: 16, gap: 16, paddingBottom: 32 },
 });

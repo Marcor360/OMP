@@ -7,6 +7,7 @@ import { ErrorScreen } from '@/src/components/common/ErrorScreen';
 import { getPrivilegeLabels, getUserFunctionsLabel } from '@/src/utils/users/user-labels';
 import { LoadingState } from '@/src/components/common/LoadingState';
 import { StatusBadge, useStatusColors } from '@/src/components/common/StatusBadge';
+import { useContentColumn } from '@/src/components/layout/content-width';
 import { PageHeader } from '@/src/components/layout/PageHeader';
 import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
 import { ThemedText } from '@/src/components/themed-text';
@@ -43,6 +44,7 @@ export function UserDetailScreen() {
   const router = useRouter();
   const { appUser, congregationId, isAdmin, loadingProfile, profileError, uid: currentUid } = useUser();
   const colors = useAppColors();
+  const column = useContentColumn('detail');
   const { roleColor, userStatusColor } = useStatusColors();
   const styles = createStyles(colors);
   const { t } = useI18n();
@@ -282,7 +284,7 @@ export function UserDetailScreen() {
   };
 
   return (
-    <ScreenContainer scrollable={false}>
+    <ScreenContainer scrollable={false} padded={false} width="detail">
       <PageHeader
         title={t('users.detail.title')}
         showBack
@@ -301,7 +303,7 @@ export function UserDetailScreen() {
         }
       />
 
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={[styles.content, column]} showsVerticalScrollIndicator={false}>
         <View style={styles.avatarSection}>
           <View style={[styles.avatar, { backgroundColor: roleColor[user.role] + '22' }]}>
             <ThemedText style={[styles.initials, { color: roleColor[user.role] }]}>{initials}</ThemedText>
@@ -440,6 +442,7 @@ const createStyles = (colors: AppColorSet) =>
       textAlign: 'center',
     },
     email: {
+      textAlign: 'center',
       fontSize: 14,
       color: colors.textMuted,
     },
@@ -471,6 +474,7 @@ const createStyles = (colors: AppColorSet) =>
     },
     infoValue: {
       flex: 1,
+      minWidth: 0,
       fontSize: 14,
       color: colors.textPrimary,
       fontWeight: '500',

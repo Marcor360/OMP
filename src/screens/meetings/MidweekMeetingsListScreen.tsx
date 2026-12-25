@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  FlatList,
   StyleSheet,
   TouchableOpacity,
   View,
@@ -14,6 +13,7 @@ import { useI18n } from '@/src/i18n/index';
 import { EmptyState } from '@/src/components/common/EmptyState';
 import { ErrorScreen } from '@/src/components/common/ErrorScreen';
 import { LoadingState } from '@/src/components/common/LoadingState';
+import { CardGridList } from '@/src/components/layout/CardGridList';
 import { PageHeader } from '@/src/components/layout/PageHeader';
 import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
 import { ThemedText } from '@/src/components/themed-text';
@@ -181,13 +181,13 @@ export function MidweekMeetingsListScreen() {
 
   return (
     <ScreenContainer scrollable={false} padded={false}>
-      <FlatList
+      <CardGridList
+        minCardWidth={400}
+        rowStyle={styles.cardRow}
         data={filteredMeetings}
         keyExtractor={(meeting) => meeting.id}
         renderItem={({ item }) => (
-          <View style={styles.cardRow}>
-            <MidweekMeetingCard meeting={item} />
-          </View>
+          <MidweekMeetingCard meeting={item} />
         )}
         ItemSeparatorComponent={() => <View style={styles.separator} />}
         ListHeaderComponent={listHeader}
@@ -217,6 +217,7 @@ const createStyles = (colors: AppColorSet) =>
   StyleSheet.create({
     toolbar: {
       flexDirection: 'row',
+      flexWrap: 'wrap',
       justifyContent: 'space-between',
       alignItems: 'center',
       paddingHorizontal: 16,

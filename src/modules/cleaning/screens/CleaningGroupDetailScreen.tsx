@@ -30,6 +30,7 @@ import {
 
 import { LoadingState } from '@/src/components/common/LoadingState';
 import { ErrorScreen } from '@/src/components/common/ErrorScreen';
+import { useContentColumn } from '@/src/components/layout/content-width';
 import { PageHeader } from '@/src/components/layout/PageHeader';
 import { ActionErrorBanner } from '@/src/components/common/ActionErrorBanner';
 import { useToast } from '@/src/context/toast-context';
@@ -53,6 +54,7 @@ interface ActionErrorState {
 /** Pantalla de detalle y gestion de un grupo de limpieza. */
 export function CleaningGroupDetailScreen({ groupId }: CleaningGroupDetailScreenProps) {
   const colors = useAppColors();
+  const column = useContentColumn('detail');
   const router = useRouter();
   const { congregationId, canManage } = useCleaningPermission();
   const { refreshAll } = useCleaningCache();
@@ -404,7 +406,7 @@ export function CleaningGroupDetailScreen({ groupId }: CleaningGroupDetailScreen
       <FlatList
         data={members}
         keyExtractor={(member) => member.uid}
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[styles.scrollContent, column]}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
         onEndReached={hasMoreMembers ? loadMoreMembers : undefined}
@@ -425,6 +427,7 @@ export function CleaningGroupDetailScreen({ groupId }: CleaningGroupDetailScreen
         ListHeaderComponent={
           <>
             <PageHeader
+              width="detail"
               title={group.name}
               showBack
               actions={

@@ -1,6 +1,7 @@
 import { FlatList, StyleSheet, View } from 'react-native';
 
 import type { UserImportResult } from '@/functions/src/shared/user-import';
+import { useContentColumn } from '@/src/components/layout/content-width';
 import { ThemedText } from '@/src/components/themed-text';
 import { ImportButton } from '@/src/features/user-import/components/ImportButton';
 import { ImportItemCard } from '@/src/features/user-import/components/ImportItemCard';
@@ -19,6 +20,7 @@ interface ImportResultsProps {
 export function ImportResults({ results, pendingCount, error, onReviewPending, onFinish }: ImportResultsProps) {
   const { t } = useI18n();
   const styles = createStyles(useAppColors());
+  const column = useContentColumn('detail');
   const applied = results.filter(({ ok }) => ok);
   const failed = results.filter(({ ok }) => !ok);
 
@@ -34,7 +36,7 @@ export function ImportResults({ results, pendingCount, error, onReviewPending, o
         data={[...failed, ...applied]}
         keyExtractor={({ line }) => String(line)}
         renderItem={({ item }) => <ImportItemCard item={item} note={note(item)} noteIsError={!item.ok} />}
-        contentContainerStyle={styles.list}
+        contentContainerStyle={[styles.list, column]}
         ListHeaderComponent={
           <View style={styles.header} accessibilityLiveRegion="polite">
             {error ? <ThemedText style={styles.error}>{t('users.import.result.interrupted', { error })}</ThemedText> : null}

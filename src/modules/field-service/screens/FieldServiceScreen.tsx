@@ -32,6 +32,7 @@ import { LoadingState } from '@/src/components/common/LoadingState';
 import { ErrorScreen } from '@/src/components/common/ErrorScreen';
 import { EmptyState } from '@/src/components/common/EmptyState';
 import { EventButton } from '@/src/modules/events/components/EventPlanningFields';
+import { useContentColumn } from '@/src/components/layout/content-width';
 import { PageHeader } from '@/src/components/layout/PageHeader';
 import { useFieldService } from '@/src/modules/field-service/hooks/use-field-service';
 import { FieldServiceCalendar } from '@/src/modules/field-service/components/FieldServiceCalendar';
@@ -51,6 +52,7 @@ import type { SaveDayInput } from '@/src/modules/field-service/types/field-servi
 export function FieldServiceScreen() {
   const router = useRouter();
   const colors = useAppColors();
+  const column = useContentColumn('form');
   const monthTarget = useTourTarget('fieldService.month');
   const calendarTarget = useTourTarget('fieldService.calendar');
   const styles = useMemo(() => createStyles(colors), [colors]);
@@ -182,7 +184,7 @@ export function FieldServiceScreen() {
   if (!isPioneer(appUser)) {
     return (
       <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
-        <PageHeader title={t('fieldService.title')} showBack />
+        <PageHeader width="form" title={t('fieldService.title')} showBack />
         <EmptyState
           icon="time-outline"
           title={t('fieldService.pioneersOnlyTitle')}
@@ -209,15 +211,15 @@ export function FieldServiceScreen() {
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
       {/* ── Header ── */}
-      <PageHeader title={t('fieldService.title')} subtitle={t('fieldService.subtitle')} showBack />
+      <PageHeader width="form" title={t('fieldService.title')} subtitle={t('fieldService.subtitle')} showBack />
 
-      <View style={styles.deviceNotice}>
+      <View style={[styles.deviceNotice, column]}>
         <Ionicons name="information-circle-outline" size={14} color={colors.textMuted} />
         <Text style={styles.deviceNoticeText}>{t('fieldService.deviceOnlyNotice')}</Text>
       </View>
 
       <TourScrollView
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[styles.content, column]}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
@@ -448,19 +450,13 @@ const createStyles = (colors: ReturnType<typeof useAppColors>) =>
       padding: 16,
       gap: 16,
       paddingBottom: 40,
-      maxWidth: 720,
-      width: '100%',
-      alignSelf: 'center',
     },
     deviceNotice: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: 6,
-      maxWidth: 720,
-      width: '100%',
-      alignSelf: 'center',
       paddingHorizontal: 16,
-      paddingTop: 8,
+      paddingTop: 12,
     },
     deviceNoticeText: {
       fontSize: 11,

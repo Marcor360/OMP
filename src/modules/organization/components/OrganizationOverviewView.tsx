@@ -3,6 +3,7 @@ import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { EmptyState } from '@/src/components/common/EmptyState';
 import { SearchField } from '@/src/components/forms/SearchField';
+import { CONTENT_PADDING, getContentMaxWidth } from '@/src/components/layout/content-width';
 import { ThemedText } from '@/src/components/themed-text';
 import { useI18n } from '@/src/i18n/index';
 import { OrganizationAreaGrid } from '@/src/modules/organization/components/OrganizationAreaGrid';
@@ -15,8 +16,6 @@ import {
   getUserOrganizationRoles,
 } from '@/src/modules/organization/utils/organizationOverview';
 import { type AppColors as AppColorSet, useAppColors } from '@/src/styles';
-
-const SCREEN_PADDING = 16;
 
 type OrganizationOverviewViewProps = {
   overview: OrganizationOverview;
@@ -35,7 +34,8 @@ export function OrganizationOverviewView({ overview, currentUserId }: Organizati
   );
   const ownRoles = getUserOrganizationRoles(overview, currentUserId);
   // Se calcula con todas las áreas: al buscar, las tarjetas no cambian de tamaño.
-  const columns = getAreaColumns(width - SCREEN_PADDING * 2, overview.areas.length, fontScale);
+  const availableWidth = Math.min(width, getContentMaxWidth('list', width)) - CONTENT_PADDING * 2;
+  const columns = getAreaColumns(availableWidth, overview.areas.length, fontScale);
   const isSearching = search.trim().length > 0;
   const hasResults = visible.leaders.length + visible.areas.length + visible.vacantAreas.length > 0;
 

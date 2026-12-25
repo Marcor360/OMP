@@ -7,6 +7,7 @@ import { TourScrollView } from '@/src/features/guided-tour/components/TourScroll
 import { useTourTarget } from '@/src/features/guided-tour/hooks/use-tour-target';
 import { ErrorScreen } from '@/src/components/common/ErrorScreen';
 import { LoadingState } from '@/src/components/common/LoadingState';
+import { useContentColumn } from '@/src/components/layout/content-width';
 import { PageHeader } from '@/src/components/layout/PageHeader';
 import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
 import { ThemedText } from '@/src/components/themed-text';
@@ -34,6 +35,7 @@ export function ServiceGroupsScreen() {
 
 function ServiceGroupsManager({ congregationId }: { congregationId: string }) {
   const { t } = useI18n();
+  const column = useContentColumn('form');
   const createTarget = useTourTarget('serviceGroups.create');
   const [groups, setGroups] = useState<ServiceGroup[]>([]);
   const [editor, setEditor] = useState<GroupEditor>();
@@ -100,9 +102,9 @@ function ServiceGroupsManager({ congregationId }: { congregationId: string }) {
     : values[selection] ? [values[selection]] : [];
 
   return (
-    <ScreenContainer padded={false} scrollable={false}>
+    <ScreenContainer width="form" padded={false} scrollable={false}>
       <PageHeader title={t('events.serviceGroups')} showBack />
-      <TourScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <TourScrollView contentContainerStyle={[styles.content, column]} keyboardShouldPersistTaps="handled">
         {values ? <EventSection>
           <EventText label={t('events.groupName')} value={values.name} onChangeText={(name) => change({ name })} maxLength={100} />
           <EventField label={t('events.groupSuperintendent')}>
@@ -145,5 +147,5 @@ function ServiceGroupsManager({ congregationId }: { congregationId: string }) {
 }
 
 const styles = StyleSheet.create({
-  content: { width: '100%', maxWidth: 760, alignSelf: 'center', padding: 16, gap: 12, paddingBottom: 32 },
+  content: { padding: 16, gap: 12, paddingBottom: 32 },
 });

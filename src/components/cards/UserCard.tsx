@@ -71,6 +71,7 @@ export function UserCard({ user, onPress }: UserCardProps) {
 const createStyles = (colors: AppColorSet) =>
   StyleSheet.create({
     card: {
+      flexGrow: 1,
       flexDirection: 'row',
       alignItems: 'center',
       backgroundColor: colors.surface,
