@@ -1593,9 +1593,6 @@ export const es = {
     }
   },
   // Organization
-  organization: {
-    department: 'Departamento',
-  },
   'events.new': "Nuevo evento",
   'events.edit': "Editar evento",
   'events.title': "Eventos",
@@ -1799,6 +1796,13 @@ export const es = {
   'organizationChart.emptyAssignments': 'Aún no hay asignaciones. Asigna puestos de servicio a los usuarios y genera el organigrama.',
   'organizationChart.warning.missingCoordinator': 'Falta asignar un coordinador para construir el organigrama.',
   'organizationChart.warning.missingSecretary': 'Falta asignar un secretario para completar el organigrama.',
+  'organizationChart.search': 'Buscar persona o área',
+  'organizationChart.noResults': 'Sin resultados para “{{query}}”',
+  'organizationChart.noResultsHint': 'Prueba con otro nombre o con el nombre de un área.',
+  'organizationChart.yourRoles': 'Tus funciones',
+  'organizationChart.you': 'Tú',
+  'organizationChart.noManager': 'Sin encargado',
+  'organizationChart.vacantAreas': 'Áreas sin responsable',
   'departmentEditor.editTitle': 'Editar departamento',
   'departmentEditor.newTitle': 'Nuevo departamento',
   'departmentEditor.name': 'Nombre',
