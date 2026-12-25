@@ -7,6 +7,7 @@ import {
   getCurrentPublishedHospitalitySchedule,
   getPublishedHospitalityScheduleById,
   getHospitalitySchedules,
+  getPublishedHospitalityItemsForUser,
   publishHospitalitySchedule,
   saveHospitalityScheduleDraft,
   substituteHospitalityAssignment,
@@ -95,6 +96,18 @@ class FakeHospitalityScheduleRepository implements HospitalityScheduleRepository
 
   async listScheduledItemsForDateAndType(): Promise<HospitalityScheduleItem[]> {
     return [];
+  }
+
+  public items: HospitalityScheduleItem[] = [];
+
+  async listScheduledItemsForUser(
+    { scheduleId, userId }: { scheduleId: string; userId: string }
+  ): Promise<HospitalityScheduleItem[]> {
+    return this.items.filter((item) => item.scheduleId === scheduleId && item.userId === userId);
+  }
+
+  async getScheduleItem({ itemId }: { itemId: string }): Promise<HospitalityScheduleItem | null> {
+    return this.items.find((item) => item.id === itemId) ?? null;
   }
 
   async saveDraft(
@@ -380,5 +393,28 @@ it('resolves only the exact published deep-linked list in the requested congrega
     await expect(getPublishedHospitalityScheduleById('cong-1', 'draft')).resolves.toBeNull();
     await expect(getPublishedHospitalityScheduleById('cong-1', 'other')).resolves.toBeNull();
     await expect(getPublishedHospitalityScheduleById('cong-1', 'missing')).resolves.toBeNull();
+  } finally { __resetHospitalityScheduleRepositoryForTests(); }
+});
+
+it('returns only the posts of the person inside the range', async () => {
+  const item = (id: string, overrides: Partial<HospitalityScheduleItem>) =>
+    ({ id, scheduleId: 'sch-1', userId: 'u1', meetingDate: '2026-03-10', ...overrides }) as HospitalityScheduleItem;
+  const fake = new FakeHospitalityScheduleRepository();
+  fake.publishedSchedules = [
+    makeSchedule(),
+    makeSchedule({ id: 'later', startDate: '2026-07-01', endDate: '2026-12-31' }),
+  ];
+  fake.items = [
+    item('mine', {}),
+    item('other-person', { userId: 'u2' }),
+    item('other-month', { meetingDate: '2026-04-10' }),
+    item('other-list', { scheduleId: 'later' }),
+  ];
+  __setHospitalityScheduleRepositoryForTests(fake);
+  try {
+    const items = await getPublishedHospitalityItemsForUser({
+      congregationId: 'cong-1', userId: 'u1', startDate: '2026-03-01', endDate: '2026-03-31',
+    });
+    expect(items.map(({ id }) => id)).toEqual(['mine']);
   } finally { __resetHospitalityScheduleRepositoryForTests(); }
 });

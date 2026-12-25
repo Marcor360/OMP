@@ -78,7 +78,9 @@
       // CLEANING SCHEDULES
       // -----------------------------------------------------------------------
       match /cleaningSchedules/{scheduleId} {
-        allow get, list: if canAccessCongregationData(congregationId);
+        // La consulta de un miembro debe filtrar por status == 'published'.
+        allow get, list: if (resource.data.status == 'published' || isCleaningManagerData(currentUserData()))
+          && canAccessCongregationData(congregationId);
 
         allow create: if canManageCleaningSchedule(congregationId)
           && validPlanningScheduleData(request.resource.data, congregationId)
@@ -95,7 +97,11 @@
         allow delete: if false;
 
         match /items/{itemId} {
-          allow get, list: if canAccessCongregationData(congregationId);
+          allow get, list: if (
+              get(/databases/$(database)/documents/congregations/$(congregationId)/cleaningSchedules/$(scheduleId)).data.status == 'published'
+              || isCleaningManagerData(currentUserData())
+            )
+            && canAccessCongregationData(congregationId);
 
           allow create: if canManageCleaningSchedule(congregationId)
             && validCleaningScheduleItemData(request.resource.data, congregationId, scheduleId)
@@ -117,7 +123,9 @@
       // HOSPITALITY / MICROPHONES SCHEDULES
       // -----------------------------------------------------------------------
       match /hospitalitySchedules/{scheduleId} {
-        allow get, list: if canAccessCongregationData(congregationId);
+        // La consulta de un miembro debe filtrar por status == 'published'.
+        allow get, list: if (resource.data.status == 'published' || isHospitalityMicrophonesEditorData(currentUserData()))
+          && canAccessCongregationData(congregationId);
 
         // Todas las mutaciones pasan por callables con validacion transaccional.
         // Evita bypass de las invariantes entre listas y evita evaluaciones de
@@ -127,7 +135,11 @@
         allow delete: if false;
 
         match /items/{itemId} {
-          allow get, list: if canAccessCongregationData(congregationId);
+          allow get, list: if (
+              get(/databases/$(database)/documents/congregations/$(congregationId)/hospitalitySchedules/$(scheduleId)).data.status == 'published'
+              || isHospitalityMicrophonesEditorData(currentUserData())
+            )
+            && canAccessCongregationData(congregationId);
 
           allow create, update: if false;
 

@@ -411,6 +411,84 @@ service cloud.firestore {
         );
     }
 
+    function isOwnAssignment(assignment) {
+      return hasCurrentUserDoc()
+        && (
+          assignment.assignedToUid == currentUid()
+          || (
+            currentUserData().cleaningGroupId is string
+            && assignment.cleaningGroupId == currentUserData().cleaningGroupId
+          )
+        );
+    }
+
+    // Quien planifica lee las reuniones sin publicar. Espejo de
+    // canReadMeetingDrafts() en src/utils/permissions/permissions.ts.
+    // Solo decide el permiso: exige siempre canAccessCongregationData() al lado.
+    // Escrita sin los is*Manager() porque junto a ese acceso agotan las 1000
+    // expresiones de Rules.
+    function canReadMeetingDrafts() {
+      return meetingDraftReaderData(currentUserData());
+    }
+
+    // Mismo acceso que canAccessCongregationData(), pero sin exists() sobre la
+    // congregacion: con la lectura de la reunion y los tres documentos de
+    // /system se pasaba del maximo de 10 lecturas de documentos por peticion.
+    function canReadMeetingAssignments(congregationId, meetingId) {
+      return (
+          get(/databases/$(database)/documents/congregations/$(congregationId)/meetings/$(meetingId)).data.publicationStatus == 'published'
+          || canReadMeetingDrafts()
+        )
+        && sameCongregation(congregationId)
+        && !congregationDataAccessBlocked(get(congregationPath(congregationId)).data)
+        && !systemMaintenanceBlocked();
+    }
+
+    function meetingDraftReaderData(user) {
+      return user.role == 'admin'
+        || user.get('serviceAssignmentKeys', []).hasAny(meetingDraftReaderAssignments())
+        || (user.get('servicePosition', '') + ':' + user.get('serviceDepartment', '')) in meetingDraftReaderAssignments()
+        || user.get('servicePosition', '') in ['coordinador', 'secretario']
+        || permissionsAllowPlanning(user.get('permissions', {}))
+        || permissionsAllowPlanning(user.get('derivedPermissions', {}))
+        || user.get('protectedFromDeletion', false) == true
+        || user.get('isSystemUser', false) == true
+        || user.get('isPrimaryAdmin', false) == true
+        || user.get('isRootAdmin', false) == true
+        || user.get('systemProtected', false) == true;
+    }
+
+    function permissionsAllowPlanning(permissions) {
+      return canCreateAndEdit(permissions, 'reuniones')
+        || canCreateAndEdit(permissions, 'asignaciones')
+        || canCreateAndEdit(permissions, 'limpieza')
+        || permissions.get(['acomodadores_microfonos', 'edit'], false) == true
+        || permissions.get(['acomodadores_microfonos', 'manage'], false) == true;
+    }
+
+    function canCreateAndEdit(permissions, department) {
+      return permissions.get([department, 'manage'], false) == true
+        || (
+          permissions.get([department, 'create'], false) == true
+          && permissions.get([department, 'edit'], false) == true
+        );
+    }
+
+    function meetingDraftReaderAssignments() {
+      return [
+        'coordinador:',
+        'secretario:',
+        'encargado:reuniones',
+        'encargado:asignaciones',
+        'encargado:discursos',
+        'encargado:limpieza',
+        'encargado:acomodadores_microfonos',
+        'auxiliar:acomodadores_microfonos',
+        'encargado:hospitalidad',
+        'auxiliar:hospitalidad'
+      ];
+    }
+
     function unavailabilityManagerAssignments() {
       return [
         'encargado:acomodadores_microfonos',
@@ -2646,7 +2724,9 @@ service cloud.firestore {
       // MEETINGS
       // -----------------------------------------------------------------------
       match /meetings/{meetingId} {
-        allow get, list: if canAccessCongregationData(congregationId);
+        // La consulta de un miembro debe filtrar por publicationStatus == 'published'.
+        allow get, list: if (resource.data.publicationStatus == 'published' || canReadMeetingDrafts())
+          && canAccessCongregationData(congregationId);
 
         // Las mutaciones pasan por Cloud Functions para aplicar idempotencia,
         // ventana operativa, propiedad de campos y transiciones de estado.
@@ -2657,8 +2737,10 @@ service cloud.firestore {
         // ---------------------------------------------------------------------
         // ASSIGNMENTS
         // ---------------------------------------------------------------------
+        // Cada persona lee ademas las suyas aunque la reunion no este publicada:
+        // regla de grupo /{path=**}/assignments en 24-root-misc-collections.rules.
         match /assignments/{assignmentId} {
-          allow get, list: if canAccessCongregationData(congregationId);
+          allow get, list: if canReadMeetingAssignments(congregationId, meetingId);
 
           allow create, update: if false;
 
@@ -2829,7 +2911,9 @@ service cloud.firestore {
       // CLEANING SCHEDULES
       // -----------------------------------------------------------------------
       match /cleaningSchedules/{scheduleId} {
-        allow get, list: if canAccessCongregationData(congregationId);
+        // La consulta de un miembro debe filtrar por status == 'published'.
+        allow get, list: if (resource.data.status == 'published' || isCleaningManagerData(currentUserData()))
+          && canAccessCongregationData(congregationId);
 
         allow create: if canManageCleaningSchedule(congregationId)
           && validPlanningScheduleData(request.resource.data, congregationId)
@@ -2846,7 +2930,11 @@ service cloud.firestore {
         allow delete: if false;
 
         match /items/{itemId} {
-          allow get, list: if canAccessCongregationData(congregationId);
+          allow get, list: if (
+              get(/databases/$(database)/documents/congregations/$(congregationId)/cleaningSchedules/$(scheduleId)).data.status == 'published'
+              || isCleaningManagerData(currentUserData())
+            )
+            && canAccessCongregationData(congregationId);
 
           allow create: if canManageCleaningSchedule(congregationId)
             && validCleaningScheduleItemData(request.resource.data, congregationId, scheduleId)
@@ -2868,7 +2956,9 @@ service cloud.firestore {
       // HOSPITALITY / MICROPHONES SCHEDULES
       // -----------------------------------------------------------------------
       match /hospitalitySchedules/{scheduleId} {
-        allow get, list: if canAccessCongregationData(congregationId);
+        // La consulta de un miembro debe filtrar por status == 'published'.
+        allow get, list: if (resource.data.status == 'published' || isHospitalityMicrophonesEditorData(currentUserData()))
+          && canAccessCongregationData(congregationId);
 
         // Todas las mutaciones pasan por callables con validacion transaccional.
         // Evita bypass de las invariantes entre listas y evita evaluaciones de
@@ -2878,7 +2968,11 @@ service cloud.firestore {
         allow delete: if false;
 
         match /items/{itemId} {
-          allow get, list: if canAccessCongregationData(congregationId);
+          allow get, list: if (
+              get(/databases/$(database)/documents/congregations/$(congregationId)/hospitalitySchedules/$(scheduleId)).data.status == 'published'
+              || isHospitalityMicrophonesEditorData(currentUserData())
+            )
+            && canAccessCongregationData(congregationId);
 
           allow create, update: if false;
 
@@ -3021,6 +3115,18 @@ service cloud.firestore {
         // Bitacora de auditoria: solo Cloud Functions (Admin SDK) la escribe.
         allow create, update, delete: if false;
       }
+    }
+
+    // =========================================================================
+    // REGLAS: ASIGNACIONES PROPIAS (consulta de grupo)
+    // Cada persona recibe el aviso de su asignacion al crearse, asi que puede
+    // leerla aunque la reunion siga sin publicarse. La consulta debe filtrar por
+    // congregationId y por assignedToUid o cleaningGroupId.
+    // =========================================================================
+
+    match /{path=**}/assignments/{assignmentId} {
+      allow get, list: if isOwnAssignment(resource.data)
+        && canAccessCongregationData(resource.data.congregationId);
     }
 
     // =========================================================================

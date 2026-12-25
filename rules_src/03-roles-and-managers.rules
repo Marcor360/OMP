@@ -349,6 +349,84 @@
         );
     }
 
+    function isOwnAssignment(assignment) {
+      return hasCurrentUserDoc()
+        && (
+          assignment.assignedToUid == currentUid()
+          || (
+            currentUserData().cleaningGroupId is string
+            && assignment.cleaningGroupId == currentUserData().cleaningGroupId
+          )
+        );
+    }
+
+    // Quien planifica lee las reuniones sin publicar. Espejo de
+    // canReadMeetingDrafts() en src/utils/permissions/permissions.ts.
+    // Solo decide el permiso: exige siempre canAccessCongregationData() al lado.
+    // Escrita sin los is*Manager() porque junto a ese acceso agotan las 1000
+    // expresiones de Rules.
+    function canReadMeetingDrafts() {
+      return meetingDraftReaderData(currentUserData());
+    }
+
+    // Mismo acceso que canAccessCongregationData(), pero sin exists() sobre la
+    // congregacion: con la lectura de la reunion y los tres documentos de
+    // /system se pasaba del maximo de 10 lecturas de documentos por peticion.
+    function canReadMeetingAssignments(congregationId, meetingId) {
+      return (
+          get(/databases/$(database)/documents/congregations/$(congregationId)/meetings/$(meetingId)).data.publicationStatus == 'published'
+          || canReadMeetingDrafts()
+        )
+        && sameCongregation(congregationId)
+        && !congregationDataAccessBlocked(get(congregationPath(congregationId)).data)
+        && !systemMaintenanceBlocked();
+    }
+
+    function meetingDraftReaderData(user) {
+      return user.role == 'admin'
+        || user.get('serviceAssignmentKeys', []).hasAny(meetingDraftReaderAssignments())
+        || (user.get('servicePosition', '') + ':' + user.get('serviceDepartment', '')) in meetingDraftReaderAssignments()
+        || user.get('servicePosition', '') in ['coordinador', 'secretario']
+        || permissionsAllowPlanning(user.get('permissions', {}))
+        || permissionsAllowPlanning(user.get('derivedPermissions', {}))
+        || user.get('protectedFromDeletion', false) == true
+        || user.get('isSystemUser', false) == true
+        || user.get('isPrimaryAdmin', false) == true
+        || user.get('isRootAdmin', false) == true
+        || user.get('systemProtected', false) == true;
+    }
+
+    function permissionsAllowPlanning(permissions) {
+      return canCreateAndEdit(permissions, 'reuniones')
+        || canCreateAndEdit(permissions, 'asignaciones')
+        || canCreateAndEdit(permissions, 'limpieza')
+        || permissions.get(['acomodadores_microfonos', 'edit'], false) == true
+        || permissions.get(['acomodadores_microfonos', 'manage'], false) == true;
+    }
+
+    function canCreateAndEdit(permissions, department) {
+      return permissions.get([department, 'manage'], false) == true
+        || (
+          permissions.get([department, 'create'], false) == true
+          && permissions.get([department, 'edit'], false) == true
+        );
+    }
+
+    function meetingDraftReaderAssignments() {
+      return [
+        'coordinador:',
+        'secretario:',
+        'encargado:reuniones',
+        'encargado:asignaciones',
+        'encargado:discursos',
+        'encargado:limpieza',
+        'encargado:acomodadores_microfonos',
+        'auxiliar:acomodadores_microfonos',
+        'encargado:hospitalidad',
+        'auxiliar:hospitalidad'
+      ];
+    }
+
     function unavailabilityManagerAssignments() {
       return [
         'encargado:acomodadores_microfonos',

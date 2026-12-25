@@ -11,7 +11,7 @@ export interface MidweekMeetingRepository {
     congregationId: string,
     startDate: Date,
     endDate: Date,
-    options?: { forceServer?: boolean; maxItems?: number }
+    options?: { forceServer?: boolean; maxItems?: number; publishedOnly?: boolean }
   ): Promise<MidweekMeeting[]>;
   create(
     congregationId: string,

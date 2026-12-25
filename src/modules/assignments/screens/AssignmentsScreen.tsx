@@ -15,6 +15,7 @@ import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
 import { ThemedText } from '@/src/components/themed-text';
 import { useI18n } from '@/src/i18n/index';
 import { AssignmentCard } from '@/src/modules/assignments/components/AssignmentCard';
+import { AssignmentMonthPicker } from '@/src/modules/assignments/components/AssignmentMonthPicker';
 import { AssignmentSummaryCards } from '@/src/modules/assignments/components/AssignmentSummaryCards';
 import { AssignmentTabs } from '@/src/modules/assignments/components/AssignmentTabs';
 import { PendingAssignmentPanel } from '@/src/modules/assignments/components/PendingAssignmentPanel';
@@ -55,6 +56,8 @@ export function AssignmentsScreen() {
   const {
     activeTab,
     filters,
+    month,
+    setMonth,
     setCategory,
   } = useAssignmentFilters(congregationId ?? '');
 
@@ -105,10 +108,6 @@ export function AssignmentsScreen() {
 
   if (!congregationId) {
     return <ErrorScreen title={t('dashboard.assignments')} message={profileError ?? t('assignments.noActiveCongregationConsult')} />;
-  }
-
-  if (loading) {
-    return <LoadingState message={t('assignments.loadingAssignments')} />;
   }
 
   return (
@@ -212,6 +211,7 @@ export function AssignmentsScreen() {
                 </TouchableOpacity>
               </View>
             ) : null}
+            <AssignmentMonthPicker month={month} onChange={setMonth} />
             <AssignmentSummaryCards
               summary={summary}
               activeTab={activeTab}
@@ -220,17 +220,17 @@ export function AssignmentsScreen() {
 
             <AssignmentTabs activeTab={activeTab} onChange={setCategory} />
 
-            <View style={styles.counterRow}>
+            {loading ? null : <View style={styles.counterRow}>
               <View style={styles.counterPill}>
                 <View style={styles.counterDot} />
                 <ThemedText style={styles.counterText}>
                   {t(assignments.length === 1 ? 'assignments.resultCount' : 'assignments.resultCount_plural', { count: assignments.length, category: t(`assignments.categories.${activeTab}`).toLowerCase() })}
                 </ThemedText>
               </View>
-            </View>
+            </View>}
           </>
         }
-        ListEmptyComponent={error ? <ErrorState message={error} onRetry={() => void reload(true)} /> : partialError ? undefined :
+        ListEmptyComponent={loading ? <LoadingState message={t('assignments.loadingAssignments')} /> : error ? <ErrorState message={error} onRetry={() => void reload(true)} /> : partialError ? undefined :
           <View style={styles.emptyWrap}>
             <EmptyState
               icon="list-outline"

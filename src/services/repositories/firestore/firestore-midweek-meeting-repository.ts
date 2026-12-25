@@ -81,10 +81,34 @@ export const firestoreMidweekMeetingRepository: MidweekMeetingRepository = {
     congregationId: string,
     startDate: Date,
     endDate: Date,
-    options?: { forceServer?: boolean; maxItems?: number }
+    options?: { forceServer?: boolean; maxItems?: number; publishedOnly?: boolean }
   ): Promise<MidweekMeeting[]> => {
     const maxItems = options?.maxItems ?? 50;
     const cacheKey = `midweek/${congregationId}/range/${buildRangeKey(startDate, endDate)}/limit/${maxItems}`;
+
+    if (options?.publishedOnly) {
+      // Usa el mismo índice que el resto de lecturas de miembros y separa el tipo aquí.
+      return getQueryCacheFirst<MidweekMeeting[]>({
+        cacheKey: `${cacheKey}/published`,
+        query: query(
+          congregationMeetingsCollectionRef(congregationId),
+          where('publicationStatus', '==', 'published'),
+          where('meetingDate', '>=', Timestamp.fromDate(startDate)),
+          where('meetingDate', '<=', Timestamp.fromDate(endDate)),
+          orderBy('meetingDate', 'asc'),
+          limit(maxItems)
+        ),
+        forceServer: options.forceServer,
+        maxAgeMs: MIDWEEK_RANGE_CACHE_TTL_MS,
+        persist: false,
+        mapSnapshot: (snapshot) =>
+          sortMidweekMeetingsByStartDateDesc(
+            snapshot.docs
+              .filter((docSnap) => normalizeMidweekText(docSnap.data().meetingCategory) === 'midweek')
+              .map((docSnap) => toMidweekMeeting(congregationId, docSnap.id, docSnap.data()))
+          ),
+      });
+    }
 
     const q = query(
       congregationMeetingsCollectionRef(congregationId),

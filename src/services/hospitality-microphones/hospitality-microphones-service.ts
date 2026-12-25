@@ -119,6 +119,31 @@ export const getHospitalityAssignmentsForMeetingDate = async (params: {
   return results.flat();
 };
 
+/** Puestos de una persona en las listas publicadas que caen en el rango (YYYY-MM-DD). */
+export const getPublishedHospitalityItemsForUser = async (params: {
+  congregationId: string;
+  userId: string;
+  startDate: string;
+  endDate: string;
+}): Promise<HospitalityScheduleItem[]> => {
+  const { congregationId, userId, startDate, endDate } = params;
+  const schedules = await hospitalityScheduleRepository.listPublishedSchedules(congregationId);
+  const items = await Promise.all(
+    schedules
+      .filter((schedule) => schedule.startDate <= endDate && schedule.endDate >= startDate)
+      .map((schedule) => hospitalityScheduleRepository.listScheduledItemsForUser({
+        congregationId, scheduleId: schedule.id, userId,
+      }))
+  );
+  return items.flat().filter((item) => item.meetingDate >= startDate && item.meetingDate <= endDate);
+};
+
+export const getHospitalityScheduleItem = async (params: {
+  congregationId: string;
+  scheduleId: string;
+  itemId: string;
+}): Promise<HospitalityScheduleItem | null> => hospitalityScheduleRepository.getScheduleItem(params);
+
 export const saveHospitalityScheduleDraft = async (
   params: SaveHospitalityScheduleDraftParams
 ): Promise<SaveHospitalityScheduleDraftResult> => {

@@ -38,7 +38,6 @@ beforeEach(() => {
     exists: () => true,
     data: () => ({
       upcomingMeetings: [{ id: 'm1', startDate: date }],
-      pendingAssignments: [{ id: 'a1', dueDate: date }],
     }),
   } as unknown as Awaited<ReturnType<typeof getDocFromServer>>);
 });
@@ -51,7 +50,6 @@ it('keeps usable dates when the app is reopened before the summary expires', asy
 
   expect(getDocFromServer).toHaveBeenCalledTimes(1);
   expect(reopened?.upcomingMeetings[0].startDate.toDate()).toEqual(date.toDate());
-  expect(reopened?.pendingAssignments[0].dueDate.toDate()).toEqual(date.toDate());
 });
 
 it('reads the server again when a cached date is corrupt', async () => {

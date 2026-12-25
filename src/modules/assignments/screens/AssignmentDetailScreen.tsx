@@ -25,7 +25,8 @@ export function AssignmentDetailScreen() {
   }>();
   const router = useRouter();
   const colors = useAppColors();
-  const { appUser, congregationId, loadingProfile, profileError } = useUser();
+  const { appUser, congregationId, loadingProfile, profileError, uid } = useUser();
+  const cleaningGroupId = appUser?.cleaningGroupId;
   const { t } = useI18n();
   const canEditMeetingAssignment = canManageAssignments(appUser);
 
@@ -41,7 +42,7 @@ export function AssignmentDetailScreen() {
 
     let cancelled = false;
 
-    void getAssignmentById({ congregationId, assignmentId: id, meetingId, source })
+    void getAssignmentById({ congregationId, assignmentId: id, meetingId, source, uid, cleaningGroupId })
       .then((result) => {
         if (!cancelled) setAssignmentState({
           requestKey,
@@ -60,7 +61,7 @@ export function AssignmentDetailScreen() {
     return () => {
       cancelled = true;
     };
-  }, [congregationId, id, loadingProfile, meetingId, requestKey, source, t]);
+  }, [cleaningGroupId, congregationId, id, loadingProfile, meetingId, requestKey, source, t, uid]);
 
   const hasCurrentAssignment = assignmentState.requestKey === requestKey;
   const loading = loadingProfile || Boolean(requestKey && !hasCurrentAssignment);
