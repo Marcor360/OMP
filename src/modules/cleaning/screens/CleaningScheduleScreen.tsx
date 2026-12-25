@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  FlatList,
   ScrollView,
   StyleSheet,
   TextInput,
@@ -14,6 +13,7 @@ import { EmptyState } from '@/src/components/common/EmptyState';
 import { ErrorScreen } from '@/src/components/common/ErrorScreen';
 import { DatePickerModal } from '@/src/components/forms/DatePickerModal';
 import { LoadingState } from '@/src/components/common/LoadingState';
+import { CardGridList } from '@/src/components/layout/CardGridList';
 import { PageHeader } from '@/src/components/layout/PageHeader';
 import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
 import { ThemedText } from '@/src/components/themed-text';
@@ -402,7 +402,8 @@ export function CleaningScheduleScreen() {
         }
       />
 
-      <FlatList
+      <CardGridList
+        minCardWidth={400}
         data={rows}
         keyExtractor={(item) => item.meetingId}
         contentContainerStyle={styles.content}
@@ -781,6 +782,7 @@ const createStyles = (colors: AppColorSet) =>
       height: 12,
     },
     meetingCard: {
+      flexGrow: 1,
       borderWidth: 1,
       borderColor: colors.border,
       backgroundColor: colors.surface,

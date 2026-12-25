@@ -18,6 +18,7 @@ import { ErrorScreen } from '@/src/components/common/ErrorScreen';
 import { DatePickerModal } from '@/src/components/forms/DatePickerModal';
 import { UserSelectField } from '@/src/components/forms/UserSelectField';
 import { LoadingState } from '@/src/components/common/LoadingState';
+import { useContentColumn } from '@/src/components/layout/content-width';
 import { PageHeader } from '@/src/components/layout/PageHeader';
 import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
 import { ThemedText } from '@/src/components/themed-text';
@@ -75,6 +76,7 @@ const initialDate = (): string => {
 
 export function OutgoingTalksScreen() {
   const colors = useAppColors();
+  const column = useContentColumn('detail');
   const formTarget = useTourTarget('outgoingTalks.form');
   const styles = createStyles(colors);
   const { appUser, congregationId, loadingProfile, profileError } = useUser();
@@ -341,7 +343,7 @@ export function OutgoingTalksScreen() {
 
   if (!canManage) {
     return (
-      <ScreenContainer scrollable={false} padded={false}>
+      <ScreenContainer scrollable={false} padded={false} width="detail">
         <PageHeader title={t('assignments.outgoingTalksTitle')} showBack />
         <View style={styles.form}>
           <View style={styles.notice}>
@@ -393,13 +395,13 @@ export function OutgoingTalksScreen() {
   );
 
   return (
-    <ScreenContainer scrollable={false} padded={false}>
+    <ScreenContainer scrollable={false} padded={false} width="detail">
       <PageHeader title={t('assignments.outgoingTalksTitle')} subtitle={t('assignments.assignmentsSubtitle')} showBack />
       <FlatList
         data={talks}
         keyExtractor={(talk) => talk.id}
         renderItem={renderTalk}
-        contentContainerStyle={styles.listContent}
+        contentContainerStyle={[styles.listContent, column]}
         keyboardShouldPersistTaps="handled"
         ListHeaderComponent={
           <View style={styles.listHeader}>

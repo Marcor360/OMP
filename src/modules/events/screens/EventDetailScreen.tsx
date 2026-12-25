@@ -7,6 +7,7 @@ import { buildEventShifts, EVENT_TIME_ZONE } from '@/functions/src/shared/event-
 import { ErrorScreen } from '@/src/components/common/ErrorScreen';
 import { LoadingState } from '@/src/components/common/LoadingState';
 import { EventCard } from '@/src/components/cards/EventCard';
+import { useContentColumn } from '@/src/components/layout/content-width';
 import { PageHeader } from '@/src/components/layout/PageHeader';
 import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
 import { ThemedText } from '@/src/components/themed-text';
@@ -24,6 +25,7 @@ export function EventDetailScreen() {
   const { uid, appUser, congregationId, loadingProfile, profileError } = useUser();
   const { formatDate, t } = useI18n();
   const colors = useAppColors();
+  const column = useContentColumn('form');
   const styles = createStyles(colors);
   const canManage = appUser?.isActive && canManageEvents(appUser);
 
@@ -83,7 +85,7 @@ export function EventDetailScreen() {
     : `${formatEventDate(event.startDate.toDate())} - ${formatEventDate(event.endDate.toDate())}`;
 
   return (
-    <ScreenContainer scrollable={false} padded={false}>
+    <ScreenContainer scrollable={false} padded={false} width="form">
       <PageHeader
         title={t('eventDetail.title')}
         showBack
@@ -99,7 +101,7 @@ export function EventDetailScreen() {
         }
       />
 
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={[styles.content, column]} showsVerticalScrollIndicator={false}>
         <EventCard event={event} />
 
         <View style={styles.detailCard}>

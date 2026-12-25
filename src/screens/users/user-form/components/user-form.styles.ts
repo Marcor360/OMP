@@ -38,6 +38,7 @@ export const createUserFormStyles = (colors: AppColorSet) =>
     },
     passwordInput: {
       flex: 1,
+      minWidth: 0,
       paddingVertical: 12,
       fontSize: 15,
       color: colors.textPrimary,
@@ -66,6 +67,7 @@ export const createUserFormStyles = (colors: AppColorSet) =>
     },
     copyInput: {
       flex: 1,
+      minWidth: 0,
       paddingVertical: 12,
       fontSize: 15,
       color: colors.textMuted,
@@ -86,6 +88,7 @@ export const createUserFormStyles = (colors: AppColorSet) =>
     },
     roleRow: {
       flexDirection: 'row',
+      flexWrap: 'wrap',
       gap: 8,
     },
     departmentRow: {
@@ -173,7 +176,8 @@ export const createUserFormStyles = (colors: AppColorSet) =>
       fontWeight: '800',
     },
     roleChip: {
-      flex: 1,
+      flexGrow: 1,
+      flexBasis: 100,
       paddingVertical: 10,
       borderRadius: 8,
       borderWidth: 1,

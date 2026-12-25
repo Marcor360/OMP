@@ -8,6 +8,7 @@ import { AuthTextField } from '@/src/components/auth/AuthTextField';
 import { EmptyState } from '@/src/components/common/EmptyState';
 import { ErrorState } from '@/src/components/common/ErrorState';
 import { LoadingState } from '@/src/components/common/LoadingState';
+import { useContentColumn } from '@/src/components/layout/content-width';
 import { PageHeader } from '@/src/components/layout/PageHeader';
 import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
 import { ThemedText } from '@/src/components/themed-text';
@@ -48,6 +49,7 @@ const loadAccessState = async (): Promise<AccessState> => {
 /** Solo web: activa la huella en este equipo y administra los demás. */
 export function FingerprintAccessScreen() {
   const colors = useAppColors();
+  const column = useContentColumn('form');
   const styles = createStyles(colors);
   const { t, formatDate } = useI18n();
   const { showToast } = useToast();
@@ -177,12 +179,12 @@ export function FingerprintAccessScreen() {
   };
 
   return (
-    <ScreenContainer scrollable={false} padded={false}>
+    <ScreenContainer width="form" scrollable={false} padded={false}>
       <PageHeader title={t('settings.screen.fingerprint')} showBack />
       {loadError ? <ErrorState message={loadError} onRetry={() => void refresh()} /> : null}
       {!access && !loadError ? <LoadingState message={t('common.loading')} /> : null}
       {access && !loadError ? (
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={[styles.content, column]} keyboardShouldPersistTaps="handled">
           {access.supported && access.reachable ? (
             <ThemedText style={styles.description}>{t('settings.fingerprint.description')}</ThemedText>
           ) : null}
@@ -227,9 +229,6 @@ const createStyles = (colors: AppColors) =>
   StyleSheet.create({
     content: {
       flexGrow: 1,
-      width: '100%',
-      maxWidth: 560,
-      alignSelf: 'center',
       gap: 24,
       padding: 16,
     },

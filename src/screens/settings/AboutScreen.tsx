@@ -3,6 +3,7 @@ import { View, StyleSheet, ScrollView } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
 import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
+import { useContentColumn } from '@/src/components/layout/content-width';
 import { PageHeader } from '@/src/components/layout/PageHeader';
 import { ThemedText } from '@/src/components/themed-text';
 import { useI18n } from '@/src/i18n/index';
@@ -13,6 +14,7 @@ import Constants from 'expo-constants';
 export function AboutScreen() {
   const { t } = useI18n();
   const colors = useAppColors();
+  const column = useContentColumn('form');
   const styles = createStyles(colors);
 
   // Application.native* solo existe en iOS/Android; en web se usa el config de Expo
@@ -25,9 +27,9 @@ export function AboutScreen() {
     '3';
 
   return (
-    <ScreenContainer scrollable={false} padded={false}>
+    <ScreenContainer scrollable={false} padded={false} width="form">
       <PageHeader title={t('settings.screen.about')} showBack />
-      <ScrollView contentContainerStyle={styles.scrollContent}>
+      <ScrollView contentContainerStyle={[styles.scrollContent, column]}>
         {/* Ícono de la aplicación */}
         <View style={styles.iconContainer}>
           <View

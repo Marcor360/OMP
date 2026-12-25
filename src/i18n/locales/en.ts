@@ -1597,9 +1597,6 @@ export const en = {
     }
   },
   // Organization
-  organization: {
-    department: 'Department',
-  },
   'events.new': "New event",
   'events.edit': "Edit event",
   'events.title': "Events",
@@ -1803,6 +1800,13 @@ export const en = {
   'organizationChart.emptyAssignments': 'There are no assignments yet. Give users service positions and generate the chart.',
   'organizationChart.warning.missingCoordinator': 'Assign a coordinator to build the organization chart.',
   'organizationChart.warning.missingSecretary': 'Assign a secretary to complete the organization chart.',
+  'organizationChart.search': 'Search for a person or area',
+  'organizationChart.noResults': 'No results for “{{query}}”',
+  'organizationChart.noResultsHint': 'Try another name or the name of an area.',
+  'organizationChart.yourRoles': 'Your roles',
+  'organizationChart.you': 'You',
+  'organizationChart.noManager': 'No one in charge',
+  'organizationChart.vacantAreas': 'Areas with no one assigned',
   'departmentEditor.editTitle': 'Edit department',
   'departmentEditor.newTitle': 'New department',
   'departmentEditor.name': 'Name',

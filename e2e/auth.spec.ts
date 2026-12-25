@@ -277,8 +277,8 @@ test('authorizes meeting parts in a profile and proposes people for the empty on
   const meetingPath = `congregations/${congregationId}/meetings/parts`;
   const { uid: marked, email: markedEmail } = await seedActor(environment, 'user');
   const date = new Date();
-  // Entre semana solo existe de lunes a viernes: en otro día el editor usaría una fecha distinta a la de la ausencia.
-  do date.setDate(date.getDate() + 1); while (date.getDay() === 0 || date.getDay() === 6);
+  // Entre semana solo hay reuniones de lunes a viernes: en sábado el editor tomaría otro día.
+  do date.setDate(date.getDate() + 1); while ([0, 6].includes(date.getDay()));
   date.setHours(12, 0, 0, 0);
   const part = (key: string, title: string) => ({
     assignmentKey: key, sectionKey: 'livingAsChristians', title, assignmentScope: 'internal', assignees: [],

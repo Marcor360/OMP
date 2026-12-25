@@ -12,10 +12,8 @@ import { ThemedText } from '@/src/components/themed-text';
 import { useToast } from '@/src/context/toast-context';
 import { useUser } from '@/src/context/user-context';
 import { DepartmentEditorModal } from '@/src/modules/organization/components/DepartmentEditorModal';
-import { OrganizationTreeDesktop } from '@/src/modules/organization/components/OrganizationTreeDesktop';
-import { OrganizationTreeMobile } from '@/src/modules/organization/components/OrganizationTreeMobile';
+import { OrganizationOverviewView } from '@/src/modules/organization/components/OrganizationOverviewView';
 import { useOrganizationChart } from '@/src/modules/organization/hooks/useOrganizationChart';
-import { useResponsiveOrganizationLayout } from '@/src/modules/organization/hooks/useResponsiveOrganizationLayout';
 import {
   createDepartment,
   regenerateOrgChart,
@@ -32,8 +30,6 @@ import { formatFirestoreError, isPermissionDeniedError } from '@/src/utils/error
 import { showAlert } from '@/src/utils/ui/alerts';
 import { getErrorText } from '@/src/utils/errors/error-text';
 
-const noop = (): void => undefined;
-
 export function OrganizationChart() {
   const colors = useAppColors();
   const chartTarget = useTourTarget('organization.chart');
@@ -42,7 +38,6 @@ export function OrganizationChart() {
   const { t } = useI18n();
   const { showToast } = useToast();
   const { appUser, congregationId, loadingProfile } = useUser();
-  const layout = useResponsiveOrganizationLayout();
   const canView = canViewOrganizationChart(appUser);
   const canManage = canManageOrganizationChart(appUser);
   const orgChart = useOrganizationChart(canView ? congregationId : null);
@@ -143,10 +138,11 @@ export function OrganizationChart() {
   const hasAssignments = orgChart.assignments.some((assignment) => assignment.isActive);
 
   return (
-    <ScreenContainer scrollable={layout.isMobile} padded={false}>
+    <ScreenContainer padded={false}>
       <PageHeader
         title={t('organizationChart.title')}
         showBack
+        stackActionsBelow={600}
         actions={
           canManage ? (
             <View {...actionsTarget} style={styles.headerActions}>
@@ -180,7 +176,7 @@ export function OrganizationChart() {
       />
 
       <View {...chartTarget} style={styles.content}>
-        {orgChart.tree.warnings.map((warning) => (
+        {orgChart.overview.warnings.map((warning) => (
           <View key={warning} style={styles.warningBanner}>
             <Ionicons name="warning-outline" size={16} color={colors.warning} />
             <ThemedText style={styles.warningText}>{t(`organizationChart.warning.${warning}`)}</ThemedText>
@@ -231,15 +227,8 @@ export function OrganizationChart() {
               </TouchableOpacity>
             ) : null}
           </View>
-        ) : layout.isMobile ? (
-          <OrganizationTreeMobile roots={orgChart.tree.roots} canEdit={false} onEdit={noop} />
         ) : (
-          <OrganizationTreeDesktop
-            roots={orgChart.tree.roots}
-            canEdit={false}
-            compact={layout.mode === 'tablet'}
-            onEdit={noop}
-          />
+          <OrganizationOverviewView overview={orgChart.overview} currentUserId={appUser?.uid} />
         )}
       </View>
 
@@ -260,8 +249,8 @@ const createStyles = (colors: AppColorSet) =>
     content: { flex: 1, padding: 16, gap: 12 },
     headerActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     headerButton: {
-      width: 40,
-      height: 40,
+      width: 44,
+      height: 44,
       borderRadius: 12,
       borderWidth: 1,
       borderColor: colors.border,
@@ -270,7 +259,7 @@ const createStyles = (colors: AppColorSet) =>
       justifyContent: 'center',
     },
     primaryHeaderButton: {
-      minHeight: 40,
+      minHeight: 44,
       borderRadius: 12,
       backgroundColor: colors.primary,
       flexDirection: 'row',

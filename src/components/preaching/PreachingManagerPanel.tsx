@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react';
 import { ActivityIndicator, SectionList, StyleSheet, TouchableOpacity, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
+import { useContentColumn } from '@/src/components/layout/content-width';
 import { capitalizeFirst } from '@/src/utils/capitalize-first';
 import { useTourTarget } from '@/src/features/guided-tour/hooks/use-tour-target';
 import { EmptyState } from '@/src/components/common/EmptyState';
@@ -32,6 +33,7 @@ type ReportSection = { key: string; title: string; data: ReportItem[]; empty: Re
 
 export function PreachingManagerPanel({ congregationId, enabled }: PreachingManagerPanelProps) {
   const colors = useAppColors();
+  const column = useContentColumn('detail');
   const monthTarget = useTourTarget('preachingManager.month');
   const styles = createStyles(colors);
   const { t, formatDate } = useI18n();
@@ -164,7 +166,7 @@ export function PreachingManagerPanel({ congregationId, enabled }: PreachingMana
       renderSectionHeader={({ section }) => <SectionTitle title={section.title} count={section.data.length} />}
       renderSectionFooter={({ section }) => (section.data.length === 0 ? section.empty : null)}
       stickySectionHeadersEnabled={false}
-      contentContainerStyle={styles.content}
+      contentContainerStyle={[styles.content, column]}
       showsVerticalScrollIndicator={false}
       ListHeaderComponent={
         <View style={styles.header}>
