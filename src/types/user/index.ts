@@ -1,5 +1,6 @@
 import type { MeetingPart } from '@/functions/src/shared/meeting-parts';
 import type { MonthlyLimits } from '@/functions/src/shared/monthly-limits';
+import type { NotificationPreferences } from '@/functions/src/shared/notification-preferences';
 import type { Participation } from '@/functions/src/shared/participation';
 import { Timestamp } from 'firebase/firestore';
 
@@ -107,7 +108,7 @@ export interface UserServiceAssignment {
   label: string;
 }
 
-export interface AppUser {
+export interface AppUser extends Partial<NotificationPreferences> {
   uid: string;
   email: string;
   displayName: string;
@@ -135,12 +136,6 @@ export interface AppUser {
   cleaningEligible?: boolean;
   cleaningGroupId?: string | null;
   cleaningGroupName?: string | null;
-  // Campos de notificaciones
-  notificationsEnabled?: boolean;
-  platformNotifications?: boolean;
-  cleaningNotifications?: boolean;
-  hospitalityNotifications?: boolean;
-  eventsNotifications?: boolean;
   createdBy?: string;
   createdByName?: string;
   createdByEmail?: string;
@@ -186,7 +181,7 @@ export interface CreateUserDTO {
   secondLastName?: string;
 }
 
-export interface UpdateUserDTO {
+export interface UpdateUserDTO extends Partial<NotificationPreferences> {
   displayName?: string;
   role?: UserRole;
   status?: UserStatus;
@@ -210,12 +205,6 @@ export interface UpdateUserDTO {
   cleaningEligible?: boolean;
   cleaningGroupId?: string | null;
   cleaningGroupName?: string | null;
-  // Campos de notificaciones
-  notificationsEnabled?: boolean;
-  platformNotifications?: boolean;
-  cleaningNotifications?: boolean;
-  hospitalityNotifications?: boolean;
-  eventsNotifications?: boolean;
 }
 
 export const isPioneer = (user: Pick<AppUser, 'privileges'> | null | undefined): boolean =>

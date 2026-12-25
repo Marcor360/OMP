@@ -15,6 +15,7 @@ import {
 } from './shared/event-planning.js';
 import { adminDb } from './config/firebaseAdmin.js';
 import { deleteNotificationPage } from './maintenance/delete-notification-page.js';
+import { wantsNotification } from './shared/notification-preferences.js';
 import { buildNotificationUrl } from './modules/notifications/notification-routes.js';
 import { canManageEvents } from './shared/events-access.js';
 import type { EventsAvisosAction } from './shared/events-access.js';
@@ -637,7 +638,7 @@ const getEventNotificationTargets = async (
   return profiles
     .filter((docSnap) => {
       const data = docSnap.data();
-      return data?.congregationId === congregationId && data.isActive === true && data.notificationsEnabled !== false && data.eventsNotifications !== false;
+      return data?.congregationId === congregationId && data.isActive === true && wantsNotification(data, 'events');
     })
     .map((docSnap) => docSnap.id);
 };

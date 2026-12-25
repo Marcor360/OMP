@@ -8,6 +8,7 @@ import { FieldValue, Timestamp, type DocumentReference, type Transaction } from 
 import { HttpsError, onCall, type CallableRequest } from 'firebase-functions/v2/https';
 
 import { adminDb } from './config/firebaseAdmin.js';
+import { readNotificationPreferences, wantsNotification } from './shared/notification-preferences.js';
 import { createInternalNotification } from './modules/notifications/notification.firestore.js';
 import { assertAdministrativeBillingAccess } from './users/authorization.js';
 
@@ -229,6 +230,7 @@ const resolveSpeaker = async (speakerUserId: string, congregationId: string) => 
   return {
     uid: snap.id,
     displayName: normalizeText(data.displayName) ?? normalizeText(data.email) ?? snap.id,
+    preferences: readNotificationPreferences(data),
   };
 };
 
@@ -361,7 +363,7 @@ const writeOutgoingTalk = async (params: {
     transaction.set(ref, payload, { merge: true });
   });
 
-  if (params.isCreate) {
+  if (params.isCreate && wantsNotification(speaker.preferences, 'outgoingTalks')) {
     await createInternalNotification({
       notificationId: `outgoingTalk-${ref.id}-${speaker.uid}`,
       userId: speaker.uid,

@@ -8,6 +8,7 @@ import {
 } from '../../shared/billing-access.js';
 import { listActiveUserDocsForCongregation } from './billing-state.js';
 import { parsePermissions } from '../../users/parsers.js';
+import { wantsNotification, type NotificationPreferences } from '../../shared/notification-preferences.js';
 import { hasPermission } from '../../shared/permissions.js';
 import type { UserPermissions } from '../../users/types.js';
 
@@ -26,7 +27,7 @@ export type RequesterProfile = {
   }[];
   permissions?: UserPermissions;
   derivedPermissions?: UserPermissions;
-};
+} & Partial<NotificationPreferences>;
 
 const normalizeRole = (value: unknown): string | undefined => {
   if (value === 'admin' || value === 'supervisor' || value === 'user') return value;
@@ -97,7 +98,7 @@ export const getBillingReminderTargets = async (congregationId: string): Promise
     new Set(
       docs
         .map((doc) => ({ uid: doc.id, data: doc.data() as RequesterProfile }))
-        .filter(({ data }) => canViewBilling(data, billingDeps(data)))
+        .filter(({ data }) => canViewBilling(data, billingDeps(data)) && wantsNotification(data, 'billing'))
         .map(({ uid }) => uid)
     )
   );
