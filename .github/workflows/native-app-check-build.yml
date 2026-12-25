@@ -33,7 +33,10 @@ jobs:
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
-          java-version: '17'
+          # Gradle corre con el último de la lista; React Native compila con el 17.
+          java-version: |
+            17
+            21
       - run: npm ci
       - name: Write synthetic Firebase file
         run: |

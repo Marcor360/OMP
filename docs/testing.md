@@ -54,8 +54,8 @@ No inicia sesión: la huella, los avisos push, App Check y el recorrido con dato
 
 ## Validación con Node 24
 
-Usa Node 24.12 o posterior de la línea 24 para OMP y Cloud Functions. Java 21
-es necesario para Firestore. Instala los lockfiles con `npm ci`,
+Usa Node 24.12 o posterior de la línea 24 para OMP y Cloud Functions. Java 25
+es necesario para los emuladores desde firebase-tools 16. Instala los lockfiles con `npm ci`,
 `npm ci --prefix functions` y `npm ci --prefix functions-auth-gen1`. Desde la raíz ejecuta:
 
 ```bash
