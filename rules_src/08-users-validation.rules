@@ -62,6 +62,9 @@
         'cleaningNotifications',
         'hospitalityNotifications',
         'eventsNotifications',
+        'outgoingTalksNotifications',
+        'territoriesNotifications',
+        'billingNotifications',
         // Campos de modulo de limpieza
         'cleaningEligible',
         'cleaningGroupId',
@@ -302,6 +305,7 @@
 
     function validSelfUserUpdate(userId) {
       return isSameUser(userId)
+        && resource.data.isActive == true
         && validUserData(request.resource.data, userId)
         && request.resource.data.email == resource.data.email
         && request.resource.data.role == resource.data.role
@@ -312,23 +316,47 @@
           'firstName',
           'lastName',
           'displayName',
-          'phone',
           'photoURL',
           'updatedAt'
         ]);
+    }
+
+    // Telefono de contacto propio (no es un factor de acceso). Camino pequeno por el
+    // mismo limite de expresiones que las preferencias. El formato es el de
+    // src/utils/users/phone.ts; sin `phone` la persona lo quito.
+    function validSelfPhoneUpdate(userId) {
+      return isSameUser(userId)
+        && isActive()
+        && canAccessCongregationData(resource.data.congregationId)
+        && sameKeysOnUpdate(['phone', 'updatedAt', 'updatedBy', 'updatedByName', 'updatedByEmail'])
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.updatedBy == userId
+        && !request.resource.data.keys().hasAny(['updatedByName', 'updatedByEmail'])
+        && (
+          !('phone' in request.resource.data)
+          || (
+            request.resource.data.phone is string
+            && request.resource.data.phone.size() <= 25
+            && request.resource.data.phone.matches('[+]?([ ()-]*[0-9]){7,15}[ ()-]*')
+          )
+        );
     }
 
     // Camino deliberadamente pequeno para no superar el limite de 1,000
     // expresiones al guardar preferencias desde el propio perfil.
     function validSelfNotificationPreferencesUpdate(userId) {
       return isSameUser(userId)
+        && resource.data.isActive == true
         && sameKeysOnUpdate([
           'updatedAt',
           'notificationsEnabled',
           'platformNotifications',
           'cleaningNotifications',
           'hospitalityNotifications',
-          'eventsNotifications'
+          'eventsNotifications',
+          'outgoingTalksNotifications',
+          'territoriesNotifications',
+          'billingNotifications'
         ])
         && (!('notificationsEnabled' in request.resource.data)
             || request.resource.data.notificationsEnabled is bool)
@@ -339,7 +367,13 @@
         && (!('hospitalityNotifications' in request.resource.data)
             || request.resource.data.hospitalityNotifications is bool)
         && (!('eventsNotifications' in request.resource.data)
-            || request.resource.data.eventsNotifications is bool);
+            || request.resource.data.eventsNotifications is bool)
+        && (!('outgoingTalksNotifications' in request.resource.data)
+            || request.resource.data.outgoingTalksNotifications is bool)
+        && (!('territoriesNotifications' in request.resource.data)
+            || request.resource.data.territoriesNotifications is bool)
+        && (!('billingNotifications' in request.resource.data)
+            || request.resource.data.billingNotifications is bool);
     }
 
     function validExpoPushTokenDoc(userId) {

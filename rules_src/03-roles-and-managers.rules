@@ -349,6 +349,17 @@
         );
     }
 
+    function isOwnAssignment(assignment) {
+      return hasCurrentUserDoc()
+        && (
+          assignment.assignedToUid == currentUid()
+          || (
+            currentUserData().cleaningGroupId is string
+            && assignment.cleaningGroupId == currentUserData().cleaningGroupId
+          )
+        );
+    }
+
     function unavailabilityManagerAssignments() {
       return [
         'encargado:acomodadores_microfonos',

@@ -411,6 +411,17 @@ service cloud.firestore {
         );
     }
 
+    function isOwnAssignment(assignment) {
+      return hasCurrentUserDoc()
+        && (
+          assignment.assignedToUid == currentUid()
+          || (
+            currentUserData().cleaningGroupId is string
+            && assignment.cleaningGroupId == currentUserData().cleaningGroupId
+          )
+        );
+    }
+
     function unavailabilityManagerAssignments() {
       return [
         'encargado:acomodadores_microfonos',
@@ -990,6 +1001,9 @@ service cloud.firestore {
         'cleaningNotifications',
         'hospitalityNotifications',
         'eventsNotifications',
+        'outgoingTalksNotifications',
+        'territoriesNotifications',
+        'billingNotifications',
         // Campos de modulo de limpieza
         'cleaningEligible',
         'cleaningGroupId',
@@ -1230,6 +1244,7 @@ service cloud.firestore {
 
     function validSelfUserUpdate(userId) {
       return isSameUser(userId)
+        && resource.data.isActive == true
         && validUserData(request.resource.data, userId)
         && request.resource.data.email == resource.data.email
         && request.resource.data.role == resource.data.role
@@ -1240,23 +1255,47 @@ service cloud.firestore {
           'firstName',
           'lastName',
           'displayName',
-          'phone',
           'photoURL',
           'updatedAt'
         ]);
+    }
+
+    // Telefono de contacto propio (no es un factor de acceso). Camino pequeno por el
+    // mismo limite de expresiones que las preferencias. El formato es el de
+    // src/utils/users/phone.ts; sin `phone` la persona lo quito.
+    function validSelfPhoneUpdate(userId) {
+      return isSameUser(userId)
+        && isActive()
+        && canAccessCongregationData(resource.data.congregationId)
+        && sameKeysOnUpdate(['phone', 'updatedAt', 'updatedBy', 'updatedByName', 'updatedByEmail'])
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.updatedBy == userId
+        && !request.resource.data.keys().hasAny(['updatedByName', 'updatedByEmail'])
+        && (
+          !('phone' in request.resource.data)
+          || (
+            request.resource.data.phone is string
+            && request.resource.data.phone.size() <= 25
+            && request.resource.data.phone.matches('[+]?([ ()-]*[0-9]){7,15}[ ()-]*')
+          )
+        );
     }
 
     // Camino deliberadamente pequeno para no superar el limite de 1,000
     // expresiones al guardar preferencias desde el propio perfil.
     function validSelfNotificationPreferencesUpdate(userId) {
       return isSameUser(userId)
+        && resource.data.isActive == true
         && sameKeysOnUpdate([
           'updatedAt',
           'notificationsEnabled',
           'platformNotifications',
           'cleaningNotifications',
           'hospitalityNotifications',
-          'eventsNotifications'
+          'eventsNotifications',
+          'outgoingTalksNotifications',
+          'territoriesNotifications',
+          'billingNotifications'
         ])
         && (!('notificationsEnabled' in request.resource.data)
             || request.resource.data.notificationsEnabled is bool)
@@ -1267,7 +1306,13 @@ service cloud.firestore {
         && (!('hospitalityNotifications' in request.resource.data)
             || request.resource.data.hospitalityNotifications is bool)
         && (!('eventsNotifications' in request.resource.data)
-            || request.resource.data.eventsNotifications is bool);
+            || request.resource.data.eventsNotifications is bool)
+        && (!('outgoingTalksNotifications' in request.resource.data)
+            || request.resource.data.outgoingTalksNotifications is bool)
+        && (!('territoriesNotifications' in request.resource.data)
+            || request.resource.data.territoriesNotifications is bool)
+        && (!('billingNotifications' in request.resource.data)
+            || request.resource.data.billingNotifications is bool);
     }
 
     function validExpoPushTokenDoc(userId) {
@@ -2525,6 +2570,8 @@ service cloud.firestore {
         ) || (
           validSelfNotificationPreferencesUpdate(userId)
         ) || (
+          validSelfPhoneUpdate(userId)
+        ) || (
           validSelfUserUpdate(userId)
         ) || (
           // Gestion de grupos de limpieza: solo campos de membresia de limpieza.
@@ -2997,6 +3044,18 @@ service cloud.firestore {
         // Bitacora de auditoria: solo Cloud Functions (Admin SDK) la escribe.
         allow create, update, delete: if false;
       }
+    }
+
+    // =========================================================================
+    // REGLAS: ASIGNACIONES PROPIAS (consulta de grupo)
+    // Cada persona recibe el aviso de su asignacion al crearse, asi que puede
+    // leerla aunque la reunion siga sin publicarse. La consulta debe filtrar por
+    // congregationId y por assignedToUid o cleaningGroupId.
+    // =========================================================================
+
+    match /{path=**}/assignments/{assignmentId} {
+      allow get, list: if isOwnAssignment(resource.data)
+        && canAccessCongregationData(resource.data.congregationId);
     }
 
     // =========================================================================
