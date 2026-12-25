@@ -19,12 +19,11 @@ Sustituye a `dependency-audit-2026-12-21.md` como referencia vigente. Se midió 
 
 ## Avisos restantes en producción de la app
 
-`npm audit --omit=dev` baja de 23 a 7 avisos: 5 altos y 2 moderados, con dos orígenes. En `functions` y `functions-auth-gen1` hay 0.
+`npm audit` da 3 avisos altos, en producción y en total, y todos vienen de `decode-uri-component`. El 21 de diciembre eran 23 en producción. En `functions` y `functions-auth-gen1` hay 0.
 
 | Origen | Ruta | ¿Llega al usuario? | Qué lo corrige |
 |---|---|---|---|
 | decode-uri-component 0.2.2 | expo-router > query-string | No. Expo Router lee los parámetros con `URLSearchParams`; solo usa `query-string` para escribir rutas. | Expo SDK 58 |
-| css-what, domutils | react-native-svg > css-select | No. Solo los usa `react-native-svg/css`, que OMP no importa. | Que react-native-svg admita css-select 7 |
 
 No se fuerza `decode-uri-component` 0.5.1: solo publica ESM y `query-string` 7 espera una función al cargarlo con `require`, así que fallaría si algún código llegara a leer parámetros con ella.
 
@@ -35,10 +34,6 @@ Comprobación de exposición: la función vulnerable, llamada directamente, tard
 | Dependencia | Instalada | Candidata | Avisos | Exposición real | Bloqueo | Mitigación actual | Requisito futuro |
 |---|---|---|---|---|---|---|---|
 | decode-uri-component | 0.2.2 | 0.5.1 | GHSA-qr28-fpjm-wq7f (alto), GHSA-vcc3-ghjq-m6fr | Ninguna conocida | query-string 7 no puede cargar un paquete solo ESM | La ruta vulnerable no se ejecuta | Expo SDK 58 |
-| domutils | 3.2.2 | 4.1.2 | GHSA-42h4-gpjh-8xhf y GHSA-67qx-9g9r-35qr (altos), más 4 moderados | Ninguna | react-native-svg pide css-select 5 | OMP solo usa `Svg` y `Path`, nunca CSS ni SVG externos | react-native-svg con css-select 7 |
-| css-what | 6.2.2 | 8.1.0 | 3 moderados | Ninguna | Igual que domutils | Igual que domutils | Igual que domutils |
-| glob y minimatch | 10.5.0 y 9.0.9 | 13.0.7 y 11.0.8 | GHSA-3g3m-2fjr-6pw4, GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4 (moderados) | Equipo de desarrollo y CI | archiver 7 y exegesis 4, que usa firebase-tools 16, piden glob 10 | Solo procesan rutas del propio repositorio; no están en la app ni en Functions | firebase-tools con archiver y exegesis más recientes |
-| parse5 | 7.3.0 | 8.1.1 | GHSA-wp8c-jm64-5g84 (alto) | Solo pruebas | jest-expo 57 usa jsdom 20 | Solo lee HTML de las propias pruebas | jest-expo con un jsdom más reciente |
 
 ## Overrides añadidos
 
@@ -46,15 +41,15 @@ Comprobación de exposición: la función vulnerable, llamada directamente, tard
 |---|---|---|---|
 | simple-plist > plist ^5.2.2 | GHSA-rwwr-mcmf-whxp | `expo prebuild` genera proyectos de iOS y Android idénticos a los anteriores | Cuando simple-plist admita plist 5 |
 | @expo/fingerprint > minimatch ^11.0.13 | GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4 | Misma huella de Android antes y después | Cuando Expo lo actualice |
+| archiver-utils y exegesis > glob ^14.0.6 | GHSA-3g3m-2fjr-6pw4 y los de minimatch | Se crea un zip, se expanden patrones y se cargan controladores con ambos paquetes | Cuando firebase-tools los actualice |
+| jsdom y @types/jsdom > parse5 ^8.1.1 | GHSA-wp8c-jm64-5g84 | 994 pruebas de la app | Cuando jest-expo use un jsdom más reciente |
+| react-native-svg > css-select ^7.0.0 y css-what ^8.1.0 | 9 avisos de domutils y css-what | `inlineStyles` da el mismo resultado con 12 selectores en css-select 5 y 7 | Cuando react-native-svg admita css-select 7 |
 
-Ambos paquetes son herramientas de compilación y no entran en la app.
+Salvo `css-select`, son herramientas de compilación o pruebas y no entran en la app. `css-select` solo lo carga `react-native-svg/css`, que OMP no importa. Si se empieza a usar, Jest necesitará transformar ese paquete, porque solo publica ESM.
 
 ## Avisos solo de desarrollo
 
-| Origen | Ruta | Qué lo corrige |
-|---|---|---|
-| glob, minimatch | firebase-tools 16 > archiver 7 y exegesis 4 | Una versión de firebase-tools que los actualice |
-| parse5 | jest-expo > jsdom 20 | Una versión de jest-expo con jsdom más reciente |
+Ninguno.
 
 ## Versiones mayores no aplicadas
 
