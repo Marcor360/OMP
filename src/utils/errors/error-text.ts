@@ -81,7 +81,7 @@ const unwrapMessage = (message: unknown): string =>
         .trim()
         .replace(/^Firebase:\s*/i, '')
         .replace(/\s*\((?:auth|firestore|functions)\/[a-z-]+\)\.?$/i, '')
-        .replace(/\s*\[\d{3}\]$/, '')
+        .replace(/\s*\[\d+\]$/, '')
         .trim()
     : '';
 
