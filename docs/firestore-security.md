@@ -73,7 +73,11 @@ Una reunión sin `publicationStatus` cuenta como borrador. En una consulta, Rule
 
 `dashboardSummary` lo lee toda la congregación: solo lleva conteos y reuniones publicadas, sin nombres. Un cambio en reuniones o asignaciones lo marca con `stale`; la tarea de cada hora recalcula solo los marcados y a las 6:00 (Ciudad de México) todos.
 
-Orden de despliegue de este cambio: índices (esperar `READY`), Functions, web y app, y al final Rules. La app nueva funciona con las Rules anteriores. Las versiones instaladas anteriores consultan sin filtro: con las Rules nuevas, los miembros verán un error en Reuniones y Asignaciones hasta que actualicen. Hasta que se publiquen las Rules, los borradores siguen legibles fuera de la pantalla.
+Orden de despliegue de este cambio: índices (esperar `READY`), Functions, Rules intermedias, web y app, y al final las Rules de este repositorio.
+
+- La app nueva consulta las asignaciones propias como grupo y las Rules anteriores lo niegan: Asignaciones e Inicio fallarían. Las Rules intermedias son las anteriores más `isOwnAssignment()` y el bloque `/{path=**}/assignments/{assignmentId}`.
+- Las versiones instaladas anteriores consultan sin filtro. Con las Rules finales, los miembros verán un error en Reuniones y Asignaciones hasta que actualicen.
+- Hasta publicar las Rules finales, los borradores siguen legibles fuera de la pantalla.
 
 `administrador` y `usuario` siguen aceptándose únicamente al leer documentos legacy en Rules y normalizadores. Las Functions de creación escriben exclusivamente `admin`, `supervisor` o `user`. Antes de retirar la compatibilidad se debe migrar cada documento existente, confirmar que no quedan roles legacy y ejecutar las pruebas de Rules para usuario propio, misma/otra congregación, usuarios inactivos y todos los roles.
 
