@@ -367,14 +367,6 @@ export function SettingsScreen() {
               showArrow
               onPress={handleNavigateToLanguage}
             />
-            {Platform.OS === 'web' ? (
-              <SettingRow
-                icon="finger-print"
-                label={t('settings.app.fingerprint')}
-                showArrow
-                onPress={() => router.push('/(protected)/settings/fingerprint')}
-              />
-            ) : null}
             <SettingRow
               icon="information-circle-outline"
               label={t('settings.app.version')}
