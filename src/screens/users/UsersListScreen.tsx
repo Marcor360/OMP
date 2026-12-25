@@ -9,7 +9,9 @@ import { UserCard } from '@/src/components/cards/UserCard';
 import { EmptyState } from '@/src/components/common/EmptyState';
 import { ErrorScreen } from '@/src/components/common/ErrorScreen';
 import { LoadingState } from '@/src/components/common/LoadingState';
+import { SearchField } from '@/src/components/forms/SearchField';
 import { CardGridList } from '@/src/components/layout/CardGridList';
+import { useContentColumn } from '@/src/components/layout/content-width';
 import { PageHeader } from '@/src/components/layout/PageHeader';
 import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
 import { ThemedText } from '@/src/components/themed-text';
@@ -17,6 +19,7 @@ import { useUser } from '@/src/context/user-context';
 import { BulkUsersMenu } from '@/src/features/user-import/components/BulkUsersMenu';
 import { useTemplateDownload } from '@/src/features/user-import/use-template-download';
 import { useRefreshOnFocus } from '@/src/hooks/use-refresh-on-focus';
+import { useUsersSearch } from '@/src/screens/users/use-users-search';
 import { getUserImportVersion } from '@/src/services/users/user-import-service';
 import { getUsersPage } from '@/src/services/users/users-service';
 import { type AppColors as AppColorSet, useAppColors } from '@/src/styles';
@@ -51,6 +54,7 @@ export function UsersListScreen() {
   const createTarget = useTourTarget('users.create');
   const openTarget = useTourTarget('users.open');
   const styles = createStyles(colors);
+  const column = useContentColumn('list');
   const { t } = useI18n();
   const template = useTemplateDownload();
 
@@ -61,6 +65,8 @@ export function UsersListScreen() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [hasMore, setHasMore] = useState(false);
   const [total, setTotal] = useState<number | null>(null);
+  const usersSearch = useUsersSearch({ congregationId, loadedUsers: users, hasMore });
+  const { isSearching, reload: reloadSearch } = usersSearch;
   const requestInFlightRef = useRef(false);
   const cursorRef = useRef<string | null>(null);
   const totalRef = useRef<number | null>(null);
@@ -162,19 +168,19 @@ export function UsersListScreen() {
     const version = getUserImportVersion();
     if (version === importVersionRef.current) return;
     importVersionRef.current = version;
-    void loadUsers(true, false);
-  }, [loadUsers]);
+    void Promise.all([loadUsers(true, false), reloadSearch()]);
+  }, [loadUsers, reloadSearch]);
   useRefreshOnFocus(reloadAfterImport, true, { refreshOnAppActive: false });
 
   const onRefresh = async () => {
     if (!congregationId || requestInFlightRef.current) return;
 
     setRefreshing(true);
-    await loadUsers(true, false);
+    await Promise.all([loadUsers(true, false), reloadSearch()]);
   };
 
   const onEndReached = () => {
-    if (hasMore && !loadingMore && !refreshing && !requestInFlightRef.current) {
+    if (!isSearching && hasMore && !loadingMore && !refreshing && !requestInFlightRef.current) {
       void loadUsers(false);
     }
   };
@@ -189,11 +195,18 @@ export function UsersListScreen() {
   const canCreateUsers = hasPermission(appUser, 'usuarios', 'create') || hasPermission(appUser, 'usuarios', 'manage');
   const canImportUsers = Platform.OS === 'web' && appUser?.role === 'admin';
 
+  const listError = isSearching ? usersSearch.error : error;
+  const retryList = () => void (isSearching ? reloadSearch() : loadUsers(false));
+  const userTotal = total ?? users.length;
+  const countLabel = isSearching
+    ? t('users.search.count', { count: usersSearch.results.length })
+    : `${userTotal} ${userTotal === 1 ? t('users.count.singular') : t('users.count.plural')}`;
+
   const header = (
     <>
       <View style={styles.toolbar}>
-        <ThemedText {...countTarget} style={styles.count}>
-          {total ?? users.length} {(total ?? users.length) === 1 ? t('users.count.singular') : t('users.count.plural')}
+        <ThemedText {...countTarget} style={styles.count} accessibilityLiveRegion="polite">
+          {countLabel}
         </ThemedText>
         <View style={styles.toolbarActions}>
           {canImportUsers ? (
@@ -237,10 +250,19 @@ export function UsersListScreen() {
   return (
     <ScreenContainer scrollable={false} padded={false}>
       <PageHeader title={t('tabs.users')} showBack />
+      <View style={[column, styles.searchRow]}>
+        <SearchField
+          value={usersSearch.search}
+          onChangeText={usersSearch.setSearch}
+          placeholder={t('users.search.placeholder')}
+          style={styles.search}
+        />
+      </View>
       <CardGridList
         minCardWidth={360}
         rowStyle={styles.cardRow}
-        data={users}
+        data={usersSearch.results}
+        keyboardShouldPersistTaps="handled"
         keyExtractor={(item) => item.uid}
         renderItem={({ item, index }) => (
           <View {...(index === 0 ? openTarget : undefined)} style={styles.card}>
@@ -252,29 +274,41 @@ export function UsersListScreen() {
         ListHeaderComponent={header}
         ListHeaderComponentStyle={styles.listHeader}
         ListEmptyComponent={
-          <View style={styles.emptyWrap}>
-            <EmptyState
-              icon="people-outline"
-              title={t('users.empty.title')}
-              description={t('users.empty.description')}
-              actionLabel={canCreateUsers ? t('users.action.create') : undefined}
-              onAction={canCreateUsers ? () => router.push('/(protected)/users/create') : undefined}
-            />
-          </View>
+          isSearching ? (
+            usersSearch.loading || usersSearch.error ? null : (
+              <View style={styles.emptyWrap}>
+                <EmptyState
+                  icon="search-outline"
+                  title={t('users.search.empty.title')}
+                  description={t('users.search.empty.description', { search: usersSearch.search.trim() })}
+                />
+              </View>
+            )
+          ) : (
+            <View style={styles.emptyWrap}>
+              <EmptyState
+                icon="people-outline"
+                title={t('users.empty.title')}
+                description={t('users.empty.description')}
+                actionLabel={canCreateUsers ? t('users.action.create') : undefined}
+                onAction={canCreateUsers ? () => router.push('/(protected)/users/create') : undefined}
+              />
+            </View>
+          )
         }
         refreshing={refreshing}
         onRefresh={onRefresh}
         onEndReached={onEndReached}
         onEndReachedThreshold={0.4}
         ListFooterComponent={
-          loadingMore ? (
+          loadingMore || usersSearch.loading ? (
             <View style={styles.loadingMore}>
               <ActivityIndicator color={colors.primary} />
-              <ThemedText style={styles.loadingMoreText}>{t('users.loadingMore')}</ThemedText>
+              <ThemedText style={styles.loadingMoreText}>{t(isSearching ? 'users.search.loading' : 'users.loadingMore')}</ThemedText>
             </View>
-          ) : error ? (
-            <TouchableOpacity style={styles.loadMoreError} onPress={() => void loadUsers(false)} accessibilityRole="button">
-              <ThemedText style={styles.loadMoreErrorText}>{error}</ThemedText>
+          ) : listError ? (
+            <TouchableOpacity style={styles.loadMoreError} onPress={retryList} accessibilityRole="button">
+              <ThemedText style={styles.loadMoreErrorText}>{listError}</ThemedText>
               <ThemedText style={styles.retryText}>{t('common.retry')}</ThemedText>
             </TouchableOpacity>
           ) : undefined
@@ -287,6 +321,14 @@ export function UsersListScreen() {
 
 const createStyles = (colors: AppColorSet) =>
   StyleSheet.create({
+    searchRow: {
+      paddingHorizontal: 16,
+      paddingTop: 12,
+    },
+    search: {
+      width: '100%',
+      maxWidth: 560,
+    },
     toolbar: {
       flexDirection: 'row',
       flexWrap: 'wrap',
@@ -314,6 +356,7 @@ const createStyles = (colors: AppColorSet) =>
       marginBottom: 12,
     },
     count: {
+      flexShrink: 1,
       fontSize: 13,
       color: colors.textMuted,
     },

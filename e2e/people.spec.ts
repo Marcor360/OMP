@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test';
-import { doc, updateDoc } from 'firebase/firestore';
+import { doc, setDoc, updateDoc } from 'firebase/firestore';
 
 import { asServer, callAs, login, readDocument, seedMembers, test, type Member } from './fixtures';
 
@@ -48,6 +48,35 @@ test('admin creates a person in the form and that person enters with the assigne
   await login(newcomer, { uid, congregationId, email: profile!.email, password: PASSWORD });
   await expect(newcomer.getByText('Próximas reuniones')).toBeVisible(SLOW);
   await expect(newcomer.getByRole('tab', { name: 'Usuarios' })).toHaveCount(0);
+});
+
+test('searching finds a person beyond the first page and opens the profile', async ({ environment, openSession }) => {
+  const { congregationId, members } = await seedMembers(environment, ['admin']);
+  await asServer(environment, async (database) => {
+    // La lista carga 20 por id: "zz" queda siempre en la segunda página.
+    const names = [...Array.from({ length: 24 }, (_, index) => `Persona ${index}`), 'José Ángel Núñez'];
+    await Promise.all(names.map((displayName, index) => {
+      const uid = `${index === 24 ? 'zz' : '00'}-${congregationId}-${index}`;
+      return setDoc(doc(database, 'users', uid), {
+        congregationId, displayName, email: `${uid}@example.invalid`, role: 'user', isActive: true, status: 'active',
+      });
+    }));
+  });
+  const page = await openSession(members.admin, { path: '/users', mobile: true });
+  const search = page.getByPlaceholder('Buscar por nombre o correo');
+
+  await search.fill('nunez jose');
+  await expect(page.getByText('1 resultado', { exact: true })).toBeVisible(SLOW);
+  await expect(page.getByText('Persona 0', { exact: true })).toHaveCount(0);
+
+  await search.fill('nadie así');
+  await expect(page.getByText('Sin resultados')).toBeVisible();
+  await page.getByRole('button', { name: 'Borrar búsqueda' }).click();
+  await expect(page.getByText('Persona 0', { exact: true })).toBeVisible();
+
+  await search.fill('nunez jose');
+  await page.getByText('José Ángel Núñez').click();
+  await expect(page).toHaveURL(new RegExp(`/users/zz-${congregationId}-24`));
 });
 
 test('granting and withdrawing a permission reaches an open session without signing in again', async ({ environment, openSession }) => {
