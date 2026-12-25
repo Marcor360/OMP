@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -10,6 +10,7 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
+import { ContentLayoutContext, useContentColumn, type ContentWidth } from '@/src/components/layout/content-width';
 import { TourScrollView } from '@/src/features/guided-tour/components/TourScrollView';
 import { type AppColors as AppColorSet, useAppColors } from '@/src/styles';
 
@@ -21,6 +22,8 @@ interface ScreenContainerProps {
   style?: ViewStyle;
   contentStyle?: ViewStyle;
   padded?: boolean;
+  /** Ancho máximo del contenido en pantallas grandes. */
+  width?: ContentWidth;
   safeAreaEdges?: Edge[];
   keyboardAware?: boolean;
   keyboardVerticalOffset?: number;
@@ -28,7 +31,8 @@ interface ScreenContainerProps {
 
 /**
  * Wrapper estándar para todas las pantallas.
- * Maneja SafeArea, scroll opcional, refresh control y padding.
+ * Maneja SafeArea, scroll opcional, refresh control, padding y ancho máximo.
+ * Sin scroll propio, la lista de la pantalla aplica `useContentColumn` a su contenido.
  */
 export function ScreenContainer({
   children,
@@ -38,11 +42,14 @@ export function ScreenContainer({
   style,
   contentStyle,
   padded = true,
+  width: contentWidth = 'list',
   safeAreaEdges = ['top', 'bottom'],
   keyboardAware = true,
   keyboardVerticalOffset = 0,
 }: ScreenContainerProps) {
   const colors = useAppColors();
+  const column = useContentColumn(contentWidth);
+  const layout = useMemo(() => ({ width: contentWidth, padded }), [contentWidth, padded]);
   const { width } = useWindowDimensions();
   const isWideWeb = Platform.OS === 'web' && width >= 1024;
   const styles = createStyles(colors, isWideWeb);
@@ -50,7 +57,7 @@ export function ScreenContainer({
     Platform.OS === 'ios' ? 'padding' : Platform.OS === 'android' ? 'height' : undefined;
 
   const inner = (
-    <View style={[styles.inner, padded && styles.padded, contentStyle]}>
+    <View style={[styles.inner, scrollable && column, padded && styles.padded, contentStyle]}>
       {children}
     </View>
   );
@@ -80,16 +87,18 @@ export function ScreenContainer({
   );
 
   return (
-    <SafeAreaView style={[styles.safe, style]} edges={safeAreaEdges}>
-      <KeyboardAvoidingView
-        style={styles.keyboardContainer}
-        enabled={keyboardAware}
-        behavior={keyboardBehavior}
-        keyboardVerticalOffset={keyboardVerticalOffset}
-      >
-        {content}
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+    <ContentLayoutContext.Provider value={layout}>
+      <SafeAreaView style={[styles.safe, style]} edges={safeAreaEdges}>
+        <KeyboardAvoidingView
+          style={styles.keyboardContainer}
+          enabled={keyboardAware}
+          behavior={keyboardBehavior}
+          keyboardVerticalOffset={keyboardVerticalOffset}
+        >
+          {content}
+        </KeyboardAvoidingView>
+      </SafeAreaView>
+    </ContentLayoutContext.Provider>
   );
 }
 

@@ -22,6 +22,7 @@ import { NOTIFICATION_TOPIC_FIELDS } from '@/functions/src/shared/notification-p
 import { useNotificationPreferences } from '@/src/features/notifications/hooks/use-notification-preferences';
 import { getNotificationTopics } from '@/src/features/notifications/utils/notification-topics';
 import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
+import { getContentMaxWidth, useContentColumn } from '@/src/components/layout/content-width';
 import { PageHeader } from '@/src/components/layout/PageHeader';
 import { ThemedText } from '@/src/components/themed-text';
 import { PermissionRow } from '@/src/components/common/PermissionRow';
@@ -54,7 +55,6 @@ import {
   canViewUsers,
 } from '@/src/utils/permissions/permissions';
 
-const CONTENT_MAX = 1040;
 const H_PADDING = 16;
 const GAP = 12;
 
@@ -95,6 +95,7 @@ const formatBillingDate = (
 export function SettingsScreen() {
   const router = useRouter();
   const { width } = useWindowDimensions();
+  const column = useContentColumn('detail');
   const { appUser, congregationId } = useUser();
   const { isDarkMode } = useAppTheme();
   const { t, language } = useI18n();
@@ -115,7 +116,8 @@ export function SettingsScreen() {
     canManageEvents(appUser) ||
     canManagePreachingGroups(appUser);
   const isWide = width >= 768;
-  const contentWidth = Math.max(0, Math.min(width, CONTENT_MAX) - H_PADDING * 2);
+  const adminColumns = width >= 960 ? 3 : 2;
+  const contentWidth = Math.max(0, Math.min(width, getContentMaxWidth('detail', width)) - H_PADDING * 2);
   const tileWidth = (cols: number): number | '100%' =>
     isWide ? Math.floor((contentWidth - GAP * (cols - 1)) / cols) : '100%';
 
@@ -183,9 +185,9 @@ export function SettingsScreen() {
   };
 
   return (
-    <ScreenContainer scrollable={false} padded={false}>
+    <ScreenContainer width="detail" scrollable={false} padded={false}>
       <PageHeader title={t('tabs.settings')} showBack />
-      <TourScrollView contentContainerStyle={styles.content}>
+      <TourScrollView contentContainerStyle={[styles.content, column]}>
         <View style={styles.wrap}>
           <View style={[styles.hero, { flexDirection: isWide ? 'row' : 'column' }]}>
             <AccountCard appUser={appUser} isWide={isWide} />
@@ -213,7 +215,7 @@ export function SettingsScreen() {
                     icon="people-outline"
                     title={t('settings.admin.userManagement')}
                     description={t('settings.admin.userManagement.desc')}
-                    width={tileWidth(3)}
+                    width={tileWidth(adminColumns)}
                     onPress={() => router.push('/(protected)/(tabs)/users')}
                   />
                 ) : null}
@@ -222,7 +224,7 @@ export function SettingsScreen() {
                     icon="calendar-outline"
                     title={t('settings.admin.meetingManagement')}
                     description={t('settings.admin.meetingManagement.desc')}
-                    width={tileWidth(3)}
+                    width={tileWidth(adminColumns)}
                     onPress={() => router.push('/(protected)/(tabs)/meetings')}
                   />
                 ) : null}
@@ -231,7 +233,7 @@ export function SettingsScreen() {
                     icon="checkmark-done-outline"
                     title={t('settings.admin.assignmentManagement')}
                     description={t('settings.admin.assignmentManagement.desc')}
-                    width={tileWidth(3)}
+                    width={tileWidth(adminColumns)}
                     onPress={() => router.push('/(protected)/(tabs)/assignments')}
                   />
                 ) : null}
@@ -240,7 +242,7 @@ export function SettingsScreen() {
                     icon="sparkles-outline"
                     title={t('settings.admin.cleaningGroups')}
                     description={t('settings.admin.cleaningGroups.desc')}
-                    width={tileWidth(3)}
+                    width={tileWidth(adminColumns)}
                     onPress={() => router.push('/(protected)/(tabs)/cleaning')}
                   />
                 ) : null}
@@ -248,7 +250,7 @@ export function SettingsScreen() {
                   icon="notifications-outline"
                   title={t('settings.admin.notifications')}
                   description={t('settings.admin.notifications.desc')}
-                  width={tileWidth(3)}
+                  width={tileWidth(adminColumns)}
                   onPress={() => router.push('/(protected)/notifications')}
                 />
               </View>
@@ -762,9 +764,6 @@ const createStyles = (colors: AppColors) =>
   StyleSheet.create({
     content: { padding: H_PADDING, gap: 20, paddingBottom: 32 },
     wrap: {
-      width: '100%',
-      maxWidth: CONTENT_MAX,
-      alignSelf: 'center',
       gap: 20,
     },
     hero: {

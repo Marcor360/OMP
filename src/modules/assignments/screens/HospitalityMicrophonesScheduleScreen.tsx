@@ -8,6 +8,7 @@ import { StyleSheet, TouchableOpacity, useWindowDimensions, View } from 'react-n
 import { EmptyState } from '@/src/components/common/EmptyState';
 import { ErrorScreen } from '@/src/components/common/ErrorScreen';
 import { LoadingState } from '@/src/components/common/LoadingState';
+import { useContentColumn } from '@/src/components/layout/content-width';
 import { PageHeader } from '@/src/components/layout/PageHeader';
 import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
 import { ThemedText } from '@/src/components/themed-text';
@@ -30,6 +31,7 @@ export function HospitalityMicrophonesScheduleScreen() {
 
 function PlannerScreen() {
   const colors = useAppColors();
+  const column = useContentColumn('list');
   const styles = createStyles(colors);
   const router = useRouter();
   const { width } = useWindowDimensions();
@@ -64,7 +66,7 @@ function PlannerScreen() {
   return (
     <ScreenContainer scrollable={false} padded={false}>
       <PageHeader title={t('hospitality.scheduleTitle')} subtitle={t('hospitality.scheduleSubtitle')} showBack />
-      <TourScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
+      <TourScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[styles.scrollContent, column]}>
         <View style={styles.content}>
           <HospitalityScheduleSetup
             title={setup.title}
@@ -266,7 +268,7 @@ function PageHeaderText({ value, color }: { value: string; color: string }) {
 
 const createStyles = (colors: AppColorSet) => StyleSheet.create({
   scrollContent: { padding: 16, paddingBottom: 24 },
-  content: { width: '100%', maxWidth: 1200, alignSelf: 'center', gap: 14 },
+  content: { gap: 14 },
   cards: { gap: 14 },
   weekBlock: { gap: 8 },
   weekSeparator: { paddingHorizontal: 4, paddingTop: 4, borderBottomWidth: 1, borderBottomColor: `${colors.primary}44`, paddingBottom: 6 },

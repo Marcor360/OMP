@@ -91,7 +91,7 @@ export function AssignmentDetailScreen() {
   };
 
   return (
-    <ScreenContainer>
+    <ScreenContainer width="detail">
       <PageHeader
         title={t('assignments.detailTitle')}
         subtitle={t('assignments.detailSubtitle')}

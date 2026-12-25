@@ -27,6 +27,7 @@ import { updateCleaningGroup } from '@/src/modules/cleaning/services/cleaning-se
 
 import { LoadingState } from '@/src/components/common/LoadingState';
 import { ErrorScreen } from '@/src/components/common/ErrorScreen';
+import { useContentColumn } from '@/src/components/layout/content-width';
 import { PageHeader } from '@/src/components/layout/PageHeader';
 import { formatFirestoreError } from '@/src/utils/errors/errors';
 
@@ -37,6 +38,7 @@ interface EditCleaningGroupScreenProps {
 /** Pantalla para editar nombre, descripción y estado de un grupo de limpieza. */
 export function EditCleaningGroupScreen({ groupId }: EditCleaningGroupScreenProps) {
   const colors = useAppColors();
+  const column = useContentColumn('form');
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { canManage, congregationId, loading: permLoading } = useCleaningPermission();
@@ -193,11 +195,11 @@ export function EditCleaningGroupScreen({ groupId }: EditCleaningGroupScreenProp
         style={styles.keyboardContainer}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
-      <PageHeader title={t('cleaning.editTitle')} showBack />
+      <PageHeader width="form" title={t('cleaning.editTitle')} showBack />
 
       <ScrollView
         style={styles.scroll}
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[styles.scrollContent, column]}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
       >
@@ -221,7 +223,7 @@ export function EditCleaningGroupScreen({ groupId }: EditCleaningGroupScreenProp
 
       <View style={styles.footer}>
         <TouchableOpacity
-          style={[styles.saveBtn, submitting && styles.saveBtnDisabled]}
+          style={[styles.saveBtn, column, submitting && styles.saveBtnDisabled]}
           onPress={handleSubmit}
           disabled={submitting}
           accessibilityRole="button"

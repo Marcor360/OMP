@@ -6,6 +6,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { capitalizeFirst } from '@/src/utils/capitalize-first';
 import { ErrorScreen } from '@/src/components/common/ErrorScreen';
 import { LoadingState } from '@/src/components/common/LoadingState';
+import { useContentColumn } from '@/src/components/layout/content-width';
 import { PageHeader } from '@/src/components/layout/PageHeader';
 import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
 import { ThemedText } from '@/src/components/themed-text';
@@ -53,6 +54,7 @@ export function MeetingDetailScreen() {
   const { appUser, congregationId, loadingProfile, profileError } = useUser();
   const { t } = useI18n();
   const colors = useAppColors();
+  const column = useContentColumn('detail');
   const styles = createStyles(colors);
 
   const unassignedLabel = t('assignments.detailSection.unassigned');
@@ -186,7 +188,7 @@ export function MeetingDetailScreen() {
   if (error || !meeting) return <ErrorScreen title={t('tabs.meetings')} message={error ?? getErrorText('REU-001')} />;
 
   return (
-    <ScreenContainer scrollable={false} padded={false}>
+    <ScreenContainer scrollable={false} padded={false} width="detail">
       <PageHeader
         title={t(meeting.type === 'midweek' ? 'meetings.detail.midweekTitle' : 'meetings.detail.weekendTitle')}
         showBack
@@ -214,7 +216,7 @@ export function MeetingDetailScreen() {
         }
       />
 
-      <ScrollView ref={scrollViewRef} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView ref={scrollViewRef} contentContainerStyle={[styles.content, column]} showsVerticalScrollIndicator={false}>
         <View style={styles.headerWrap}>
           <ThemedText style={styles.headerDate}>{capitalizeFirst(formatDate(meeting.meetingDate ?? meeting.startDate))}</ThemedText>
           <ThemedText style={styles.headerType}>{t(meeting.type === 'midweek' ? 'meeting.type.midweek' : 'meeting.type.weekend')}</ThemedText>

@@ -51,7 +51,7 @@ export function TerritoriesScreen() {
   if (error) return <ErrorScreen title={t('territories.title')} message={error} />;
 
   return (
-    <ScreenContainer>
+    <ScreenContainer width="detail">
       <PageHeader
         title={t('territories.title')}
         subtitle={t('territories.monthSubtitle', {

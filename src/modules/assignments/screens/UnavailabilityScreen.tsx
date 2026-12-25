@@ -9,6 +9,7 @@ import { ErrorScreen } from '@/src/components/common/ErrorScreen';
 import { LoadingState } from '@/src/components/common/LoadingState';
 import { DatePickerModal } from '@/src/components/forms/DatePickerModal';
 import { UserSelectField } from '@/src/components/forms/UserSelectField';
+import { useContentColumn } from '@/src/components/layout/content-width';
 import { PageHeader } from '@/src/components/layout/PageHeader';
 import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
 import { ThemedText } from '@/src/components/themed-text';
@@ -25,6 +26,7 @@ import { confirmAlert, showAlert } from '@/src/utils/ui/alerts';
 
 export function UnavailabilityScreen() {
   const colors = useAppColors();
+  const column = useContentColumn('form');
   const formTarget = useTourTarget('availability.form');
   const styles = createStyles(colors);
   const { t, locale } = useI18n();
@@ -131,13 +133,13 @@ export function UnavailabilityScreen() {
   );
 
   return (
-    <ScreenContainer scrollable={false} padded={false}>
+    <ScreenContainer scrollable={false} padded={false} width="form">
       <PageHeader title={t('unavailability.title')} subtitle={t('unavailability.subtitle')} showBack />
       <FlatList
         data={periods}
         keyExtractor={(period) => `${period.uid}:${period.startDate}`}
         renderItem={renderPeriod}
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[styles.content, column]}
         keyboardShouldPersistTaps="handled"
         ListHeaderComponent={
           <View style={styles.header}>
@@ -201,7 +203,7 @@ export function UnavailabilityScreen() {
 
 const createStyles = (colors: AppColorSet) =>
   StyleSheet.create({
-    content: { width: '100%', maxWidth: 720, alignSelf: 'center', padding: 16, paddingBottom: 32 },
+    content: { padding: 16, paddingBottom: 32 },
     header: { gap: 14, marginBottom: 10 },
     form: {
       borderWidth: 1,

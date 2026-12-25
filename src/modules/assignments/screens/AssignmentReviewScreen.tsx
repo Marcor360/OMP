@@ -43,7 +43,7 @@ export function AssignmentReviewScreen() {
   }
 
   return (
-    <ScreenContainer contentStyle={{ gap: 12 }}>
+    <ScreenContainer width="detail" contentStyle={{ gap: 12 }}>
       <PageHeader title={t('meetings.workReview.duplicates')} showBack />
       {current?.error ? <ErrorState message={current.error} /> : null}
       {!current ? <ThemedText>{t('meetings.workReview.loading')}</ThemedText> : null}

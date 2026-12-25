@@ -1,6 +1,5 @@
 import React, { useMemo, useState } from 'react';
 import {
-  FlatList,
   KeyboardAvoidingView,
   Platform,
   RefreshControl,
@@ -26,6 +25,7 @@ import { CleaningGroup } from '@/src/modules/cleaning/types/cleaning-group.types
 import { LoadingState } from '@/src/components/common/LoadingState';
 import { ErrorScreen } from '@/src/components/common/ErrorScreen';
 import { EmptyState } from '@/src/components/common/EmptyState';
+import { CardGridList } from '@/src/components/layout/CardGridList';
 import { PageHeader } from '@/src/components/layout/PageHeader';
 import { useRefreshOnFocus } from '@/src/hooks/use-refresh-on-focus';
 
@@ -182,14 +182,12 @@ export function CleaningDashboardScreen() {
     statsRow: {
       flexDirection: 'row',
       gap: 8,
-      paddingHorizontal: 18,
       marginTop: 16,
       marginBottom: 18,
     },
     searchRow: {
       flexDirection: 'row',
       alignItems: 'center',
-      marginHorizontal: 18,
       backgroundColor: colors.surface,
       borderRadius: 12,
       paddingHorizontal: 12,
@@ -207,7 +205,6 @@ export function CleaningDashboardScreen() {
     filterRow: {
       flexDirection: 'row',
       flexWrap: 'wrap',
-      paddingHorizontal: 18,
       gap: 8,
       marginBottom: 16,
     },
@@ -227,12 +224,14 @@ export function CleaningDashboardScreen() {
       color: colors.textMuted,
       textTransform: 'uppercase',
       letterSpacing: 0.6,
-      marginHorizontal: 18,
       marginBottom: 8,
     },
     listContent: {
-      paddingHorizontal: 18,
-      paddingBottom: 100,
+      paddingHorizontal: 16,
+      paddingBottom: 32,
+    },
+    separator: {
+      height: 10,
     },
     emptyWrapper: {
       paddingTop: 40,
@@ -249,50 +248,8 @@ export function CleaningDashboardScreen() {
   if (permLoading || loading) return <LoadingState message={t('cleaning.loading')} />;
   if (error) return <ErrorScreen title={t('cleaning.title')} message={error} onRetry={refresh} />;
 
-  return (
-    <SafeAreaView style={styles.container} edges={['top']}>
-      <KeyboardAvoidingView
-        style={styles.keyboardContainer}
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      >
-      <PageHeader
-        title={t('cleaning.title')}
-        subtitle={t(
-          stats.totalGroups === 1
-            ? 'cleaning.groupsRegistered'
-            : 'cleaning.groupsRegistered_plural',
-          { count: stats.totalGroups }
-        )}
-        showBack
-        stackActionsBelow={480}
-        actions={
-          canManage ? (
-            <View style={styles.headerActions}>
-              <TouchableOpacity
-                {...scheduleTarget}
-                style={styles.secondaryHeaderBtn}
-                onPress={handleSchedule}
-                accessibilityRole="button"
-                accessibilityLabel={t('cleaning.a11y.openSchedule')}
-              >
-                <Ionicons name="calendar-outline" size={16} color={colors.primary} />
-                <Text style={styles.secondaryHeaderBtnText}>{t('cleaning.action.schedule')}</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                {...createTarget}
-                style={styles.createBtn}
-                onPress={handleCreate}
-                accessibilityRole="button"
-                accessibilityLabel={t('cleaning.a11y.createGroup')}
-              >
-                <Ionicons name="add" size={18} color={colors.onPrimary} />
-                <Text style={styles.headerBtnText}>{t('cleaning.action.newGroup')}</Text>
-              </TouchableOpacity>
-            </View>
-          ) : null
-        }
-      />
-
+  const listHeader = (
+    <>
       <View style={styles.statsRow}>
         <CleaningStatsCard
           icon="layers-outline"
@@ -360,10 +317,58 @@ export function CleaningDashboardScreen() {
         })}
       </View>
 
-      {/* Lista de grupos */}
       <Text style={styles.sectionLabel}>{t('cleaning.groupsListTitle')}</Text>
+    </>
+  );
 
-      <FlatList
+  return (
+    <SafeAreaView style={styles.container} edges={['top']}>
+      <KeyboardAvoidingView
+        style={styles.keyboardContainer}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      >
+      <PageHeader
+        title={t('cleaning.title')}
+        subtitle={t(
+          stats.totalGroups === 1
+            ? 'cleaning.groupsRegistered'
+            : 'cleaning.groupsRegistered_plural',
+          { count: stats.totalGroups }
+        )}
+        showBack
+        stackActionsBelow={480}
+        actions={
+          canManage ? (
+            <View style={styles.headerActions}>
+              <TouchableOpacity
+                {...scheduleTarget}
+                style={styles.secondaryHeaderBtn}
+                onPress={handleSchedule}
+                accessibilityRole="button"
+                accessibilityLabel={t('cleaning.a11y.openSchedule')}
+              >
+                <Ionicons name="calendar-outline" size={16} color={colors.primary} />
+                <Text style={styles.secondaryHeaderBtnText}>{t('cleaning.action.schedule')}</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                {...createTarget}
+                style={styles.createBtn}
+                onPress={handleCreate}
+                accessibilityRole="button"
+                accessibilityLabel={t('cleaning.a11y.createGroup')}
+              >
+                <Ionicons name="add" size={18} color={colors.onPrimary} />
+                <Text style={styles.headerBtnText}>{t('cleaning.action.newGroup')}</Text>
+              </TouchableOpacity>
+            </View>
+          ) : null
+        }
+      />
+
+      <CardGridList
+        minCardWidth={360}
+        ListHeaderComponent={listHeader}
+        ItemSeparatorComponent={() => <View style={styles.separator} />}
         data={filtered}
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => (

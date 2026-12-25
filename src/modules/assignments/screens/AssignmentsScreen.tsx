@@ -1,5 +1,5 @@
 import React, { useCallback } from 'react';
-import { FlatList, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, TouchableOpacity, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
@@ -9,6 +9,7 @@ import { EmptyState } from '@/src/components/common/EmptyState';
 import { ErrorScreen } from '@/src/components/common/ErrorScreen';
 import { ErrorState } from '@/src/components/common/ErrorState';
 import { LoadingState } from '@/src/components/common/LoadingState';
+import { CardGridList } from '@/src/components/layout/CardGridList';
 import { PageHeader } from '@/src/components/layout/PageHeader';
 import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
 import { ThemedText } from '@/src/components/themed-text';
@@ -91,9 +92,7 @@ export function AssignmentsScreen() {
 
   const renderItem = useCallback(
     ({ item }: { item: Assignment }) => (
-      <View style={layout.cardRow}>
-        <AssignmentCard assignment={item} congregationName={congregationName} onPress={() => openDetail(item)} />
-      </View>
+      <AssignmentCard assignment={item} congregationName={congregationName} onPress={() => openDetail(item)} />
     ),
     [congregationName, openDetail]
   );
@@ -189,7 +188,9 @@ export function AssignmentsScreen() {
         }
       />
 
-      <FlatList
+      <CardGridList
+        minCardWidth={400}
+        rowStyle={layout.cardRow}
         data={assignments}
         keyExtractor={keyExtractor}
         renderItem={renderItem}

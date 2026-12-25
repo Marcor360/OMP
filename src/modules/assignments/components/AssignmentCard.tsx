@@ -175,6 +175,7 @@ export const AssignmentCard = memo(AssignmentCardBase);
 const createStyles = (colors: AppColorSet) =>
   StyleSheet.create({
     card: {
+      flexGrow: 1,
       backgroundColor: colors.surface,
       borderRadius: 14,
       borderWidth: 1,

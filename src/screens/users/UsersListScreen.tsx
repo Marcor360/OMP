@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Platform, View, StyleSheet, FlatList, TouchableOpacity } from 'react-native';
+import { ActivityIndicator, Platform, View, StyleSheet, TouchableOpacity } from 'react-native';
 import { useRouter } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
@@ -10,6 +10,8 @@ import { EmptyState } from '@/src/components/common/EmptyState';
 import { ErrorScreen } from '@/src/components/common/ErrorScreen';
 import { LoadingState } from '@/src/components/common/LoadingState';
 import { SearchField } from '@/src/components/forms/SearchField';
+import { CardGridList } from '@/src/components/layout/CardGridList';
+import { useContentColumn } from '@/src/components/layout/content-width';
 import { PageHeader } from '@/src/components/layout/PageHeader';
 import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
 import { ThemedText } from '@/src/components/themed-text';
@@ -52,6 +54,7 @@ export function UsersListScreen() {
   const createTarget = useTourTarget('users.create');
   const openTarget = useTourTarget('users.open');
   const styles = createStyles(colors);
+  const column = useContentColumn('list');
   const { t } = useI18n();
   const template = useTemplateDownload();
 
@@ -247,7 +250,7 @@ export function UsersListScreen() {
   return (
     <ScreenContainer scrollable={false} padded={false}>
       <PageHeader title={t('tabs.users')} showBack />
-      <View style={styles.searchRow}>
+      <View style={[column, styles.searchRow]}>
         <SearchField
           value={usersSearch.search}
           onChangeText={usersSearch.setSearch}
@@ -255,12 +258,14 @@ export function UsersListScreen() {
           style={styles.search}
         />
       </View>
-      <FlatList
+      <CardGridList
+        minCardWidth={360}
+        rowStyle={styles.cardRow}
         data={usersSearch.results}
         keyboardShouldPersistTaps="handled"
         keyExtractor={(item) => item.uid}
         renderItem={({ item, index }) => (
-          <View {...(index === 0 ? openTarget : undefined)} style={styles.cardRow}>
+          <View {...(index === 0 ? openTarget : undefined)} style={styles.card}>
             <UserCard user={item} />
           </View>
         )}
@@ -326,6 +331,8 @@ const createStyles = (colors: AppColorSet) =>
     },
     toolbar: {
       flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 10,
       justifyContent: 'space-between',
       alignItems: 'center',
       zIndex: 1,
@@ -369,6 +376,9 @@ const createStyles = (colors: AppColorSet) =>
     },
     listContent: {
       paddingBottom: 32,
+    },
+    card: {
+      flexGrow: 1,
     },
     cardRow: {
       paddingHorizontal: 16,
