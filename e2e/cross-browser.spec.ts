@@ -9,13 +9,17 @@ const DATE_BUTTON = /^Fecha \*/;
 
 const heading = (page: Page, name: string) => page.getByRole('heading', { name, exact: true }).first();
 
-/** Al salir de una página, WebKit informa como error la escucha de Firestore que esa salida interrumpe. */
-const INTERRUPTED_LISTENER = /\.Firestore\/Listen\/channel\?.* due to access control checks\.$/;
+/**
+ * Al salir de una página, WebKit informa como error las solicitudes que esa salida interrumpe: la escucha de
+ * Firestore y `/symbolicate`, con la que el servidor de desarrollo traduce los avisos de consola.
+ */
+const INTERRUPTED_REQUEST =
+  /(\.Firestore\/Listen\/channel\?.*|:8081\/symbolicate) due to access control checks\.$/;
 
 const watchCrashes = (page: Page): string[] => {
   const crashes: string[] = [];
   page.on('pageerror', ({ message }) => {
-    if (!INTERRUPTED_LISTENER.test(message)) crashes.push(message);
+    if (!INTERRUPTED_REQUEST.test(message)) crashes.push(message);
   });
   return crashes;
 };
