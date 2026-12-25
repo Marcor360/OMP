@@ -14,6 +14,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { accessibilityStateProps } from '@/src/lib/accessibility-state';
 import { LoadingState } from '@/src/components/common/LoadingState';
 import { DatePickerModal } from '@/src/components/forms/DatePickerModal';
+import { useContentColumn } from '@/src/components/layout/content-width';
 import { PageHeader } from '@/src/components/layout/PageHeader';
 import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
 import { UserSelectField } from '@/src/components/forms/UserSelectField';
@@ -92,6 +93,7 @@ export function AssignmentFormScreen() {
   const { id, meetingId: meetingIdParam } = useLocalSearchParams<{ id?: string; meetingId?: string }>();
   const router = useRouter();
   const colors = useAppColors();
+  const column = useContentColumn('form');
   const styles = createStyles(colors);
 
   const { user } = useAuth();
@@ -423,7 +425,7 @@ export function AssignmentFormScreen() {
 
   if (!canManage) {
     return (
-      <ScreenContainer scrollable={false} padded={false}>
+      <ScreenContainer scrollable={false} padded={false} width="form">
         <PageHeader title={mode === 'create' ? t('forms.assignment.createTitle') : t('forms.assignment.editTitle')} showBack />
         <View style={styles.form}>
           <View style={styles.permissionNotice}>
@@ -457,10 +459,10 @@ export function AssignmentFormScreen() {
     targetMode === 'cleaningGroup' &&
     cleaningGroups.length === 0;
   return (
-    <ScreenContainer scrollable={false} padded={false}>
+    <ScreenContainer scrollable={false} padded={false} width="form">
       <PageHeader title={mode === 'create' ? t('forms.assignment.createTitle') : t('forms.assignment.editTitle')} showBack />
       <ScrollView
-        contentContainerStyle={styles.form}
+        contentContainerStyle={[styles.form, column]}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >

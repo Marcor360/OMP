@@ -10,6 +10,7 @@ import { MeetingCard } from '@/src/components/cards/MeetingCard';
 import { EmptyState } from '@/src/components/common/EmptyState';
 import { ErrorScreen } from '@/src/components/common/ErrorScreen';
 import { LoadingState } from '@/src/components/common/LoadingState';
+import { useContentColumn } from '@/src/components/layout/content-width';
 import { PageHeader } from '@/src/components/layout/PageHeader';
 import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
 import { ThemedText } from '@/src/components/themed-text';
@@ -55,6 +56,7 @@ export function MeetingsManagementScreen() {
   const { t } = useI18n();
   const { canManage, congregationId, loading: loadingPermission } = useMeetingsManagementPermission();
   const colors = useAppColors();
+  const column = useContentColumn('detail');
   const createTarget = useTourTarget('meetingsManage.create');
   const filtersTarget = useTourTarget('meetingsManage.filters');
   const styles = createStyles(colors);
@@ -238,11 +240,11 @@ export function MeetingsManagementScreen() {
   if (error) return <ErrorScreen title={t('meetings.management.title')} message={error} onRetry={onRefresh} />;
 
   return (
-    <ScreenContainer scrollable={false} padded={false}>
+    <ScreenContainer scrollable={false} padded={false} width="detail">
       <FlatList
         data={listItems}
         keyExtractor={(item) => item.id}
-        contentContainerStyle={styles.listContent}
+        contentContainerStyle={[styles.listContent, column]}
         refreshing={refreshing}
         onRefresh={onRefresh}
         showsVerticalScrollIndicator={false}
@@ -389,10 +391,10 @@ export function MeetingsManagementScreen() {
 
 const createStyles = (colors: AppColorSet) =>
   StyleSheet.create({
-    listContent: { paddingHorizontal: 14, paddingBottom: 28, gap: 10 },
+    listContent: { paddingHorizontal: 16, paddingBottom: 28, gap: 10 },
     header: { marginBottom: 14 },
-    actionBar: { gap: 8, marginBottom: 10 },
-    createButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: colors.primary, borderRadius: 10, paddingVertical: 10, paddingHorizontal: 12 },
+    actionBar: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 10 },
+    createButton: { flexGrow: 1, flexBasis: 280, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: colors.primary, borderRadius: 10, paddingVertical: 10, paddingHorizontal: 12 },
     createButtonText: { color: colors.onPrimary, fontWeight: '800', fontSize: 13 },
     filtersRow: { flexDirection: 'row', gap: 8, marginBottom: 8, flexWrap: 'wrap' },
     filterChip: { borderWidth: 1, borderColor: colors.border, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 6, backgroundColor: colors.surface },

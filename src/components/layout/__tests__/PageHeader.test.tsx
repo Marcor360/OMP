@@ -14,11 +14,10 @@ jest.mock('expo-router', () => ({ useRouter: () => ({ back: jest.fn(), replace: 
 
 const headerDirection = async (width: number, stackActionsBelow?: number) => {
   mockWidth = width;
-  const { toJSON } = await render(
+  const { getByTestId } = await render(
     <PageHeader title="Limpieza" actions={<Text>Nuevo</Text>} stackActionsBelow={stackActionsBelow} />
   );
-  const root = toJSON() as unknown as { props: { style: ViewStyle } };
-  return StyleSheet.flatten(root.props.style)?.flexDirection;
+  return StyleSheet.flatten(getByTestId('page-header-row').props.style as ViewStyle).flexDirection;
 };
 
 it('moves the actions below the title only under the given width', async () => {

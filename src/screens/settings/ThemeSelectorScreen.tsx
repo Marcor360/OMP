@@ -3,6 +3,7 @@ import { ScrollView, View, StyleSheet, TouchableOpacity } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
 import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
+import { useContentColumn } from '@/src/components/layout/content-width';
 import { PageHeader } from '@/src/components/layout/PageHeader';
 import { ThemedText } from '@/src/components/themed-text';
 import { useAppTheme, type ThemeMode } from '@/src/context/theme-context';
@@ -23,6 +24,7 @@ export function ThemeSelectorScreen() {
   const { themeMode, setThemeMode } = useAppTheme();
   const { t } = useI18n();
   const colors = useAppColors();
+  const column = useContentColumn('form');
   const styles = createStyles(colors);
 
   const handleSelectTheme = async (mode: ThemeMode) => {
@@ -30,9 +32,9 @@ export function ThemeSelectorScreen() {
   };
 
   return (
-    <ScreenContainer scrollable={false} padded={false}>
+    <ScreenContainer scrollable={false} padded={false} width="form">
       <PageHeader title={t('settings.screen.theme')} showBack />
-      <ScrollView contentContainerStyle={styles.container} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={[styles.container, column]} showsVerticalScrollIndicator={false}>
         {/* Descripción */}
         <ThemedText style={styles.description} type="subtitle">
           {t('theme.description')}

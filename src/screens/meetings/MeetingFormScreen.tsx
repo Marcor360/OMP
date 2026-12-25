@@ -17,6 +17,7 @@ import { MidweekSectionEditor } from '@/src/components/meetings/midweek/MidweekS
 import { WeekendSessionsEditor } from '@/src/components/meetings/weekend/WeekendSessionsEditor';
 import { LoadingState } from '@/src/components/common/LoadingState';
 import { DatePickerModal } from '@/src/components/forms/DatePickerModal';
+import { useContentColumn } from '@/src/components/layout/content-width';
 import { PageHeader } from '@/src/components/layout/PageHeader';
 import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
 import { ThemedText } from '@/src/components/themed-text';
@@ -132,6 +133,7 @@ export function MeetingFormScreen() {
     loading: loadingPermissions,
   } = useMeetingsManagementPermission();
   const colors = useAppColors();
+  const column = useContentColumn('detail');
   const styles = createStyles(colors);
   const scrollRef = useRef<ComponentRef<typeof ScrollView> | null>(null);
 
@@ -725,7 +727,7 @@ export function MeetingFormScreen() {
   };
 
   return (
-    <ScreenContainer scrollable={false} padded={false}>
+    <ScreenContainer scrollable={false} padded={false} width="detail">
       <PageHeader
         title={
           isAssignmentEditor
@@ -737,7 +739,7 @@ export function MeetingFormScreen() {
         showBack
       />
 
-      <ScrollView ref={scrollRef} contentContainerStyle={styles.form} keyboardShouldPersistTaps="handled">
+      <ScrollView ref={scrollRef} contentContainerStyle={[styles.form, column]} keyboardShouldPersistTaps="handled">
         <MeetingStepIndicator currentStep={currentStep} steps={visibleSteps} />
 
         <MeetingPublishErrorsPanel errors={publishErrors} saveError={saveError} />

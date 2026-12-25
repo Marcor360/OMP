@@ -3,6 +3,7 @@ import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
 import type { UserImportItem, UserImportPreview } from '@/functions/src/shared/user-import';
+import { useContentColumn } from '@/src/components/layout/content-width';
 import { ThemedText } from '@/src/components/themed-text';
 import { ImportButton } from '@/src/features/user-import/components/ImportButton';
 import { ImportItemCard } from '@/src/features/user-import/components/ImportItemCard';
@@ -20,6 +21,7 @@ interface ImportReviewProps {
 export function ImportReview({ items, seats, onApply, onChooseAnother }: ImportReviewProps) {
   const { t } = useI18n();
   const colors = useAppColors();
+  const column = useContentColumn('detail');
   const styles = createStyles(colors);
   const [confirmsDeletes, setConfirmsDeletes] = useState(false);
 
@@ -46,7 +48,7 @@ export function ImportReview({ items, seats, onApply, onChooseAnother }: ImportR
         data={[...failing, ...changing]}
         keyExtractor={({ line }) => String(line)}
         renderItem={({ item }) => <ImportItemCard item={item} />}
-        contentContainerStyle={styles.list}
+        contentContainerStyle={[styles.list, column]}
         ListHeaderComponent={
           <View style={styles.header}>
             <View style={styles.summary}>

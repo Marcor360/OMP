@@ -11,6 +11,7 @@ import { StatCard } from '@/src/components/cards/StatCard';
 import { ErrorState } from '@/src/components/common/ErrorState';
 import { LoadingState } from '@/src/components/common/LoadingState';
 import { OmpWelcomeNotice } from '@/src/components/common/OmpWelcomeNotice';
+import { useCardGrid } from '@/src/components/layout/content-width';
 import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
 import { ThemedText } from '@/src/components/themed-text';
 import { NotificationsBadge } from '@/src/features/notifications/components/NotificationsBadge';
@@ -81,6 +82,7 @@ function DashboardContent() {
   const isCompact = width < 520;
   const isDesktop = Platform.OS === 'web' && width >= 1024;
   const styles = createStyles(colors, isCompact, isDesktop);
+  const grid = useCardGrid(400);
   const { t } = useI18n();
   useDocumentTitle(t('tabs.home'));
 
@@ -334,9 +336,11 @@ function DashboardContent() {
         {pendingAssignments.length === 0 ? (
           <ThemedText style={styles.emptyText}>{t('dashboard.noPendingAssignments')}</ThemedText>
         ) : (
-          <View style={styles.list}>
+          <View style={grid.row}>
             {pendingAssignments.map((assignment, index) => (
-              <AssignmentCard key={getDashboardAssignmentKey(assignment, index)} assignment={assignment} />
+              <View key={getDashboardAssignmentKey(assignment, index)} style={grid.cell}>
+                <AssignmentCard assignment={assignment} />
+              </View>
             ))}
           </View>
         )}
@@ -352,41 +356,43 @@ function DashboardContent() {
         />
       ) : null}
 
-      <View style={styles.statsRow}>
-        <StatCard
-          title={t('dashboard.assignments')}
-          value={metrics.totalAssignments ?? 0}
-          icon="checkmark-done-outline"
-          color={colors.primary}
-          onPress={() => router.push('/(protected)/(tabs)/assignments')}
-        />
-        <StatCard
-          title={t('dashboard.pending')}
-          value={metrics.pendingAssignments ?? 0}
-          icon="time-outline"
-          color={colors.warning}
-          onPress={() => router.push('/(protected)/(tabs)/assignments')}
-        />
-      </View>
-
-      {isAdmin && (
+      <View style={styles.statsGrid}>
         <View style={styles.statsRow}>
           <StatCard
-            title={t('dashboard.meetings')}
-            value={metrics.totalMeetings ?? 0}
-            icon="calendar-outline"
-            color={colors.accent}
-            onPress={() => router.push('/(protected)/(tabs)/meetings')}
+            title={t('dashboard.assignments')}
+            value={metrics.totalAssignments ?? 0}
+            icon="checkmark-done-outline"
+            color={colors.primary}
+            onPress={() => router.push('/(protected)/(tabs)/assignments')}
           />
           <StatCard
-            title={t('dashboard.users')}
-            value={metrics.totalUsers ?? 0}
-            icon="people-outline"
-            color={colors.secondary}
-            onPress={canOpenUsers ? () => router.push('/(protected)/(tabs)/users') : undefined}
+            title={t('dashboard.pending')}
+            value={metrics.pendingAssignments ?? 0}
+            icon="time-outline"
+            color={colors.warning}
+            onPress={() => router.push('/(protected)/(tabs)/assignments')}
           />
         </View>
-      )}
+
+        {isAdmin && (
+          <View style={styles.statsRow}>
+            <StatCard
+              title={t('dashboard.meetings')}
+              value={metrics.totalMeetings ?? 0}
+              icon="calendar-outline"
+              color={colors.accent}
+              onPress={() => router.push('/(protected)/(tabs)/meetings')}
+            />
+            <StatCard
+              title={t('dashboard.users')}
+              value={metrics.totalUsers ?? 0}
+              icon="people-outline"
+              color={colors.secondary}
+              onPress={canOpenUsers ? () => router.push('/(protected)/(tabs)/users') : undefined}
+            />
+          </View>
+        )}
+      </View>
 
       {metrics.overdueAssignments ? (
         <View style={styles.alertBanner}>
@@ -397,48 +403,50 @@ function DashboardContent() {
         </View>
       ) : null}
 
-      {/* ── Contador de Horas de Predicación (solo precursores) ── */}
-      <FieldServiceDashboardCard />
+      <View style={styles.linksGrid}>
+        {/* ── Contador de Horas de Predicación (solo precursores) ── */}
+        <FieldServiceDashboardCard style={isDesktop && styles.linkCard} />
 
-      <TouchableOpacity
-        style={styles.preachingCard}
-        onPress={() => {
-          router.push('/(protected)/(tabs)/preaching');
-        }}
-        activeOpacity={0.85}
-        accessibilityRole="button"
-      >
-        <View style={styles.preachingIcon}>
-          <Ionicons name="document-text-outline" size={20} color={colors.primary} />
-        </View>
-        <View style={styles.preachingText}>
-          <ThemedText style={styles.preachingTitle}>{t('dashboard.preaching')}</ThemedText>
-          <ThemedText style={styles.preachingSubtitle}>
-            {t('dashboard.preachingSubtitle')}
-          </ThemedText>
-        </View>
-        <Ionicons name="chevron-forward" size={18} color={colors.textDisabled} />
-      </TouchableOpacity>
+        <TouchableOpacity
+          style={[styles.preachingCard, isDesktop && styles.linkCard]}
+          onPress={() => {
+            router.push('/(protected)/(tabs)/preaching');
+          }}
+          activeOpacity={0.85}
+          accessibilityRole="button"
+        >
+          <View style={styles.preachingIcon}>
+            <Ionicons name="document-text-outline" size={20} color={colors.primary} />
+          </View>
+          <View style={styles.preachingText}>
+            <ThemedText style={styles.preachingTitle}>{t('dashboard.preaching')}</ThemedText>
+            <ThemedText style={styles.preachingSubtitle}>
+              {t('dashboard.preachingSubtitle')}
+            </ThemedText>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={colors.textDisabled} />
+        </TouchableOpacity>
 
-      <TouchableOpacity
-        style={styles.preachingCard}
-        onPress={() => {
-          router.push('/(protected)/organization-chart');
-        }}
-        activeOpacity={0.85}
-        accessibilityRole="button"
-      >
-        <View style={styles.preachingIcon}>
-          <Ionicons name="git-network-outline" size={20} color={colors.primary} />
-        </View>
-        <View style={styles.preachingText}>
-          <ThemedText style={styles.preachingTitle}>{t('dashboard.organizationChart')}</ThemedText>
-          <ThemedText style={styles.preachingSubtitle}>
-            {t('dashboard.organizationChartSubtitle')}
-          </ThemedText>
-        </View>
-        <Ionicons name="chevron-forward" size={18} color={colors.textDisabled} />
-      </TouchableOpacity>
+        <TouchableOpacity
+          style={[styles.preachingCard, isDesktop && styles.linkCard]}
+          onPress={() => {
+            router.push('/(protected)/organization-chart');
+          }}
+          activeOpacity={0.85}
+          accessibilityRole="button"
+        >
+          <View style={styles.preachingIcon}>
+            <Ionicons name="git-network-outline" size={20} color={colors.primary} />
+          </View>
+          <View style={styles.preachingText}>
+            <ThemedText style={styles.preachingTitle}>{t('dashboard.organizationChart')}</ThemedText>
+            <ThemedText style={styles.preachingSubtitle}>
+              {t('dashboard.organizationChartSubtitle')}
+            </ThemedText>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={colors.textDisabled} />
+        </TouchableOpacity>
+      </View>
 
       <DashboardEventsSection
         events={events}
@@ -475,9 +483,11 @@ function DashboardContent() {
         {recentMeetings.length === 0 ? (
           <ThemedText style={styles.emptyText}>{t('dashboard.noUpcomingMeetings')}</ThemedText>
         ) : (
-          <View style={styles.list}>
+          <View style={grid.row}>
             {recentMeetings.map((meeting) => (
-              <MeetingCard key={meeting.id} meeting={meeting} />
+              <View key={meeting.id} style={grid.cell}>
+                <MeetingCard meeting={meeting} />
+              </View>
             ))}
           </View>
         )}
@@ -499,9 +509,11 @@ function DashboardContent() {
         {pendingAssignments.length === 0 ? (
           <ThemedText style={styles.emptyText}>{t('dashboard.noPendingAssignments')}</ThemedText>
         ) : (
-          <View style={styles.list}>
+          <View style={grid.row}>
             {pendingAssignments.map((assignment, index) => (
-              <AssignmentCard key={getDashboardAssignmentKey(assignment, index)} assignment={assignment} />
+              <View key={getDashboardAssignmentKey(assignment, index)} style={grid.cell}>
+                <AssignmentCard assignment={assignment} />
+              </View>
             ))}
           </View>
         )}
@@ -572,7 +584,7 @@ const createStyles = (colors: AppColorSet, isCompact: boolean, isDesktop: boolea
     },
     workspaceAction: {
       flexGrow: 1,
-      flexBasis: isCompact ? '45%' : '20%',
+      flexBasis: isCompact ? 140 : '20%',
       minHeight: 76,
       padding: 12,
       gap: 6,
@@ -633,7 +645,19 @@ const createStyles = (colors: AppColorSet, isCompact: boolean, isDesktop: boolea
       gap: 4,
       paddingHorizontal: 8,
     },
+    statsGrid: {
+      flexDirection: isDesktop ? 'row' : 'column',
+      columnGap: 16,
+    },
+    linksGrid: {
+      flexDirection: isDesktop ? 'row' : 'column',
+      columnGap: 16,
+    },
+    linkCard: {
+      flex: 1,
+    },
     statsRow: {
+      flex: isDesktop ? 1 : undefined,
       flexDirection: 'row',
       gap: isDesktop ? 16 : 12,
       marginBottom: isDesktop ? 16 : 12,
@@ -706,9 +730,6 @@ const createStyles = (colors: AppColorSet, isCompact: boolean, isDesktop: boolea
       fontSize: isDesktop ? 14 : 13,
       color: colors.primary,
       fontWeight: '600',
-    },
-    list: {
-      gap: 10,
     },
     emptyText: {
       fontSize: isDesktop ? 14 : 13,

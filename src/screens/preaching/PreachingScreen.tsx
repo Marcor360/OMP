@@ -181,10 +181,9 @@ export function PreachingScreen() {
   const userCanManageTerritories = canManageTerritories(appUser);
 
   return (
-    <ScreenContainer
+    <ScreenContainer width="form"
       refreshing={loading}
       onRefresh={refresh}
-      contentStyle={styles.content}
     >
       <PageHeader title={t('tabs.preaching')} showBack style={styles.header} />
 
@@ -419,11 +418,6 @@ function InfoPill({
 
 const createStyles = (colors: AppColorSet) =>
   StyleSheet.create({
-    content: {
-      width: '100%',
-      maxWidth: 720,
-      alignSelf: 'center',
-    },
     header: {
       marginBottom: 16,
     },

@@ -119,7 +119,7 @@ const createStyles = (colors: AppColors) =>
       borderBottomColor: colors.border,
     },
     row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-    label: { fontSize: 13, color: colors.textMuted, width: 150, flexShrink: 1 },
+    label: { fontSize: 13, color: colors.textMuted, width: '40%', maxWidth: 150, flexShrink: 1 },
     value: { flex: 1, fontSize: 14, color: colors.textPrimary, fontWeight: '500' },
     edit: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 32, paddingHorizontal: 6 },
     editText: { color: colors.primary, fontSize: 14, fontWeight: '600' },

@@ -1,9 +1,10 @@
 import { Tabs } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaProvider, useSafeAreaFrame, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { MobileSideMenu } from '@/src/components/navigation/MobileSideMenu';
+import { getContentMaxWidth } from '@/src/components/layout/content-width';
 import { useTourTarget } from '@/src/features/guided-tour/hooks/use-tour-target';
 import { useUser } from '@/src/context/user-context';
 import { useI18n } from '@/src/i18n/index';
@@ -15,6 +16,7 @@ export default function TabsLayout() {
   const { t } = useI18n();
   const colors = useAppColors();
   const insets = useSafeAreaInsets();
+  const frame = useSafeAreaFrame();
   const { width } = useWindowDimensions();
   const visible = getVisibleTabs(appUser, isElder);
   const bottomInset = Math.max(insets.bottom, 10);
@@ -23,7 +25,8 @@ export default function TabsLayout() {
   const showTabLabels = !useMobileSideMenu;
   const isDesktopWeb = Platform.OS === 'web' && width >= 1024;
   const tabIconSize = isDesktopWeb ? 24 : 22;
-  const tabBarHeight = (showTabLabels ? (isDesktopWeb ? 64 : 56) : 48) + bottomInset;
+  const tabBarHeight = (showTabLabels ? 64 : 48) + bottomInset;
+  const tabBarGutter = Math.max(0, (width - getContentMaxWidth('list', width)) / 2);
   const styles = createStyles(colors);
 
   const hide = (tab: string) => !visible.includes(tab as never);
@@ -31,7 +34,11 @@ export default function TabsLayout() {
   return (
     <View style={styles.root}>
       {useMobileSideMenu ? <MobileSideMenu visibleTabs={visible} /> : null}
-      <View style={styles.tabsHost}>
+      {/* El menú ya aparta la barra de estado: este proveedor mide de nuevo para no sumarla dos veces. */}
+      <SafeAreaProvider
+        style={styles.tabsHost}
+        initialMetrics={{ frame, insets: useMobileSideMenu ? { ...insets, top: 0 } : insets }}
+      >
         <Tabs
           screenOptions={{
             headerShown: false,
@@ -42,6 +49,7 @@ export default function TabsLayout() {
               borderTopColor: colors.border,
               borderTopWidth: 1,
               height: tabBarHeight,
+              paddingHorizontal: tabBarGutter,
               paddingTop: showTabLabels ? 8 : 6,
               paddingBottom: showTabLabels ? Math.max(bottomInset - 2, 8) : Math.max(bottomInset, 8),
             },
@@ -156,7 +164,7 @@ export default function TabsLayout() {
         {useMobileSideMenu ? null : (
           <View {...tabBarTarget} pointerEvents="none" style={[styles.tabBarTarget, { height: tabBarHeight }]} />
         )}
-      </View>
+      </SafeAreaProvider>
     </View>
   );
 }

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Platform, View, StyleSheet, FlatList, TouchableOpacity } from 'react-native';
+import { ActivityIndicator, Platform, View, StyleSheet, TouchableOpacity } from 'react-native';
 import { useRouter } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
@@ -9,6 +9,7 @@ import { UserCard } from '@/src/components/cards/UserCard';
 import { EmptyState } from '@/src/components/common/EmptyState';
 import { ErrorScreen } from '@/src/components/common/ErrorScreen';
 import { LoadingState } from '@/src/components/common/LoadingState';
+import { CardGridList } from '@/src/components/layout/CardGridList';
 import { PageHeader } from '@/src/components/layout/PageHeader';
 import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
 import { ThemedText } from '@/src/components/themed-text';
@@ -236,11 +237,13 @@ export function UsersListScreen() {
   return (
     <ScreenContainer scrollable={false} padded={false}>
       <PageHeader title={t('tabs.users')} showBack />
-      <FlatList
+      <CardGridList
+        minCardWidth={360}
+        rowStyle={styles.cardRow}
         data={users}
         keyExtractor={(item) => item.uid}
         renderItem={({ item, index }) => (
-          <View {...(index === 0 ? openTarget : undefined)} style={styles.cardRow}>
+          <View {...(index === 0 ? openTarget : undefined)} style={styles.card}>
             <UserCard user={item} />
           </View>
         )}
@@ -286,6 +289,8 @@ const createStyles = (colors: AppColorSet) =>
   StyleSheet.create({
     toolbar: {
       flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 10,
       justifyContent: 'space-between',
       alignItems: 'center',
       zIndex: 1,
@@ -328,6 +333,9 @@ const createStyles = (colors: AppColorSet) =>
     },
     listContent: {
       paddingBottom: 32,
+    },
+    card: {
+      flexGrow: 1,
     },
     cardRow: {
       paddingHorizontal: 16,

@@ -8,6 +8,7 @@ import {
 import { TourScrollView } from '@/src/features/guided-tour/components/TourScrollView';
 import { ErrorScreen } from '@/src/components/common/ErrorScreen';
 import { LoadingState } from '@/src/components/common/LoadingState';
+import { useContentColumn } from '@/src/components/layout/content-width';
 import { PageHeader } from '@/src/components/layout/PageHeader';
 import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
 import { ThemedText } from '@/src/components/themed-text';
@@ -23,6 +24,7 @@ import { useI18n } from '@/src/i18n/index';
 
 export function UserFormScreen() {
   const colors = useAppColors();
+  const column = useContentColumn('form');
   const styles = createUserFormStyles(colors);
   const { t } = useI18n();
   const { mode, state, actions } = useUserForm();
@@ -33,13 +35,13 @@ export function UserFormScreen() {
   if (!state.canEdit) return <ErrorScreen denied title={title} message={t('users.form.noPermission')} />;
 
   return (
-    <ScreenContainer scrollable={false} padded={false}>
+    <ScreenContainer scrollable={false} padded={false} width="form">
       <PageHeader
         title={title}
         showBack
       />
       <TourScrollView
-        contentContainerStyle={styles.form}
+        contentContainerStyle={[styles.form, column]}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
