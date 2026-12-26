@@ -747,6 +747,8 @@ Los cambios fusionados en `main` no llegan solos a producción. El script de des
 
 ## Documentación
 
+La carpeta [Documentación](Documentación/README.md) es el punto de partida: el [documento técnico completo](Documentación/Técnica/README.md) y los [tutoriales por tema](Documentación/Tutoriales/README.md). Las guías siguientes profundizan en un solo tema.
+
 | Documento | Tema |
 | --- | --- |
 | [architecture.md](docs/architecture.md) | Arquitectura general |
