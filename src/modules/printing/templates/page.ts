@@ -1,80 +1,110 @@
-import type { DatedPrintContext, PrintContext } from '@/src/modules/printing/types/printing.types';
+import { renderIcon, type PrintIcon } from '@/src/modules/printing/templates/icons';
+import type { DatedPrintContext, PrintContext, PrintListKey } from '@/src/modules/printing/types/printing.types';
+import type { FittedSize } from '@/src/modules/printing/utils/fit-page';
 import { html, type SafeHtml } from '@/src/modules/printing/utils/safe-html';
 
-const BASE_FONT_SIZE = '10.5pt';
+/** Cada hoja tiene su color para distinguirla en el tablero; el tinte claro gasta poca tinta. */
+const THEMES: Record<PrintListKey, { icon: PrintIcon; accent: string; tint: string; line: string }> = {
+  attendants: { icon: 'calendar', accent: '#3d3a9e', tint: '#f0f0fa', line: '#c9c8e8' },
+  midweek: { icon: 'book', accent: '#7a2e5c', tint: '#f9f0f5', line: '#e3c8d7' },
+  cleaning: { icon: 'sparkle', accent: '#0f6650', tint: '#ebf6f2', line: '#bcdcd1' },
+  preachingGroups: { icon: 'people', accent: '#8f4519', tint: '#fbf2eb', line: '#e8cdb9' },
+  orgChart: { icon: 'chart', accent: '#1f4468', tint: '#eef3f8', line: '#c3d3e2' },
+};
 
-/** Un solo acento y grises claros: se lee igual en blanco y negro y gasta poca tinta. */
 const STYLES: SafeHtml = html`
   @page { size: letter; margin: 11mm 12mm; }
   * { box-sizing: border-box; }
   body {
-    margin: 0; color: #1f2937; line-height: 1.22;
+    margin: 0; color: #1f2430; line-height: 1.22; font-size: var(--size);
     font-family: -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
     -webkit-print-color-adjust: exact; print-color-adjust: exact;
   }
-  header {
-    display: flex; justify-content: space-between; align-items: flex-end; gap: 16pt;
-    padding-bottom: 5pt; margin-bottom: 7pt; border-bottom: 1.5pt solid #1e40af;
+  h1, h2, h3, p { margin: 0; font-size: 1em; }
+  .icon {
+    width: 1.15em; height: 1.15em; flex: none; vertical-align: -0.2em;
+    fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round;
   }
-  h1 { margin: 0; font-size: 15pt; line-height: 1.15; }
-  h2, h3, p { margin: 0; font-size: 1em; }
-  .period { color: #1e40af; font-size: 11pt; font-weight: 600; }
-  .congregation { font-size: 11pt; font-weight: 600; text-align: end; }
   .muted { color: #5b6270; }
-  .minutes { white-space: nowrap; }
+  .label { color: #5b6270; font-size: 0.78em; }
 
-  table { width: 100%; border-collapse: collapse; }
+  header { display: flex; align-items: center; gap: 11pt; margin-bottom: 10pt; }
+  .emblem {
+    display: flex; align-items: center; justify-content: center; width: 40pt; height: 40pt; flex: none;
+    border-radius: 10pt; background: var(--accent); color: #fff; font-size: 21pt;
+  }
+  .emblem .icon { vertical-align: 0; }
+  .heading { flex: 1; min-width: 0; }
+  h1 { font-size: 18pt; line-height: 1.1; letter-spacing: -0.2pt; }
+  .subtitle { display: flex; align-items: center; justify-content: space-between; gap: 10pt; margin-top: 2pt; min-height: 19pt; }
+  .congregation { color: #5b6270; font-size: 11.5pt; }
+  .period {
+    flex: none; padding: 2pt 10pt; border-radius: 20pt; background: var(--tint); color: var(--accent);
+    font-size: 12pt; font-weight: 700;
+  }
+
+  table { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; }
   thead { display: table-header-group; }
   tr { break-inside: avoid; page-break-inside: avoid; }
-  th { padding: 2pt 5pt; text-align: start; color: #1e40af; font-size: 0.9em; border-bottom: 1pt solid #9ca3af; }
-  td { padding: 0.14em 5pt; vertical-align: top; border-bottom: 0.5pt solid #d1d5db; }
-  .date { white-space: nowrap; width: 1%; }
-  .weekend td { background: #f3f4f6; }
+  th {
+    padding: 4pt 6pt; text-align: start; vertical-align: middle; background: var(--accent); color: #fff;
+    font-size: 9pt; font-weight: 700; white-space: nowrap;
+  }
+  th:first-child { border-start-start-radius: 6pt; border-end-start-radius: 6pt; }
+  th:last-child { border-start-end-radius: 6pt; border-end-end-radius: 6pt; }
+  td { padding: var(--padding) 6pt; vertical-align: middle; border-bottom: 0.6pt solid var(--line); overflow-wrap: break-word; }
+  .weekend td { background: var(--tint); }
+  .day { display: flex; white-space: nowrap; align-items: center; gap: 5pt; }
+  .day b { width: 1.2em; flex: none; color: var(--accent); font-size: 1.7em; line-height: 1; text-align: end; }
+  .day span { font-size: 0.82em; line-height: 1.15; }
+  .day span strong { display: block; }
   .month { break-after: avoid; page-break-after: avoid; }
-  .month td { padding-top: 0.45em; color: #1e40af; font-weight: 700; border-bottom: 1pt solid #9ca3af; }
-  .event td { font-weight: 700; border-block: 1pt solid #1e40af; }
-  .event .name { text-align: center; }
+  .month td {
+    padding: 0.55em 6pt 0.2em; color: var(--accent); font-size: 1.2em; font-weight: 800; line-height: 1.1;
+    border-bottom: 1.2pt solid var(--accent);
+  }
+  .event td { background: #fff; }
+  .event div {
+    display: flex; align-items: center; justify-content: center; gap: 8pt; padding: 0.3em 8pt;
+    border: 1pt dashed var(--accent); border-radius: 6pt; color: var(--accent); font-weight: 700;
+  }
+  .none { color: #9aa0ab; }
+  .badge {
+    display: inline-block; padding: 0.1em 0.65em; border: 0.8pt solid var(--accent); border-radius: 20pt;
+    background: #fff; color: var(--accent); font-weight: 700;
+  }
 
-  .weeks { column-count: 2; column-gap: 16pt; }
-  .week { break-inside: avoid; page-break-inside: avoid; margin-bottom: 9pt; }
-  .week h2 { color: #1e40af; font-size: 1.1em; border-bottom: 1pt solid #1e40af; }
-  .week h3 { margin-top: 2.5pt; font-size: 0.85em; letter-spacing: 0.3pt; border-bottom: 0.5pt solid #9ca3af; }
-  .part { display: flex; justify-content: space-between; gap: 8pt; padding: 0.6pt 0; }
-  .part .who { flex-shrink: 0; max-width: 58%; text-align: end; font-weight: 600; }
-
-  .boxes { display: flex; gap: 9pt; margin-bottom: 9pt; break-inside: avoid; page-break-inside: avoid; }
-  .box { flex: 1 1 0; min-width: 0; padding: 5pt 7pt; border: 0.75pt solid #9ca3af; border-radius: 4pt; }
+  .boxes { display: flex; gap: 10pt; margin-bottom: 10pt; break-inside: avoid; page-break-inside: avoid; }
+  .box { flex: 1 1 0; min-width: 0; border: 0.8pt solid var(--line); border-radius: 8pt; overflow: hidden; }
   .box.empty { border-color: transparent; }
-  .box h2 { color: #1e40af; font-size: 1.1em; }
-  .members { column-count: 2; column-gap: 10pt; margin: 3pt 0; padding: 3pt 0 0; list-style: none; border-top: 0.5pt solid #d1d5db; }
-  .members li { break-inside: avoid; padding: 0.5pt 0; }
-  .place { display: flex; gap: 4pt; margin-top: 4pt; }
-  .place::after { content: ''; flex: 1; border-bottom: 0.5pt solid #6b7280; }
-  .chart { text-align: center; }
-  .chart .leaders { justify-content: center; }
-  .chart .leaders .box { flex: 0 1 34%; border: 1.25pt solid #1e40af; }
-  .chart .trunk { width: 0; height: 9pt; margin: -9pt auto 0; border-left: 1pt solid #9ca3af; }
-  .chart .branches { padding-top: 9pt; border-top: 1pt solid #9ca3af; }
 `;
 
 type PageOptions = {
-  title: string;
+  list: PrintListKey;
   context: PrintContext | DatedPrintContext;
+  size: FittedSize;
+  /** Estilos que solo usa esta hoja. */
+  styles?: SafeHtml;
   body: SafeHtml;
-  fontSize?: string;
 };
 
 /** Documento completo que recibe el diálogo de impresión del navegador o del teléfono. */
-export const renderPage = ({ title, context, body, fontSize = BASE_FONT_SIZE }: PageOptions): string => {
-  const { congregationName, language } = context;
-  const dated = 'months' in context ? context : null;
+export const renderPage = ({ list, context, size, styles, body }: PageOptions): string => {
+  const { congregationName, language, t } = context;
+  const { icon, accent, tint, line } = THEMES[list];
+  const title = t(`printing.lists.${list}.title`);
+  const period = 'periodLabel' in context && context.periodLabel;
+  const variables = `--accent:${accent};--tint:${tint};--line:${line};--size:${size.fontSize}pt;--padding:${size.padding}pt`;
+
   return `<!DOCTYPE html>${html`
 <html lang="${language}" dir="${language === 'ar' ? 'rtl' : 'ltr'}">
-<head><meta charset="utf-8"><title>${title}${dated && ` ${dated.periodLabel}`}</title><style>${STYLES}</style></head>
-<body style="font-size: ${fontSize}">
+<head><meta charset="utf-8"><title>${title}${period && ` ${period}`}</title><style>${STYLES}${styles}</style></head>
+<body style="${variables}">
 <header>
-  <div><h1>${title}</h1>${dated && html`<p class="period">${dated.periodLabel}</p>`}</div>
-  <p class="congregation">${congregationName}</p>
+  <div class="emblem">${renderIcon(icon)}</div>
+  <div class="heading"><h1>${title}</h1>
+    <div class="subtitle"><p class="congregation">${congregationName}</p>${period && html`<p class="period">${period}</p>`}</div>
+  </div>
 </header>
 ${body}
 </body></html>`.markup}`;

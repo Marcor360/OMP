@@ -1,7 +1,7 @@
-import { formatEventDays, formatDay } from '@/src/modules/printing/templates/dated-table';
+import { formatEventDays, renderDay } from '@/src/modules/printing/templates/dated-table';
+import { renderIcon } from '@/src/modules/printing/templates/icons';
 import { renderPage } from '@/src/modules/printing/templates/page';
 import type { DatedPrintContext, PrintEvent } from '@/src/modules/printing/types/printing.types';
-import type { PrintMonthCount } from '@/src/modules/printing/utils/print-period';
 import { html, type SafeHtml } from '@/src/modules/printing/utils/safe-html';
 
 export type MidweekPart = {
@@ -26,57 +26,81 @@ export type MidweekProgram = {
   sections: readonly { key: string; title: string; parts: readonly MidweekPart[] }[];
 };
 
-/** Seis semanas por hoja: un mes completo cabe siempre en una. */
-const FONT_SIZE: Record<PrintMonthCount, string> = { 1: '9pt', 2: '8.5pt', 3: '8.5pt' };
 const LIVING_AS_CHRISTIANS = 'livingAsChristians';
+/** Hasta dos meses van cinco semanas por hoja: un mes cabe en una. Con tres se aprovecha más. */
+const ROOMY_SIZE = { fontSize: 9, padding: 2.5 };
+const COMPACT_SIZE = { fontSize: 8, padding: 0.6 };
 
-const renderLine = (label: string | SafeHtml, who: string | SafeHtml = ''): SafeHtml =>
-  html`<div class="part"><span>${label}</span><span class="who">${who}</span></div>`;
+const STYLES = html`
+  .week { margin-bottom: 7pt; border: 0.8pt solid var(--line); border-radius: 8pt; overflow: hidden; break-inside: avoid; page-break-inside: avoid; }
+  .top { display: flex; align-items: center; gap: 12pt; padding: 2.5pt 8pt; background: var(--tint); }
+  .top h2 { flex: 1; font-size: 1.3em; }
+  .top .label { display: block; line-height: 1.1; }
+  .top .post { line-height: 1.15; }
+  .sections { display: flex; }
+  .section { flex: 1 1 0; min-width: 0; padding: 3pt 7pt 4pt; }
+  .section:nth-child(2) { flex-grow: 1.25; }
+  .section + .section { border-inline-start: 0.6pt solid var(--line); }
+  h3 { color: var(--accent); font-size: 0.8em; letter-spacing: 0.3pt; }
+  .part { display: flex; gap: 4pt; padding-top: var(--padding); line-height: 1.16; }
+  .part .number { width: 0.8em; flex: none; color: var(--accent); font-weight: 800; }
+  .part .label { white-space: nowrap; }
+  .who { font-weight: 700; }
+  .banner {
+    display: flex; align-items: center; justify-content: center; gap: 8pt; margin-bottom: 7pt; padding: 3pt;
+    border: 1pt dashed var(--accent); border-radius: 6pt; color: var(--accent); font-weight: 700;
+  }
+`;
+
+const renderPost = (label: string, name: string | undefined): SafeHtml =>
+  html`<div class="post"><span class="label">${label}</span><b>${name}</b></div>`;
 
 const renderWeek = (program: MidweekProgram, { locale, t }: DatedPrintContext): SafeHtml => {
   let number = 0;
-  const renderSong = (song: string | undefined) => song && renderLine(`${t('printing.song')} ${song}`);
+  const renderSong = (song: string | undefined) =>
+    song && html`<div class="part"><span class="number">♪</span><span>${t('printing.song')} ${song}</span></div>`;
 
   const renderPart = ({ title, role, minutes, people, isNumbered }: MidweekPart): SafeHtml => {
-    const names = people.join(' / ');
-    if (!isNumbered) return renderLine(html`<span class="muted">${role ?? title}</span>`, names);
+    const names = html`<span class="who">${people.join(' / ')}</span>`;
+    if (!isNumbered) return html`<div class="part"><span class="number"></span><div><span class="label">${role ?? title}</span> ${names}</div></div>`;
     number += 1;
-    return renderLine(
-      html`${number}. ${title}${minutes !== undefined && html` <span class="muted minutes">(${t('printing.minutes', { count: minutes })})</span>`}`,
-      names
-    );
+    return html`<div class="part"><span class="number">${number}</span>
+      <div>${title}<br>${names}${minutes !== undefined && html` <span class="label">${t('printing.minutes', { count: minutes })}</span>`}</div></div>`;
   };
 
   return html`<section class="week">
-    <h2>${formatDay(program.dateKey, locale)}${program.bibleReading && ` | ${program.bibleReading}`}</h2>
-    ${renderLine(t('printing.chairman'), program.chairman)}
-    ${renderSong(program.openingSong)}
-    ${program.openingPrayer && renderLine(t('printing.openingPrayer'), program.openingPrayer)}
-    ${program.sections.map(({ key, title, parts }) => html`<h3>${title}</h3>
+    <div class="top">${renderDay(program.dateKey, locale)}<h2>${program.bibleReading}</h2>
+      ${renderPost(t('printing.chairman'), program.chairman)}
+      ${program.openingPrayer && renderPost(t('printing.openingPrayer'), program.openingPrayer)}
+      ${program.closingPrayer && renderPost(t('printing.closingPrayer'), program.closingPrayer)}</div>
+    <div class="sections">${program.sections.map(({ key, title, parts }, index) => html`<div class="section"><h3>${title}</h3>
+      ${index === 0 && renderSong(program.openingSong)}
       ${key === LIVING_AS_CHRISTIANS && renderSong(program.middleSong)}
-      ${parts.map(renderPart)}`)}
-    ${renderSong(program.closingSong)}
-    ${program.closingPrayer && renderLine(t('printing.closingPrayer'), program.closingPrayer)}
+      ${parts.map(renderPart)}
+      ${index === program.sections.length - 1 && renderSong(program.closingSong)}</div>`)}</div>
   </section>`;
 };
+
+const byDate = (left: { dateKey: string }, right: { dateKey: string }): number => left.dateKey.localeCompare(right.dateKey);
 
 export const renderMidweek = (
   programs: readonly MidweekProgram[],
   events: readonly PrintEvent[],
   context: DatedPrintContext
 ): string => {
-  const weeks = [
+  const entries = [
     ...programs.map((program) => ({ dateKey: program.dateKey, markup: renderWeek(program, context) })),
     ...events.map((event) => ({
       dateKey: event.startKey,
-      markup: html`<section class="week"><h2>${formatEventDays(event, context.locale)} | ${event.title}</h2></section>`,
+      markup: html`<div class="banner">${renderIcon('people')}<span>${formatEventDays(event, context.locale)}</span><span>${event.title}</span></div>`,
     })),
-  ].sort((left, right) => left.dateKey.localeCompare(right.dateKey));
+  ].sort(byDate);
 
   return renderPage({
-    title: context.t('printing.lists.midweek.title'),
+    list: 'midweek',
     context,
-    fontSize: FONT_SIZE[context.months],
-    body: html`<div class="weeks">${weeks.map(({ markup }) => markup)}</div>`,
+    size: context.months === 3 ? COMPACT_SIZE : ROOMY_SIZE,
+    styles: STYLES,
+    body: html`${entries.map(({ markup }) => markup)}`,
   });
 };

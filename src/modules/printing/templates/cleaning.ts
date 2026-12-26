@@ -1,7 +1,10 @@
-import { renderDatedTable, TABLE_FONT_SIZE } from '@/src/modules/printing/templates/dated-table';
+import { fitDatedTable, renderDatedTable } from '@/src/modules/printing/templates/dated-table';
 import { renderPage } from '@/src/modules/printing/templates/page';
 import type { DatedPrintContext, PrintEvent } from '@/src/modules/printing/types/printing.types';
 import { html } from '@/src/modules/printing/utils/safe-html';
+
+const MAX_FONT_SIZE = 11;
+const SEPARATOR = ' · ';
 
 export type CleaningTurn = {
   dateKey: string;
@@ -16,16 +19,29 @@ export const renderCleaning = (
   context: DatedPrintContext
 ): string => {
   const { t } = context;
-  const rows = turns.map(({ dateKey, isWeekend, groupName, members }) => ({
-    dateKey,
-    isWeekend,
-    cells: [html`<b>${groupName}</b>`, html`${members.join(' · ')}`],
-  }));
+  const table = {
+    columns: [
+      { title: t('printing.group'), icon: 'people' as const, weight: 1 },
+      { title: t('printing.assigned'), icon: 'sparkle' as const, weight: 3.6 },
+    ],
+    rows: turns.map(({ dateKey, isWeekend, groupName, members }) => {
+      const names = members.join(SEPARATOR);
+      return {
+        dateKey,
+        isWeekend,
+        cells: [
+          { lines: [groupName], markup: html`<span class="badge">${groupName}</span>` },
+          { lines: names ? [names] : [], markup: html`${names}` },
+        ],
+      };
+    }),
+    events,
+  };
 
   return renderPage({
-    title: t('printing.lists.cleaning.title'),
+    list: 'cleaning',
     context,
-    fontSize: TABLE_FONT_SIZE[context.months],
-    body: renderDatedTable({ headers: [t('printing.group'), t('printing.assigned')], rows, events, context }),
+    size: fitDatedTable(table, context, MAX_FONT_SIZE),
+    body: renderDatedTable(table, context),
   });
 };

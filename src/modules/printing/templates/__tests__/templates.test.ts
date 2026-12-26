@@ -24,7 +24,7 @@ describe('printed lists', () => {
 
   it('places the assembly between the meetings before and after it', () => {
     const document = renderCleaning(cleaningTurns(1), [assembly], datedContext(1));
-    const positions = ['>9 ene<', 'Asamblea de circuito', '>20 ene<'].map((text) => document.indexOf(text));
+    const positions = ['<b>9</b>', 'Asamblea de circuito', '<b>20</b>'].map((text) => document.indexOf(text));
 
     expect(positions).not.toContain(-1);
     expect(positions).toEqual([...positions].sort((left, right) => left - right));
@@ -37,8 +37,8 @@ describe('printed lists', () => {
   it('numbers the midweek parts and keeps the reader next to the Bible study', () => {
     const document = renderMidweek(midweekPrograms(1).slice(0, 1), [], datedContext(1));
 
-    expect(document).toContain('8. Estudio bíblico de la congregación');
-    expect(document).not.toContain('9. ');
+    expect(document).toMatch(/class="number">8<\/span>\s*<div>Estudio bíblico de la congregación/);
+    expect(document).not.toContain('class="number">9<');
     expect(document).toContain('Gael Glaciar / Hilario Arboleda');
   });
 
