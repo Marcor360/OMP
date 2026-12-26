@@ -47,6 +47,9 @@ export function MonthlyAssignmentSection({
   const [editingKey, setEditingKey] = useState(initialTargetKey);
   // null: sin cambios respecto a lo guardado.
   const [draftIds, setDraftIds] = useState<string[] | null>(null);
+  // Cubre el guardado y la recarga: un cambio hecho mientras tanto se perdería.
+  const [submitting, setSubmitting] = useState(false);
+  const busy = saving || submitting;
   const monthly = useMonthlyTerritoryAssignment(canManage ? congregationId : null, monthId);
 
   if (!canManage) {
@@ -81,10 +84,12 @@ export function MonthlyAssignmentSection({
   };
 
   const save = async (target: Target) => {
+    setSubmitting(true);
     const saved = await onSave(monthId, target.key, target.territories.map((territory) => territory.id));
     // También tras un error: otra persona pudo cambiar el mes mientras tanto.
     await monthly.refresh();
     if (saved) closeEditor();
+    setSubmitting(false);
   };
 
   return (
@@ -150,6 +155,7 @@ export function MonthlyAssignmentSection({
                     territories={activeTerritories}
                     selected={target.territories}
                     taken={targets.filter((other) => other.key !== target.key).flatMap((other) => other.territories)}
+                    disabled={busy}
                     onToggle={(territoryId) => toggle(target, territoryId)}
                   />
                 ) : null}
@@ -168,15 +174,15 @@ export function MonthlyAssignmentSection({
                   <View style={styles.formActions}>
                     <TouchableOpacity
                       style={[styles.secondaryButton, styles.formButton]}
-                      disabled={saving}
+                      disabled={busy}
                       onPress={closeEditor}
                       accessibilityRole="button"
                     >
                       <ThemedText style={styles.secondaryButtonText}>{t('common.cancel')}</ThemedText>
                     </TouchableOpacity>
                     <TouchableOpacity
-                      style={[styles.primaryButton, styles.formButton, (saving || !hasChanges) && styles.disabledButton]}
-                      disabled={saving || !hasChanges}
+                      style={[styles.primaryButton, styles.formButton, (busy || !hasChanges) && styles.disabledButton]}
+                      disabled={busy || !hasChanges}
                       onPress={() => void save(target)}
                       accessibilityRole="button"
                     >
@@ -196,11 +202,13 @@ function TerritoryPicker({
   territories,
   selected,
   taken,
+  disabled,
   onToggle,
 }: {
   territories: Territory[];
   selected: Territory[];
   taken: Territory[];
+  disabled: boolean;
   onToggle: (territoryId: string) => void;
 }) {
   const { t } = useI18n();
@@ -216,12 +224,12 @@ function TerritoryPicker({
       <View style={styles.chipWrap}>
         {territories.map((territory) => {
           const isSelected = selected.includes(territory);
-          const disabled = taken.includes(territory) && !isSelected;
+          const unavailable = disabled || (taken.includes(territory) && !isSelected);
           return (
             <TouchableOpacity
               key={territory.id}
-              style={[styles.chip, isSelected && styles.chipActive, disabled && styles.disabledButton]}
-              disabled={disabled}
+              style={[styles.chip, isSelected && styles.chipActive, unavailable && styles.disabledButton]}
+              disabled={unavailable}
               onPress={() => onToggle(territory.id)}
               accessibilityRole="button"
               {...accessibilityStateProps({ selected: isSelected })}

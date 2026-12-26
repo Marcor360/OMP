@@ -134,16 +134,20 @@ function TerritoryForm({
   const styles = createStyles(colors);
   const [number, setNumber] = useState(territory ? String(territory.number) : '');
   const [description, setDescription] = useState(territory?.description ?? '');
+  // Cubre el guardado y la recarga: lo escrito mientras tanto se perdería.
+  const [submitting, setSubmitting] = useState(false);
+  const busy = saving || submitting;
   const trimmedDescription = description.trim();
   const descriptionTooLong = description.length > TERRITORY_DESCRIPTION_MAX_LENGTH;
   const canSave =
-    !saving &&
+    !busy &&
     /^[1-9]\d*$/.test(number.trim()) &&
     trimmedDescription.length > 0 &&
     !descriptionTooLong &&
     trimmedDescription !== territory?.description;
 
   const save = async () => {
+    setSubmitting(true);
     const saved = await onSave({
       id: territory?.id,
       number: Number(number.trim()),
@@ -153,6 +157,7 @@ function TerritoryForm({
       setNumber('');
       setDescription('');
     }
+    setSubmitting(false);
   };
 
   return (
@@ -173,6 +178,7 @@ function TerritoryForm({
           accessibilityLabel={t('territories.number')}
           placeholderTextColor={colors.textDisabled}
           keyboardType="number-pad"
+          editable={!busy}
         />
       )}
       <TextInput
@@ -183,6 +189,7 @@ function TerritoryForm({
         accessibilityLabel={t('territories.description')}
         placeholderTextColor={colors.textDisabled}
         multiline
+        editable={!busy}
         autoFocus={Boolean(territory)}
         maxLength={TERRITORY_DESCRIPTION_MAX_LENGTH + 20}
       />
@@ -193,7 +200,7 @@ function TerritoryForm({
         {onCancel ? (
           <TouchableOpacity
             style={[styles.secondaryButton, styles.formButton]}
-            disabled={saving}
+            disabled={busy}
             onPress={onCancel}
             accessibilityRole="button"
           >

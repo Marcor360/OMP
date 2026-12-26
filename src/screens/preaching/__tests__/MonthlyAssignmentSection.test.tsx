@@ -1,4 +1,4 @@
-import { fireEvent, render } from '@testing-library/react-native';
+import { act, fireEvent, render } from '@testing-library/react-native';
 
 import { useMonthlyTerritoryAssignment } from '@/src/hooks/use-territories';
 import { MonthlyAssignmentSection } from '@/src/screens/preaching/territories-manage/MonthlyAssignmentSection';
@@ -74,6 +74,20 @@ describe('MonthlyAssignmentSection', () => {
 
     expect(view.getByText('3. Zona 3')).toBeTruthy();
     expect(view.getByText('forms.saveChanges')).toBeTruthy();
+  });
+
+  it('locks the territories until the save finishes', async () => {
+    let finish: (saved: boolean) => void = () => undefined;
+    const onSave = jest.fn(() => new Promise<boolean>((resolve) => { finish = resolve; }));
+    const view = await renderSection({ initialTargetKey: 'group_1', onSave });
+
+    await fireEvent.press(view.getByText('#3'));
+    await fireEvent.press(view.getByText('forms.saveChanges'));
+    await fireEvent.press(view.getByText('#3'));
+    expect(view.getByText('3. Zona 3')).toBeTruthy();
+
+    await act(async () => finish(true));
+    expect(view.queryByText('forms.saveChanges')).toBeNull();
   });
 
   it('prepares the next month', async () => {
