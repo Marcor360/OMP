@@ -96,6 +96,28 @@ test('a monthly report reaches the preaching manager once, and nobody else', asy
   await expect(manager.getByText(members.user.displayName)).toHaveCount(1, SLOW);
 });
 
+test('the preaching manager reminds only whoever has not sent the report', async ({ environment, openSession }) => {
+  const { members } = await seedMembers(environment, ['user', 'elder', 'preachingManager', 'admin']);
+  const [pending, sender, manager] = await Promise.all([
+    openSession(members.user, { path: '/notifications', mobile: true }),
+    openSession(members.elder, { path: '/preaching', mobile: true }),
+    openSession(members.preachingManager, { path: '/preaching/manager', mobile: true }),
+  ]);
+  for (const page of [sender, manager]) page.on('dialog', (dialog) => void dialog.accept());
+  await sendReport(sender, 'Enviar informe mensual', '1');
+  await expect(sender.getByRole('button', { name: 'Editar informe' })).toBeVisible(SLOW);
+  await manager.getByRole('button', { name: 'Actualizar informes' }).click();
+
+  await manager.getByRole('button', { name: 'Recordar a quienes faltan (3)' }).click();
+  await expect(pending.getByText('Falta tu informe de predicación')).toHaveCount(1, SLOW);
+  expect(await noticesFor(environment, members.elder)).toHaveLength(0);
+  const month = new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit' }).format(new Date()).slice(0, 7);
+  expect(await callAs(members.admin, 'remindMissingPreachingReports', { monthId: month })).toMatchObject({ ok: false, status: 'PERMISSION_DENIED' });
+
+  await pending.getByText('Falta tu informe de predicación').click();
+  await expect(pending.getByRole('dialog')).toBeVisible(SLOW);
+});
+
 test('a corrected phone reaches whoever manages people', async ({ environment, openSession }) => {
   const { members } = await seedMembers(environment, ['admin', 'user']);
   await updateDoc(doc(asMember(environment, members.user), 'users', members.user.uid), {

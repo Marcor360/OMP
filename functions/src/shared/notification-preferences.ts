@@ -11,6 +11,7 @@ export const NOTIFICATION_TOPIC_FIELDS = {
   events: 'eventsNotifications',
   territories: 'territoriesNotifications',
   billing: 'billingNotifications',
+  preachingReports: 'preachingReportsNotifications',
 } as const;
 
 export type NotificationTopic = keyof typeof NOTIFICATION_TOPIC_FIELDS;
@@ -33,6 +34,7 @@ export const readNotificationPreferences = (
   eventsNotifications: profile?.eventsNotifications !== false,
   territoriesNotifications: profile?.territoriesNotifications !== false,
   billingNotifications: profile?.billingNotifications !== false,
+  preachingReportsNotifications: profile?.preachingReportsNotifications !== false,
 });
 
 export const wantsNotification = (
