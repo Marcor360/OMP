@@ -15,7 +15,7 @@ const AREAS = {
   REU: 'Reuniones',
   ASG: 'Asignaciones',
   PLA: 'Listas de acomodadores y micrófonos, y limpieza',
-  DIS: 'Salidas a discursar',
+  DIS: 'Salidas a discursar y temas de discursos',
   LIM: 'Grupos de limpieza',
   EVE: 'Eventos y grupos de servicio',
   TER: 'Territorios y grupos de predicación',

@@ -89,6 +89,7 @@ Main paths:
 - `/congregations/{congregationId}/assignments/{assignmentId}`
 - `/congregations/{congregationId}/cleaningGroups/{groupId}`
 - `/congregations/{congregationId}/outgoingTalks/{outgoingTalkId}`
+- `/congregations/{congregationId}/talkTopics/catalog` (public talk topics, written only by the server)
 - `/congregations/{congregationId}/unavailability/{userId}`
 - `/congregations/{congregationId}/changeLogs/{changeLogId}`
 - `/congregations/{congregationId}/private/userImport` (bulk user upload lock, written only by the server, see `docs/user-import.md`)

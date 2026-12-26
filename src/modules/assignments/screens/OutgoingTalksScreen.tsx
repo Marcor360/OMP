@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { useRouter } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { reachesMonthlyLimit } from '@/functions/src/shared/monthly-limits';
 import { accessibilityStateProps } from '@/src/lib/accessibility-state';
@@ -75,6 +76,7 @@ const initialDate = (): string => {
 };
 
 export function OutgoingTalksScreen() {
+  const router = useRouter();
   const colors = useAppColors();
   const column = useContentColumn('detail');
   const formTarget = useTourTarget('outgoingTalks.form');
@@ -405,6 +407,18 @@ export function OutgoingTalksScreen() {
         keyboardShouldPersistTaps="handled"
         ListHeaderComponent={
           <View style={styles.listHeader}>
+            <TouchableOpacity
+              style={styles.topicsLink}
+              onPress={() => router.push('/(protected)/assignments/talk-topics' as never)}
+              accessibilityRole="link"
+            >
+              <Ionicons name="list-outline" size={18} color={colors.primary} />
+              <View style={styles.cardText}>
+                <ThemedText style={styles.cardTitle}>{t('talkTopics.title')}</ThemedText>
+                <ThemedText style={styles.hintText}>{t('talkTopics.subtitle')}</ThemedText>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+            </TouchableOpacity>
             <View {...formTarget} style={styles.section}>
               <View style={styles.sectionHeader}>
                 <ThemedText style={styles.sectionTitle} heading={2}>
@@ -660,6 +674,17 @@ const createStyles = (colors: AppColorSet) =>
     noticeText: { color: colors.warning, fontSize: 13, fontWeight: '700' },
     listContent: { padding: 16, paddingBottom: 32 },
     listHeader: { gap: 14, marginBottom: 10 },
+    topicsLink: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 10,
+      minHeight: 44,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: 12,
+      backgroundColor: colors.surface,
+      padding: 12,
+    },
     talkCard: {
       marginBottom: 10,
       borderWidth: 1,

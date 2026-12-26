@@ -16,6 +16,16 @@
       }
 
       // -----------------------------------------------------------------------
+      // TEMAS DE DISCURSOS
+      // Lista de la congregacion en un documento. Se escribe solo desde Cloud Functions.
+      // -----------------------------------------------------------------------
+      match /talkTopics/{catalogId} {
+        allow get: if canAccessCongregationData(congregationId);
+
+        allow list, create, update, delete: if false;
+      }
+
+      // -----------------------------------------------------------------------
       // FECHAS NO DISPONIBLES
       // Un documento por persona. Se escriben solo desde Cloud Functions.
       // -----------------------------------------------------------------------

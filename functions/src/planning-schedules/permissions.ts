@@ -81,6 +81,14 @@ export const assertCleaningManager = (requester: RequesterProfile, congregationI
   }
 };
 
+/** Espejo de canManageOutgoingTalks() en src/utils/permissions/permissions.ts. */
+export const assertTalkTopicsManager = (requester: RequesterProfile, congregationId: string): void => {
+  assertSameCongregation(requester, congregationId);
+  if (requester.role !== 'admin' && !hasServiceAssignment(requester, 'encargado', 'discursos')) {
+    throw new HttpsError('permission-denied', 'No tienes permisos para editar los temas de discursos.');
+  }
+};
+
 export const assertHospitalityManager = (requester: RequesterProfile, congregationId: string): void => {
   assertSameCongregation(requester, congregationId);
   if (requester.role !== 'admin' && !hasPermission(requester, 'acomodadores_microfonos', 'manage') &&
