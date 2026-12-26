@@ -22,7 +22,6 @@ import type { TerritoryRepository } from '@/src/services/repositories/ports/terr
 import { firestoreUserRepository } from '@/src/services/repositories/firestore/firestore-user-repository';
 import type {
   MonthlyTerritoryAssignment,
-  MonthlyTerritoryAssignmentInput,
   PreachingGroup,
   PreachingGroupInput,
   Territory,
@@ -177,19 +176,22 @@ const writeMonthlyAssignmentInTransaction = async (payload: {
   congregationId: string;
   monthId: string;
   actorUid: string;
-  input: MonthlyTerritoryAssignmentInput;
+  update: (current: TerritoryAssignmentTarget[]) => TerritoryAssignmentTarget[];
 }): Promise<void> => {
   const ref = monthlyAssignmentRef(payload.congregationId, payload.monthId);
 
   await runTransaction(db, async (transaction) => {
     const existing = await transaction.get(ref);
     const existingData = existing.exists() ? existing.data() : null;
+    const current = existingData
+      ? normalizeMonthlyAssignment(payload.monthId, payload.congregationId, existingData).assignments
+      : [];
 
     transaction.set(ref, {
       id: payload.monthId,
       congregationId: payload.congregationId,
       monthId: payload.monthId,
-      assignments: payload.input.assignments,
+      assignments: payload.update(current),
       createdBy:
         existingData && typeof existingData.createdBy === 'string'
           ? existingData.createdBy
@@ -416,7 +418,7 @@ export const firestoreTerritoryRepository: TerritoryRepository = {
     };
   },
 
-  upsertMonthlyAssignment: writeMonthlyAssignmentInTransaction,
+  updateMonthlyAssignment: writeMonthlyAssignmentInTransaction,
 
   deleteMonthlyAssignment: async (payload: {
     congregationId: string;
@@ -425,7 +427,7 @@ export const firestoreTerritoryRepository: TerritoryRepository = {
   }): Promise<void> => {
     await writeMonthlyAssignmentInTransaction({
       ...payload,
-      input: { assignments: [] },
+      update: () => [],
     });
   },
 

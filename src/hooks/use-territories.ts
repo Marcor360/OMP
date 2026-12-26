@@ -9,14 +9,13 @@ import {
   getMonthlyTerritoryAssignment,
   getPreachingGroups,
   getTerritories,
+  saveMonthlyTerritoryTarget,
   subscribeVisibleMonthlyTerritories,
   updatePreachingGroup,
   updateTerritory,
-  upsertMonthlyTerritoryAssignment,
 } from '@/src/services/territories/territories-service';
 import type {
   MonthlyTerritoryAssignment,
-  MonthlyTerritoryAssignmentInput,
   PreachingGroup,
   PreachingGroupInput,
   Territory,
@@ -210,8 +209,10 @@ export function useTerritoryMutations(congregationId: string | null, actorUid: s
       run((context) => updatePreachingGroup(context.congregationId, groupId, context.actorUid, input)),
     deactivatePreachingGroup: (groupId: string) =>
       run((context) => deactivatePreachingGroup(context.congregationId, groupId, context.actorUid)),
-    upsertMonthlyTerritoryAssignment: (monthId: string, input: MonthlyTerritoryAssignmentInput) =>
-      run((context) => upsertMonthlyTerritoryAssignment(context.congregationId, monthId, context.actorUid, input)),
+    saveMonthlyTerritoryTarget: (monthId: string, targetKey: string, territoryIds: string[]) =>
+      run((context) =>
+        saveMonthlyTerritoryTarget(context.congregationId, monthId, context.actorUid, targetKey, territoryIds)
+      ),
   };
 }
 
