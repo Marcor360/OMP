@@ -35,9 +35,23 @@ tema está activo, y `notificationsEnabled: false` los apaga todos.
 | Territorios | `territoriesNotifications` | Faltan los del próximo mes | Encargados y auxiliares de predicación o territorios |
 | Pagos | `billingNotifications` | Vencimiento, gracia, restricción y pago fallido | Quien puede ver los pagos |
 | Eventos | `eventsNotifications` | Evento nuevo o modificado | Todos |
+| Anuncios | `announcementsNotifications` | Anuncio enviado a la congregación | Todos |
 
 Un aviso nuevo debe usar uno de estos temas o agregar el suyo ahí, en `notification-topics.ts` (app) y en
 `rules_src/08-users-validation.rules`.
+
+## Anuncios
+
+Se guardan en `/congregations/{congregationId}/announcements/{announcementId}` y los lee toda la congregación en
+`/announcements`, aunque tenga apagado el tema. Solo escriben `sendAnnouncementByManager` y
+`deleteAnnouncementByManager` (`functions/src/announcements.ts`), con el permiso `avisos` de los eventos: administrador,
+`manage`, o `create` y `edit`.
+
+- El anuncio y un aviso por persona se crean en una transacción; `requestId` evita repetir el envío.
+- No se avisa a quien envía, a personas inactivas ni a quien apagó el tema.
+- Límites: 100 caracteres de título, 1,000 de mensaje y 10 anuncios por congregación cada 24 horas.
+- Borrar un anuncio borra también sus avisos.
+- Despliegue: Functions, reglas y después app y web.
 
 ## Pruebas
 

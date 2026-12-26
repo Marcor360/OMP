@@ -85,6 +85,17 @@
       }
 
       // -----------------------------------------------------------------------
+      // ANNOUNCEMENTS
+      // Los lee toda la congregacion. Se envian y borran solo desde Cloud
+      // Functions (functions/src/announcements.ts).
+      // -----------------------------------------------------------------------
+      match /announcements/{announcementId} {
+        allow get, list: if canAccessCongregationData(congregationId);
+
+        allow create, update, delete: if false;
+      }
+
+      // -----------------------------------------------------------------------
       // PREACHING REPORTS
       // -----------------------------------------------------------------------
       // El rol supervisor no basta: los informes de otros son personales y la app

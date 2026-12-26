@@ -3,6 +3,7 @@ import type { Href, UnknownOutputParams } from 'expo-router';
 const AUTH_PATHS = new Set(['/login', '/(auth)/login']);
 export const DEFAULT_PROTECTED_ROUTE = '/(protected)/(tabs)' satisfies Href;
 const PROTECTED_ROUTE_ROOTS = new Set([
+  'announcements',
   'assignments',
   'billing',
   'cleaning',
@@ -21,6 +22,7 @@ const PROTECTED_ROUTE_ROOTS = new Set([
 
 const NOTIFICATION_HREF_ALLOWED_PREFIXES = [
   '/(protected)/(tabs)',
+  '/(protected)/announcements',
   '/(protected)/meetings/',
   '/(protected)/assignments/',
   '/(protected)/events/',

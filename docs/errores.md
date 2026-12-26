@@ -254,6 +254,11 @@ Busca aquí el código que reporte el usuario. El texto sale en español o en in
 | --- | --- | --- | --- |
 | `NOT-001` | El registro de notificaciones de este dispositivo ya no es válido. | El registro caducó o el dispositivo se usó antes con otra cuenta. | Cierra y vuelve a abrir la app. Si continúa, cierra sesión y entra otra vez. |
 | `NOT-002` | Tu cuenta no puede activar notificaciones. | La cuenta está inactiva o no tiene congregación. | Pide a un administrador que revise si está activa. |
+| `NOT-003` | No tienes permiso para enviar ni borrar anuncios. | Solo pueden hacerlo los administradores y quien tiene Avisos con administrar, o con crear y editar. | Pide a un administrador el permiso de Avisos. |
+| `NOT-004` | Falta el título o el mensaje del anuncio. | Uno de los dos campos llegó vacío o solo con espacios. | Escribe los dos y vuelve a enviarlo. |
+| `NOT-005` | El anuncio es demasiado largo. | El texto supera los límites de ANNOUNCEMENT_LIMITS. | Usa hasta 100 caracteres en el título y 1,000 en el mensaje. |
+| `NOT-006` | La congregación ya envió 10 anuncios en las últimas 24 horas. | El límite evita saturar a la congregación con notificaciones. | Espera a mañana o reúne varios temas en un solo anuncio. |
+| `NOT-007` | El anuncio no se borró por completo. | Falló el borrado de algún aviso personal. El anuncio queda visible para poder repetirlo. | Vuelve a borrarlo. |
 
 ## Datos enviados por la app (DAT)
 

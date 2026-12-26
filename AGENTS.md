@@ -90,6 +90,7 @@ Main paths:
 - `/congregations/{congregationId}/cleaningGroups/{groupId}`
 - `/congregations/{congregationId}/outgoingTalks/{outgoingTalkId}`
 - `/congregations/{congregationId}/unavailability/{userId}`
+- `/congregations/{congregationId}/announcements/{announcementId}` (written only by the server, see `docs/notifications.md`)
 - `/congregations/{congregationId}/changeLogs/{changeLogId}`
 - `/congregations/{congregationId}/private/userImport` (bulk user upload lock, written only by the server, see `docs/user-import.md`)
 - `/congregations/{congregationId}/notifications/{notificationId}`

@@ -1167,6 +1167,36 @@ export const ERROR_CATALOG = defineErrors({
     en: { cause: 'Your account cannot turn on notifications.', fix: 'Ask an administrator to check that it is active.' },
     why: 'La cuenta está inactiva o no tiene congregación.',
   },
+  'NOT-003': {
+    match: ['No tienes permisos para enviar anuncios.'],
+    es: { cause: 'No tienes permiso para enviar ni borrar anuncios.', fix: 'Pide a un administrador el permiso de Avisos.' },
+    en: { cause: 'You do not have permission to send or delete announcements.', fix: 'Ask an administrator for the Notices permission.' },
+    why: 'Solo pueden hacerlo los administradores y quien tiene Avisos con administrar, o con crear y editar.',
+  },
+  'NOT-004': {
+    match: ['Escribe el título y el mensaje del anuncio.'],
+    es: { cause: 'Falta el título o el mensaje del anuncio.', fix: 'Escribe los dos y vuelve a enviarlo.' },
+    en: { cause: 'The announcement title or message is missing.', fix: 'Write both and send it again.' },
+    why: 'Uno de los dos campos llegó vacío o solo con espacios.',
+  },
+  'NOT-005': {
+    match: ['El anuncio es demasiado largo.'],
+    es: { cause: 'El anuncio es demasiado largo.', fix: 'Usa hasta 100 caracteres en el título y 1,000 en el mensaje.' },
+    en: { cause: 'The announcement is too long.', fix: 'Use up to 100 characters in the title and 1,000 in the message.' },
+    why: 'El texto supera los límites de ANNOUNCEMENT_LIMITS.',
+  },
+  'NOT-006': {
+    match: ['Se alcanzó el máximo de anuncios por día.'],
+    es: { cause: 'La congregación ya envió 10 anuncios en las últimas 24 horas.', fix: 'Espera a mañana o reúne varios temas en un solo anuncio.' },
+    en: { cause: 'The congregation already sent 10 announcements in the last 24 hours.', fix: 'Wait until tomorrow or combine several topics in one announcement.' },
+    why: 'El límite evita saturar a la congregación con notificaciones.',
+  },
+  'NOT-007': {
+    match: ['No se pudieron retirar todos los avisos del anuncio.'],
+    es: { cause: 'El anuncio no se borró por completo.', fix: 'Vuelve a borrarlo.' },
+    en: { cause: 'The announcement was not completely deleted.', fix: 'Delete it again.' },
+    why: 'Falló el borrado de algún aviso personal. El anuncio queda visible para poder repetirlo.',
+  },
 
   // ─── Datos enviados por la app ──────────────────────────────────────────────
   'DAT-001': {

@@ -49,6 +49,7 @@ import {
   canManageAssignments,
   canManageCleaning,
   canManageEvents,
+  canSendAnnouncements,
   canManageMeetings,
   canManagePreachingGroups,
   canViewOwnCleaning,
@@ -244,6 +245,15 @@ export function SettingsScreen() {
                     description={t('settings.admin.cleaningGroups.desc')}
                     width={tileWidth(adminColumns)}
                     onPress={() => router.push('/(protected)/(tabs)/cleaning')}
+                  />
+                ) : null}
+                {canSendAnnouncements(appUser) ? (
+                  <NavTile
+                    icon="megaphone-outline"
+                    title={t('settings.admin.announcements')}
+                    description={t('settings.admin.announcements.desc')}
+                    width={tileWidth(adminColumns)}
+                    onPress={() => router.push('/(protected)/announcements')}
                   />
                 ) : null}
                 <NavTile

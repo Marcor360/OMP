@@ -27,7 +27,7 @@ const resolveAssignmentHref = (notification: AppNotification): Href =>
     notification.data?.url ?? resolveNotificationHref(notification)
   ) as Href;
 
-type NotificationFilter = 'all' | NotificationType;
+type NotificationFilter = 'all' | Exclude<NotificationType, 'announcement'>;
 type NotificationSection = {
   titleKey: AppTranslationKey;
   data: AppNotification[];
@@ -169,6 +169,16 @@ export function NotificationsScreen() {
         contentContainerStyle={[styles.listContent, column]}
         ListHeaderComponent={
           <View>
+            <TouchableOpacity
+              style={styles.announcementsLink}
+              onPress={() => router.push('/(protected)/announcements')}
+              activeOpacity={0.8}
+              accessibilityRole="link"
+            >
+              <Ionicons name="megaphone-outline" size={18} color={colors.primary} />
+              <ThemedText style={styles.announcementsText}>{t('settings.notifications.announcements')}</ThemedText>
+              <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
+            </TouchableOpacity>
             <View {...filtersTarget} style={styles.filterRow} accessibilityRole="tablist">
               {FILTERS.map((item) => {
                 const selected = filter === item.key;
@@ -253,6 +263,24 @@ const createStyles = (colors: AppColorSet) =>
       paddingHorizontal: 16,
       paddingTop: 12,
       paddingBottom: 28,
+    },
+    announcementsLink: {
+      minHeight: 48,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 10,
+      marginBottom: 10,
+      paddingHorizontal: 12,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: 10,
+      backgroundColor: colors.surface,
+    },
+    announcementsText: {
+      flex: 1,
+      color: colors.textPrimary,
+      fontSize: 14,
+      fontWeight: '700',
     },
     filterRow: {
       flexDirection: 'row',

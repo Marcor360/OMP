@@ -188,6 +188,33 @@ test('a published event reaches its audience and disappears when it is deleted',
   await expect(user.getByText('Reunión de prueba')).toHaveCount(0, SLOW);
 });
 
+test('an announcement written in the app reaches the congregation and disappears when it is deleted', async ({ environment, openSession }) => {
+  const { congregationId, members } = await seedMembers(environment, ['eventsSupervisor', 'user', 'supervisor']);
+  const outsiders = await seedMembers(environment, ['user'], 'Otra congregación');
+  const announcement = { title: 'Limpieza general', body: 'Sábado a las 9.', requestId: randomUUID() };
+  expect(await callAs(members.supervisor, 'sendAnnouncementByManager', announcement)).toMatchObject({ ok: false, status: 'PERMISSION_DENIED' });
+
+  const user = await openSession(members.user, { path: '/notifications', mobile: true });
+  const sender = await openSession(members.eventsSupervisor, { path: '/announcements', mobile: true });
+  sender.on('dialog', (dialog) => void dialog.accept());
+  await sender.getByLabel('Título').fill(announcement.title);
+  await sender.getByLabel('Mensaje').fill(announcement.body);
+  await sender.getByRole('button', { name: 'Enviar anuncio' }).click();
+  await expect(sender.getByText('Enviado por Elias Eventos', { exact: false })).toBeVisible(SLOW);
+
+  await user.getByText(announcement.title).click(SLOW);
+  await expect(user).toHaveURL(/\/announcements$/);
+  await expect(user.getByText(announcement.body).filter({ visible: true })).toBeVisible(SLOW);
+  await expect(user.getByRole('button', { name: 'Enviar anuncio' })).toHaveCount(0);
+  expect(await noticesFor(environment, members.supervisor)).toHaveLength(1);
+  expect(await noticesFor(environment, members.eventsSupervisor)).toHaveLength(0);
+  expect(await noticesFor(environment, outsiders.members.user)).toHaveLength(0);
+
+  await sender.getByRole('button', { name: 'Borrar anuncio «Limpieza general»' }).click();
+  await expect.poll(() => readCollection(environment, `congregations/${congregationId}/announcements`), SLOW).toHaveLength(0);
+  expect(await noticesFor(environment, members.user)).toHaveLength(0);
+});
+
 test('a cleaning program notifies the members of the group and nobody else', async ({ environment, openSession }) => {
   const { congregationId, members } = await seedMembers(environment, ['cleaningManager', 'user', 'elder']);
   const day = await seedMeeting(environment, congregationId, 'published');

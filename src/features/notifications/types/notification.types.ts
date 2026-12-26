@@ -2,7 +2,7 @@ import { Timestamp } from 'firebase/firestore';
 
 import type { AppTranslationKey } from '@/src/i18n/index';
 
-export type NotificationType = 'assignment' | 'event' | 'billing';
+export type NotificationType = 'assignment' | 'event' | 'billing' | 'announcement';
 
 export type NotificationCategory = 'platform' | 'cleaning' | 'hospitality' | null;
 
@@ -54,6 +54,7 @@ export const NOTIFICATION_CATEGORY_LABELS: Record<
 export const resolveNotificationBadgeKey = (notification: AppNotification): AppTranslationKey => {
   if (notification.type === 'event') return 'notifications.category.event';
   if (notification.type === 'billing') return 'notifications.category.billing';
+  if (notification.type === 'announcement') return 'notifications.category.announcement';
 
   return notification.category
     ? NOTIFICATION_CATEGORY_LABELS[notification.category]
