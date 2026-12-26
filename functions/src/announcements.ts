@@ -64,8 +64,9 @@ export const sendAnnouncementByManager = onCall(
     }
 
     const congregation = congregationRef(sender.congregationId);
-    const announcements = congregation.collection('announcements');
-    const announcement = announcements.doc(
+    // Aparte de los anuncios: borrar uno no devuelve su lugar en el límite diario.
+    const sendLog = congregation.collection('private').doc('announcementSends');
+    const announcement = congregation.collection('announcements').doc(
       createHash('sha256').update(JSON.stringify([sender.uid, data.requestId])).digest('hex')
     );
     const recipients = await listRecipients(sender.congregationId, sender.uid);
@@ -75,12 +76,13 @@ export const sendAnnouncementByManager = onCall(
     const recipientCount = await adminDb.runTransaction(async (transaction) => {
       const existing = await transaction.get(announcement);
       if (existing.exists) return existing.get('recipientCount') as number;
-      const recent = await transaction.get(announcements
-        .where('createdAt', '>', Timestamp.fromMillis(Date.now() - DAY_MS))
-        .limit(ANNOUNCEMENT_LIMITS.perDay).select());
-      if (recent.size >= ANNOUNCEMENT_LIMITS.perDay) {
+      const now = Date.now();
+      const recentSends = ((await transaction.get(sendLog)).get('sentAt') as Timestamp[] | undefined ?? [])
+        .filter((sentAt) => sentAt.toMillis() > now - DAY_MS);
+      if (recentSends.length >= ANNOUNCEMENT_LIMITS.perDay) {
         throw new HttpsError('resource-exhausted', 'Se alcanzó el máximo de anuncios por día.');
       }
+      transaction.set(sendLog, { sentAt: [...recentSends, Timestamp.fromMillis(now)] });
 
       const createdAt = FieldValue.serverTimestamp();
       transaction.create(announcement, {

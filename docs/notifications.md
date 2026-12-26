@@ -49,7 +49,8 @@ Se guardan en `/congregations/{congregationId}/announcements/{announcementId}` y
 
 - El anuncio y un aviso por persona se crean en una transacción; `requestId` evita repetir el envío.
 - No se avisa a quien envía, a personas inactivas ni a quien apagó el tema.
-- Límites: 100 caracteres de título, 1,000 de mensaje y 10 anuncios por congregación cada 24 horas.
+- Límites: 100 caracteres de título, 1,000 de mensaje y 10 anuncios por congregación cada 24 horas. Los envíos
+  se cuentan en `private/announcementSends` (solo lo escribe el servidor), así que borrar anuncios no libera el límite.
 - Borrar un anuncio borra también sus avisos.
 - Despliegue: Functions, reglas y después app y web.
 

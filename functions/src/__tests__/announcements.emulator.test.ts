@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { getFirestore } from 'firebase-admin/firestore';
+import { getFirestore, Timestamp } from 'firebase-admin/firestore';
 
 import { deleteAnnouncementByManager, sendAnnouncementByManager } from '../announcements.js';
 import { ANNOUNCEMENT_LIMITS } from '../shared/announcements.js';
@@ -83,9 +83,15 @@ describeEmulator('congregation announcements', () => {
   });
 
   it('stops at the daily maximum', async () => {
-    for (let sent = 0; sent < ANNOUNCEMENT_LIMITS.perDay; sent += 1) await send('admin');
+    const first = await send('admin');
+    for (let sent = 1; sent < ANNOUNCEMENT_LIMITS.perDay; sent += 1) await send('admin');
+    await invoke(deleteAnnouncementByManager, id('admin'), first);
     await expect(send('sender')).rejects.toMatchObject({ code: 'resource-exhausted' });
-    expect(await announcements()).toHaveLength(ANNOUNCEMENT_LIMITS.perDay);
+
+    const yesterday = Timestamp.fromMillis(Date.now() - 25 * 3_600_000);
+    await congregation.collection('private').doc('announcementSends')
+      .set({ sentAt: Array.from({ length: ANNOUNCEMENT_LIMITS.perDay }, () => yesterday) });
+    await expect(send('sender')).resolves.toMatchObject({ recipientCount: 3 });
   });
 
   it('deletes the announcement with its notices and leaves the others', async () => {
