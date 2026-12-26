@@ -69,11 +69,14 @@ export const midweekPrograms = (months: PrintMonthCount): MidweekProgram[] =>
     dateKey,
     bibleReading: `Isaías ${week * 2 + 1}, ${week * 2 + 2}`,
     chairman: personName(week),
+    openingSong: String(week + 11),
+    middleSong: String(week + 41),
+    closingSong: String(week + 71),
     openingPrayer: personName(week + 1),
     closingPrayer: personName(week + 2),
     sections: [
       { key: 'treasuresOfTheBible', title: 'TESOROS DE LA BIBLIA', parts: [
-        { title: 'Discurso de Tesoros de la Biblia', minutes: 10, people: names(week + 3), isNumbered: true },
+        { title: 'Dios cuida a quienes le son leales', minutes: 10, people: names(week + 3), isNumbered: true },
         { title: 'Busquemos perlas escondidas', minutes: 10, people: names(week + 4), isNumbered: true },
         { title: 'Lectura de la Biblia', minutes: 4, people: names(week + 5), isNumbered: true },
       ] },

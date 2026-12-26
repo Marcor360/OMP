@@ -15,6 +15,8 @@ export type PrintContext = {
 export type DatedPrintContext = PrintContext & {
   months: PrintMonthCount;
   periodLabel: string;
+  /** Hora de inicio de la reunión, en minutos desde medianoche; con ella cada parte muestra la suya. */
+  startMinutes?: number;
 };
 
 /** Asamblea que ocupa su propia fila entre las reuniones. Fechas YYYY-MM-DD. */

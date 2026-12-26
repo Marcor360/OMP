@@ -39,6 +39,7 @@ export type PrintListRequest = {
   list: PrintListKey;
   congregationId: string;
   period: PrintPeriod;
+  startMinutes?: number;
   i18n: Pick<I18nContextType, 'language' | 'locale' | 't'>;
 };
 
@@ -118,12 +119,12 @@ const printOrgChart = async (congregationId: string, context: PrintContext): Pro
 
 /** Documento HTML de la lista pedida, o `null` si no hay nada publicado que imprimir. */
 export const buildPrintableList = async ({
-  list, congregationId, period, i18n: { language, locale, t },
+  list, congregationId, period, startMinutes, i18n: { language, locale, t },
 }: PrintListRequest): Promise<string | null> => {
   const congregationName = await getCongregationDisplayName(congregationId);
   const context: PrintContext = { congregationName, language, locale, t };
   const datedContext: DatedPrintContext = {
-    ...context, months: period.months, periodLabel: formatPrintPeriod(period, locale),
+    ...context, months: period.months, periodLabel: formatPrintPeriod(period, locale), startMinutes,
   };
   const range: Range = { congregationId, startDate: period.startKey, endDate: period.endKey };
 

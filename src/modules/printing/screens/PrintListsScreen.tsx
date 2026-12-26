@@ -11,10 +11,12 @@ import { ThemedText } from '@/src/components/themed-text';
 import { useUser } from '@/src/context/user-context';
 import { useI18n } from '@/src/i18n/index';
 import { accessibilityStateProps } from '@/src/lib/accessibility-state';
+import { EventText } from '@/src/modules/events/components/EventPlanningFields';
 import { AssignmentMonthPicker } from '@/src/modules/assignments/components/AssignmentMonthPicker';
 import { printHtml } from '@/src/modules/printing/services/print-html';
 import { buildPrintableList } from '@/src/modules/printing/services/print-list-service';
 import type { PrintListKey } from '@/src/modules/printing/types/printing.types';
+import { parseStartTime } from '@/src/modules/printing/utils/midweek-rows';
 import { getPrintableLists } from '@/src/modules/printing/utils/print-lists';
 import { getPrintPeriod, PRINT_MONTH_COUNTS, type PrintMonthCount } from '@/src/modules/printing/utils/print-period';
 import { type AppColors as AppColorSet, useAppColors } from '@/src/styles';
@@ -29,6 +31,7 @@ export function PrintListsScreen() {
   const [chosenList, setChosenList] = useState<PrintListKey | null>(null);
   const [firstMonth, setFirstMonth] = useState(() => new Date());
   const [months, setMonths] = useState<PrintMonthCount>(1);
+  const [startTime, setStartTime] = useState('');
   const [preparing, setPreparing] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -46,6 +49,12 @@ export function PrintListsScreen() {
   };
 
   const handlePrint = async () => {
+    const usesStartTime = selected.key === 'midweek' && startTime.trim() !== '';
+    const startMinutes = usesStartTime ? parseStartTime(startTime) : undefined;
+    if (usesStartTime && startMinutes === undefined) {
+      setNotice(t('printing.invalidStartTime'));
+      return;
+    }
     setNotice(null);
     setPreparing(true);
     try {
@@ -53,6 +62,7 @@ export function PrintListsScreen() {
         list: selected.key,
         congregationId,
         period: getPrintPeriod(firstMonth, months),
+        startMinutes,
         i18n: { language, locale, t },
       });
       if (document) await printHtml(document);
@@ -111,6 +121,19 @@ export function PrintListsScreen() {
               </TouchableOpacity>
             ))}
           </View>
+          {selected.key === 'midweek' ? (
+            <>
+              <EventText
+                label={t('printing.startTime')}
+                value={startTime}
+                onChangeText={(value) => change(() => setStartTime(value))}
+                placeholder="19:00"
+                maxLength={5}
+                editable={!preparing}
+              />
+              <ThemedText style={styles.hint}>{t('printing.startTimeHint')}</ThemedText>
+            </>
+          ) : null}
           <ThemedText style={styles.hint}>{t('printing.publishedOnly')}</ThemedText>
         </View>
       ) : (

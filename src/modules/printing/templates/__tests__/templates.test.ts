@@ -37,9 +37,35 @@ describe('printed lists', () => {
   it('numbers the midweek parts and keeps the reader next to the Bible study', () => {
     const document = renderMidweek(midweekPrograms(1).slice(0, 1), [], datedContext(1));
 
-    expect(document).toMatch(/class="number">8<\/span>\s*<div>Estudio bíblico de la congregación/);
+    expect(document).toMatch(/class="number">8<\/span>\s*<span class="title">Estudio bíblico de la congregación/);
     expect(document).not.toContain('class="number">9<');
-    expect(document).toContain('Gael Glaciar / Hilario Arboleda');
+    expect(document).toContain('Gael Glaciar &amp; Hilario Arboleda');
+  });
+
+  it('prints the time of each midweek part only when the start time is given', () => {
+    const [week] = midweekPrograms(1);
+    const times = (startMinutes?: number, program = week) =>
+      [...renderMidweek([program], [], { ...datedContext(1), startMinutes }).matchAll(/class="time">([^<]*)</g)].map(([, time]) => time);
+
+    expect(times()).toEqual([]);
+    expect(times(19 * 60)).toEqual([
+      '7:00', '7:05', '7:06', '7:16', '7:26', '7:31', '7:35', '7:40', '7:46', '7:50', '8:05', '', '8:35', '8:38',
+    ]);
+
+    const [treasures, ...rest] = week.sections;
+    const withoutMinutes = { ...week, sections: [
+      { ...treasures, parts: treasures.parts.map((part) => ({ ...part, minutes: undefined })) }, ...rest,
+    ] };
+    expect(times(19 * 60, withoutMinutes).filter(Boolean)).toEqual(['7:00', '7:05', '7:06']);
+  });
+
+  it('leaves room to write what the program does not have yet', () => {
+    const [{ dateKey, sections }] = midweekPrograms(1);
+    const document = renderMidweek([{ dateKey, sections, bibleReading: '' }], [], datedContext(1));
+
+    expect(count(document, 'class="blank"')).toBe(3);
+    expect(count(document, 'Canción ______')).toBe(3);
+    expect(document).not.toContain('class="reading"');
   });
 
   it('prints groups and the chart by people, without a period', () => {

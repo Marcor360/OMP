@@ -1,3 +1,4 @@
+import { parseStartTime } from '../midweek-rows';
 import { getPrintableLists } from '../print-lists';
 import { toPrintedGroups } from '../print-mappers';
 import { formatPrintPeriod, getPrintPeriod } from '../print-period';
@@ -13,6 +14,13 @@ describe('print period', () => {
 
     expect([period.startKey, period.endKey]).toEqual(['2026-12-01', '2027-02-28']);
     expect(formatPrintPeriod(period, 'es-MX')).toBe('Diciembre de 2026 – Febrero de 2027');
+  });
+});
+
+describe('start time', () => {
+  it('reads a valid time and rejects the rest', () => {
+    expect(['19:30', ' 7:00 ', '0:05'].map(parseStartTime)).toEqual([1170, 420, 5]);
+    expect(['', '24:00', '7', '19:60', '7:00 pm'].map(parseStartTime)).toEqual(Array(5).fill(undefined));
   });
 });
 

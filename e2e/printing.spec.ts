@@ -80,6 +80,10 @@ test('an admin prints the published lists by months and the groups by people', a
   expect(groups).toContain('Karla Integrante');
 
   await page.getByRole('button', { name: /Reunión de entre semana/ }).click();
+  await page.getByLabel('Hora de inicio (opcional)').fill('7 pm');
+  await page.getByRole('button', { name: 'Imprimir', exact: true }).click();
+  await expect(page.getByText('Escribe la hora como 19:00.')).toBeVisible(SLOW);
+  await page.getByLabel('Hora de inicio (opcional)').fill('19:00');
   await page.getByRole('button', { name: 'Imprimir', exact: true }).click();
   await expect(page.getByText('No hay nada para imprimir')).toBeVisible(SLOW);
 });
