@@ -6,12 +6,11 @@ import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { adminDb } from './config/firebaseAdmin.js';
 import { getRequesterProfile } from './planning-schedules/permissions.js';
 import { remindableReportMonths, shiftReportMonth } from './preaching-report-months.js';
-import { isCongregationAccessBlocked } from './shared/congregation-access.js';
 import { EVENT_TIME_ZONE, eventDay } from './shared/event-planning.js';
 import { wantsNotification } from './shared/notification-preferences.js';
 import { logOperationalMetric } from './shared/observability.js';
 import { isPreachingManager } from './shared/preaching-manager.js';
-import { assertAdministrativeBillingAccess } from './users/authorization.js';
+import { assertAdministrativeBillingAccess, isCongregationBlocked } from './users/authorization.js';
 
 const REGION = 'us-central1';
 const ALREADY_EXISTS = 6;
@@ -82,6 +81,7 @@ const usesPreachingReports = async (congregationId: string, monthId: string): Pr
 };
 
 export const remindCongregationAutomatically = async (congregationId: string, now: Date): Promise<number> => {
+  if (await isCongregationBlocked(congregationId)) return 0;
   const { previous } = remindableReportMonths(now);
   if (!await usesPreachingReports(congregationId, previous)) return 0;
   return (await remindMissingReports({ congregationId, monthId: previous, now, sentBy: null })).reminded;
@@ -119,12 +119,11 @@ export const sendPreachingReportReminders = onSchedule(
   },
   async () => {
     const now = new Date();
-    const congregations = await adminDb.collection('congregations').get();
+    const congregations = await adminDb.collection('congregations').select().get();
     let processed = 0;
     let failed = 0;
 
     for (const congregation of congregations.docs) {
-      if (isCongregationAccessBlocked(congregation.data())) continue;
       try {
         processed += await remindCongregationAutomatically(congregation.id, now);
       } catch (error) {

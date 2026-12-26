@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { Timestamp } from 'firebase-admin/firestore';
 
 import { adminDb } from '../config/firebaseAdmin.js';
 import { remindableReportMonths, shiftReportMonth } from '../preaching-report-months.js';
@@ -89,6 +90,21 @@ describeEmulator('preaching report reminders', () => {
     it('stays quiet in a congregation that does not use the reports', async () => {
       await adminDb.recursiveDelete(congregation.collection('preachingReports'));
       await expect(remindCongregationAutomatically(congregationId, now)).resolves.toBe(0);
+      expect(await notices()).toHaveLength(0);
+    });
+
+    it('waits while the congregation or the whole platform is blocked', async () => {
+      await congregation.set({ isActive: false, status: 'inactive' });
+      await expect(remindCongregationAutomatically(congregationId, now)).resolves.toBe(0);
+
+      await congregation.set({ isActive: true, status: 'active' });
+      const maintenance = adminDb.doc('system/maintenance');
+      await maintenance.set({ maintenanceMode: true, startedAt: Timestamp.now() });
+      try {
+        await expect(remindCongregationAutomatically(congregationId, now)).resolves.toBe(0);
+      } finally {
+        await maintenance.delete();
+      }
       expect(await notices()).toHaveLength(0);
     });
 
