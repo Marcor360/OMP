@@ -1,6 +1,6 @@
 import { Timestamp } from 'firebase-admin/firestore';
 
-import { hasMaterialChange } from '../events.js';
+import { buildEventNotificationMessage, hasMaterialChange } from '../events.js';
 
 describe('event notification material changes', () => {
   it('ignores audit-only updates', () => {
@@ -21,5 +21,22 @@ describe('event notification material changes', () => {
 
   it('treats a missing previous event as material', () => {
     expect(hasMaterialChange(null, { title: 'Evento' })).toBe(true);
+  });
+});
+
+describe('announcement notices', () => {
+  it('detects an edited text', () => {
+    expect(hasMaterialChange({ type: 'anuncio', message: 'Antes' }, { type: 'anuncio', message: 'Después' })).toBe(true);
+  });
+
+  it('carries the title and text the manager wrote', () => {
+    const data = { type: 'anuncio', title: 'Cambio de horario', message: 'Empieza a las 18:00.' };
+    expect(buildEventNotificationMessage('event-1', data, false)).toMatchObject({ title: data.title, body: data.message });
+    expect(buildEventNotificationMessage('event-1', data, true)).toMatchObject({ title: data.title, body: data.message });
+  });
+
+  it('shortens a long text', () => {
+    const { body } = buildEventNotificationMessage('event-1', { type: 'anuncio', title: 'A', message: 'x'.repeat(1000) }, false);
+    expect(body).toBe(`${'x'.repeat(199)}…`);
   });
 });

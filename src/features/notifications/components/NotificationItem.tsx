@@ -21,7 +21,6 @@ const categoryAccent = (
 ): string => {
   if (notification.type === 'event') return colors.info;
   if (notification.type === 'billing') return colors.warning;
-  if (notification.type === 'announcement') return colors.primary;
   const category = notification.category;
   if (category === 'platform') return colors.primary;
   if (category === 'cleaning') return colors.warning;
@@ -34,7 +33,6 @@ const notificationIcon = (
 ): keyof typeof Ionicons.glyphMap => {
   if (notification.type === 'event') return 'calendar-outline';
   if (notification.type === 'billing') return 'card-outline';
-  if (notification.type === 'announcement') return 'megaphone-outline';
   return notification.read ? 'notifications-outline' : 'notifications';
 };
 

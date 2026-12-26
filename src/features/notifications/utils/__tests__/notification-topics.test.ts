@@ -5,7 +5,7 @@ const topicsFor = (profile: Record<string, unknown>): string[] =>
   getNotificationTopics(normalizeUser('u1', { role: 'user', isActive: true, congregationId: 'c1', ...profile }))
     .map(({ topic }) => topic);
 
-const everyone = ['platform', 'cleaning', 'events', 'announcements'];
+const everyone = ['platform', 'cleaning', 'events'];
 const servant = { privileges: { isMinisterialServant: true } };
 
 describe('getNotificationTopics', () => {
@@ -18,20 +18,20 @@ describe('getNotificationTopics', () => {
   });
 
   it('hides cleaning from whoever does not take part and has no group', () => {
-    expect(topicsFor({ cleaningEligible: false })).toEqual(['platform', 'events', 'announcements']);
+    expect(topicsFor({ cleaningEligible: false })).toEqual(['platform', 'events']);
     expect(topicsFor({ cleaningEligible: false, cleaningGroupId: 'g1' })).toEqual(everyone);
   });
 
   it('follows the duties authorized in the profile', () => {
-    expect(topicsFor(servant)).toEqual(['platform', 'hospitality', 'outgoingTalks', 'cleaning', 'events', 'announcements']);
+    expect(topicsFor(servant)).toEqual(['platform', 'hospitality', 'outgoingTalks', 'cleaning', 'events']);
     expect(topicsFor({ ...servant, participation: { roles: ['microphone'], monthlyLimit: 2 } }))
-      .toEqual(['platform', 'hospitality', 'events', 'announcements']);
+      .toEqual(['platform', 'hospitality', 'events']);
     expect(topicsFor({ ...servant, participation: { roles: ['speaker'], monthlyLimit: 1, once: true, exhausted: true } }))
-      .toEqual(['platform', 'outgoingTalks', 'events', 'announcements']);
+      .toEqual(['platform', 'outgoingTalks', 'events']);
   });
 
   it('does not treat the technical role as a privilege', () => {
-    expect(topicsFor({ role: 'admin' })).toEqual(['platform', 'cleaning', 'billing', 'events', 'announcements']);
+    expect(topicsFor({ role: 'admin' })).toEqual(['platform', 'cleaning', 'billing', 'events']);
     expect(topicsFor({ role: 'supervisor' })).toEqual(everyone);
   });
 

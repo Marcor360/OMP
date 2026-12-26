@@ -106,12 +106,12 @@ export function EventDetailScreen() {
 
         <View style={styles.detailCard}>
           <DetailRow icon="calendar-outline" label={t('eventDetail.date')} value={dateRangeLabel} colors={colors} />
-          <DetailRow
+          {event.type !== 'anuncio' && <DetailRow
             icon="location-outline"
             label={t('eventDetail.location')}
             value={event.location ?? t('eventDetail.noLocation')}
             colors={colors}
-          />
+          />}
           {event.audience && <DetailRow icon="people-outline" label={t('events.audience')}
             value={event.audience.name ?? t(`events.audience.${event.audience.kind}`)} colors={colors} />}
           {event.superintendentName ? (

@@ -1070,7 +1070,6 @@ service cloud.firestore {
         'eventsNotifications',
         'outgoingTalksNotifications',
         'territoriesNotifications',
-        'announcementsNotifications',
         'billingNotifications',
         // Campos de modulo de limpieza
         'cleaningEligible',
@@ -1363,7 +1362,6 @@ service cloud.firestore {
           'eventsNotifications',
           'outgoingTalksNotifications',
           'territoriesNotifications',
-          'announcementsNotifications',
           'billingNotifications'
         ])
         && (!('notificationsEnabled' in request.resource.data)
@@ -1380,8 +1378,6 @@ service cloud.firestore {
             || request.resource.data.outgoingTalksNotifications is bool)
         && (!('territoriesNotifications' in request.resource.data)
             || request.resource.data.territoriesNotifications is bool)
-        && (!('announcementsNotifications' in request.resource.data)
-            || request.resource.data.announcementsNotifications is bool)
         && (!('billingNotifications' in request.resource.data)
             || request.resource.data.billingNotifications is bool);
     }
@@ -3080,17 +3076,6 @@ service cloud.firestore {
         match /pushDispatches/{dispatchId} {
           allow read, write: if false;
         }
-      }
-
-      // -----------------------------------------------------------------------
-      // ANNOUNCEMENTS
-      // Los lee toda la congregacion. Se envian y borran solo desde Cloud
-      // Functions (functions/src/announcements.ts).
-      // -----------------------------------------------------------------------
-      match /announcements/{announcementId} {
-        allow get, list: if canAccessCongregationData(congregationId);
-
-        allow create, update, delete: if false;
       }
 
       // -----------------------------------------------------------------------

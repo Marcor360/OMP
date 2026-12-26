@@ -191,7 +191,7 @@ Busca aquí el código que reporte el usuario. El texto sale en español o en in
 | `EVE-001` | No se encontró el evento. | El evento se eliminó o el enlace es antiguo. | Actualiza la lista de eventos. |
 | `EVE-002` | Otra persona actualizó el evento mientras lo editabas. | Dos personas editaron el mismo evento. Se detiene el guardado para no perder cambios. | Vuelve a abrirlo antes de guardar. |
 | `EVE-003` | Las fechas no son válidas. | Falta una fecha, la inicial ya pasó o la final es anterior a la inicial. | Elige una fecha inicial de hoy en adelante y una final igual o posterior. |
-| `EVE-004` | Los datos del evento están incompletos o no son válidos. | Falta el título, o el nombre del superintendente en una visita, o un texto es demasiado largo. | Revisa tipo, título o superintendente, y usa hasta 200 caracteres por campo. |
+| `EVE-004` | Los datos del evento están incompletos o no son válidos. | Falta el título, el nombre del superintendente en una visita o el texto de un anuncio, o un texto es demasiado largo. | Revisa tipo, título o superintendente, y usa hasta 200 caracteres por campo (1000 en el texto de un anuncio). |
 | `EVE-005` | La categoría o el grupo del evento no es válido. | No se eligió categoría o grupo, o el grupo se desactivó. | Selecciona una categoría y, si aplica, un grupo activo de esa categoría. |
 | `EVE-006` | Hay cambios de horario sin aplicar. | Se cambió la hora de los turnos sin pulsar Aplicar. | Aplícalos antes de publicar. |
 | `EVE-007` | Una lista de turnos del evento no es válida. | Hay un campo vacío, un horario invertido o una fecha fuera del evento. | Revisa nombre, horario, duración y cantidad de personas, y que su fecha esté dentro del evento. |
@@ -254,11 +254,6 @@ Busca aquí el código que reporte el usuario. El texto sale en español o en in
 | --- | --- | --- | --- |
 | `NOT-001` | El registro de notificaciones de este dispositivo ya no es válido. | El registro caducó o el dispositivo se usó antes con otra cuenta. | Cierra y vuelve a abrir la app. Si continúa, cierra sesión y entra otra vez. |
 | `NOT-002` | Tu cuenta no puede activar notificaciones. | La cuenta está inactiva o no tiene congregación. | Pide a un administrador que revise si está activa. |
-| `NOT-003` | No tienes permiso para enviar ni borrar anuncios. | Solo pueden hacerlo los administradores y quien tiene Avisos con administrar, o con crear y editar. | Pide a un administrador el permiso de Avisos. |
-| `NOT-004` | Falta el título o el mensaje del anuncio. | Uno de los dos campos llegó vacío o solo con espacios. | Escribe los dos y vuelve a enviarlo. |
-| `NOT-005` | El anuncio es demasiado largo. | El texto supera los límites de ANNOUNCEMENT_LIMITS. | Usa hasta 100 caracteres en el título y 1,000 en el mensaje. |
-| `NOT-006` | La congregación ya envió 10 anuncios en las últimas 24 horas. | El límite evita saturar a la congregación con notificaciones. | Espera a mañana o reúne varios temas en un solo anuncio. |
-| `NOT-007` | El anuncio no se borró por completo. | Falló el borrado de algún aviso personal. El anuncio queda visible para poder repetirlo. | Vuelve a borrarlo. |
 
 ## Datos enviados por la app (DAT)
 

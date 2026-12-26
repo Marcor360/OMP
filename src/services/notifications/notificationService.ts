@@ -88,7 +88,7 @@ const normalizeNotification = (
     return null;
   }
 
-  const type = raw.type === 'event' || raw.type === 'billing' || raw.type === 'announcement' ? raw.type : 'assignment';
+  const type = raw.type === 'event' || raw.type === 'billing' ? raw.type : 'assignment';
 
   if (
     type === 'assignment' &&

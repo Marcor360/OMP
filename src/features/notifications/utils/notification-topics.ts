@@ -68,12 +68,6 @@ const TOPIC_OPTIONS: readonly NotificationTopicOption[] = [
     descriptionKey: 'settings.notifications.events.desc',
     canReceive: () => true,
   },
-  {
-    topic: 'announcements',
-    labelKey: 'settings.notifications.announcements',
-    descriptionKey: 'settings.notifications.announcements.desc',
-    canReceive: () => true,
-  },
 ];
 
 export const getNotificationTopics = (user: AppUser | null): NotificationTopicOption[] =>

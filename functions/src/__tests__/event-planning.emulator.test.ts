@@ -66,6 +66,36 @@ describeEmulator('special events and service groups', () => {
     await expect(create()).resolves.toHaveProperty('eventId');
   });
 
+  describe('announcements', () => {
+    const daysFromToday = (days: number) => eventDay(new Date(Date.now() + 86_400_000 * days));
+    const announcement = (overrides: Record<string, unknown> = {}) => ({
+      ...event(), type: 'anuncio', title: 'Aviso', message: 'Texto libre', startDate: daysFromToday(0), endDate: day, ...overrides,
+    });
+
+    it('stores only the text, the audience and the dates', async () => {
+      const { eventId } = await create(announcement());
+      const stored = (await db.collection('events').doc(eventId).get()).data();
+      expect(stored).toMatchObject({ type: 'anuncio', title: 'Aviso', message: 'Texto libre', categories: [], schedules: [] });
+      expect(stored).not.toHaveProperty('location');
+    });
+
+    it('can be edited after it started while it is still visible', async () => {
+      const { eventId } = await create(announcement({ startDate: daysFromToday(-3) }));
+      await update(eventId, 1, announcement({ startDate: daysFromToday(-3), message: 'Texto corregido' }));
+      expect((await db.collection('events').doc(eventId).get()).data()).toMatchObject({ message: 'Texto corregido', revision: 2 });
+      await expect(update(eventId, 2, announcement({ startDate: daysFromToday(-3), endDate: daysFromToday(-1) })))
+        .rejects.toMatchObject({ code: 'failed-precondition' });
+    });
+
+    it.each([['', 'empty'], ['x'.repeat(1001), 'too long']])('rejects invalid text %#', async (message) => {
+      await expect(create(announcement({ message }))).rejects.toMatchObject({ code: 'invalid-argument' });
+    });
+
+    it('rejects members without permission', async () => {
+      await expect(create(announcement(), randomUUID(), member)).rejects.toMatchObject({ code: 'permission-denied' });
+    });
+  });
+
   it('makes competing requests for the same participants and time mutually exclusive', async () => {
     const results = await Promise.allSettled([create(), create()]);
     expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(1);

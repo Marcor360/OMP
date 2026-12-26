@@ -9,7 +9,6 @@ export const NOTIFICATION_TOPIC_FIELDS = {
   hospitality: 'hospitalityNotifications',
   outgoingTalks: 'outgoingTalksNotifications',
   events: 'eventsNotifications',
-  announcements: 'announcementsNotifications',
   territories: 'territoriesNotifications',
   billing: 'billingNotifications',
 } as const;
@@ -32,7 +31,6 @@ export const readNotificationPreferences = (
   hospitalityNotifications: profile?.hospitalityNotifications !== false,
   outgoingTalksNotifications: profile?.outgoingTalksNotifications !== false,
   eventsNotifications: profile?.eventsNotifications !== false,
-  announcementsNotifications: profile?.announcementsNotifications !== false,
   territoriesNotifications: profile?.territoriesNotifications !== false,
   billingNotifications: profile?.billingNotifications !== false,
 });

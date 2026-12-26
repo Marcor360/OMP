@@ -82,8 +82,6 @@ export {
   scheduledEventsCleanup,
 } from './events.js';
 
-export { deleteAnnouncementByManager, sendAnnouncementByManager } from './announcements.js';
-
 export {
   scheduledDataCleanup,
 } from "./maintenance/scheduled-data-cleanup.js";

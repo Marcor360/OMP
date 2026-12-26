@@ -11,8 +11,6 @@ const DEFAULT_ROUTE = '/(protected)/(tabs)/';
 export const resolveNotificationHref = (notification: AppNotification): string => {
   if (notification.type === 'billing') return '/(protected)/billing';
 
-  if (notification.type === 'announcement') return '/(protected)/announcements';
-
   if (notification.type === 'event') {
     return notification.eventId
       ? `/(protected)/events/${encodeURIComponent(notification.eventId)}`

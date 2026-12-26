@@ -3,7 +3,7 @@ import { NotificationCategory, NotificationMetadata } from './notification.types
 const DEFAULT_ROUTE = '/(protected)/(tabs)/';
 
 export type NotificationRouteInput = {
-  type: 'assignment' | 'event' | 'announcement';
+  type: 'assignment' | 'event';
   category: NotificationCategory | null;
   assignmentId?: string | null;
   eventId?: string | null;
@@ -17,8 +17,6 @@ export type NotificationRouteInput = {
  * (src/utils/navigation/redirect.ts) o el cliente lo degradara al home.
  */
 export const buildNotificationUrl = (input: NotificationRouteInput): string => {
-  if (input.type === 'announcement') return '/(protected)/announcements';
-
   if (input.type === 'event') {
     return input.eventId
       ? `/(protected)/events/${encodeURIComponent(input.eventId)}`

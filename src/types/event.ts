@@ -2,6 +2,7 @@ import type { EventAudience, EventCategory, EventSchedule, PublishedEventSchedul
 import type { Timestamp } from 'firebase/firestore';
 
 export type CongregationEventType =
+  | 'anuncio'
   | 'conmemoracion'
   | 'asamblea_circuito'
   | 'asamblea_regional'
@@ -22,6 +23,7 @@ export interface CongregationEvent {
   congregationId: string;
   type: CongregationEventType;
   title?: string;
+  message?: string;
   superintendentName?: string;
   superintendentWifeName?: string;
   startDate: Timestamp;
@@ -38,6 +40,7 @@ export interface CongregationEvent {
 export type CongregationEventFormValues = {
   type: CongregationEventType;
   title: string;
+  message?: string;
   superintendentName: string;
   superintendentWifeName: string;
   startDate: string;
@@ -49,6 +52,7 @@ export type CongregationEventFormValues = {
 };
 
 export const EVENT_TYPE_LABELS: Record<CongregationEventType, string> = {
+  anuncio: 'Anuncio',
   conmemoracion: 'Conmemoracion',
   asamblea_circuito: 'Asamblea de Circuito',
   asamblea_regional: 'Asamblea Regional',
@@ -62,6 +66,7 @@ export const EVENT_TYPE_LABELS: Record<CongregationEventType, string> = {
 };
 
 export const EVENT_TYPE_COLORS: Record<CongregationEventType, string> = {
+  anuncio: '#A16207',
   conmemoracion: '#8B1E3F',
   asamblea_circuito: '#2563EB',
   asamblea_regional: '#7C3AED',

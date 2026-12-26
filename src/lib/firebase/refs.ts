@@ -40,9 +40,6 @@ export const congregationNotificationDocRef = (
 export const outgoingTalksCollectionRef = (congregationId: string) =>
   collection(db, 'congregations', congregationId, 'outgoingTalks');
 
-export const announcementsCollectionRef = (congregationId: string) =>
-  collection(db, 'congregations', congregationId, 'announcements');
-
 export const unavailabilityCollectionRef = (congregationId: string) =>
   collection(db, 'congregations', congregationId, 'unavailability');
 

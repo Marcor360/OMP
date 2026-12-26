@@ -462,9 +462,6 @@ export const canManageEvents = (
     hasPermission(user, 'avisos', 'edit')
   );
 
-/** Los eventos ya avisan a toda la congregación: el mismo permiso «avisos» basta para anunciar. */
-export const canSendAnnouncements = canManageEvents;
-
 /**
  * Permiso propio, mas estrecho que canManageAssignments(). Espejo de
  * isOutgoingTalksManager() en rules_src/03-roles-and-managers.rules y de

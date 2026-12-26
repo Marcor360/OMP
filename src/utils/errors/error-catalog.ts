@@ -918,16 +918,16 @@ export const ERROR_CATALOG = defineErrors({
     why: 'Dos personas editaron el mismo evento. Se detiene el guardado para no perder cambios.',
   },
   'EVE-003': {
-    match: ['La fecha inicial no puede estar en el pasado.', 'La fecha final no puede ser menor que la fecha inicial.', 'La fecha inicial es requerida en formato YYYY-MM-DD.', 'La fecha final es requerida en formato YYYY-MM-DD.', '{field} debe usar formato YYYY-MM-DD.', 'Fecha invalida.'],
+    match: ['La fecha inicial no puede estar en el pasado.', 'La fecha final no puede estar en el pasado.', 'La fecha final no puede ser menor que la fecha inicial.', 'La fecha inicial es requerida en formato YYYY-MM-DD.', 'La fecha final es requerida en formato YYYY-MM-DD.', '{field} debe usar formato YYYY-MM-DD.', 'Fecha invalida.'],
     es: { cause: 'Las fechas no son válidas.', fix: 'Elige una fecha inicial de hoy en adelante y una final igual o posterior.' },
     en: { cause: 'The dates are not valid.', fix: 'Choose a start date from today onward and an end date on or after it.' },
     why: 'Falta una fecha, la inicial ya pasó o la final es anterior a la inicial.',
   },
   'EVE-004': {
-    match: ['El titulo del evento es requerido.', 'El nombre del superintendente es requerido.', 'Tipo de evento invalido.', 'Datos de evento invalidos.', 'Uno de los campos tiene formato invalido.', 'El texto del evento no puede superar 200 caracteres por campo.'],
-    es: { cause: 'Los datos del evento están incompletos o no son válidos.', fix: 'Revisa tipo, título o superintendente, y usa hasta 200 caracteres por campo.' },
-    en: { cause: 'The event details are incomplete or not valid.', fix: 'Check the type, title or overseer, and use up to 200 characters per field.' },
-    why: 'Falta el título, o el nombre del superintendente en una visita, o un texto es demasiado largo.',
+    match: ['El titulo del evento es requerido.', 'El nombre del superintendente es requerido.', 'Tipo de evento invalido.', 'Datos de evento invalidos.', 'Uno de los campos tiene formato invalido.', 'El texto del evento no puede superar 200 caracteres por campo.', 'El texto del anuncio es requerido.', 'El texto del anuncio no puede superar 1000 caracteres.'],
+    es: { cause: 'Los datos del evento están incompletos o no son válidos.', fix: 'Revisa tipo, título o superintendente, y usa hasta 200 caracteres por campo (1000 en el texto de un anuncio).' },
+    en: { cause: 'The event details are incomplete or not valid.', fix: 'Check the type, title or overseer, and use up to 200 characters per field (1000 in an announcement’s text).' },
+    why: 'Falta el título, el nombre del superintendente en una visita o el texto de un anuncio, o un texto es demasiado largo.',
   },
   'EVE-005': {
     match: ['Selecciona categorías válidas.', 'Selecciona un alcance válido para el evento.', 'Selecciona un grupo.', 'Selecciona un grupo activo de la categoría indicada.'],
@@ -1166,36 +1166,6 @@ export const ERROR_CATALOG = defineErrors({
     es: { cause: 'Tu cuenta no puede activar notificaciones.', fix: 'Pide a un administrador que revise si está activa.' },
     en: { cause: 'Your account cannot turn on notifications.', fix: 'Ask an administrator to check that it is active.' },
     why: 'La cuenta está inactiva o no tiene congregación.',
-  },
-  'NOT-003': {
-    match: ['No tienes permisos para enviar anuncios.'],
-    es: { cause: 'No tienes permiso para enviar ni borrar anuncios.', fix: 'Pide a un administrador el permiso de Avisos.' },
-    en: { cause: 'You do not have permission to send or delete announcements.', fix: 'Ask an administrator for the Notices permission.' },
-    why: 'Solo pueden hacerlo los administradores y quien tiene Avisos con administrar, o con crear y editar.',
-  },
-  'NOT-004': {
-    match: ['Escribe el título y el mensaje del anuncio.'],
-    es: { cause: 'Falta el título o el mensaje del anuncio.', fix: 'Escribe los dos y vuelve a enviarlo.' },
-    en: { cause: 'The announcement title or message is missing.', fix: 'Write both and send it again.' },
-    why: 'Uno de los dos campos llegó vacío o solo con espacios.',
-  },
-  'NOT-005': {
-    match: ['El anuncio es demasiado largo.'],
-    es: { cause: 'El anuncio es demasiado largo.', fix: 'Usa hasta 100 caracteres en el título y 1,000 en el mensaje.' },
-    en: { cause: 'The announcement is too long.', fix: 'Use up to 100 characters in the title and 1,000 in the message.' },
-    why: 'El texto supera los límites de ANNOUNCEMENT_LIMITS.',
-  },
-  'NOT-006': {
-    match: ['Se alcanzó el máximo de anuncios por día.'],
-    es: { cause: 'La congregación ya envió 10 anuncios en las últimas 24 horas.', fix: 'Espera a mañana o reúne varios temas en un solo anuncio.' },
-    en: { cause: 'The congregation already sent 10 announcements in the last 24 hours.', fix: 'Wait until tomorrow or combine several topics in one announcement.' },
-    why: 'El límite evita saturar a la congregación con notificaciones.',
-  },
-  'NOT-007': {
-    match: ['No se pudieron retirar todos los avisos del anuncio.'],
-    es: { cause: 'El anuncio no se borró por completo.', fix: 'Vuelve a borrarlo.' },
-    en: { cause: 'The announcement was not completely deleted.', fix: 'Delete it again.' },
-    why: 'Falló el borrado de algún aviso personal. El anuncio queda visible para poder repetirlo.',
   },
 
   // ─── Datos enviados por la app ──────────────────────────────────────────────
