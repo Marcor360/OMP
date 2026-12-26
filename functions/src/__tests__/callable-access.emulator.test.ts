@@ -83,6 +83,8 @@ const RESTRICTED: Record<string, object> = {
   listEventPlanningPeople: inHome,
   updateEventByManager: event,
   deleteEventByManager: event,
+  sendAnnouncementByManager: { ...inHome, title: 'Anuncio', body: 'Texto', requestId: '00000000-0000-4000-8000-000000000000' },
+  deleteAnnouncementByManager: { ...inHome, announcementId: 'n1' },
   refreshDashboardSummaryForCurrentCongregation: inHome,
   addCleaningGroupMembersByManager: { ...inHome, groupId: 'g1', userIds: [TARGET] },
   createCleaningGroupByManager: { ...inHome, name: 'Grupo', description: '', groupType: 'standard' },
@@ -172,6 +174,7 @@ suite('callable authorization', () => {
       adminDb.doc(`congregations/${HOME}/meetings/m1`).set({ ...meetingData, ...inHome }),
       adminDb.doc(`congregations/${HOME}/meetings/m1/assignments/a1`).set({ ...assignmentData, ...meeting }),
       adminDb.doc(`congregations/${HOME}/cleaningGroups/g1`).set({ ...inHome, name: 'Grupo', isActive: true, memberIds: [TARGET] }),
+      adminDb.doc(`congregations/${HOME}/announcements/n1`).set({ ...inHome, title: 'Anuncio', body: 'Texto' }),
       adminDb.doc(`congregations/${HOME}/outgoingTalks/t1`).set({ ...talk, status: 'scheduled' }),
       adminDb.doc(`congregations/${HOME}/hospitalitySchedules/s1`).set({ ...schedule, status: 'draft' }),
       adminDb.doc(`congregations/${HOME}/cleaningSchedules/s1`).set({ ...schedule, status: 'draft' }),
@@ -194,6 +197,7 @@ suite('callable authorization', () => {
     'getUserImportTemplateByAdmin', 'previewUserImportByAdmin', 'applyUserImportByAdmin',
     'listUsersForCurrentCongregation', 'listUsersPageForCurrentCongregation',
     'refreshDashboardSummaryForCurrentCongregation', 'setBillingExemptionByRootAdmin', 'regenerateOrgChart',
+    'sendAnnouncementByManager', 'deleteAnnouncementByManager',
   ];
 
   it('covers every callable that is deployed', () => {
