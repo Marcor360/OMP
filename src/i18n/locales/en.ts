@@ -63,6 +63,8 @@ export const en = {
   'preachingReminder.doneTitle': 'Reminder sent',
   'preachingReminder.done': 'People notified: {{reminded}}.',
   'preachingReminder.partial': 'People notified: {{reminded}}. Not notified: {{skipped}}, because they already got today’s reminder or have this notice turned off.',
+  'preachingReminder.noticeTitle': 'Your field service report is missing',
+  'preachingReminder.noticeBody': 'We have not received your report for {{month}} yet. Open this notice to send it.',
   'forms.assignment.createTitle': "New assignment",
   'forms.assignment.editTitle': "Edit assignment",
   'forms.assignment.denied': "You do not have permission to create or edit assignments.",

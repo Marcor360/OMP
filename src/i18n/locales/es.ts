@@ -63,6 +63,8 @@ export const es = {
   'preachingReminder.doneTitle': 'Recordatorio enviado',
   'preachingReminder.done': 'Personas avisadas: {{reminded}}.',
   'preachingReminder.partial': 'Personas avisadas: {{reminded}}. Sin avisar: {{skipped}}, porque ya recibieron el recordatorio de hoy o tienen apagado este aviso.',
+  'preachingReminder.noticeTitle': 'Falta tu informe de predicación',
+  'preachingReminder.noticeBody': 'Aún no recibimos tu informe de {{month}}. Abre este aviso para enviarlo.',
   'forms.assignment.createTitle': "Nueva asignación",
   'forms.assignment.editTitle': "Editar asignación",
   'forms.assignment.denied': "No tienes permiso para crear o editar asignaciones.",
