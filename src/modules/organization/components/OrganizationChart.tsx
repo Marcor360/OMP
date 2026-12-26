@@ -25,6 +25,8 @@ import {
   canManageOrganizationChart,
   canViewOrganizationChart,
 } from '@/src/modules/organization/utils/organizationPermissions';
+import { PrintListButton } from '@/src/modules/printing/components/PrintListButton';
+import { canPrintOrgChart } from '@/src/modules/printing/utils/print-lists';
 import { type AppColors as AppColorSet, useAppColors } from '@/src/styles';
 import { formatFirestoreError, isPermissionDeniedError } from '@/src/utils/errors/errors';
 import { showAlert } from '@/src/utils/ui/alerts';
@@ -40,6 +42,7 @@ export function OrganizationChart() {
   const { appUser, congregationId, loadingProfile } = useUser();
   const canView = canViewOrganizationChart(appUser);
   const canManage = canManageOrganizationChart(appUser);
+  const canPrint = canPrintOrgChart(appUser);
   const orgChart = useOrganizationChart(canView ? congregationId : null);
   const [saving, setSaving] = useState(false);
   const [departmentModalOpen, setDepartmentModalOpen] = useState(false);
@@ -144,32 +147,37 @@ export function OrganizationChart() {
         showBack
         stackActionsBelow={600}
         actions={
-          canManage ? (
-            <View {...actionsTarget} style={styles.headerActions}>
-              <TouchableOpacity
-                style={styles.headerButton}
-                onPress={() => {
-                  setEditingDepartment(null);
-                  setDepartmentModalOpen(true);
-                }}
-                activeOpacity={0.8}
-                accessibilityRole="button"
-                accessibilityLabel={t('departmentEditor.newTitle')}
-              >
-                <Ionicons name="business-outline" size={18} color={colors.primary} />
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.primaryHeaderButton, saving && styles.disabledButton]}
-                onPress={handleRegenerate}
-                disabled={saving}
-                activeOpacity={0.8}
-                accessibilityRole="button"
-              >
-                <Ionicons name="sync-outline" size={18} color={colors.onPrimary} />
-                <ThemedText style={styles.primaryHeaderButtonText}>
-                  {t(saving ? 'organizationChart.generating' : 'organizationChart.generate')}
-                </ThemedText>
-              </TouchableOpacity>
+          canPrint ? (
+            <View style={styles.headerActions}>
+              <PrintListButton list="orgChart" />
+              {canManage ? (
+                <View {...actionsTarget} style={styles.headerActions}>
+                  <TouchableOpacity
+                    style={styles.headerButton}
+                    onPress={() => {
+                      setEditingDepartment(null);
+                      setDepartmentModalOpen(true);
+                    }}
+                    activeOpacity={0.8}
+                    accessibilityRole="button"
+                    accessibilityLabel={t('departmentEditor.newTitle')}
+                  >
+                    <Ionicons name="business-outline" size={18} color={colors.primary} />
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={[styles.primaryHeaderButton, saving && styles.disabledButton]}
+                    onPress={handleRegenerate}
+                    disabled={saving}
+                    activeOpacity={0.8}
+                    accessibilityRole="button"
+                  >
+                    <Ionicons name="sync-outline" size={18} color={colors.onPrimary} />
+                    <ThemedText style={styles.primaryHeaderButtonText}>
+                      {t(saving ? 'organizationChart.generating' : 'organizationChart.generate')}
+                    </ThemedText>
+                  </TouchableOpacity>
+                </View>
+              ) : null}
             </View>
           ) : null
         }
@@ -247,7 +255,7 @@ export function OrganizationChart() {
 const createStyles = (colors: AppColorSet) =>
   StyleSheet.create({
     content: { flex: 1, padding: 16, gap: 12 },
-    headerActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+    headerActions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
     headerButton: {
       width: 44,
       height: 44,
