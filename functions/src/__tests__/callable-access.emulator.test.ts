@@ -79,6 +79,8 @@ const RESTRICTED: Record<string, object> = {
   updateOutgoingTalkByManager: talk,
   cancelOutgoingTalkByManager: talk,
   completeOutgoingTalkByManager: talk,
+  saveTalkTopicsByManager: { ...inHome, topics: [{ number: 1, title: 'Tema' }] },
+  deleteTalkTopicByManager: { ...inHome, topicId: 'topic1' },
   createEventByManager: event,
   listEventPlanningPeople: inHome,
   updateEventByManager: event,
