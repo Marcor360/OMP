@@ -124,6 +124,7 @@ export function DashboardEventsSection({
               <EventCard
                 event={event}
                 canManage={canManage}
+                messageLines={3}
                 onEdit={() => router.push(eventEditHref(event.id))}
                 onDelete={handleDelete}
               />

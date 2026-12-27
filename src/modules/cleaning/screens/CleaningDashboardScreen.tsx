@@ -28,6 +28,7 @@ import { EmptyState } from '@/src/components/common/EmptyState';
 import { CardGridList } from '@/src/components/layout/CardGridList';
 import { PageHeader } from '@/src/components/layout/PageHeader';
 import { useRefreshOnFocus } from '@/src/hooks/use-refresh-on-focus';
+import { PrintListButton } from '@/src/modules/printing/components/PrintListButton';
 
 type FilterType = 'all' | 'active' | 'family' | 'inactive';
 
@@ -139,6 +140,7 @@ export function CleaningDashboardScreen() {
     },
     headerActions: {
       flexDirection: 'row',
+      flexWrap: 'wrap',
       alignItems: 'center',
       gap: 8,
     },
@@ -340,6 +342,7 @@ export function CleaningDashboardScreen() {
         actions={
           canManage ? (
             <View style={styles.headerActions}>
+              <PrintListButton list="cleaning" />
               <TouchableOpacity
                 {...scheduleTarget}
                 style={styles.secondaryHeaderBtn}

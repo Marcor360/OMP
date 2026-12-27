@@ -918,16 +918,16 @@ export const ERROR_CATALOG = defineErrors({
     why: 'Dos personas editaron el mismo evento. Se detiene el guardado para no perder cambios.',
   },
   'EVE-003': {
-    match: ['La fecha inicial no puede estar en el pasado.', 'La fecha final no puede ser menor que la fecha inicial.', 'La fecha inicial es requerida en formato YYYY-MM-DD.', 'La fecha final es requerida en formato YYYY-MM-DD.', '{field} debe usar formato YYYY-MM-DD.', 'Fecha invalida.'],
+    match: ['La fecha inicial no puede estar en el pasado.', 'La fecha final no puede estar en el pasado.', 'La fecha final no puede ser menor que la fecha inicial.', 'La fecha inicial es requerida en formato YYYY-MM-DD.', 'La fecha final es requerida en formato YYYY-MM-DD.', '{field} debe usar formato YYYY-MM-DD.', 'Fecha invalida.'],
     es: { cause: 'Las fechas no son válidas.', fix: 'Elige una fecha inicial de hoy en adelante y una final igual o posterior.' },
     en: { cause: 'The dates are not valid.', fix: 'Choose a start date from today onward and an end date on or after it.' },
     why: 'Falta una fecha, la inicial ya pasó o la final es anterior a la inicial.',
   },
   'EVE-004': {
-    match: ['El titulo del evento es requerido.', 'El nombre del superintendente es requerido.', 'Tipo de evento invalido.', 'Datos de evento invalidos.', 'Uno de los campos tiene formato invalido.', 'El texto del evento no puede superar 200 caracteres por campo.'],
-    es: { cause: 'Los datos del evento están incompletos o no son válidos.', fix: 'Revisa tipo, título o superintendente, y usa hasta 200 caracteres por campo.' },
-    en: { cause: 'The event details are incomplete or not valid.', fix: 'Check the type, title or overseer, and use up to 200 characters per field.' },
-    why: 'Falta el título, o el nombre del superintendente en una visita, o un texto es demasiado largo.',
+    match: ['El titulo del evento es requerido.', 'El nombre del superintendente es requerido.', 'Tipo de evento invalido.', 'Datos de evento invalidos.', 'Uno de los campos tiene formato invalido.', 'El texto del evento no puede superar 200 caracteres por campo.', 'El texto del anuncio es requerido.', 'El texto del anuncio no puede superar 1000 caracteres.'],
+    es: { cause: 'Los datos del evento están incompletos o no son válidos.', fix: 'Revisa tipo, título o superintendente, y usa hasta 200 caracteres por campo (1000 en el texto de un anuncio).' },
+    en: { cause: 'The event details are incomplete or not valid.', fix: 'Check the type, title or overseer, and use up to 200 characters per field (1000 in an announcement’s text).' },
+    why: 'Falta el título, el nombre del superintendente en una visita o el texto de un anuncio, o un texto es demasiado largo.',
   },
   'EVE-005': {
     match: ['Selecciona categorías válidas.', 'Selecciona un alcance válido para el evento.', 'Selecciona un grupo.', 'Selecciona un grupo activo de la categoría indicada.'],

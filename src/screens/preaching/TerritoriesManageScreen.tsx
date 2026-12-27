@@ -20,6 +20,7 @@ import {
   useTerritoryMutations,
 } from '@/src/hooks/use-territories';
 import { useI18n } from '@/src/i18n/index';
+import { PrintListButton } from '@/src/modules/printing/components/PrintListButton';
 import { MonthlyAssignmentSection } from '@/src/screens/preaching/territories-manage/MonthlyAssignmentSection';
 import { createStyles } from '@/src/screens/preaching/territories-manage/styles';
 import { TerritoryCatalogSection } from '@/src/screens/preaching/territories-manage/TerritoryCatalogSection';
@@ -82,7 +83,12 @@ export function TerritoriesManageScreen() {
 
   return (
     <ScreenContainer width="detail">
-      <PageHeader title={t('territories.manageTitle')} showBack style={styles.header} />
+      <PageHeader
+        title={t('territories.manageTitle')}
+        showBack
+        style={styles.header}
+        actions={<PrintListButton list="preachingGroups" />}
+      />
 
       <View {...tabsTarget} style={styles.tabs}>
         <TabButton

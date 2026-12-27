@@ -22,6 +22,7 @@ import type { EventsAvisosAction } from './shared/events-access.js';
 import { assertAdministrativeBillingAccess } from './users/authorization.js';
 
 type EventType =
+  | 'anuncio'
   | 'conmemoracion'
   | 'asamblea_circuito'
   | 'asamblea_regional'
@@ -38,9 +39,11 @@ const TIME_ZONE = 'America/Mexico_City';
 const EVENTS_COLLECTION = 'events';
 const NOTIFICATIONS_COLLECTION = 'notifications';
 const PAGE_SIZE = 400;
+const NOTICE_BODY_LENGTH = 200;
 const MEXICO_CITY_OFFSET = '-06:00';
 
 const EVENT_TYPE_LABELS: Record<EventType, string> = {
+  anuncio: 'Anuncio',
   conmemoracion: 'Conmemoración',
   asamblea_circuito: 'Asamblea de Circuito',
   asamblea_regional: 'Asamblea Regional',
@@ -54,6 +57,7 @@ const EVENT_TYPE_LABELS: Record<EventType, string> = {
 };
 
 const EVENT_TYPE_COLORS: Record<EventType, string> = {
+  anuncio: '#A16207',
   conmemoracion: '#8B1E3F',
   asamblea_circuito: '#2563EB',
   asamblea_regional: '#7C3AED',
@@ -88,6 +92,7 @@ type EventWritePayload = {
   eventData: {
     type?: unknown;
     title?: unknown;
+    message?: unknown;
     superintendentName?: unknown;
     superintendentWifeName?: unknown;
     startDate?: unknown;
@@ -242,12 +247,22 @@ async function resolvePlanning(transaction: Transaction, congregationId: string,
   };
 }
 
+const parseAnnouncementMessage = (value: unknown): string => {
+  const message = parseOptionalString(value);
+  if (!message) throw new HttpsError('invalid-argument', 'El texto del anuncio es requerido.');
+  if (message.length > EVENT_LIMITS.message) {
+    throw new HttpsError('invalid-argument', 'El texto del anuncio no puede superar 1000 caracteres.');
+  }
+  return message;
+};
+
 const parseEventData = (raw: EventWritePayload['eventData']) => {
   if (!raw || typeof raw !== 'object') {
     throw new HttpsError('invalid-argument', 'Datos de evento invalidos.');
   }
 
   const type = parseEventType(raw.type);
+  const isAnnouncement = type === 'anuncio';
   const startDateInput = parseDateInput(raw.startDate, 'Fecha inicial');
   const requestedEndDate = parseOptionalString(raw.endDate);
   const endDateInput = SINGLE_DAY_EVENT_TYPES.has(type)
@@ -255,10 +270,17 @@ const parseEventData = (raw: EventWritePayload['eventData']) => {
     : OPTIONAL_END_DATE_EVENT_TYPES.has(type) && !requestedEndDate
       ? startDateInput
       : parseDateInput(requestedEndDate, 'Fecha final');
-  if (startDateInput < eventDay(new Date())) {
+  const today = eventDay(new Date());
+  // Un anuncio se puede corregir mientras siga vigente, aunque ya haya empezado.
+  if (isAnnouncement && endDateInput < today) {
+    throw new HttpsError('failed-precondition', 'La fecha final no puede estar en el pasado.');
+  }
+  if (!isAnnouncement && startDateInput < today) {
     throw new HttpsError('failed-precondition', 'La fecha inicial no puede estar en el pasado.');
   }
-  const planning = parsePlanning(raw, startDateInput, endDateInput);
+  const planning = parsePlanning(
+    isAnnouncement ? { type, audience: raw.audience } : raw, startDateInput, endDateInput
+  );
   const startDate = toMexicoCityTimestamp(startDateInput);
   const endDate = toMexicoCityTimestamp(endDateInput);
 
@@ -302,7 +324,8 @@ const parseEventData = (raw: EventWritePayload['eventData']) => {
   return {
     type,
     title,
-    location,
+    message: isAnnouncement ? parseAnnouncementMessage(raw.message) : null,
+    location: isAnnouncement ? null : location,
     planning,
     startDate,
     endDate,
@@ -531,7 +554,7 @@ const formatDate = (timestamp: unknown): string => {
   }).format(timestamp.toDate());
 };
 
-const buildNotificationMessage = (
+export const buildEventNotificationMessage = (
   eventId: string,
   data: Record<string, unknown>,
   isUpdate: boolean
@@ -542,6 +565,15 @@ const buildNotificationMessage = (
   const endLabel = formatDate(data.endDate);
   const sameDay = startLabel === endLabel || endLabel.length === 0;
   const url = buildNotificationUrl({ type: 'event', category: null, eventId });
+
+  if (type === 'anuncio') {
+    const message = asNonEmptyString(data.message) ?? '';
+    return {
+      title: title ?? EVENT_TYPE_LABELS.anuncio,
+      body: message.length > NOTICE_BODY_LENGTH ? `${[...message].slice(0, NOTICE_BODY_LENGTH - 1).join('').trimEnd()}…` : message,
+      url,
+    };
+  }
 
   if (type === 'conmemoracion') {
     return {
@@ -583,6 +615,7 @@ const buildNotificationMessage = (
 export const MATERIAL_EVENT_FIELDS = [
   'type',
   'title',
+  'message',
   'location',
   'superintendentName',
   'superintendentWifeName',
@@ -737,7 +770,7 @@ export const notifyEventChanges = onDocumentWritten(
       return;
     }
 
-    const message = buildNotificationMessage(eventId, after, isUpdate);
+    const message = buildEventNotificationMessage(eventId, after, isUpdate);
     const userIds = await getEventNotificationTargets(congregationId, after);
     const actorId =
       asNonEmptyString(after.updatedBy) ?? asNonEmptyString(after.createdBy);

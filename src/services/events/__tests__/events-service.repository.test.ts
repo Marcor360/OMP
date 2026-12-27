@@ -178,3 +178,17 @@ describe('events-service repository port', () => {
     expect(errors).toHaveLength(0);
   });
 });
+
+describe('announcements', () => {
+  const announcement = makeEvent({ type: 'anuncio', title: 'Aviso', message: 'Texto libre' });
+
+  it('keeps the text when the form is reopened', () => {
+    expect(eventToFormValues(announcement)).toMatchObject({ type: 'anuncio', message: 'Texto libre' });
+  });
+
+  it('requires a text', () => {
+    const values = eventToFormValues(announcement);
+    expect(validateEventForm(values)).toEqual([]);
+    expect(validateEventForm({ ...values, message: ' ' })).toEqual(['El texto del anuncio es requerido.']);
+  });
+});

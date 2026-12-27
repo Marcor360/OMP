@@ -59,6 +59,24 @@ export const getCleaningAssignmentsForMeetingDate = async (params: {
   return results.flat();
 };
 
+/** Todos los turnos vigentes de las listas publicadas que caen en el rango (YYYY-MM-DD). */
+export const getPublishedCleaningItemsInRange = async (params: {
+  congregationId: string;
+  startDate: string;
+  endDate: string;
+}): Promise<CleaningScheduleItem[]> => {
+  const { congregationId, startDate, endDate } = params;
+  const schedules = await cleaningScheduleRepository.listPublishedSchedules(congregationId);
+  const items = await Promise.all(
+    schedules
+      .filter((schedule) => schedule.startDate <= endDate && schedule.endDate >= startDate)
+      .map((schedule) => cleaningScheduleRepository.listScheduleItems(congregationId, schedule.id))
+  );
+  return items.flat().filter(
+    (item) => item.status !== 'cancelled' && item.meetingDate >= startDate && item.meetingDate <= endDate
+  );
+};
+
 export const createCleaningSchedule = async (params: {
   congregationId: string;
   title: string;

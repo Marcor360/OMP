@@ -21,6 +21,7 @@ import { UserPickerModal } from '@/src/modules/assignments/components/UserPicker
 import { VacancySummary } from '@/src/modules/assignments/components/VacancySummary';
 import { useHospitalityScheduleBuilder, WEEKDAYS } from '@/src/modules/assignments/hooks/useHospitalityScheduleBuilder';
 import { filterEligibleUsers } from '@/src/modules/assignments/utils/hospitality-eligibility';
+import { PrintListButton } from '@/src/modules/printing/components/PrintListButton';
 import { type AppColors as AppColorSet, useAppColors } from '@/src/styles';
 import { canViewUsers } from '@/src/utils/permissions/permissions';
 
@@ -65,7 +66,12 @@ function PlannerScreen() {
 
   return (
     <ScreenContainer scrollable={false} padded={false}>
-      <PageHeader title={t('hospitality.scheduleTitle')} subtitle={t('hospitality.scheduleSubtitle')} showBack />
+      <PageHeader
+        title={t('hospitality.scheduleTitle')}
+        subtitle={t('hospitality.scheduleSubtitle')}
+        showBack
+        actions={<PrintListButton list="attendants" />}
+      />
       <TourScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[styles.scrollContent, column]}>
         <View style={styles.content}>
           <HospitalityScheduleSetup

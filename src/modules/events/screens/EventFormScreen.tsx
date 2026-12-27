@@ -29,6 +29,8 @@ import { canManageEvents } from '@/src/utils/permissions/permissions';
 import { confirmAlert, showAlert } from '@/src/utils/ui/alerts';
 
 const TYPES = Object.keys(EVENT_TYPE_LABELS) as CongregationEventFormValues['type'][];
+const ANNOUNCEMENT_DAYS = 7;
+const defaultAnnouncementEnd = () => eventDay(new Date(Date.now() + ANNOUNCEMENT_DAYS * 86_400_000));
 const CONFIRMED_ERRORS = new Set(['invalid-argument', 'failed-precondition', 'permission-denied', 'unauthenticated']);
 
 export function EventFormScreen({ mode = 'create' }: { mode?: 'create' | 'edit' }) {
@@ -118,7 +120,8 @@ function EventEditorForm({ draft, restored, people, conflict, uid, congregationI
   const today = eventDay(new Date());
   const singleDay = SINGLE_DAY_EVENT_TYPES.includes(values.type);
   const isVisit = values.type === 'visita_superintendente';
-  const schedules = values.schedules ?? [];
+  const isAnnouncement = values.type === 'anuncio';
+  const schedules = isAnnouncement ? [] : values.schedules ?? [];
   const audience = values.audience ?? { kind: 'congregation' as const };
   const end = normalizeEventEndDate(values.type, values.startDate, values.endDate);
   const rosterHasPeople = schedules.some((schedule) => schedule.teams.some((team) => team.memberIds.length));
@@ -134,6 +137,15 @@ function EventEditorForm({ draft, restored, people, conflict, uid, congregationI
     setValues((previous) => ({ ...previous, ...patch }));
   };
 
+  const selectType = (type: CongregationEventFormValues['type']) => {
+    if (type === values.type) return;
+    change({
+      type,
+      ...(type === 'anuncio' ? { startDate: today, endDate: values.endDate > today ? values.endDate : defaultAnnouncementEnd() } : {}),
+      ...(SINGLE_DAY_EVENT_TYPES.includes(type) ? { endDate: values.startDate } : {}),
+    });
+  };
+
   const localDraft = async () => {
     if (busy.current) return;
     busy.current = true;
@@ -147,10 +159,11 @@ function EventEditorForm({ draft, restored, people, conflict, uid, congregationI
     if (busy.current || conflict) return;
     if (!pending) {
       const planError = validateEventSchedules(schedules, values.startDate, end);
-      const validation = !values.startDate || !end || values.startDate < today || end < values.startDate ? 'invalidDates'
+      const validation = !values.startDate || !end || (isAnnouncement ? end : values.startDate) < today || end < values.startDate ? 'invalidDates'
         : !(isVisit ? values.superintendentName.trim() : values.title.trim()) ? 'requiredTitle'
-          : values.type === 'personalizado' && !values.categories?.length ? 'requiredCategory'
-            : audience.kind !== 'congregation' && !audience.groupId ? 'requiredGroup' : planError;
+          : isAnnouncement && !values.message?.trim() ? 'requiredMessage'
+            : values.type === 'personalizado' && !values.categories?.length ? 'requiredCategory'
+              : audience.kind !== 'congregation' && !audience.groupId ? 'requiredGroup' : planError;
       if (validation) { setMessage(t(validation === 'scheduleDate' ? 'events.scheduleDateError' : `events.${validation}`)); return; }
     }
     busy.current = true;
@@ -198,8 +211,7 @@ function EventEditorForm({ draft, restored, people, conflict, uid, congregationI
         <EventSection>
           <ThemedText style={eventFieldStyles.title}>{t('events.type')}</ThemedText>
           <View style={eventFieldStyles.row}>
-            {TYPES.map((type) => <EventButton key={type} label={t(`events.type.${type}`)} selected={type === values.type}
-              onPress={() => change({ type, ...(SINGLE_DAY_EVENT_TYPES.includes(type) ? { endDate: values.startDate } : {}) })} />)}
+            {TYPES.map((type) => <EventButton key={type} label={t(`events.type.${type}`)} selected={type === values.type} onPress={() => selectType(type)} />)}
           </View>
           {isVisit ? <>
             <EventText label={t('eventDetail.superintendent')} value={values.superintendentName} maxLength={200}
@@ -207,42 +219,51 @@ function EventEditorForm({ draft, restored, people, conflict, uid, congregationI
             <EventText label={t('eventDetail.superintendentWife')} value={values.superintendentWifeName} maxLength={200}
               onChangeText={(superintendentWifeName) => change({ superintendentWifeName })} />
           </> : <EventText label={t('events.name')} value={values.title} maxLength={200} onChangeText={(title) => change({ title })} />}
-          <EventText label={t('eventDetail.location')} value={values.location} maxLength={200} onChangeText={(location) => change({ location })} />
-          <View style={eventFieldStyles.row}>
-            <EventDate label={t('events.startDate')} value={values.startDate} minimum={today}
-              onChange={(startDate) => change({
-                startDate,
-                endDate: singleDay ? startDate : values.endDate < startDate ? '' : values.endDate,
-              })} />
-            <EventDate label={t('events.endDate')} value={singleDay ? values.startDate : values.endDate}
-              disabled={singleDay || !values.startDate} minimum={values.startDate || today}
+          {isAnnouncement ? <>
+            <EventText label={t('events.message')} value={values.message} maxLength={EVENT_LIMITS.message} multiline
+              style={styles.message} onChangeText={(text) => change({ message: text })} />
+            <EventDate label={t('events.visibleUntil')} value={values.endDate} minimum={today}
               onChange={(endDate) => change({ endDate })} />
-          </View>
-          <ThemedText>{t('events.categories')}</ThemedText>
-          <View style={eventFieldStyles.row}>
-            {EVENT_CATEGORIES.map((category) => {
-              const selected = values.categories?.includes(category) ?? false;
-              return <EventButton key={category} label={t(`events.category.${category}`)} selected={selected}
-                onPress={() => change({ categories: selected ? values.categories?.filter((entry) => entry !== category) : [...values.categories ?? [], category] })} />;
-            })}
-          </View>
+          </> : <>
+            <EventText label={t('eventDetail.location')} value={values.location} maxLength={200} onChangeText={(location) => change({ location })} />
+            <View style={eventFieldStyles.row}>
+              <EventDate label={t('events.startDate')} value={values.startDate} minimum={today}
+                onChange={(startDate) => change({
+                  startDate,
+                  endDate: singleDay ? startDate : values.endDate < startDate ? '' : values.endDate,
+                })} />
+              <EventDate label={t('events.endDate')} value={singleDay ? values.startDate : values.endDate}
+                disabled={singleDay || !values.startDate} minimum={values.startDate || today}
+                onChange={(endDate) => change({ endDate })} />
+            </View>
+            <ThemedText>{t('events.categories')}</ThemedText>
+            <View style={eventFieldStyles.row}>
+              {EVENT_CATEGORIES.map((category) => {
+                const selected = values.categories?.includes(category) ?? false;
+                return <EventButton key={category} label={t(`events.category.${category}`)} selected={selected}
+                  onPress={() => change({ categories: selected ? values.categories?.filter((entry) => entry !== category) : [...values.categories ?? [], category] })} />;
+              })}
+            </View>
+          </>}
         </EventSection>
 
         <EventAudienceEditor audience={audience} congregationId={congregationId} admin={admin}
           onChange={(next) => change({ audience: next })} openGroups={() => router.push('/(protected)/events/service-groups' as never)} />
 
-        <ThemedText style={eventFieldStyles.title}>{t('events.schedules')}</ThemedText>
-        <ThemedText>{t('events.scheduleHelp')}</ThemedText>
-        {schedules.map((schedule, index) => (
-          <ScheduleEditor key={index} schedule={schedule} start={values.startDate || today} end={end || undefined} source={source}
-            onChange={(next) => change({ schedules: schedules.map((entry, position) => position === index ? next : entry) })}
-            onRemove={() => change({ schedules: schedules.filter((_, position) => index !== position) })} />
-        ))}
-        <EventButton label={t('events.addSchedule')} disabled={!values.startDate || schedules.length >= EVENT_LIMITS.schedules}
-          onPress={() => change({ schedules: [...schedules, {
-            name: '', date: values.startDate, startTime: '09:00', endTime: '16:00', minutesPerShift: 60, teamSize: DEFAULT_EVENT_TEAM_SIZE,
-            teams: Array.from({ length: 7 }, () => ({ memberIds: [] })),
-          }] })} />
+        {!isAnnouncement && <>
+          <ThemedText style={eventFieldStyles.title}>{t('events.schedules')}</ThemedText>
+          <ThemedText>{t('events.scheduleHelp')}</ThemedText>
+          {schedules.map((schedule, index) => (
+            <ScheduleEditor key={index} schedule={schedule} start={values.startDate || today} end={end || undefined} source={source}
+              onChange={(next) => change({ schedules: schedules.map((entry, position) => position === index ? next : entry) })}
+              onRemove={() => change({ schedules: schedules.filter((_, position) => index !== position) })} />
+          ))}
+          <EventButton label={t('events.addSchedule')} disabled={!values.startDate || schedules.length >= EVENT_LIMITS.schedules}
+            onPress={() => change({ schedules: [...schedules, {
+              name: '', date: values.startDate, startTime: '09:00', endTime: '16:00', minutesPerShift: 60, teamSize: DEFAULT_EVENT_TEAM_SIZE,
+              teams: Array.from({ length: 7 }, () => ({ memberIds: [] })),
+            }] })} />
+        </>}
       </>}
 
       {message ? <ThemedText accessibilityRole="alert">{message}</ThemedText> : null}
@@ -299,4 +320,5 @@ function EventAudienceEditor({ audience, congregationId, admin, onChange, openGr
 
 const styles = StyleSheet.create({
   content: { padding: 16, gap: 16, paddingBottom: 32 },
+  message: { minHeight: 140, textAlignVertical: 'top' },
 });

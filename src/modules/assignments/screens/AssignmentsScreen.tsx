@@ -24,6 +24,7 @@ import { useAssignments } from '@/src/modules/assignments/hooks/useAssignments';
 import {
   Assignment,
 } from '@/src/modules/assignments/types/assignment.types';
+import { PrintListButton } from '@/src/modules/printing/components/PrintListButton';
 import { type AppColors as AppColorSet, useAppColors } from '@/src/styles';
 import { useUser } from '@/src/context/user-context';
 import {
@@ -150,6 +151,7 @@ export function AssignmentsScreen() {
                 <ThemedText style={styles.createButtonText}>{t('assignments.btnPlan')}</ThemedText>
               </TouchableOpacity>
             ) : null}
+            <PrintListButton list="attendants" />
             <TouchableOpacity
               {...readersTarget}
               style={styles.createButton}

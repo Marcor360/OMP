@@ -20,6 +20,7 @@ import { isFirebaseErrorCode } from '@/src/lib/firebase/errors';
 import { setMeetingPublicationStatus } from '@/src/services/meetings/meeting-publish-service';
 import { retryMeetingCleaningSync } from '@/src/services/meetings/manager-meetings-service';
 import { deleteMeeting, getAllMeetings } from '@/src/services/meetings/meetings-service';
+import { PrintListButton } from '@/src/modules/printing/components/PrintListButton';
 import { type AppColors as AppColorSet, useAppColors } from '@/src/styles';
 import { Meeting } from '@/src/types/meeting';
 import { MeetingPublicationStatus } from '@/src/types/meeting/program';
@@ -255,6 +256,7 @@ export function MeetingsManagementScreen() {
               subtitle={t('meetings.management.subtitle')}
               showBack
               style={styles.header}
+              actions={<PrintListButton list="midweek" />}
             />
 
             <View {...createTarget} style={styles.actionBar}>

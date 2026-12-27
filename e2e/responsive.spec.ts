@@ -3,7 +3,7 @@ import { expect, type Page } from '@playwright/test';
 import { seedMembers, test } from './fixtures';
 
 const SLOW = { timeout: 20_000 };
-const SCREENS = ['/', '/meetings', '/assignments', '/preaching', '/users', '/cleaning', '/profile', '/settings', '/users/create', '/meetings/manage'];
+const SCREENS = ['/', '/meetings', '/assignments', '/preaching', '/users', '/cleaning', '/profile', '/settings', '/users/create', '/meetings/manage', '/print'];
 const WIDTHS = [320, 768, 2560];
 
 /** Lo que se sale de la ventana sin estar dentro de una zona que se desliza de lado. */
