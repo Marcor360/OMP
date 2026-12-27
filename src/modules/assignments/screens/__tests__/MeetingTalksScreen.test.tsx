@@ -3,7 +3,7 @@ import { Timestamp } from 'firebase/firestore';
 
 import { I18nProvider } from '@/src/i18n/index';
 import { MeetingTalksScreen } from '@/src/modules/assignments/screens/MeetingTalksScreen';
-import { getMeetingTalks } from '@/src/modules/assignments/utils/meeting-talks';
+import { buildSectionsWithTalks, getMeetingTalks } from '@/src/modules/assignments/utils/meeting-talks';
 import { updateMeetingAssignmentsByManager } from '@/src/services/meetings/manager-meetings-service';
 import { getMeetingsByWeek } from '@/src/services/meetings/meetings-service';
 import {
@@ -99,6 +99,34 @@ it('can set the speaker before the topic is known', async () => {
 
   await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
   expect(save.mock.calls[0][0].sections[0].assignments[0].title).toBe('Titulo del discurso');
+});
+
+it('leaves every other assignment of the program exactly as stored', () => {
+  const meeting = buildMeeting('m1', 'awaiting_assignments', 'Tema anterior');
+  const [talkSection, study] = meeting.sections!;
+  talkSection.assignments.push({
+    ...talkSection.assignments[0], assignmentKey: 'congregation', title: 'Congregacion', notes: 'Centro',
+  });
+  study.assignments[0] = { ...study.assignments[0], notes: 'Nota del estudio', startTime: '11:00' };
+  const [talk] = getMeetingTalks(meeting);
+
+  const saved = buildSectionsWithTalks(meeting, [{ ...talk, discourseTitle: 'Tema nuevo' }], []);
+  const before = buildSectionsWithTalks(meeting, [], []);
+
+  expect(saved[0].assignments[0]).toEqual({ ...before[0].assignments[0], title: 'Tema nuevo' });
+  expect(saved[0].assignments[2]).toEqual(before[0].assignments[2]);
+  expect(saved[0].assignments[2].notes).toBe('Centro');
+  expect(saved[1]).toEqual(before[1]);
+  expect(saved[1].assignments[0]).toMatchObject({ notes: 'Nota del estudio', startTime: '11:00' });
+});
+
+it('adds the talk to a meeting that was saved without a program', () => {
+  const meeting = { ...buildMeeting('m1', 'awaiting_assignments', ''), sections: [] } as Meeting;
+  const [talk] = getMeetingTalks(meeting);
+  const sections = buildSectionsWithTalks(meeting, [{ ...talk, discourseTitle: 'Tema nuevo' }], []);
+
+  expect(sections.map(({ sectionKey }) => sectionKey)).toEqual(['publicTalk', 'weekendAssignments']);
+  expect(getMeetingTalks({ ...meeting, sections } as Meeting)[0].discourseTitle).toBe('Tema nuevo');
 });
 
 it('warns before unpublishing a published meeting', async () => {
