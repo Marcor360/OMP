@@ -40,6 +40,7 @@ Cómo hacer cada tarea, paso a paso. Los nombres en **negritas** son los que apa
 - [Acomodadores, micrófonos y lectores](Asignaciones/acomodadores-y-microfonos.md)
 - [Salidas a discursar](Asignaciones/salidas-a-discursar.md)
 - [Discursos en las reuniones](Asignaciones/discursos-en-las-reuniones.md)
+- [Temas de discursos](Asignaciones/temas-de-discursos.md)
 - [Fechas no disponibles](Asignaciones/fechas-no-disponibles.md)
 - [Crear una asignación individual](Asignaciones/asignacion-individual.md)
 
@@ -51,7 +52,12 @@ Cómo hacer cada tarea, paso a paso. Los nombres en **negritas** son los que apa
 ### Eventos
 
 - [Publicar un evento](Eventos/publicar-un-evento.md)
+- [Publicar un anuncio](Eventos/publicar-un-anuncio.md)
 - [Crear un grupo de servicio](Eventos/crear-un-grupo-de-servicio.md)
+
+### Imprimir
+
+- [Imprimir listas](Imprimir/imprimir-listas.md)
 
 ### Organigrama y pagos
 
@@ -71,7 +77,7 @@ Sigue este orden, porque cada paso usa lo que creaste en el anterior:
 ## Si no ves un botón
 
 - La app solo muestra lo que tu cuenta puede usar. Pide el permiso a un administrador.
-- Los tutoriales describen la versión `1.56.0`. Si tu app es anterior, actualízala.
+- Los tutoriales describen la última versión del proyecto. Si una pantalla no coincide, tu app todavía no recibe esa actualización.
 - Si la congregación tiene un pago vencido, se puede consultar pero no crear ni editar.
 
 Las capturas usan personas y lugares inventados.

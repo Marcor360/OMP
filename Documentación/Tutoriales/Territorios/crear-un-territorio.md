@@ -14,12 +14,19 @@
 
 ## Editar
 
-1. Toca el lápiz del territorio.
+1. Toca el lápiz del territorio. Se edita en su misma tarjeta.
 2. Cambia la descripción. El número no se puede cambiar.
-3. Toca **Guardar territorio**.
+3. Toca **Guardar cambios**.
 
 ## Archivar
 
-Toca el icono rojo de archivo.
+1. Toca el icono rojo de archivo.
+2. Lee el aviso y toca **Archivar**.
 
-> **Cuidado:** se archiva de inmediato, sin pedir confirmación, y la app no tiene un botón para recuperarlo.
+> **Cuidado:** deja de aparecer en la lista y en las asignaciones del mes. La app no tiene un botón para recuperarlo y su número no se puede volver a usar.
+
+## Problemas comunes
+
+| Qué pasa | Qué hacer |
+| --- | --- |
+| No ves el lápiz o el icono de archivo | Tu cuenta no tiene permiso para editar o archivar territorios. |

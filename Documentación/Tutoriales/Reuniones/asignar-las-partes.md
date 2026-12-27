@@ -8,7 +8,7 @@
 
 1. Entra a **Reuniones** → **Gestión**.
 2. En la reunión, toca **Asignaciones**.
-3. Escribe el título de cada parte.
+3. Escribe el título de cada parte. En el discurso público puedes tocar **Elegir de la lista** para usar un [tema guardado](../Asignaciones/temas-de-discursos.md).
 4. Elige quién la tendrá: **Usuario** para una persona de OMP, o **Manual** para escribir un nombre.
 5. En las partes que lo necesiten, marca **Requiere ayudante**.
 6. Toca **Guardar asignaciones**.
@@ -16,6 +16,8 @@
 <img src="../imagenes/reunion-asignaciones.png" width="260" alt="Asignaciones de la reunión con el botón Proponer personas">
 
 **Resultado:** quedan guardadas. Falta [publicar](publicar-una-reunion.md) para que la congregación las vea.
+
+Si la reunión ya estaba publicada, publícala otra vez: al guardar deja de verse.
 
 ## Dejar que OMP proponga
 

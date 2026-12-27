@@ -14,7 +14,7 @@
 
 <img src="../imagenes/limpieza-programa.png" width="260" alt="Programa de limpieza después de repartir por turno">
 
-**Resultado:** el programa queda **Publicado** y cada persona ve los días de su grupo en **Inicio**.
+**Resultado:** el programa queda **Publicado** y cada persona ve los días de su grupo en **Inicio**. Para el tablero, [imprímelo](../Imprimir/imprimir-listas.md).
 
 ## Problemas comunes
 

@@ -42,6 +42,7 @@ flowchart LR
   meetings --> mc["changeLogs"]
   C --> assignments
   C --> outgoingTalks
+  C --> talkTopics["talkTopics/catalog"]
   C --> unavailability
   C --> hospitalitySchedules --> hi["items"]
   C --> hospitalityPlanningLocks
@@ -128,7 +129,7 @@ Una cuenta. El id es el mismo de Firebase Authentication.
 | `meetingParts` | lista | Partes de la reunión autorizadas |
 | `monthlyLimits` | `{outgoingTalks, meetingParts}` | Máximos por mes |
 | `cleaningEligible`, `cleaningGroupId`, `cleaningGroupName` | varios | Grupo de limpieza |
-| `notificationsEnabled` y siete temas (`platform…`, `cleaning…`, `hospitality…`, `outgoingTalks…`, `events…`, `territories…`, `billing…` + `Notifications`) | booleano | Preferencias. Sin valor significa activado. |
+| `notificationsEnabled` y ocho temas (`platform…`, `cleaning…`, `hospitality…`, `outgoingTalks…`, `events…`, `territories…`, `preachingReports…`, `billing…` + `Notifications`) | booleano | Preferencias. Sin valor significa activado. |
 | `protectedFromDeletion`, `isSystemUser`, `isPrimaryAdmin`, `isRootAdmin`, `systemProtected` | booleano | Cuentas que no se pueden borrar |
 | `createdBy…`, `updatedBy…`, `createdAt`, `updatedAt` | texto, fecha | Auditoría |
 
@@ -149,9 +150,10 @@ Subcolecciones:
 
 | Campo | Tipo | Descripción |
 | --- | --- | --- |
-| `congregationId`*, `type`*, `color`* | texto | Tipo: uno de los diez de `src/types/event.ts` |
+| `congregationId`*, `type`*, `color`* | texto | Tipo: uno de los once de `src/types/event.ts` |
 | `title`, `location`, `superintendentName`, `superintendentWifeName` | texto | Detalles según el tipo |
-| `startDate`*, `endDate`* | fecha | Duración |
+| `message` | texto | Solo en `anuncio`: su texto, de hasta 1000 caracteres. Un anuncio no lleva lugar, categorías ni turnos. |
+| `startDate`*, `endDate`* | fecha | Duración. En un anuncio, el final es hasta cuándo se ve. |
 | `deleteAt`* | fecha | Un día después del final. Marca cuándo se borra. |
 | `categories` | lista | `asamblea`, `limpieza`, `mantenimiento`, `acomodadores`, `comida`, `precursores`, `ancianos`, `otro` |
 | `audience` | `{kind, groupId, name}` | A quién va dirigido: `congregation`, `service`, `cleaning` o `family` |
@@ -252,7 +254,7 @@ El programa completo se guarda dentro del documento de la reunión. No es una su
 | `status` | `pending`, `scheduled`, `in_progress`, `completed`, `cancelled` | Estado de la reunión |
 | `startDate`*, `endDate`*, `meetingDate`*, `publishedAt` | fecha | Fechas |
 | `weekLabel`, `bibleReading`, `description`, `notes` | texto | Encabezado |
-| `openingSong`, `openingPrayer`, `middleSong`, `closingSong`, `closingPrayer` | texto | Canciones y oraciones |
+| `openingSong`, `openingPrayer`, `middleSong`, `closingSong`, `closingPrayer` | texto | Canciones y oraciones de entre semana. La oración guarda solo el nombre: no avisa ni cuenta en los máximos. |
 | `chairman`, `chairmanUserId` | texto | Presidente |
 | `location`, `meetingUrl`, `zoomMeetingId`, `zoomPasscode` | texto | Lugar o enlace |
 | `sections` | lista | Programa |
@@ -286,6 +288,10 @@ Existe dentro de una reunión y también suelta en la congregación. Comparten f
 Un hermano que discursa en otra congregación.
 
 `speakerUserId`*, `speakerName`*, `destinationCongregationName`*, `talkDate`* (`AAAA-MM-DD`), `talkTime`* (`HH:MM`), `weekStartDate`*, `weekEndDate`*, `status`* (`scheduled`, `cancelled`, `completed`), `notes` (1000 caracteres), `createdBy`*, `updatedBy`, `createdAt`*, `updatedAt`*.
+
+### `talkTopics/catalog`
+
+Un solo documento con la lista de temas de discursos: `topics[{id, number, title}]`. Hasta 400 temas. El número va de 1 a 999 y es opcional; el título admite 200 caracteres. No se repiten números ni títulos. Las reuniones guardan una copia del texto, así que editar la lista no las cambia.
 
 ### `unavailability/{uid}`
 
@@ -366,7 +372,7 @@ Un territorio se asigna a **un grupo** o a **toda la congregación** durante un 
 | --- | --- |
 | `territories/{territory_N}` | Descripción de 100 caracteres. Se desactiva, no se borra. |
 | `preachingGroups/{id}` | Nombre de 40 caracteres y 200 integrantes. Capitán y auxiliar deben ser integrantes. |
-| `monthlyTerritoryAssignments/{AAAA-MM}` | Hasta 10 destinos por mes: la congregación y nueve grupos, o diez grupos. Notas de 200 caracteres. |
+| `monthlyTerritoryAssignments/{AAAA-MM}` | Hasta 10 destinos por mes: la congregación y nueve grupos, o diez grupos. Notas de 200 caracteres. La pantalla edita el mes actual y el siguiente, y cada guardado cambia un solo destino dentro de una transacción. |
 
 ### `preachingReports/{AAAA-MM}/submissions/{uid}`
 
@@ -436,6 +442,7 @@ Los datos de tarjeta nunca llegan a OMP: los captura Stripe en su propia página
 | `meetings/assignments` | Igual que la reunión; cada quien, las suyas | Servidor |
 | `assignments` | Miembros | Quien administra asignaciones |
 | `outgoingTalks` | Quien las administra; el discursante, las suyas | Servidor |
+| `talkTopics` | Miembros | Servidor |
 | `unavailability` | La propia persona; quien planifica | Servidor |
 | `hospitalitySchedules` | Miembros, si está publicada; editores, siempre | Servidor |
 | `cleaningGroups` | Miembros | Encargado de limpieza |

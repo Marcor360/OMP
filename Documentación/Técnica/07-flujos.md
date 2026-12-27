@@ -32,7 +32,7 @@ stateDiagram-v2
   [*] --> draft: Guardar borrador
   draft --> awaiting_assignments: Enviar a asignaciones
   awaiting_assignments --> published: Publicar
-  published --> awaiting_assignments: Despublicar
+  published --> awaiting_assignments: Editar o despublicar
   published --> [*]: Se borra a los seis meses
 ```
 
@@ -43,6 +43,8 @@ stateDiagram-v2
 | `published` | Publicada | Toda la congregación |
 
 Al publicar, `notifyMeetingPublicationAndChanges` avisa a las personas asignadas. Tres días antes reciben un recordatorio y, si la reunión es de entre semana, otro el mismo día ([horario](../../docs/notifications.md#horario-de-los-recordatorios)).
+
+Guardar cualquier cambio en una reunión publicada la regresa a `awaiting_assignments`: hay que publicarla otra vez. Una de fin de semana no se publica sin discurso y Estudio de La Atalaya completos.
 
 Dos personas pueden editar a la vez: al guardar, el servidor compara la versión y rechaza el cambio atrasado en vez de sobrescribirlo.
 
@@ -71,7 +73,7 @@ El planificador descarta a quien no tiene autorizado el puesto, está ausente, y
 ```mermaid
 flowchart LR
   A[Registrar territorios] --> B["Crear grupos<br/>capitán, auxiliar, integrantes"]
-  B --> C["Repartir el mes<br/>por grupo o para todos"]
+  B --> C["Repartir este mes o el siguiente<br/>por grupo o para todos"]
   C --> D["Cada persona ve<br/>los de su grupo y los generales"]
   D --> E[Al terminar el mes se borra el reparto]
 ```
@@ -85,18 +87,23 @@ sequenceDiagram
   participant R as Reglas
   participant DB as preachingReports/{mes}/submissions/{uid}
   actor E as Encargado
+  participant F as Cloud Functions
   P->>App: Mes actual o anterior
   App->>R: Guarda su informe
   R->>R: ¿Es suyo? ¿Horas solo si es precursor?
   R->>DB: Permitido
   E->>DB: Consulta el panel y exporta CSV
+  E->>F: remindMissingPreachingReports
+  F->>P: Aviso a quienes faltan
 ```
+
+El último día del mes a las 20:00, `sendPreachingReportReminders` avisa sin que nadie lo pida.
 
 ## Avisos
 
 ```mermaid
 flowchart TB
-  A["Asignación, reunión, lista,<br/>evento, territorio o pago"] --> B{"¿La persona quiere<br/>ese tema?"}
+  A["Asignación, reunión, lista,<br/>evento, territorio, informe o pago"] --> B{"¿La persona quiere<br/>ese tema?"}
   B -- no --> Z([No se crea])
   B -- sí --> C[Documento en notifications]
   C --> D[Aparece en la app]

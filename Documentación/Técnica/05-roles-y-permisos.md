@@ -74,6 +74,10 @@ Los eventos no dependen de un cargo: los administra el administrador o quien ten
 
 El panel de informes exige dos cosas: ser encargado de predicación y estar marcado como anciano.
 
+Imprimir usa los mismos permisos: cada quien imprime las listas del área que administra. El organigrama también lo imprime cualquier administrador. La lista de quién imprime qué está en `src/modules/printing/utils/print-lists.ts`.
+
+El permiso de asignar territorios abre la asignación mensual. Un capitán no la recibe por ser capitán.
+
 ## Cuándo se recalculan
 
 ```mermaid

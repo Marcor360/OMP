@@ -44,6 +44,7 @@ Las que modifican datos comprueban, en este orden: sesión, perfil activo, congr
 | `sendMeetingReminderSameDay` | Diaria, 13:00 | Recuerda la reunión de entre semana de hoy |
 | `saveUnavailablePeriod`, `deleteUnavailablePeriod` | Llamada | Fechas no disponibles |
 | `createOutgoingTalkByManager`, `updateOutgoingTalkByManager`, `cancelOutgoingTalkByManager`, `completeOutgoingTalkByManager` | Llamada | Salidas a discursar |
+| `saveTalkTopicsByManager`, `deleteTalkTopicByManager` | Llamada | Lista de temas de discursos |
 
 ## Listas y limpieza
 
@@ -61,14 +62,16 @@ Las que modifican datos comprueban, en este orden: sesión, perfil activo, congr
 | `addCleaningGroupMembersByManager`, `removeCleaningGroupMemberByManager` | Llamada | Integrantes |
 | `listCleaningGroupsForCurrentUser`, `listCleaningGroupMembersPageForCurrentUser`, `listCleaningAssignableUsersPageByManager` | Llamada | Consultas |
 
-## Eventos, territorios y organigrama
+## Eventos, territorios, informes y organigrama
 
 | Función | Tipo | Qué hace |
 | --- | --- | --- |
 | `createEventByManager`, `updateEventByManager`, `deleteEventByManager` | Llamada | Eventos y turnos, sin traslapes |
 | `listEventPlanningPeople`, `saveServiceGroupByAdmin` | Llamada | Personas y grupos de servicio |
 | `notifyEventChanges` | Disparador `events` | Avisa de cambios |
-| `sendEventReminderTwoDaysBefore` | Diaria, 20:00 | Recuerda los eventos que empiezan en dos días |
+| `sendEventReminderTwoDaysBefore` | Diaria, 20:00 | Recuerda los eventos que empiezan en dos días. Los anuncios no. |
+| `remindMissingPreachingReports` | Llamada | El encargado de predicación recuerda el informe a quienes faltan. Máximo un aviso por persona, mes y día. |
+| `sendPreachingReportReminders` | Último día del mes, 20:00 | Recuerda el informe de ese mes. Omite a las congregaciones sin informes en ese mes ni en el anterior. |
 | `scheduledEventsCleanup` | Diaria, 00:00 | Borra eventos terminados |
 | `remindNextMonthTerritoryAssignments` | Diaria, 08:30 | En los últimos cinco días del mes, avisa si faltan los territorios del siguiente |
 | `scheduledMonthlyTerritoryAssignmentsCleanup` | Diaria, 02:00 | Borra repartos de meses anteriores |

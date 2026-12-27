@@ -16,6 +16,8 @@
 
 **Resultado:** el estado cambia a **Informe enviado**.
 
+Si no lo has enviado, recibirás un recordatorio el último día del mes a las 8 de la noche, hora de la Ciudad de México. Al abrirlo llegas al informe de ese mes.
+
 ## Corregirlo
 
 Elige el mes, toca **Editar informe**, corrige y envía. El nuevo reemplaza al anterior.

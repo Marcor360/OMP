@@ -21,7 +21,7 @@ La lista reúne presidente, micrófonos, acomodadores, lector, y audio y video d
 
 **Resultado:** aparece **Lista publicada** y los puestos se copian a las reuniones. Todos la consultan en **Asignaciones** → **Micrófonos, acomodadores y lectores** mientras el periodo esté en curso. Si publicas enero en diciembre, allí se verá desde el 1 de enero.
 
-Publicar la lista no publica las reuniones. Eso se hace en [Gestión](../Reuniones/publicar-una-reunion.md).
+Para el tablero, [imprímela](../Imprimir/imprimir-listas.md). Publicar la lista no publica las reuniones. Eso se hace en [Gestión](../Reuniones/publicar-una-reunion.md).
 
 ## Volver a repartir
 

@@ -66,11 +66,12 @@ Los dos comparten la misma base de datos. Un cambio de esquema en `omp` puede af
 | --- | --- | --- |
 | Usuarios | Cuentas, roles, cargos y permisos | `users` |
 | Reuniones | Programa de entre semana y de fin de semana | `meetings` |
-| Asignaciones | Tareas individuales, listas mensuales y salidas a discursar | `assignments`, `hospitalitySchedules`, `outgoingTalks` |
+| Asignaciones | Tareas individuales, listas mensuales y salidas a discursar | `assignments`, `hospitalitySchedules`, `outgoingTalks`, `talkTopics` |
 | Limpieza | Grupos y programa por turno | `cleaningGroups`, `cleaningSchedules` |
 | Predicación | Informe mensual y panel del encargado | `preachingReports` |
 | Territorios | Catálogo, grupos y reparto del mes | `territories`, `preachingGroups`, `monthlyTerritoryAssignments` |
-| Eventos | Asambleas, visitas y turnos | `events`, `serviceGroups` |
+| Eventos | Asambleas, visitas, turnos y anuncios | `events`, `serviceGroups` |
+| Impresión | Hojas de listas, reuniones, grupos y organigrama | Solo lee lo publicado |
 | Organigrama | Cargos por departamento | `departments`, `departmentAssignments` |
 | Fechas no disponibles | Viajes y ausencias | `unavailability` |
 | Notificaciones | Avisos en la app y push | `notifications`, `pushTokens` |
