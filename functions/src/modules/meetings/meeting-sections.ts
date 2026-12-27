@@ -55,6 +55,7 @@ export interface NormalizedMeetingAssignment {
   endTime?: string;
   roomKey?: string;
   notes?: string;
+  requiresAssistant?: boolean;
   durationMinutes?: number;
   assignmentScope: MeetingAssignmentScope;
   assignees: NormalizedMeetingAssignee[];
@@ -285,6 +286,7 @@ const normalizeAssignment = (
     ...(typeof raw.durationMinutes === 'number' && Number.isFinite(raw.durationMinutes)
       ? { durationMinutes: raw.durationMinutes }
       : {}),
+    ...(sectionKey === 'applyYourselfToTheFieldMinistry' && raw.requiresAssistant === true ? { requiresAssistant: true } : {}),
     assignmentScope: normalizeAssignmentScope(raw, assignees),
     assignees,
     controlledBy:
@@ -425,11 +427,7 @@ export const collectRegisteredInternalAssignmentTargets = (
   return targets;
 };
 
-export const getUnnotifiedPublishTargets = (
-  sections: NormalizedMeetingSection[]
-): MeetingAssignmentTarget[] => {
-  const targets = collectRegisteredInternalAssignmentTargets(sections);
-
+const collectNotifiedTargetKeys = (sections: NormalizedMeetingSection[]): Set<string> => {
   const sentTargetKeys = new Set<string>();
 
   sections.forEach((section) => {
@@ -450,7 +448,36 @@ export const getUnnotifiedPublishTargets = (
     });
   });
 
-  return targets.filter((target) => !sentTargetKeys.has(target.targetKey));
+  return sentTargetKeys;
+};
+
+export const getUnnotifiedPublishTargets = (
+  sections: NormalizedMeetingSection[]
+): MeetingAssignmentTarget[] => {
+  const notified = collectNotifiedTargetKeys(sections);
+  return collectRegisteredInternalAssignmentTargets(sections)
+    .filter(({ targetKey }) => !notified.has(targetKey));
+};
+
+/**
+ * Personas que ya recibieron el aviso de una parte y dejaron de tenerla. Los
+ * puestos de una lista publicada avisan de sus cambios por su cuenta.
+ */
+export const getWithdrawnTargets = (
+  before: NormalizedMeetingSection[],
+  after: NormalizedMeetingSection[]
+): MeetingAssignmentTarget[] => {
+  const partKey = ({ sectionKey, assignmentKey, userId }: MeetingAssignmentTarget) =>
+    JSON.stringify([sectionKey, assignmentKey, userId]);
+  const notified = collectNotifiedTargetKeys(before);
+  const current = new Set(collectRegisteredInternalAssignmentTargets(after).map(partKey));
+  const editable = before.map((section) => ({
+    ...section,
+    assignments: section.assignments.filter(({ controlledBy }) => controlledBy !== 'hospitalityMicrophones'),
+  }));
+  const withdrawn = collectRegisteredInternalAssignmentTargets(editable)
+    .filter((target) => notified.has(target.targetKey) && !current.has(partKey(target)));
+  return [...new Map(withdrawn.map((target) => [partKey(target), target])).values()];
 };
 
 export const getPendingReminderTargets = (
@@ -604,7 +631,7 @@ export const toFirestoreSectionsPayload = (
       assignmentKey: assignment.assignmentKey,
       sectionKey: assignment.sectionKey,
       title: assignment.title,
-      ...definedFields(assignment, [...ASSIGNMENT_TEXT_FIELDS, 'durationMinutes']),
+      ...definedFields(assignment, [...ASSIGNMENT_TEXT_FIELDS, 'durationMinutes', 'requiresAssistant']),
       assignmentScope: assignment.assignmentScope,
       ...(assignment.controlledBy !== undefined ? { controlledBy: assignment.controlledBy } : {}),
       ...(assignment.lockedFromMeetingEditor !== undefined

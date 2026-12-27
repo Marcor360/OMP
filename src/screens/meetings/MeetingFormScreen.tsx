@@ -17,6 +17,7 @@ import { MidweekSectionEditor } from '@/src/components/meetings/midweek/MidweekS
 import { WeekendSessionsEditor } from '@/src/components/meetings/weekend/WeekendSessionsEditor';
 import { LoadingState } from '@/src/components/common/LoadingState';
 import { DatePickerModal } from '@/src/components/forms/DatePickerModal';
+import { useContentColumn } from '@/src/components/layout/content-width';
 import { PageHeader } from '@/src/components/layout/PageHeader';
 import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
 import { ThemedText } from '@/src/components/themed-text';
@@ -92,6 +93,7 @@ import {
   normalizeText,
   programSectionToEditorSection,
   toDateFromDateLike,
+  toMidweekDetails,
 } from '@/src/screens/meetings/meeting-form/meeting-form.mapper';
 import {
   MeetingFormErrors,
@@ -103,6 +105,7 @@ import { useMeetingFormState } from '@/src/screens/meetings/meeting-form/useMeet
 import { useMeetingPublishFlow } from '@/src/screens/meetings/meeting-form/useMeetingPublishFlow';
 import { useMeetingValidation } from '@/src/screens/meetings/meeting-form/useMeetingValidation';
 import { MeetingWorkReviewPanel } from '@/src/components/meetings/MeetingWorkReviewPanel';
+import { MidweekDetailsFields } from '@/src/screens/meetings/meeting-form/MidweekDetailsFields';
 import { MeetingPartsProposalPanel } from '@/src/screens/meetings/meeting-form/MeetingPartsProposalPanel';
 import { useMeetingPartsProposal } from '@/src/screens/meetings/meeting-form/useMeetingPartsProposal';
 import { MeetingConflictComparison } from '@/src/screens/meetings/meeting-form/MeetingConflictComparison';
@@ -132,6 +135,7 @@ export function MeetingFormScreen() {
     loading: loadingPermissions,
   } = useMeetingsManagementPermission();
   const colors = useAppColors();
+  const column = useContentColumn('detail');
   const styles = createStyles(colors);
   const scrollRef = useRef<ComponentRef<typeof ScrollView> | null>(null);
 
@@ -175,6 +179,8 @@ export function MeetingFormScreen() {
     setMeetingUrl,
     notes,
     setNotes,
+    midweekDetails,
+    setMidweekDetails,
     sections,
     setSections,
     weekendSessions,
@@ -264,6 +270,7 @@ export function MeetingFormScreen() {
           setLocation(meeting.location ?? '');
           setMeetingUrl(meeting.meetingUrl ?? '');
           setNotes(meeting.notes ?? '');
+          setMidweekDetails(toMidweekDetails(meeting));
           setCleaningSelectionMode(meeting.cleaningAssignmentMode ?? 'none');
           setSelectedCleaningGroupIds(meeting.cleaningGroupIds ?? []);
           const normalizedSections = buildMeetingProgramFromMeeting(meeting);
@@ -306,6 +313,7 @@ export function MeetingFormScreen() {
     setMeetingUrl,
     setMidweekMeetingDay,
     setNotes,
+    setMidweekDetails,
     setSections,
     setSelectedCleaningGroupIds,
     setSelectedWeekStart,
@@ -653,6 +661,7 @@ export function MeetingFormScreen() {
     location,
     meetingUrl,
     notes,
+    midweekDetails,
     effectiveSections,
     cleaningSelectionMode,
     selectedCleaningGroups,
@@ -725,7 +734,7 @@ export function MeetingFormScreen() {
   };
 
   return (
-    <ScreenContainer scrollable={false} padded={false}>
+    <ScreenContainer scrollable={false} padded={false} width="detail">
       <PageHeader
         title={
           isAssignmentEditor
@@ -737,7 +746,7 @@ export function MeetingFormScreen() {
         showBack
       />
 
-      <ScrollView ref={scrollRef} contentContainerStyle={styles.form} keyboardShouldPersistTaps="handled">
+      <ScrollView ref={scrollRef} contentContainerStyle={[styles.form, column]} keyboardShouldPersistTaps="handled">
         <MeetingStepIndicator currentStep={currentStep} steps={visibleSteps} />
 
         <MeetingPublishErrorsPanel errors={publishErrors} saveError={saveError} />
@@ -807,6 +816,15 @@ export function MeetingFormScreen() {
             onLocationChange={setLocation}
             onMeetingUrlChange={setMeetingUrl}
             onNotesChange={setNotes}
+          />
+        ) : null}
+
+        {currentStep === 'basic' && meetingType === 'midweek' ? (
+          <MidweekDetailsFields
+            congregationId={congregationId}
+            details={midweekDetails}
+            disabled={!canManage}
+            onChange={setMidweekDetails}
           />
         ) : null}
 

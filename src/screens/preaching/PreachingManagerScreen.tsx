@@ -16,7 +16,7 @@ export function PreachingManagerScreen() {
   if (loadingProfile) return <LoadingState message={t('fieldService.managerPanel.loadingReports')} />;
 
   return (
-    <ScreenContainer scrollable={false} padded={false}>
+    <ScreenContainer width="detail" scrollable={false} padded={false}>
       <PageHeader title={t('fieldService.managerPanel.title')} showBack />
       {appUser?.isActive && isPreachingManager(appUser) ? (
         <PreachingManagerPanel congregationId={congregationId} enabled />

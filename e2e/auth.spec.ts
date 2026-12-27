@@ -277,7 +277,8 @@ test('authorizes meeting parts in a profile and proposes people for the empty on
   const meetingPath = `congregations/${congregationId}/meetings/parts`;
   const { uid: marked, email: markedEmail } = await seedActor(environment, 'user');
   const date = new Date();
-  date.setDate(date.getDate() + 1);
+  // Entre semana solo hay reuniones de lunes a viernes: en sábado el editor tomaría otro día.
+  do date.setDate(date.getDate() + 1); while ([0, 6].includes(date.getDay()));
   date.setHours(12, 0, 0, 0);
   const part = (key: string, title: string) => ({
     assignmentKey: key, sectionKey: 'livingAsChristians', title, assignmentScope: 'internal', assignees: [],
@@ -294,12 +295,17 @@ test('authorizes meeting parts in a profile and proposes people for the empty on
     await setDoc(doc(db, `congregations/${congregationId}/unavailability/absent-${adminScenario.uid}`), {
       congregationId, userId: `absent-${adminScenario.uid}`, periods: [{ startDate: day, endDate: day }], lastEndDate: day,
     });
+    for (const id of ['ana', 'eva']) {
+      await person(id + adminScenario.uid, id.toUpperCase(), { gender: 'femenino', meetingParts: ['ministry'] });
+    }
     await person(`elder-${adminScenario.uid}`, 'Anciano Sin Marca', { isElder: true, privileges: { isElder: true } });
     await setDoc(doc(db, meetingPath), {
       congregationId, type: 'midweek', meetingCategory: 'midweek', title: 'Reunión con partes', startDate: date, endDate: date,
       meetingDate: date, updatedAt: date, publicationStatus: 'awaiting_assignments',
       sections: [{ sectionKey: 'livingAsChristians', title: 'Vida cristiana', order: 0, sectionType: 'predefined',
-        isEnabled: true, assignments: [part('main', 'Parte principal'), part('study', 'Estudio bíblico')] }],
+        isEnabled: true, assignments: [part('main', 'Parte principal'), part('study', 'Estudio bíblico')] },
+      { sectionKey: 'applyYourselfToTheFieldMinistry', title: 'Seamos mejores maestros', order: 1, sectionType: 'predefined',
+        isEnabled: true, assignments: [{ ...part('demo', 'Demostración'), sectionKey: 'applyYourselfToTheFieldMinistry' }] }],
     });
   });
 
@@ -310,8 +316,11 @@ test('authorizes meeting parts in a profile and proposes people for the empty on
   await expect(page).not.toHaveURL(/\/users\/edit\//, { timeout: 15_000 });
 
   await page.goto('/meetings/edit/parts?source=assignments');
+  const helper = page.getByRole('checkbox', { name: 'Requiere ayudante' });
+  await helper.click({ timeout: 15_000 });
+  await expect(helper).toBeChecked();
   await page.getByRole('button', { name: 'Proponer personas' }).click({ timeout: 15_000 });
-  await expect(page.getByText('Partes propuestas: 1. Revísalas antes de guardar.')).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText('Personas propuestas: 3. Revísalas antes de guardar.')).toBeVisible({ timeout: 15_000 });
   await expect(page.getByText('Persona Marcada')).toBeVisible();
   await expect(page.getByText('Estudio bíblico: los autorizados ya participan en esta reunión o no están disponibles')).toBeVisible();
   await page.getByText('Guardar asignaciones', { exact: true }).click();
@@ -319,7 +328,12 @@ test('authorizes meeting parts in a profile and proposes people for the empty on
   await environment.withSecurityRulesDisabled(async (context) => {
     const db = context.firestore();
     expect((await getDoc(doc(db, 'users', marked))).get('meetingParts')).toEqual(['living']);
-    expect((await getDoc(doc(db, meetingPath))).get('assignedUserIds')).toEqual([marked]);
+    const saved = await getDoc(doc(db, meetingPath));
+    expect(saved.get('assignedUserIds').sort()).toEqual([marked, 'ana' + adminScenario.uid, 'eva' + adminScenario.uid].sort());
+    expect(saved.get('sections')).toContainEqual(expect.objectContaining({
+      sectionKey: 'applyYourselfToTheFieldMinistry',
+      assignments: [expect.objectContaining({ requiresAssistant: true })],
+    }));
   });
 });
 
@@ -520,46 +534,4 @@ test('shows the offline notice while the connection is down and hides it afterwa
   await expect(notice).toBeVisible();
   await context.setOffline(false);
   await expect(notice).toHaveCount(0);
-});
-
-test('turns on fingerprint sign-in, uses it and removes it', async ({ page, adminScenario }) => {
-  // WebAuthn no admite direcciones IP: esta prueba entra por localhost.
-  await page.goto('http://localhost:8081/login');
-  const cdp = await page.context().newCDPSession(page);
-  await cdp.send('WebAuthn.enable');
-  await cdp.send('WebAuthn.addVirtualAuthenticator', {
-    options: {
-      protocol: 'ctap2', transport: 'internal', hasResidentKey: true,
-      hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true,
-    },
-  });
-  const fingerprintLogin = page.getByRole('button', { name: 'Entrar con huella o rostro' });
-  const signOut = async () => {
-    await page.goto('http://localhost:8081/profile');
-    page.once('dialog', (dialog) => dialog.accept());
-    await page.getByText(/^Cerrar sesi[oó]n$/).click();
-    await expect(page).toHaveURL(/\/login(?:\?|$)/, { timeout: 15_000 });
-  };
-
-  await login(page, adminScenario, 'es', 'http://localhost:8081');
-  await page.goto('http://localhost:8081/settings/fingerprint');
-  const password = page.getByLabel('Confirma tu contraseña');
-  await password.fill('wrong-password');
-  await page.getByRole('button', { name: 'Activar en este equipo' }).click();
-  await expect(page.getByText('Correo o contraseña incorrectos.')).toBeVisible({ timeout: 15_000 });
-  await password.fill(adminScenario.password);
-  await page.getByRole('button', { name: 'Activar en este equipo' }).click();
-  await expect(page.getByText('La huella está activada en este equipo.')).toBeVisible({ timeout: 15_000 });
-
-  await signOut();
-  await fingerprintLogin.click();
-  await expect(page).not.toHaveURL(/\/login(?:\?|$)/, { timeout: 20_000 });
-
-  await page.goto('http://localhost:8081/settings/fingerprint');
-  page.once('dialog', (dialog) => dialog.accept());
-  await page.getByRole('button', { name: /^Quitar/ }).click();
-  await expect(page.getByLabel('Confirma tu contraseña')).toBeVisible({ timeout: 15_000 });
-  await signOut();
-  await expect(page.getByRole('button', { name: 'Iniciar sesión' })).toBeVisible({ timeout: 15_000 });
-  await expect(fingerprintLogin).toHaveCount(0);
 });

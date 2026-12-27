@@ -1,20 +1,35 @@
-import { FieldValue, Timestamp, getFirestore } from "firebase-admin/firestore";
+import {
+  type DocumentReference,
+  type DocumentData,
+  FieldPath,
+  FieldValue,
+  Timestamp,
+  getFirestore,
+} from "firebase-admin/firestore";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { logger } from "firebase-functions/v2";
+import { onDocumentWritten } from "firebase-functions/v2/firestore";
 import { onSchedule } from "firebase-functions/v2/scheduler";
 import { getVisibleListedUsers, isActiveUserListRecord, sanitizeUserForList } from "./users/list-sanitizers.js";
 import { listCongregationUserDocs } from "./users/assignment-uniqueness.js";
+import { zonedDateKey, zonedDayRange } from "./planning-schedules/date-utils.js";
 import { isCongregationAccessBlocked } from "./shared/congregation-access.js";
+import { countAssignedProgramParts, countAssignments, type DashboardAssignment } from "./shared/dashboard-counts.js";
 import { logOperationalMetric } from "./shared/observability.js";
+import { addDaysToDateKey } from "./shared/planning-meetings.js";
 import { assertCongregationAccess } from "./users/authorization.js";
 
 const REGION = "us-central1";
 const TIME_ZONE = "America/Mexico_City";
-const MAX_CONGREGATIONS_PER_RUN = 100;
+const FULL_REFRESH_HOUR = "06";
+const CONGREGATIONS_PER_PAGE = 100;
+const CONCURRENT_REFRESHES = 5;
 const MAX_MEETING_PREVIEWS = 3;
-const MAX_ASSIGNMENT_PREVIEWS = 5;
-const MAX_MEETINGS_FOR_ASSIGNMENT_SUMMARY = 250;
-const MAX_ASSIGNMENTS_PER_MEETING = 100;
+const MAX_MEETINGS_PER_MONTH = 60;
+const MAX_ASSIGNMENTS_PER_MONTH = 500;
+
+const summaryRef = (congregationId: string): DocumentReference<DocumentData> =>
+  getFirestore().collection("dashboardSummary").doc(congregationId);
 
 const asNonEmptyString = (value: unknown): string | null => {
   if (typeof value !== "string") return null;
@@ -22,149 +37,142 @@ const asNonEmptyString = (value: unknown): string | null => {
   return trimmed.length > 0 ? trimmed : null;
 };
 
-const toMillis = (value: unknown): number | null => {
-  if (value instanceof Timestamp) return value.toMillis();
-  if (typeof value === "string") {
-    const parsed = new Date(value).getTime();
-    return Number.isFinite(parsed) ? parsed : null;
-  }
-  return null;
+const monthRange = (today: string): { start: Timestamp; end: Timestamp } => {
+  const firstDay = `${today.slice(0, 7)}-01`;
+  // El día 1 más 31 días siempre cae en el mes siguiente.
+  const nextMonth = `${addDaysToDateKey(firstDay, 31).slice(0, 7)}-01`;
+  return {
+    start: zonedDayRange(firstDay, TIME_ZONE).start,
+    end: zonedDayRange(addDaysToDateKey(nextMonth, -1), TIME_ZONE).end,
+  };
 };
 
-const isPendingStatus = (value: unknown): boolean => {
-  const status = typeof value === "string" ? value : "pending";
-  return status === "pending" || status === "assigned" || status === "in_progress" || status === "overdue";
-};
+type PlainTimestamp = { seconds: number; nanoseconds: number };
+const toPlainTimestamp = ({ seconds, nanoseconds }: Timestamp): PlainTimestamp => ({ seconds, nanoseconds });
+const toDueDate = ({ seconds }: Timestamp | PlainTimestamp): Date => new Date(seconds * 1000);
 
-const isCompletedStatus = (value: unknown): boolean => value === "completed";
-
-const normalizeTimestamp = (value: unknown): Timestamp => {
-  if (value instanceof Timestamp) return value;
-  if (typeof value === "string") {
-    const parsed = new Date(value);
-    if (Number.isFinite(parsed.getTime())) {
-      return Timestamp.fromDate(parsed);
-    }
-  }
-  return Timestamp.now();
-};
-
-const refreshDashboardSummary = async (congregationId: string): Promise<void> => {
+/**
+ * Toda la congregación lee este documento: solo lleva reuniones publicadas y
+ * conteos, nunca borradores ni nombres de personas.
+ */
+const buildDashboardSummary = async (congregationId: string, now: Date): Promise<DocumentData> => {
   const db = getFirestore();
-  const now = Timestamp.now();
-  const nowMillis = now.toMillis();
-
-  const meetingsRef = db
+  const today = zonedDateKey(now, TIME_ZONE);
+  const month = monthRange(today);
+  const published = db
     .collection("congregations")
     .doc(congregationId)
-    .collection("meetings");
-  const assignmentsRef = db
-    .collection("congregations")
-    .doc(congregationId)
-    .collection("assignments");
+    .collection("meetings")
+    .where("publicationStatus", "==", "published");
 
-  const [
-    userDocs,
-    meetingsSnap,
-    upcomingMeetingsSnap,
-    assignmentsSnap,
-  ] = await Promise.all([
+  const [userDocs, monthMeetings, upcomingMeetings, monthAssignments] = await Promise.all([
     listCongregationUserDocs({ congregationId }),
-    meetingsRef.limit(250).get(),
-    meetingsRef
-      .where("startDate", ">=", now)
-      .orderBy("startDate", "asc")
+    published
+      .where("meetingDate", ">=", month.start)
+      .where("meetingDate", "<=", month.end)
+      .orderBy("meetingDate", "asc")
+      .limit(MAX_MEETINGS_PER_MONTH)
+      .get(),
+    published
+      .where("meetingDate", ">=", zonedDayRange(today, TIME_ZONE).start)
+      .orderBy("meetingDate", "asc")
       .limit(MAX_MEETING_PREVIEWS)
       .get(),
-    assignmentsRef.limit(250).get(),
+    // Las creadas a mano antes guardaron la fecha como objeto, y Firestore solo compara valores del mismo tipo.
+    Promise.all([
+      [month.start, month.end],
+      [toPlainTimestamp(month.start), { ...toPlainTimestamp(month.end), nanoseconds: 0 }],
+    ].map(([start, end]) => db
+      .collectionGroup("assignments")
+      .where("congregationId", "==", congregationId)
+      .where("dueDate", ">=", start)
+      .where("dueDate", "<=", end)
+      .limit(MAX_ASSIGNMENTS_PER_MONTH)
+      .get())),
   ]);
 
-  const standaloneAssignments = assignmentsSnap.docs.map((docSnap) => ({
-    id: docSnap.id,
-    data: docSnap.data(),
-    meetingId: asNonEmptyString(docSnap.data().meetingId),
-  }));
-
-  const meetingAssignmentGroups = await Promise.all(
-    meetingsSnap.docs.slice(0, MAX_MEETINGS_FOR_ASSIGNMENT_SUMMARY).map(async (meetingDoc) => {
-      const snap = await meetingDoc.ref
-        .collection("assignments")
-        .limit(MAX_ASSIGNMENTS_PER_MEETING)
-        .get();
-
-      return snap.docs.map((assignmentDoc) => ({
-        id: `${meetingDoc.id}:${assignmentDoc.id}`,
-        data: assignmentDoc.data(),
-        meetingId: meetingDoc.id,
-      }));
-    })
-  );
-
-  const assignments = [...standaloneAssignments, ...meetingAssignmentGroups.flat()];
   const visibleUsers = getVisibleListedUsers(
     userDocs.map((docSnap) => sanitizeUserForList(docSnap.id, docSnap.data()))
   );
-  const visibleActiveUsers = visibleUsers.filter(isActiveUserListRecord);
-  const pendingAssignments = assignments.filter((item) => isPendingStatus(item.data.status));
-  const completedAssignments = assignments.filter((item) => isCompletedStatus(item.data.status));
-  const overdueAssignments = pendingAssignments.filter((item) => {
-    const dueMillis = toMillis(item.data.dueDate ?? item.data.date);
-    return dueMillis !== null && dueMillis < nowMillis;
+  const programParts = monthMeetings.docs.flatMap((docSnap): DashboardAssignment[] => {
+    const meeting = docSnap.data();
+    const dateKey = zonedDateKey((meeting.meetingDate as Timestamp).toDate(), TIME_ZONE);
+    return Array.from({ length: countAssignedProgramParts(meeting) }, () => ({
+      dateKey, inMeeting: true, isProgramPart: true,
+    }));
+  });
+  const assignments = monthAssignments.flatMap(({ docs }) => docs).map((docSnap): DashboardAssignment => {
+    const { dueDate, status } = docSnap.data();
+    return {
+      dateKey: zonedDateKey(toDueDate(dueDate as Timestamp | PlainTimestamp), TIME_ZONE),
+      status,
+      inMeeting: docSnap.ref.parent.parent?.parent.id === "meetings",
+      isProgramPart: false,
+    };
   });
 
-  await db.collection("dashboardSummary").doc(congregationId).set(
-    {
-      congregationId,
-      metrics: {
-        totalUsers: visibleUsers.length,
-        activeUsers: visibleActiveUsers.length,
-        totalMeetings: meetingsSnap.size,
-        scheduledMeetings: meetingsSnap.docs.filter(
-          (docSnap) => docSnap.data().publicationStatus === "published"
-        ).length,
-        totalAssignments: assignments.length,
-        pendingAssignments: pendingAssignments.length,
-        completedAssignments: completedAssignments.length,
-        overdueAssignments: overdueAssignments.length,
-      },
-      upcomingMeetings: upcomingMeetingsSnap.docs.map((docSnap) => {
-        const data = docSnap.data();
-        const startDate = normalizeTimestamp(data.startDate ?? data.meetingDate);
-        return {
-          id: docSnap.id,
-          title: asNonEmptyString(data.title) ?? "Reunion",
-          publicationStatus: asNonEmptyString(data.publicationStatus) ?? "draft",
-          type: asNonEmptyString(data.type) ?? "weekend",
-          meetingCategory: asNonEmptyString(data.meetingCategory) ?? null,
-          startDate,
-          endDate: normalizeTimestamp(data.endDate ?? startDate),
-          location: asNonEmptyString(data.location) ?? null,
-        };
-      }),
-      pendingAssignments: pendingAssignments
-        .sort((left, right) => {
-          const leftMillis = toMillis(left.data.dueDate ?? left.data.date) ?? Number.MAX_SAFE_INTEGER;
-          const rightMillis = toMillis(right.data.dueDate ?? right.data.date) ?? Number.MAX_SAFE_INTEGER;
-          return leftMillis - rightMillis;
-        })
-        .slice(0, MAX_ASSIGNMENT_PREVIEWS)
-        .map((item) => ({
-          id: item.id,
-          title: asNonEmptyString(item.data.title) ?? "Asignacion",
-          status: asNonEmptyString(item.data.status) ?? "pending",
-          priority: asNonEmptyString(item.data.priority) ?? "medium",
-          dueDate: normalizeTimestamp(item.data.dueDate ?? item.data.date),
-          assignedToUid: asNonEmptyString(item.data.assignedToUid) ?? null,
-          assignedToGroupId: asNonEmptyString(item.data.assignedToGroupId) ?? null,
-          assignedToName: asNonEmptyString(item.data.assignedToName) ?? null,
-          meetingId: asNonEmptyString(item.data.meetingId) ?? item.meetingId,
-        })),
-      generatedAt: FieldValue.serverTimestamp(),
-      updatedAt: FieldValue.serverTimestamp(),
+  return {
+    congregationId,
+    metrics: {
+      totalUsers: visibleUsers.length,
+      activeUsers: visibleUsers.filter(isActiveUserListRecord).length,
+      totalMeetings: monthMeetings.size,
+      scheduledMeetings: monthMeetings.size,
+      ...countAssignments([...programParts, ...assignments], today),
     },
-    { merge: true }
-  );
+    upcomingMeetings: upcomingMeetings.docs.map((docSnap) => {
+      const data = docSnap.data();
+      const startDate = data.startDate ?? data.meetingDate;
+      return {
+        id: docSnap.id,
+        title: asNonEmptyString(data.title) ?? "Reunion",
+        publicationStatus: "published",
+        type: asNonEmptyString(data.type) ?? "weekend",
+        meetingCategory: asNonEmptyString(data.meetingCategory) ?? null,
+        startDate,
+        endDate: data.endDate ?? startDate,
+        location: asNonEmptyString(data.location) ?? null,
+      };
+    }),
+    // Lo escribían versiones anteriores, con nombres de personas.
+    pendingAssignments: FieldValue.delete(),
+    generatedAt: FieldValue.serverTimestamp(),
+    updatedAt: FieldValue.serverTimestamp(),
+  };
 };
+
+const setStale = async (ref: DocumentReference<DocumentData>, stale: boolean): Promise<void> => {
+  const current = await ref.get();
+  if (current.exists && (current.get("stale") === true) !== stale) await ref.update({ stale });
+};
+
+const refreshDashboardSummary = async (congregationId: string, now = new Date()): Promise<void> => {
+  const ref = summaryRef(congregationId);
+  // Se limpia antes de leer: un cambio que llegue durante el cálculo vuelve a marcarlo.
+  await setStale(ref, false);
+  try {
+    await ref.set(await buildDashboardSummary(congregationId, now), { merge: true });
+  } catch (error) {
+    await setStale(ref, true);
+    throw error;
+  }
+};
+
+const markStaleOn = (document: string) => onDocumentWritten(
+  { document, region: REGION, maxInstances: 5 },
+  async (event) => {
+    await setStale(summaryRef(event.params.congregationId), true);
+  }
+);
+
+export const markDashboardStaleOnMeetingWrite =
+  markStaleOn("congregations/{congregationId}/meetings/{meetingId}");
+
+export const markDashboardStaleOnMeetingAssignmentWrite =
+  markStaleOn("congregations/{congregationId}/meetings/{meetingId}/assignments/{assignmentId}");
+
+export const markDashboardStaleOnAssignmentWrite =
+  markStaleOn("congregations/{congregationId}/assignments/{assignmentId}");
 
 const getRequesterCongregationId = async (uid: string): Promise<string> => {
   const snap = await getFirestore().collection("users").doc(uid).get();
@@ -202,9 +210,46 @@ export const refreshDashboardSummaryForCurrentCongregation = onCall(
   }
 );
 
+const listActiveCongregationIds = async (): Promise<string[]> => {
+  const page = getFirestore()
+    .collection("congregations")
+    .where("isActive", "==", true)
+    .orderBy(FieldPath.documentId())
+    .limit(CONGREGATIONS_PER_PAGE);
+  const ids: string[] = [];
+  let snap = await page.get();
+  while (!snap.empty) {
+    ids.push(...snap.docs.filter((docSnap) => !isCongregationAccessBlocked(docSnap.data())).map(({ id }) => id));
+    if (snap.size < CONGREGATIONS_PER_PAGE) break;
+    snap = await page.startAfter(snap.docs[snap.size - 1]).get();
+  }
+  return ids;
+};
+
+const listStaleCongregationIds = async (): Promise<string[]> =>
+  (await getFirestore().collection("dashboardSummary").where("stale", "==", true).get()).docs.map(({ id }) => id);
+
+/** A las 6:00 recalcula todas, porque cambia el día; el resto de las horas, solo las que tuvieron cambios. */
+export const refreshDashboardSummaries = async (now: Date): Promise<{ processed: number; failed: number }> => {
+  const hour = new Intl.DateTimeFormat("en-US", { timeZone: TIME_ZONE, hour: "2-digit", hourCycle: "h23" }).format(now);
+  const ids = await (hour === FULL_REFRESH_HOUR ? listActiveCongregationIds() : listStaleCongregationIds());
+  let failed = 0;
+
+  for (let index = 0; index < ids.length; index += CONCURRENT_REFRESHES) {
+    await Promise.all(ids.slice(index, index + CONCURRENT_REFRESHES).map(async (congregationId) => {
+      try {
+        await refreshDashboardSummary(congregationId, now);
+      } catch (error) {
+        failed += 1;
+        logger.error("Failed to refresh dashboard summary", { congregationId, error });
+      }
+    }));
+  }
+  return { processed: ids.length - failed, failed };
+};
+
 export const scheduledDashboardSummaryRefresh = onSchedule(
   {
-    // Cada actualizacion relee usuarios, reuniones y asignaciones: no se hace de madrugada.
     schedule: "0 6-22 * * *",
     timeZone: TIME_ZONE,
     region: REGION,
@@ -212,30 +257,9 @@ export const scheduledDashboardSummaryRefresh = onSchedule(
     memory: "512MiB",
     maxInstances: 1,
   },
-  async () => {
+  async (event) => {
     const startedAt = Date.now();
-    let processed = 0;
-    let failed = 0;
-    const db = getFirestore();
-    const congregationsSnap = await db
-      .collection("congregations")
-      .where("isActive", "==", true)
-      .limit(MAX_CONGREGATIONS_PER_RUN)
-      .get();
-
-    for (const congregationDoc of congregationsSnap.docs) {
-      if (isCongregationAccessBlocked(congregationDoc.data())) continue;
-      try {
-        await refreshDashboardSummary(congregationDoc.id);
-        processed += 1;
-      } catch (error) {
-        failed += 1;
-        logger.error("Failed to refresh dashboard summary", {
-          congregationId: congregationDoc.id,
-          error,
-        });
-      }
-    }
-    logOperationalMetric("dashboard.summary_refresh", { durationMs: Date.now() - startedAt, processed, failed });
+    const result = await refreshDashboardSummaries(new Date(event.scheduleTime));
+    logOperationalMetric("dashboard.summary_refresh", { durationMs: Date.now() - startedAt, ...result });
   }
 );

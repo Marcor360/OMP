@@ -1,7 +1,7 @@
 import { getFirestore, type QueryDocumentSnapshot } from 'firebase-admin/firestore';
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
 import { listCongregationUserDocs } from './assignment-uniqueness.js';
-import { toPeopleDirectoryEntry } from '../shared/people-directory.js';
+import { canPlanMeetingParts, toPeopleDirectoryEntry } from '../shared/people-directory.js';
 import {
   assertCanListUsers,
   assertCanUsePeopleDirectory,
@@ -66,10 +66,11 @@ export const listUsersForCurrentCongregation = onCall(
 
     // Se proyecta al final: deduplicar y excluir cuentas del sistema necesita
     // campos que el directorio no expone.
+    const includeGender = canPlanMeetingParts(requester);
     const rawByUid = new Map(docs.map((doc) => [doc.id, doc.data()]));
     return {
       users: sortListedUsers(
-        visibleUsers.map((user) => toPeopleDirectoryEntry(user.uid, rawByUid.get(user.uid) ?? user))
+        visibleUsers.map((user) => toPeopleDirectoryEntry(user.uid, rawByUid.get(user.uid) ?? user, includeGender))
       ),
     };
   }

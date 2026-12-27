@@ -46,3 +46,17 @@ Compilación de producción en Chromium, mediana de 5 cargas del login sin cach�
 | Consultas al abrir Reuniones (administrador) | 14 | 10 |
 
 Las consultas bajaron porque el listener del perfil repetía el perfil recién leído y cada pantalla volvía a cargar.
+
+### Seguimiento de la versión 1.56.0
+
+Mismo método, dos series alternadas de 5 cargas por versión. La carga masiva, el recorrido interactivo y el teléfono propio sumaron 48 KB al código del login; el tiempo no cambió de forma medible.
+
+| | Fin de la optimización | 1.56.0 |
+| --- | --- | --- |
+| Código descargado para ver el login | 826 KB | 875 KB |
+| Login visible, 4G lenta | 5.8 s | 5.9 s |
+| Login visible, Wi-Fi | 0.84 s | 0.84 s |
+
+Consultas al abrir: Inicio 26, Asignaciones 18 y Reuniones, Usuarios y Limpieza 11 (administrador, 6 reuniones). Asignaciones hace una consulta por reunión; la alternativa se evaluó en `seguimiento-firestore-dependencias-2026-11-18.md`.
+
+Lo que más pesa en la descarga inicial es Firestore (434 KB sin comprimir), Expo Router (430), React Native Web (275), los dos idiomas (217) y Firebase Auth (150). Separar el inglés o el recorrido ahorraría alrededor del 5 %, a cambio de una espera al cambiar de idioma; no se hizo.

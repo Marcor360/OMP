@@ -34,7 +34,7 @@ jobs:
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: '25'
       - name: Check dependency age policy
         run: test "$(npm config get min-release-age)" = "7"
       - name: Generate candidate without forced major upgrades

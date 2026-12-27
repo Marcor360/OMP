@@ -16,7 +16,7 @@ export function BillingCancelScreen() {
   const styles = createStyles(colors);
 
   return (
-    <ScreenContainer>
+    <ScreenContainer width="form">
       <PageHeader title={t('billing.cancel.title')} showBack fallbackRoute="/(protected)/billing" />
       <View style={styles.content}>
         <View style={styles.iconWrap}>

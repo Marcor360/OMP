@@ -1,9 +1,9 @@
 import type {
   MonthlyTerritoryAssignment,
-  MonthlyTerritoryAssignmentInput,
   PreachingGroup,
   PreachingGroupInput,
   Territory,
+  TerritoryAssignmentTarget,
   TerritoryInput,
 } from '@/src/types/territory';
 import type { AppUser } from '@/src/types/user';
@@ -17,8 +17,8 @@ import {
   createPreachingGroup,
   createTerritory,
   deactivateTerritory,
+  saveMonthlyTerritoryTarget,
   subscribeTerritories,
-  upsertMonthlyTerritoryAssignment,
 } from '@/src/services/territories/territories-service';
 
 jest.mock('@/src/services/repositories/firestore/firestore-territory-repository', () => ({
@@ -35,7 +35,7 @@ jest.mock('@/src/services/repositories/firestore/firestore-territory-repository'
     deactivatePreachingGroup: jest.fn(),
     getMonthlyAssignment: jest.fn(),
     subscribeVisibleMonthlyTerritories: jest.fn(),
-    upsertMonthlyAssignment: jest.fn(),
+    updateMonthlyAssignment: jest.fn(),
     deleteMonthlyAssignment: jest.fn(),
     getActiveCongregationUsersForGroups: jest.fn(),
   },
@@ -100,11 +100,11 @@ class FakeTerritoryRepository implements TerritoryRepository {
     [string, (territories: Territory[]) => void, (error: Error) => void]
   >(() => () => undefined);
 
-  readonly upsertMonthlyAssignmentMock = jest.fn<Promise<void>, [{
+  readonly updateMonthlyAssignmentMock = jest.fn<Promise<void>, [{
     congregationId: string;
     monthId: string;
     actorUid: string;
-    input: MonthlyTerritoryAssignmentInput;
+    update: (current: TerritoryAssignmentTarget[]) => TerritoryAssignmentTarget[];
   }]>(() => Promise.resolve());
 
   getTerritories(): Promise<Territory[]> {
@@ -177,13 +177,13 @@ class FakeTerritoryRepository implements TerritoryRepository {
     return () => undefined;
   }
 
-  upsertMonthlyAssignment(payload: {
+  updateMonthlyAssignment(payload: {
     congregationId: string;
     monthId: string;
     actorUid: string;
-    input: MonthlyTerritoryAssignmentInput;
+    update: (current: TerritoryAssignmentTarget[]) => TerritoryAssignmentTarget[];
   }): Promise<void> {
-    return this.upsertMonthlyAssignmentMock(payload);
+    return this.updateMonthlyAssignmentMock(payload);
   }
 
   deleteMonthlyAssignment(): Promise<void> {
@@ -231,40 +231,33 @@ describe('territories-service repository seam', () => {
     jest.clearAllMocks();
   });
 
-  it('upsertMonthlyTerritoryAssignment delegates normalized data to the repository', async () => {
-    await upsertMonthlyTerritoryAssignment('c1', '2026-06', 'admin', {
-      assignments: [
-        {
-          id: 'group_1',
-          scope: 'group',
-          groupId: 'group_1',
-          groupName: 'Grupo 1',
-          territoryIds: ['territory_2', 'territory_1'],
-          territoryNumbers: [],
-          notes: '  Nota de ruta  ',
-        },
-      ],
-    });
+  it('saveMonthlyTerritoryTarget changes only one group on top of what is saved', async () => {
+    await saveMonthlyTerritoryTarget('c1', '2026-06', 'admin', 'group_1', ['territory_2']);
 
-    expect(repo.upsertMonthlyAssignmentMock).toHaveBeenCalledTimes(1);
-    expect(repo.upsertMonthlyAssignmentMock).toHaveBeenCalledWith({
-      congregationId: 'c1',
-      monthId: '2026-06',
-      actorUid: 'admin',
-      input: {
-        assignments: [
-          {
-            id: 'group_1',
-            scope: 'group',
-            groupId: 'group_1',
-            groupName: 'Grupo 1',
-            territoryIds: ['territory_2', 'territory_1'],
-            territoryNumbers: [1, 2],
-            notes: 'Nota de ruta',
-          },
-        ],
-      },
-    });
+    expect(repo.updateMonthlyAssignmentMock).toHaveBeenCalledTimes(1);
+    const { update, ...payload } = repo.updateMonthlyAssignmentMock.mock.calls[0][0];
+    expect(payload).toEqual({ congregationId: 'c1', monthId: '2026-06', actorUid: 'admin' });
+
+    const congregation: TerritoryAssignmentTarget = {
+      id: 'congregation',
+      scope: 'congregation',
+      groupId: null,
+      groupName: null,
+      territoryIds: ['territory_1'],
+      territoryNumbers: [1],
+      notes: null,
+    };
+    expect(update([congregation])).toEqual([
+      congregation,
+      expect.objectContaining({ groupId: 'group_1', territoryIds: ['territory_2'], territoryNumbers: [2] }),
+    ]);
+  });
+
+  it('saveMonthlyTerritoryTarget rejects an invalid month', async () => {
+    await expect(saveMonthlyTerritoryTarget('c1', 'junio', 'admin', 'group_1', [])).rejects.toThrow(
+      'Selecciona un mes valido.'
+    );
+    expect(repo.updateMonthlyAssignmentMock).not.toHaveBeenCalled();
   });
 
   it('createTerritory validates and delegates to the repository', async () => {

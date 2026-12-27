@@ -105,6 +105,16 @@ const ASSIGNMENT_PROTECTED_FIELDS = new Set([
 const sanitizeAssignmentInput = (data: Record<string, unknown>): Record<string, unknown> =>
   Object.fromEntries(Object.entries(data).filter(([key]) => !ASSIGNMENT_PROTECTED_FIELDS.has(key.split('.')[0])));
 
+/** La app envía las fechas como { seconds, nanoseconds }: guardadas así, ninguna consulta por fecha las encuentra. */
+const assignmentDates = (data: Record<string, unknown>): Record<string, unknown> =>
+  Object.fromEntries(['dueDate', 'date'].flatMap((key) => {
+    const timestamp = toTimestamp(data[key]);
+    return timestamp ? [[key, timestamp]] : [];
+  }));
+
+const meetingTypeOf = (meeting: Record<string, unknown>): 'midweek' | 'weekend' =>
+  meeting.type === 'midweek' || meeting.meetingCategory === 'midweek' ? 'midweek' : 'weekend';
+
 const assignmentCreationFingerprint = (data: Record<string, unknown>, assignedByName: string) =>
   createHash('sha256').update(JSON.stringify({ data, assignedByName }, (_key, value: unknown) => {
     if (!value || typeof value !== 'object' || Array.isArray(value)) return value;
@@ -875,6 +885,7 @@ const buildMeetingWritePayload = (params: {
     notes: normalizeText(params.meetingData.notes),
     openingSong: normalizeText(params.meetingData.openingSong),
     openingPrayer: normalizeText(params.meetingData.openingPrayer),
+    middleSong: normalizeText(params.meetingData.middleSong),
     closingSong: normalizeText(params.meetingData.closingSong),
     closingPrayer: normalizeText(params.meetingData.closingPrayer),
     chairman: normalizeText(params.meetingData.chairman),
@@ -918,6 +929,19 @@ const buildMeetingWritePayload = (params: {
     updatedBy: params.requesterUid,
   };
 };
+
+const MIDWEEK_DETAIL_KEYS = [
+  'bibleReading', 'openingSong', 'openingPrayer', 'middleSong', 'closingSong', 'closingPrayer',
+] as const;
+
+/** Un campo que llega vacío se borra; sin esto la reunión conservaría el valor anterior. */
+const clearedMidweekDetails = (
+  current: Record<string, unknown>, requested: Record<string, unknown>
+): Record<string, FieldValue> => Object.fromEntries(
+  MIDWEEK_DETAIL_KEYS
+    .filter((key) => key in current && key in requested && !normalizeText(requested[key]))
+    .map((key) => [key, FieldValue.delete()])
+);
 
 const preserveAssignmentNotificationMarkers = (
   currentSections: ReturnType<typeof normalizeMeetingSectionsFromDoc>,
@@ -1153,6 +1177,7 @@ export const updateMeetingByManager = onCall(
     );
     await updateMeetingFromSnapshot(meetingSnap, {
       ...updatePayload,
+      ...clearedMidweekDetails(currentMeetingData, meetingData),
       cleaningSyncPending: currentMeetingData.cleaningSyncPending === true ||
         cleaningChanged || (hasCleaningPlan && cleaningDetailsChanged),
     }, verifyPartLimits(resolveMeetingDate(mergedMeetingData), savedSections, savedSections));
@@ -1336,6 +1361,8 @@ export const createMeetingAssignmentByManager = onCall(
 
       transaction.create(ref, sanitizeForFirestore({
         ...assignmentData,
+        ...assignmentDates(assignmentData),
+        meetingType: meetingTypeOf(meetingSnap.data() as Record<string, unknown>),
         congregationId,
         meetingId,
         assignedByUid: uid,
@@ -1489,6 +1516,8 @@ export const updateMeetingAssignmentByManager = onCall(
     await ref.update(
       sanitizeForFirestore({
         ...assignmentData,
+        ...assignmentDates(merged),
+        meetingType: meetingTypeOf(meetingSnap.data() as Record<string, unknown>),
         congregationId,
         meetingId,
         updatedBy: request.auth.uid,

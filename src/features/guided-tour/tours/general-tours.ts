@@ -1,6 +1,6 @@
 import type { Tour } from '@/src/features/guided-tour/model/tour.types';
 import { isPioneer } from '@/src/types/user';
-import { canAccessSettings, canViewOrgChart, canViewOwnCleaning } from '@/src/utils/permissions/permissions';
+import { canViewOrgChart, canViewOwnCleaning } from '@/src/utils/permissions/permissions';
 
 const everyone = () => true;
 
@@ -31,6 +31,7 @@ export const GENERAL_TOURS: readonly Tour[] = [
     isAvailable: everyone,
     steps: [
       { id: 'personal', text: 'personalData', route: '/profile', target: 'profile.personal' },
+      { id: 'phone', text: 'phone', route: '/profile', target: 'profile.phone' },
       { id: 'congregation', text: 'congregation', route: '/profile', target: 'profile.congregation' },
       { id: 'availability', text: 'profileAvailability', route: '/profile', target: 'profile.availability' },
       { id: 'logout', text: 'logout', route: '/profile', target: 'profile.logout' },
@@ -148,7 +149,7 @@ export const GENERAL_TOURS: readonly Tour[] = [
     text: 'preferences',
     icon: 'settings-outline',
     audience: 'general',
-    isAvailable: ({ user }) => canAccessSettings(user),
+    isAvailable: everyone,
     steps: [
       { id: 'notifications', text: 'notificationPreferences', route: '/settings', target: 'settings.notifications' },
       { id: 'application', text: 'appPreferences', route: '/settings', target: 'settings.application' },

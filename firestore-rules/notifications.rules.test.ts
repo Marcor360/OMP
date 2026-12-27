@@ -140,17 +140,6 @@ beforeEach(async () => {
 
 // F0.5: hasPermission() debe leer tambien derivedPermissions (calculado del
 // cargo por el trigger de Fase 0), no solo `permissions` (otorgado a mano).
-//
-// Los dos assertSucceeds de abajo estan en test.skip por el mismo limite real
-// de Firestore ya documentado en firestore-rules/hospitality-schedules.rules.test.ts:
-// el emulador (probado en v1.19.8 y v1.22.0) deniega con "Unable to evaluate
-// the expression as the maximum of 1000 expressions to evaluate has been
-// reached" cuando la rama hasPermission del update de notifications debe
-// evaluarse completa hasta el final (ALLOW). Es preexistente: se reproduce
-// igual contra canAccessCongregationData()+validNotificationData() sin tocar
-// hasPermission. La Fase 1 de este plan (simplificar los is*Manager()/
-// is*Editor() y dejar de leer servicePosition en las rules) es la que baja
-// ese costo; no se intenta aqui. El assertFails SI corre y pasa.
 describe('hasPermission reads derivedPermissions (F0.5)', () => {
   it('derivedPermissions.avisos.edit sin permissions -> puede editar el contenido', async () => {
     await assertSucceeds(updateDoc(

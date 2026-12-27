@@ -5,6 +5,7 @@ import {
   ResolvedAssignmentUsers,
 } from './notification.types.js';
 import { Timestamp } from 'firebase-admin/firestore';
+import { longDateLabel } from '../../shared/date-label.js';
 
 const isString = (value: unknown): value is string =>
   typeof value === 'string' && value.trim().length > 0;
@@ -285,39 +286,39 @@ export const buildNotificationMessage = (params: {
   date: string | null;
   meetingType: MeetingType;
 }): { title: string; body: string } => {
-  const safeDate = params.date ?? 'sin fecha';
+  const when = params.date ? ` para el ${longDateLabel(params.date)}` : '';
 
   if (params.category === 'cleaning') {
     return {
       title: 'Nueva asignación',
-      body: `Se te asignó limpieza para la fecha ${safeDate}.`,
+      body: `Se te asignó limpieza${when}.`,
     };
   }
 
   if (params.category === 'hospitality') {
     return {
       title: 'Nueva asignación',
-      body: `Se te asignó hospitalidad para la fecha ${safeDate}.`,
+      body: `Se te asignó hospitalidad${when}.`,
     };
   }
 
   if (params.meetingType === 'midweek') {
     return {
       title: 'Nueva asignación',
-      body: `Se te asignó una participación en plataforma en la reunión entre semana para la fecha ${safeDate}.`,
+      body: `Se te asignó una participación en plataforma en la reunión entre semana${when}.`,
     };
   }
 
   if (params.meetingType === 'weekend') {
     return {
       title: 'Nueva asignación',
-      body: `Se te asignó una participación en plataforma en la reunión de fin de semana para la fecha ${safeDate}.`,
+      body: `Se te asignó una participación en plataforma en la reunión de fin de semana${when}.`,
     };
   }
 
   return {
     title: 'Nueva asignación',
-    body: `Se te asignó una participación en plataforma para la fecha ${safeDate}.`,
+    body: `Se te asignó una participación en plataforma${when}.`,
   };
 };
 

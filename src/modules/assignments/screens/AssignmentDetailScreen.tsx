@@ -3,7 +3,7 @@ import { TouchableOpacity } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
-import { ErrorState } from '@/src/components/common/ErrorState';
+import { ErrorScreen } from '@/src/components/common/ErrorScreen';
 import { LoadingState } from '@/src/components/common/LoadingState';
 import { PageHeader } from '@/src/components/layout/PageHeader';
 import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
@@ -25,7 +25,8 @@ export function AssignmentDetailScreen() {
   }>();
   const router = useRouter();
   const colors = useAppColors();
-  const { appUser, congregationId, loadingProfile, profileError } = useUser();
+  const { appUser, congregationId, loadingProfile, profileError, uid } = useUser();
+  const cleaningGroupId = appUser?.cleaningGroupId;
   const { t } = useI18n();
   const canEditMeetingAssignment = canManageAssignments(appUser);
 
@@ -41,7 +42,7 @@ export function AssignmentDetailScreen() {
 
     let cancelled = false;
 
-    void getAssignmentById({ congregationId, assignmentId: id, meetingId, source })
+    void getAssignmentById({ congregationId, assignmentId: id, meetingId, source, uid, cleaningGroupId })
       .then((result) => {
         if (!cancelled) setAssignmentState({
           requestKey,
@@ -60,7 +61,7 @@ export function AssignmentDetailScreen() {
     return () => {
       cancelled = true;
     };
-  }, [congregationId, id, loadingProfile, meetingId, requestKey, source, t]);
+  }, [cleaningGroupId, congregationId, id, loadingProfile, meetingId, requestKey, source, t, uid]);
 
   const hasCurrentAssignment = assignmentState.requestKey === requestKey;
   const loading = loadingProfile || Boolean(requestKey && !hasCurrentAssignment);
@@ -74,7 +75,7 @@ export function AssignmentDetailScreen() {
   }
 
   if (error || !assignment) {
-    return <ErrorState message={error ?? t('assignments.errorNotFound')} />;
+    return <ErrorScreen title={t('assignments.detailTitle')} message={error ?? t('assignments.errorNotFound')} />;
   }
 
   const isEditableMeetingAssignment =
@@ -91,7 +92,7 @@ export function AssignmentDetailScreen() {
   };
 
   return (
-    <ScreenContainer>
+    <ScreenContainer width="detail">
       <PageHeader
         title={t('assignments.detailTitle')}
         subtitle={t('assignments.detailSubtitle')}

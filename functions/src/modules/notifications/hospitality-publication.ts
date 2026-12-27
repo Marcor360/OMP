@@ -3,6 +3,7 @@ import { FieldValue } from 'firebase-admin/firestore';
 import { onDocumentUpdated } from 'firebase-functions/v2/firestore';
 
 import { adminDb } from '../../config/firebaseAdmin.js';
+import { wantsNotification } from '../../shared/notification-preferences.js';
 import { buildNotificationUrl } from './notification-routes.js';
 
 export const hospitalityPublicationNotificationId = (scheduleId: string, uid: string) =>
@@ -39,7 +40,7 @@ export async function createHospitalityPublicationNotices(congregationId: string
       const profile = user.data();
       const active = profile?.isActive === true || (profile?.isActive === undefined && profile?.status === 'active');
       if (!profile || !active || profile.congregationId !== congregationId
-        || profile.notificationsEnabled === false || profile.hospitalityNotifications === false) return false;
+        || !wantsNotification(profile, 'hospitality')) return false;
       if (!assignments.docs.some(item => item.get('status') === 'scheduled'
         && item.get('congregationId') === congregationId && item.get('scheduleId') === scheduleId)) return false;
       const assignmentId = 'hospitality-schedule/' + scheduleId;

@@ -115,6 +115,19 @@ describe('user-form.mapper', () => {
       isActive: true,
     });
 
+    expect(toCreatePayload({ ...base, isAdmin: false })).toEqual({
+      firstName: 'Juan',
+      lastName: 'Perez',
+      password: 'secret',
+      displayName: 'Juan Perez',
+      email: 'juanperez@example.com',
+      congregationId: base.congregationId,
+      gender: 'masculino',
+      phone: '555',
+      isActive: true,
+      role: 'user',
+    });
+
     expect(toUpdatePayload({ ...base, mode: 'edit' })).toMatchObject({
       displayName: 'Juan Perez',
       role: 'supervisor',

@@ -37,6 +37,11 @@ Los `id` de recorridos y pasos se guardan en el avance: no se renombran ni se re
 - "Ahora no" repite la invitación una sola vez, después de 7 días. "No volver a mostrar" la quita en todos los dispositivos.
 - Teclado: flechas, Escape y Tab dentro de la tarjeta. En Android, el botón Atrás sale y guarda el avance.
 
+## Dos casos que conviene recordar
+
+- **Teléfono propio:** el paso solo señala "Editar". La persona decide si cambia su número; el recorrido no abre el formulario.
+- **Idiomas:** el recorrido está en español e inglés. Francés, árabe, hindi y chino muestran el inglés, igual que el resto de textos sin traducir. OMP no invierte la pantalla para el árabe, y la posición de la tarjeta se mide sobre el control real.
+
 ## Avance
 
 Documento único: `/users/{uid}/learning/tours`. Solo su dueño, con cuenta activa, puede leerlo o escribirlo. No se puede listar ni borrar. Las reglas validan campos, tipos y tamaño.
@@ -64,4 +69,4 @@ El motor propio usa solo dependencias que OMP ya tenía.
 
 ## Escenarios de prueba
 
-`e2e/guided-tour.spec.ts` lleva el número de cada uno de los 24 escenarios en el nombre de la prueba. Corre en Chromium con emuladores. Falta comprobar a mano en teléfonos reales: TalkBack, VoiceOver, botón Atrás de Android y la PWA instalada.
+`e2e/guided-tour.spec.ts` lleva el número de cada uno de los 24 escenarios en el nombre de la prueba. El 20 se repite para usuario, supervisor, supervisor encargado, supervisor auxiliar y administrador, y comprueba también qué pasos no deben aparecer. Las pruebas sin número cubren recarga, cierre y reapertura, dispositivo sin espacio, cambio de idioma, árabe y giro de pantalla. `e2e/profile.spec.ts` cubre el teléfono propio. Corre en Chromium con emuladores. Falta comprobar a mano en teléfonos reales: TalkBack, VoiceOver, botón Atrás de Android y la PWA instalada.

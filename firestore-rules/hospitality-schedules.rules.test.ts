@@ -4,7 +4,6 @@ import { resolve } from 'path';
 import {
   RulesTestEnvironment,
   assertFails,
-  assertSucceeds,
   initializeTestEnvironment,
 } from '@firebase/rules-unit-testing';
 import {
@@ -211,30 +210,8 @@ const itemData = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
-// Las mutaciones directas de schedules/items se rechazan intencionalmente:
-// el cliente usa callables, que validan invariantes entre listas en el servidor.
-// El historial de limite de expresiones que motivó este cambio era:
-// El contexto sobre el limite que sigue es historico y quedo resuelto al mover
-// estas escrituras a callables; las pruebas actuales estan debajo.
-// con "Unable to evaluate the expression as the maximum of 1000 expressions to
-// evaluate has been reached." Se verifico que esto ES REPRODUCIBLE contra
-// firestore.rules SIN MODIFICAR (git show HEAD), con un encargado haciendo
-// exactamente la operacion que ya existia en produccion -- osea que el
-// presupuesto de 1000 expresiones de canAccessCongregationData() +
-// administrativeWritesAllowed() + validPlanningScheduleData() ya estaba en el
-// limite antes de esta ronda. Es un limite real y documentado de Firestore
-// (no solo del emulador): https://firebase.google.com/docs/firestore/quotas
-// Los asserts assertFails (deny) SI corren y pasan de forma confiable, porque
-// las rutas de denegacion cortocircuitan antes de agotar el presupuesto.
-// El cambio aplicado evita evaluar esta ruta de escritura desde Rules; los
-// handlers positivos se prueban en emulador de Functions/Firestore.
-// canAccessCongregationData()/administrativeWritesAllowed(), que se usa en
-// TODAS las colecciones de /congregations/{congregationId}/**, muy por fuera
-// del alcance de habilitar al auxiliar en hospitalitySchedules.
-
-// Nota: el bloque de contexto anterior describe la incidencia histórica; las
-// escrituras directas se cierran aquí porque el cliente ya usa callables. Los
-// flujos permitidos se validan con el emulador en functions/__tests__.
+// Las escrituras directas se rechazan a propósito: el cliente usa callables, que validan
+// invariantes entre listas. Los casos permitidos se prueban en functions/src/__tests__.
 // a. La persona elegible usa un callable; la escritura cliente debe fallar.
 test('hospitality item writes are restricted to callable functions', async () => {
   await assertFails(setDoc(

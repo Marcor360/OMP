@@ -75,6 +75,16 @@ export interface HospitalityScheduleRepository {
     meetingDate: string;
     meetingType: 'midweek' | 'weekend';
   }): Promise<HospitalityScheduleItem[]>;
+  listScheduledItemsForUser(params: {
+    congregationId: string;
+    scheduleId: string;
+    userId: string;
+  }): Promise<HospitalityScheduleItem[]>;
+  getScheduleItem(params: {
+    congregationId: string;
+    scheduleId: string;
+    itemId: string;
+  }): Promise<HospitalityScheduleItem | null>;
   saveDraft(
     params: SaveHospitalityScheduleDraftParams
   ): Promise<SaveHospitalityScheduleDraftResult>;

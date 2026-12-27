@@ -56,6 +56,7 @@ export const canArchiveHospitalitySchedule = (
 export function HospitalityScheduleSetup(props: Props) {
   const colors = useAppColors();
   const setupTarget = useTourTarget('planner.setup');
+  const loadTarget = useTourTarget('planner.load');
   const styles = createStyles(colors);
   const [datePickerTarget, setDatePickerTarget] = useState<'start' | 'end' | null>(null);
   const today = new Date();
@@ -120,7 +121,7 @@ export function HospitalityScheduleSetup(props: Props) {
           </View>
         </View>
         <View style={styles.days}>{dayPicker('midweek', props.midweekDay, props.onMidweekDayChange)}{dayPicker('weekend', props.weekendDay, props.onWeekendDayChange)}</View>
-        <View style={styles.actions}>
+        <View {...loadTarget} style={styles.actions}>
           {props.canPublish ? (
             <TouchableOpacity style={styles.secondaryButton} onPress={props.onGenerate} disabled={props.busy} accessibilityRole="button">
               <Ionicons name="calendar-number-outline" size={16} color={colors.primary} />

@@ -41,6 +41,10 @@ export const getCurrentUserProfile = async (
   });
 };
 
+/** Guarda el teléfono de contacto propio; vacío lo quita. El valor ya debe estar validado. */
+export const updateOwnPhone = (uid: string, phone: string): Promise<void> =>
+  userRepository.updateOwnPhone(uid, phone || null);
+
 /** Obtiene todos los usuarios de una congregacion */
 export const getAllUsers = async (
   congregationId: string,

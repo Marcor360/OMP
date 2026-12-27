@@ -8,13 +8,17 @@ import {
   createInternalNotification,
   getUserNotificationSettings,
 } from './modules/notifications/notification.firestore.js';
+import { EVENT_TIME_ZONE, eventDay } from './shared/event-planning.js';
+import { wantsNotification } from './shared/notification-preferences.js';
 import { logOperationalMetric } from './shared/observability.js';
+import { addDaysToDateKey } from './shared/planning-meetings.js';
 import { isCongregationBlocked } from './users/authorization.js';
 import {
   MeetingAssignmentTarget,
   collectRegisteredInternalAssignmentTargets,
   getPendingReminderTargets,
   getUnnotifiedPublishTargets,
+  getWithdrawnTargets,
   markPublishNotificationSentAt,
   markReminderSentAt,
   normalizeMeetingSectionsFromDoc,
@@ -24,11 +28,14 @@ import {
   toFirestoreSectionsPayload,
 } from './modules/meetings/meeting-sections.js';
 
+type MeetingReminderKind = 'reminder' | 'today';
+type MeetingNoticeKind = 'publish' | 'update' | 'withdrawn' | MeetingReminderKind;
 type PublicationStatus = 'draft' | 'awaiting_assignments' | 'published';
 
 const NOTIFICATION_REGION = 'us-central1';
-const NOTIFICATION_TIME_ZONE = 'America/Mexico_City';
+const NOTIFICATION_TIME_ZONE = EVENT_TIME_ZONE;
 const REMINDER_CONCURRENCY = 5;
+const REMINDER_DAYS_BEFORE: Record<MeetingReminderKind, number> = { reminder: 3, today: 0 };
 
 const mapWithConcurrency = async <T>(
   items: readonly T[],
@@ -56,11 +63,6 @@ const resolvePublicationStatus = (
   return 'draft';
 };
 
-const isPlatformNotificationEnabled = (settings: {
-  notificationsEnabled: boolean;
-  platformNotifications: boolean;
-}): boolean => settings.notificationsEnabled && settings.platformNotifications;
-
 const resolveMeetingContextFromPath = (
   path: string
 ): { congregationId: string; meetingId: string } | null => {
@@ -80,18 +82,17 @@ const resolveMeetingDateLabel = (data: Record<string, unknown>): string => {
 };
 
 const buildNotificationId = (params: {
-  kind: 'publish' | 'update' | 'reminder';
+  kind: MeetingNoticeKind;
   meetingId: string;
   assignmentKey: string;
   userId: string;
-}): string => {
-  return `meeting_${params.kind}_${sanitizeIdChunk(params.meetingId)}_${sanitizeIdChunk(
-    params.assignmentKey
-  )}_${sanitizeIdChunk(params.userId)}`;
-};
+  eventId?: string;
+}): string =>
+  ['meeting', params.kind, ...[params.meetingId, params.assignmentKey, params.userId, params.eventId]
+    .filter((chunk) => chunk !== undefined).map(sanitizeIdChunk)].join('_');
 
 const buildNotificationMessage = (params: {
-  kind: 'publish' | 'update' | 'reminder';
+  kind: MeetingNoticeKind;
   meetingType: 'midweek' | 'weekend';
   assignmentTitle: string;
   meetingDateLabel: string;
@@ -108,20 +109,29 @@ const buildNotificationMessage = (params: {
     };
   }
 
+  if (params.kind === 'withdrawn') {
+    return {
+      title: 'Ya no tienes una asignación',
+      body: `Se retiró tu asignación: ${params.assignmentTitle} en la ${meetingLabel} del ${params.meetingDateLabel}.`,
+    };
+  }
+
   return {
-    title: 'Recordatorio de asignación',
+    title: params.kind === 'today' ? 'Hoy tienes una asignación' : 'Recordatorio de asignación',
     body: `Recordatorio: ${params.assignmentTitle} en la ${meetingLabel} del ${params.meetingDateLabel}.`,
   };
 };
 
 const notifyMeetingTarget = async (params: {
-  notificationKind: 'publish' | 'update' | 'reminder';
+  notificationKind: MeetingNoticeKind;
   congregationId: string;
   meetingId: string;
   meetingType: 'midweek' | 'weekend';
   meetingDateLabel: string;
   target: MeetingAssignmentTarget;
   sentBy: string | null;
+  /** Distingue avisos que pueden repetirse; es estable entre reintentos del mismo cambio. */
+  eventId?: string;
 }): Promise<boolean> => {
   const settings = await getUserNotificationSettings(params.target.userId);
 
@@ -136,7 +146,7 @@ const notifyMeetingTarget = async (params: {
     return false;
   }
 
-  if (!isPlatformNotificationEnabled(settings)) {
+  if (!wantsNotification(settings, 'platform')) {
     return false;
   }
 
@@ -155,6 +165,7 @@ const notifyMeetingTarget = async (params: {
       meetingId: params.meetingId,
       assignmentKey: params.target.assignmentKey,
       userId: params.target.userId,
+      eventId: params.eventId,
     }),
     userId: params.target.userId,
     congregationId: params.congregationId,
@@ -196,6 +207,34 @@ const saveDeliveryMarkers = async (
       updatedAt: FieldValue.serverTimestamp(),
     });
   });
+};
+
+/** Editar una reunión publicada la devuelve a preparación, por eso no depende del estado. */
+const processWithdrawnAssignments = async (params: {
+  congregationId: string;
+  meetingId: string;
+  beforeData: Record<string, unknown>;
+  afterData: Record<string, unknown>;
+  eventId: string;
+}): Promise<void> => {
+  const { congregationId, meetingId, beforeData, afterData, eventId } = params;
+  const targets = getWithdrawnTargets(
+    normalizeMeetingSectionsFromDoc(beforeData),
+    normalizeMeetingSectionsFromDoc(afterData)
+  );
+
+  await Promise.all(targets.map(async (target) => {
+    try {
+      await notifyMeetingTarget({
+        notificationKind: 'withdrawn', congregationId, meetingId, target, eventId,
+        meetingType: resolveMeetingType(afterData),
+        meetingDateLabel: resolveMeetingDateLabel(afterData),
+        sentBy: normalizeText(afterData.updatedBy) ?? null,
+      });
+    } catch (error) {
+      logger.error('Error avisando de una asignacion retirada', { meetingId, assignmentKey: target.assignmentKey, error });
+    }
+  }));
 };
 
 const processPublishedMeetingNotifications = async (params: {
@@ -271,7 +310,15 @@ const processPublishedMeetingNotifications = async (params: {
   });
 };
 
+/** El mismo día solo se recuerda la reunión de entre semana, y nunca en sábado o domingo. */
+export const hasSameDayReminder = (meeting: Record<string, unknown>, day: string): boolean => {
+  const weekday = new Date(`${day}T00:00:00.000Z`).getUTCDay();
+  return resolveMeetingType(meeting) === 'midweek' && weekday !== 0 && weekday !== 6;
+};
+
 const processReminderForMeeting = async (params: {
+  kind: MeetingReminderKind;
+  day: string;
   congregationId: string;
   meetingId: string;
   meetingData: Record<string, unknown>;
@@ -280,12 +327,15 @@ const processReminderForMeeting = async (params: {
     params.meetingData.publicationStatus
   );
 
-  if (publicationStatus !== 'published') {
+  if (publicationStatus !== 'published' || params.meetingData.status === 'cancelled') {
     return;
   }
 
+  const isToday = params.kind === 'today';
   const sections = normalizeMeetingSectionsFromDoc(params.meetingData);
-  const pendingTargets = getPendingReminderTargets(sections);
+  const pendingTargets = isToday
+    ? collectRegisteredInternalAssignmentTargets(sections)
+    : getPendingReminderTargets(sections);
 
   if (pendingTargets.length === 0) {
     return;
@@ -301,7 +351,8 @@ const processReminderForMeeting = async (params: {
     pendingTargets.map(async (target) => {
       try {
         const delivered = await notifyMeetingTarget({
-          notificationKind: 'reminder',
+          notificationKind: params.kind,
+          eventId: isToday ? params.day : undefined,
           congregationId: params.congregationId,
           meetingId: params.meetingId,
           meetingType,
@@ -328,9 +379,10 @@ const processReminderForMeeting = async (params: {
     return;
   }
 
-  await saveDeliveryMarkers(params, deliveredTargetKeys, markReminderSentAt);
+  if (!isToday) await saveDeliveryMarkers(params, deliveredTargetKeys, markReminderSentAt);
 
   logger.info('Recordatorios de reunion procesados', {
+    kind: params.kind,
     meetingId: params.meetingId,
     congregationId: params.congregationId,
     delivered: deliveredTargetKeys.size,
@@ -358,6 +410,10 @@ export const notifyMeetingPublicationAndChanges = onDocumentWritten(
       : null;
     const afterData = event.data.after.data() as Record<string, unknown>;
 
+    if (beforeData) {
+      await processWithdrawnAssignments({ congregationId, meetingId, beforeData, afterData, eventId: event.id });
+    }
+
     await processPublishedMeetingNotifications({
       congregationId,
       meetingId,
@@ -367,75 +423,55 @@ export const notifyMeetingPublicationAndChanges = onDocumentWritten(
   }
 );
 
-const startOfDay = (date: Date): Date =>
-  new Date(date.getFullYear(), date.getMonth(), date.getDate(), 0, 0, 0, 0);
+/** La reunión se guarda a medianoche de su zona: en México ese instante cae en su mismo día UTC. */
+const meetingsOnDay = (day: string) => adminDb
+  .collectionGroup('meetings')
+  .where('meetingDate', '>=', Timestamp.fromDate(new Date(`${day}T00:00:00.000Z`)))
+  .where('meetingDate', '<', Timestamp.fromDate(new Date(`${addDaysToDateKey(day, 1)}T00:00:00.000Z`)))
+  .get();
 
-const endOfDay = (date: Date): Date =>
-  new Date(date.getFullYear(), date.getMonth(), date.getDate(), 23, 59, 59, 999);
+export const sendMeetingReminders = async (kind: MeetingReminderKind, now: Date): Promise<void> => {
+  const startedAt = Date.now();
+  let processed = 0;
+  let failed = 0;
+  const access = new Map<string, Promise<boolean>>();
+  const day = addDaysToDateKey(eventDay(now), REMINDER_DAYS_BEFORE[kind]);
+  const meetings = (await meetingsOnDay(day)).docs
+    .filter((meeting) => kind === 'reminder' || hasSameDayReminder(meeting.data(), day));
 
-const datePlusDays = (base: Date, days: number): Date => {
-  const next = new Date(base);
-  next.setDate(base.getDate() + days);
-  return next;
+  logger.info('Iniciando recordatorios de reuniones', { kind, totalMeetings: meetings.length, targetDay: day });
+
+  await mapWithConcurrency(meetings, REMINDER_CONCURRENCY, async (meetingDoc) => {
+    const context = resolveMeetingContextFromPath(meetingDoc.ref.path);
+    if (!context) return;
+
+    try {
+      const { congregationId } = context;
+      if (!access.has(congregationId)) access.set(congregationId, isCongregationBlocked(congregationId));
+      if (await access.get(congregationId)) return;
+      await processReminderForMeeting({ ...context, kind, day, meetingData: meetingDoc.data() });
+      processed += 1;
+    } catch (error) {
+      failed += 1;
+      logger.error('Error procesando recordatorio de reunion', { ...context, kind, error });
+    }
+  });
+  logOperationalMetric('notifications.meeting_reminders', { durationMs: Date.now() - startedAt, processed, failed });
 };
 
+const REMINDER_OPTIONS = {
+  timeZone: NOTIFICATION_TIME_ZONE,
+  region: NOTIFICATION_REGION,
+  timeoutSeconds: 540,
+  memory: '1GiB',
+} as const;
+
 export const sendMeetingReminderThreeDaysBefore = onSchedule(
-  {
-    schedule: '0 8 * * *',
-    timeZone: NOTIFICATION_TIME_ZONE,
-    region: NOTIFICATION_REGION,
-    timeoutSeconds: 540,
-    memory: '1GiB',
-  },
-  async () => {
-    const startedAt = Date.now();
-    let processed = 0;
-    let failed = 0;
-    const access = new Map<string, Promise<boolean>>();
-    const targetDate = datePlusDays(new Date(), 3);
-    const targetStart = Timestamp.fromDate(startOfDay(targetDate));
-    const targetEnd = Timestamp.fromDate(endOfDay(targetDate));
+  { ...REMINDER_OPTIONS, schedule: '0 20 * * *' },
+  () => sendMeetingReminders('reminder', new Date())
+);
 
-    const meetingsSnap = await adminDb
-      .collectionGroup('meetings')
-      .where('meetingDate', '>=', targetStart)
-      .where('meetingDate', '<=', targetEnd)
-      .get();
-
-    logger.info('Iniciando recordatorios de reuniones', {
-      totalMeetings: meetingsSnap.size,
-      targetDay: targetDate.toISOString().slice(0, 10),
-    });
-
-    await mapWithConcurrency(
-      meetingsSnap.docs,
-      REMINDER_CONCURRENCY,
-      async (meetingDoc) => {
-      const context = resolveMeetingContextFromPath(meetingDoc.ref.path);
-      if (!context) {
-        return;
-      }
-
-        try {
-          const { congregationId } = context;
-          if (!access.has(congregationId)) access.set(congregationId, isCongregationBlocked(congregationId));
-          if (await access.get(congregationId)) return;
-          await processReminderForMeeting({
-            congregationId: context.congregationId,
-            meetingId: context.meetingId,
-            meetingData: meetingDoc.data() as Record<string, unknown>,
-          });
-          processed += 1;
-        } catch (error) {
-          failed += 1;
-          logger.error('Error procesando recordatorio de reunion', {
-            congregationId: context.congregationId,
-            meetingId: context.meetingId,
-            error,
-          });
-        }
-      }
-    );
-    logOperationalMetric('notifications.meeting_reminders', { durationMs: Date.now() - startedAt, processed, failed });
-  }
+export const sendMeetingReminderSameDay = onSchedule(
+  { ...REMINDER_OPTIONS, schedule: '0 13 * * *' },
+  () => sendMeetingReminders('today', new Date())
 );

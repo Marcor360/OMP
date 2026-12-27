@@ -16,7 +16,7 @@ import { completePlanningMatch, type PlanningSlot } from './planning-match';
 export type MeetingPartHistoryEntry = { uid: string; date: string; part?: MeetingPart };
 
 /** noAuthorized: nadie activo tiene la marca. notAppointed: la tienen, pero no son ancianos ni siervos ministeriales. monthlyLimit: quienes estan libres alcanzaron su maximo de partes del mes. unavailable: quienes la tienen no estan libres. capacity: hay mas partes que personas. */
-export type MeetingPartVacancyReason = 'noAuthorized' | 'notAppointed' | 'monthlyLimit' | 'unavailable' | 'capacity';
+export type MeetingPartVacancyReason = 'noAuthorized' | 'notAppointed' | 'monthlyLimit' | 'unavailable' | 'capacity' | 'assistant';
 export type MeetingPartVacancy = { assignmentKey: string; title: string; reason: MeetingPartVacancyReason };
 
 export type MeetingPartsProposal = {
@@ -68,13 +68,14 @@ const buildRestDays = (meetingDate: string, history: MeetingPartHistoryEntry[]) 
 
 const descending = (left: number, right: number): number => left === right ? 0 : right > left ? 1 : -1;
 
-const withPerson = (assignment: MeetingProgramAssignment, user: ActiveCongregationUser): MeetingProgramAssignment => {
-  const current = assignment.assignees.length ? assignment.assignees : [createEmptyMeetingAssignee()];
+const withPerson = (assignment: MeetingProgramAssignment, user: ActiveCongregationUser, position = 0): MeetingProgramAssignment => {
+  const current = [...assignment.assignees];
+  if (!current[position]) current[position] = createEmptyMeetingAssignee();
   return {
     ...assignment,
     // Una parte guardada vacia queda como informativa y no avisaria al asignado.
     assignmentScope: 'internal',
-    assignees: current.map((assignee, index) => index === 0 ? {
+    assignees: current.map((assignee, index) => index === position ? {
       ...assignee,
       assigneeType: 'registeredUser',
       assigneeUserId: user.uid,
@@ -105,10 +106,16 @@ export function proposeMeetingParts(params: {
   // El discursante suele venir de otra congregacion: sin personas marcadas, su puesto no es un faltante.
   const isProposable = (part: MeetingPart) => part !== 'publicTalk' || marked(part).length > 0;
 
+  const needsAssistant = (assignment: MeetingProgramAssignment) =>
+    assignment.requiresAssistant && assignment.sectionKey === 'applyYourselfToTheFieldMinistry'
+    && partOf(assignment) === 'ministry';
   const slots = params.sections.filter((section) => section.isEnabled).flatMap((section) =>
     section.assignments.flatMap((assignment): PartSlot[] => {
       const part = partOf(assignment);
-      return part && isProposable(part) && assignment.assignees.every(isEmptyAssignee) ? [{ assignment, part }] : [];
+      const empty = needsAssistant(assignment)
+        ? !assignment.assignees[0] || isEmptyAssignee(assignment.assignees[0])
+        : assignment.assignees.every(isEmptyAssignee);
+      return part && isProposable(part) && empty ? [{ assignment, part }] : [];
     }));
   const taken = new Set([...params.unavailableUserIds, ...collectAssigneeIds(params.sections)]);
   const restDays = buildRestDays(params.meetingDate, params.history);
@@ -119,15 +126,26 @@ export function proposeMeetingParts(params: {
     if (part && date.startsWith(month)) partsThisMonth.set(uid, (partsThisMonth.get(uid) ?? 0) + 1);
   }
   const free = (part: MeetingPart) => authorized(part).filter((user) => !taken.has(user.uid));
+  const candidatesFor = (part: MeetingPart) => free(part)
+      .filter((user) => !reachesMonthlyLimit(user.monthlyLimits, 'meetingParts', partsThisMonth.get(user.uid) ?? 0))
+      .map((user) => user.uid)
+      .sort((left, right) => descending(restDays(left, part), restDays(right, part))
+        || descending(restDays(left), restDays(right)) || left.localeCompare(right));
+
+  const ministry = candidatesFor('ministry');
+  const compatible = (uid: string, other: string) => {
+    const person = usersById.get(uid);
+    const partner = usersById.get(other);
+    return uid !== other && !!person?.gender && person.gender === partner?.gender
+      && person.congregationId === partner.congregationId;
+  };
   const planningSlots: PlanningSlot[] = slots.map(({ assignment, part }) => ({
     id: assignment.assignmentKey,
     meeting: params.meetingDate,
     month,
-    candidates: free(part)
-      .filter((user) => !reachesMonthlyLimit(user.monthlyLimits, 'meetingParts', partsThisMonth.get(user.uid) ?? 0))
-      .map((user) => user.uid)
-      .sort((left, right) => descending(restDays(left, part), restDays(right, part))
-        || descending(restDays(left), restDays(right)) || left.localeCompare(right)),
+    candidates: needsAssistant(assignment) && assignment.assignees[1]?.assigneeUserId
+      ? ministry.filter((uid) => compatible(uid, assignment.assignees[1].assigneeUserId!))
+      : candidatesFor(part),
   }));
 
   // Primero el reparto justo, empezando por la parte con menos opciones; el emparejamiento cubre los huecos.
@@ -142,15 +160,62 @@ export function proposeMeetingParts(params: {
   const capacities = [...usersById.keys()].map((uid) => ({ uid, monthly: { [month]: 1 }, total: 1 }));
   const matched = completePlanningMatch(planningSlots, capacities, preferred);
 
+  // Repartir de nuevo solo los titulares intercambiables de Ministerio.
+  // Se reserva una persona por titular antes de cubrir ayudantes.
+  const flexible = slots.filter(({ assignment, part }) => part === 'ministry'
+    && matched.has(assignment.assignmentKey) && !assignment.assignees[1]?.assigneeUserId);
+  const reserved = new Set(matched.values());
+  for (const { assignment } of flexible) reserved.delete(matched.get(assignment.assignmentKey)!);
+  const pool = new Set(ministry.filter((uid) => !reserved.has(uid)));
+  const helpers = new Map<string, string>();
+  const pending: MeetingPartVacancy[] = [];
+  const paired = params.sections.filter((section) => section.isEnabled)
+    .flatMap((section) => section.assignments)
+    .filter((assignment) => needsAssistant(assignment)
+      && (!assignment.assignees[1] || isEmptyAssignee(assignment.assignees[1])))
+    .sort((a, b) => Number(matched.has(a.assignmentKey)) - Number(matched.has(b.assignmentKey)));
+  let remaining = flexible.length;
+  for (const assignment of paired) {
+    const key = assignment.assignmentKey;
+    const existing = assignment.assignees[0];
+    if (!matched.has(key) && (!existing || isEmptyAssignee(existing))) continue;
+    const available = [...pool];
+    const lead = matched.has(key)
+      ? available.find((uid) => available.some((other) => compatible(uid, other)))
+      : existing.assigneeUserId;
+    const partner = lead && pool.size > remaining && available.find((uid) => compatible(uid, lead));
+    if (!lead || !partner) {
+      pending.push({ assignmentKey: key, title: assignment.title, reason: 'assistant' });
+      continue;
+    }
+    if (matched.has(key)) {
+      matched.set(key, lead);
+      pool.delete(lead);
+      remaining--;
+    }
+    pool.delete(partner);
+    helpers.set(key, partner);
+  }
+  for (const { assignment } of flexible) {
+    if (helpers.has(assignment.assignmentKey)) continue;
+    const uid = pool.values().next().value;
+    if (uid) {
+      matched.set(assignment.assignmentKey, uid);
+      pool.delete(uid);
+    }
+  }
+  const sections = params.sections.map((section) => ({
+    ...section,
+    assignments: section.isEnabled ? section.assignments.map((assignment) => {
+      const lead = usersById.get(matched.get(assignment.assignmentKey) ?? '');
+      const helper = usersById.get(helpers.get(assignment.assignmentKey) ?? '');
+      const proposed = lead ? withPerson(assignment, lead) : assignment;
+      return helper ? withPerson(proposed, helper, 1) : proposed;
+    }) : section.assignments,
+  }));
   return {
-    sections: params.sections.map((section) => ({
-      ...section,
-      assignments: section.assignments.map((assignment) => {
-        const user = usersById.get(matched.get(assignment.assignmentKey) ?? '');
-        return user ? withPerson(assignment, user) : assignment;
-      }),
-    })),
-    filled: matched.size,
+    sections,
+    filled: matched.size + helpers.size,
     vacancies: slots.flatMap(({ assignment, part }, index): MeetingPartVacancy[] => matched.has(assignment.assignmentKey) ? [] : [{
       assignmentKey: assignment.assignmentKey,
       title: assignment.title,
@@ -158,6 +223,6 @@ export function proposeMeetingParts(params: {
         : !authorized(part).length ? 'notAppointed'
         : !free(part).length ? 'unavailable'
         : !planningSlots[index].candidates.length ? 'monthlyLimit' : 'capacity',
-    }]),
+    }]).concat(pending),
   };
 }

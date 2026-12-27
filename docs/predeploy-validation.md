@@ -16,6 +16,7 @@ npm run validate
   - `scheduledLegacyRootNotificationsMigration`
   - `scheduledDashboardSummaryRefresh`
   - `refreshDashboardSummaryForCurrentCongregation`
+  - `markDashboardStaleOnMeetingWrite`, `markDashboardStaleOnMeetingAssignmentWrite` and `markDashboardStaleOnAssignmentWrite`
   - `sendExpoPushOnNotificationCreated`
 
 ## Manual role checks
@@ -23,6 +24,7 @@ npm run validate
 - User: can read and mark only their own `/congregations/{congregationId}/notifications`.
 - Admin/supervisor: can see congregation notification administration screens.
 - User from another congregation: cannot read users, notifications, meetings, assignments, cleaning, or dashboard data.
+- User: cannot open a meeting or list that is not published; whoever plans it can.
 
 ## Push notification checks
 

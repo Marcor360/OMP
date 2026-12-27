@@ -34,7 +34,7 @@ export function LanguageOnboardingScreen() {
   };
 
   return (
-    <ScreenContainer>
+    <ScreenContainer width="form">
       <View style={styles.container}>
         <View style={styles.header}>
           <ThemedText type="title" heading={1}>{t('language.onboarding.title')}</ThemedText>

@@ -21,8 +21,6 @@ export type OrganizationDepartment =
   | 'usuarios'
   | 'configuracion';
 
-export type OrganizationTreeNodeType = 'person' | 'department';
-
 export interface Department {
   id: string;
   congregationId: string;
@@ -57,36 +55,32 @@ export interface DepartmentAssignment {
   updatedBy?: string;
 }
 
-export interface OrganizationTreeNode {
+export type OrganizationPerson = {
   id: string;
-  type: OrganizationTreeNodeType;
-  assignmentId?: string;
-  userId?: string;
+  userId: string;
   displayName: string;
-  title: string;
-  departmentId?: string;
-  departmentName?: string;
-  position?: OrganizationPosition;
-  level: number;
-  order: number;
-  parentId?: string | null;
-  children: OrganizationTreeNode[];
-}
-
-export type BuildOrganizationTreeInput = {
-  departments: Department[];
-  assignments: DepartmentAssignment[];
+  position: OrganizationPosition;
 };
 
-export type OrganizationTreeWarning = 'missingCoordinator' | 'missingSecretary';
-
-export type BuildOrganizationTreeResult = {
-  roots: OrganizationTreeNode[];
-  warnings: OrganizationTreeWarning[];
-  isComplete: boolean;
+export type OrganizationArea = {
+  id: string;
+  name: string;
+  description?: string;
+  managers: OrganizationPerson[];
+  helpers: OrganizationPerson[];
 };
 
-export type OrganizationLayoutMode = 'desktop' | 'tablet' | 'mobile';
+export type OrganizationWarning = 'missingCoordinator' | 'missingSecretary';
+
+export type OrganizationOverview = {
+  /** Coordinador, secretario y sus auxiliares, en orden de responsabilidad. */
+  leaders: OrganizationPerson[];
+  areas: OrganizationArea[];
+  /** Áreas activas sin nadie a cargo ni auxiliares. */
+  vacantAreas: OrganizationArea[];
+  warnings: OrganizationWarning[];
+};
+
 export const DEFAULT_DEPARTMENTS: Pick<
   Department,
   'id' | 'name' | 'order' | 'allowMultipleManagers' | 'allowMultipleAssistants'

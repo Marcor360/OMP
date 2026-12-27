@@ -12,7 +12,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
 import { useTourTarget } from '@/src/features/guided-tour/hooks/use-tour-target';
-import { ErrorState } from '@/src/components/common/ErrorState';
+import { ErrorScreen } from '@/src/components/common/ErrorScreen';
 import { LoadingState } from '@/src/components/common/LoadingState';
 import { PageHeader } from '@/src/components/layout/PageHeader';
 import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
@@ -169,7 +169,8 @@ export function PreachingScreen() {
 
   if (!appUser || !appUser.isActive || !congregationId) {
     return (
-      <ErrorState
+      <ErrorScreen
+        title={t('tabs.preaching')}
         message={profileError ?? t('preachingReport.activeAccountRequired')}
       />
     );
@@ -180,10 +181,9 @@ export function PreachingScreen() {
   const userCanManageTerritories = canManageTerritories(appUser);
 
   return (
-    <ScreenContainer
+    <ScreenContainer width="form"
       refreshing={loading}
       onRefresh={refresh}
-      contentStyle={styles.content}
     >
       <PageHeader title={t('tabs.preaching')} showBack style={styles.header} />
 
@@ -418,11 +418,6 @@ function InfoPill({
 
 const createStyles = (colors: AppColorSet) =>
   StyleSheet.create({
-    content: {
-      width: '100%',
-      maxWidth: 720,
-      alignSelf: 'center',
-    },
     header: {
       marginBottom: 16,
     },

@@ -58,6 +58,7 @@ export {
   deleteMeetingAssignmentByManager,
 } from './meetings-management.js';
 export { cleanupMeetingSubcollectionsOnDelete } from './meetings-cleanup.js';
+export { deleteTalkTopicByManager, saveTalkTopicsByManager } from './talk-topics.js';
 export { deleteUnavailablePeriod, saveUnavailablePeriod } from './unavailability.js';
 export { getPlanningHealthByManager } from './planning-health.js';
 
@@ -70,6 +71,7 @@ export {
 
 export {
   notifyMeetingPublicationAndChanges,
+  sendMeetingReminderSameDay,
   sendMeetingReminderThreeDaysBefore,
 } from './meetings-notifications.js';
 
@@ -81,6 +83,7 @@ export {
   notifyEventChanges,
   scheduledEventsCleanup,
 } from './events.js';
+export { sendEventReminderTwoDaysBefore } from './event-reminders.js';
 
 export {
   scheduledDataCleanup,
@@ -92,6 +95,9 @@ export {
 } from "./maintenance/scheduled-notifications-cleanup.js";
 
 export {
+  markDashboardStaleOnAssignmentWrite,
+  markDashboardStaleOnMeetingAssignmentWrite,
+  markDashboardStaleOnMeetingWrite,
   refreshDashboardSummaryForCurrentCongregation,
   scheduledDashboardSummaryRefresh,
 } from "./dashboard-summary.js";
@@ -103,6 +109,11 @@ export {
 export {
   remindNextMonthTerritoryAssignments,
 } from "./territories-notifications.js";
+
+export {
+  remindMissingPreachingReports,
+  sendPreachingReportReminders,
+} from './preaching-report-reminders.js';
 
 export {
   addCleaningGroupMembersByManager,

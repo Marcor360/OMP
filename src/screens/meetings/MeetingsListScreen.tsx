@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { FlatList, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, TouchableOpacity, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
@@ -7,8 +7,9 @@ import { capitalizeFirst } from '@/src/utils/capitalize-first';
 import { useTourTarget } from '@/src/features/guided-tour/hooks/use-tour-target';
 import { MeetingCard } from '@/src/components/cards/MeetingCard';
 import { EmptyState } from '@/src/components/common/EmptyState';
-import { ErrorState } from '@/src/components/common/ErrorState';
+import { ErrorScreen } from '@/src/components/common/ErrorScreen';
 import { LoadingState } from '@/src/components/common/LoadingState';
+import { CardGridList } from '@/src/components/layout/CardGridList';
 import { PageHeader } from '@/src/components/layout/PageHeader';
 import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
 import { ThemedText } from '@/src/components/themed-text';
@@ -161,12 +162,13 @@ export function MeetingsListScreen() {
   };
 
   if (loading || loadingProfile) return <LoadingState message={t('meetings.list.loading')} />;
-  if (error) return <ErrorState message={error} onRetry={onRefresh} />;
+  if (error) return <ErrorScreen title={t('tabs.meetings')} message={error} onRetry={onRefresh} />;
 
   return (
     <ScreenContainer scrollable={false} padded={false}>
       <PageHeader title={t('tabs.meetings')} showBack />
-      <FlatList
+      <CardGridList
+        minCardWidth={400}
         data={groupedMeetings}
         keyExtractor={(group) => group.id}
         contentContainerStyle={styles.listContent}
@@ -245,13 +247,13 @@ export function MeetingsListScreen() {
 
 const createStyles = (colors: AppColorSet) =>
   StyleSheet.create({
-    listContent: { paddingBottom: 28, paddingHorizontal: 14, gap: 10 },
+    listContent: { paddingBottom: 28, paddingHorizontal: 16, gap: 10 },
     headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingTop: 14, paddingBottom: 10 },
     headerCount: { fontSize: 13, color: colors.textMuted, fontWeight: '600' },
     headerActions: { flexDirection: 'row', gap: 8 },
     manageButton: { flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderColor: colors.primary + '66', backgroundColor: colors.primary + '12', borderRadius: 8, paddingHorizontal: 10, paddingVertical: 7 },
     manageButtonText: { color: colors.primary, fontWeight: '700', fontSize: 12 },
-    groupWrap: { borderWidth: 1, borderColor: colors.border, borderRadius: 12, overflow: 'hidden', backgroundColor: colors.surface },
+    groupWrap: { flexGrow: 1, borderWidth: 1, borderColor: colors.border, borderRadius: 12, overflow: 'hidden', backgroundColor: colors.surface },
     groupHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 10, backgroundColor: colors.backgroundLight },
     groupTitle: { fontSize: 14, fontWeight: '800', color: colors.textSecondary, flex: 1 },
     groupRight: { flexDirection: 'row', alignItems: 'center', gap: 8 },

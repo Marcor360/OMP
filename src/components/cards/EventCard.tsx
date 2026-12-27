@@ -15,6 +15,7 @@ import { interpolate } from '@/src/i18n/interpolate';
 interface EventCardProps {
   event: CongregationEvent;
   canManage?: boolean;
+  messageLines?: number;
   onEdit?: (event: CongregationEvent) => void;
   onDelete?: (event: CongregationEvent) => void;
 }
@@ -67,6 +68,7 @@ const resolveMainText = (event: CongregationEvent, i18n: I18nContextType | undef
 export function EventCard({
   event,
   canManage = false,
+  messageLines,
   onEdit,
   onDelete,
 }: EventCardProps) {
@@ -109,6 +111,9 @@ export function EventCard({
       </View>
 
       <ThemedText style={styles.title}>{resolveMainText(event, i18n)}</ThemedText>
+      {event.message ? (
+        <ThemedText style={styles.message} numberOfLines={messageLines}>{event.message}</ThemedText>
+      ) : null}
       {!!event.categories?.length && <View style={styles.categories}>
         {event.categories.map((category) => <View key={category} style={[styles.badge, { borderColor: colors.border }]}>
           <ThemedText style={styles.metaText}>{i18n?.t(`events.category.${category}`) ?? category}</ThemedText>
@@ -191,6 +196,7 @@ const createStyles = (colors: AppColorSet) =>
       fontWeight: '800',
       color: colors.textPrimary,
     },
+    message: { fontSize: 14, lineHeight: 20, color: colors.textSecondary },
     metaRow: {
       flexDirection: 'row',
       alignItems: 'center',

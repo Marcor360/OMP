@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useContext } from 'react';
 import {
   View,
   StyleSheet,
@@ -8,6 +8,12 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import {
+  CONTENT_PADDING,
+  ContentLayoutContext,
+  useContentColumn,
+  type ContentWidth,
+} from '@/src/components/layout/content-width';
 import { ThemedText } from '@/src/components/themed-text';
 import { type AppColors as AppColorSet, useAppColors } from '@/src/styles';
 import { useDocumentTitle } from '@/src/hooks/use-document-title';
@@ -22,6 +28,8 @@ interface PageHeaderProps {
   rightAction?: React.ReactNode;
   /** Por debajo de este ancho, las acciones pasan a su propia fila bajo el título. */
   stackActionsBelow?: number;
+  /** Ancho del contenido que encabeza; por defecto, el de `ScreenContainer`. */
+  width?: ContentWidth;
   style?: ViewStyle;
 }
 
@@ -33,6 +41,7 @@ export function PageHeader({
   actions,
   rightAction,
   stackActionsBelow = 0,
+  width: contentWidth,
   style,
 }: PageHeaderProps) {
   const router = useRouter();
@@ -40,6 +49,8 @@ export function PageHeader({
   const colors = useAppColors();
   const styles = createStyles(colors);
   const i18n = useOptionalI18n();
+  const layout = useContext(ContentLayoutContext);
+  const column = useContentColumn(contentWidth ?? layout.width);
   const { width } = useWindowDimensions();
   const stackActions = width < stackActionsBelow;
   const headerAction = actions ?? rightAction;
@@ -53,31 +64,33 @@ export function PageHeader({
   };
 
   return (
-    <View style={[styles.container, stackActions && styles.containerStacked, style]}>
-      <View style={[styles.left, !stackActions && styles.leftInline]}>
-        {showBack && (
-          <TouchableOpacity
-            style={styles.backButton}
-            onPress={handleBack}
-            activeOpacity={0.7}
-            accessibilityRole="button"
-            accessibilityLabel={i18n?.t('common.back') ?? "Volver"}
-          >
-            <Ionicons name="chevron-back" size={24} color={colors.textPrimary} />
-          </TouchableOpacity>
-        )}
-        <View style={styles.titleBlock}>
-          <ThemedText style={styles.title} numberOfLines={2} heading={1}>
-            {title}
-          </ThemedText>
-          {subtitle ? (
-            <ThemedText style={styles.subtitle} numberOfLines={1}>
-              {subtitle}
+    <View style={[styles.container, style]}>
+      <View testID="page-header-row" style={[styles.row, column, !layout.padded && styles.rowPadded, stackActions && styles.rowStacked]}>
+        <View style={[styles.left, !stackActions && styles.leftInline]}>
+          {showBack && (
+            <TouchableOpacity
+              style={styles.backButton}
+              onPress={handleBack}
+              activeOpacity={0.7}
+              accessibilityRole="button"
+              accessibilityLabel={i18n?.t('common.back') ?? "Volver"}
+            >
+              <Ionicons name="chevron-back" size={24} color={colors.textPrimary} />
+            </TouchableOpacity>
+          )}
+          <View style={styles.titleBlock}>
+            <ThemedText style={styles.title} numberOfLines={3} heading={1}>
+              {title}
             </ThemedText>
-          ) : null}
+            {subtitle ? (
+              <ThemedText style={styles.subtitle} numberOfLines={1}>
+                {subtitle}
+              </ThemedText>
+            ) : null}
+          </View>
         </View>
+        {headerAction ? <View style={stackActions ? styles.actionsStacked : styles.actions}>{headerAction}</View> : null}
       </View>
-      {headerAction ? <View style={stackActions ? styles.actionsStacked : styles.actions}>{headerAction}</View> : null}
     </View>
   );
 }
@@ -85,17 +98,22 @@ export function PageHeader({
 const createStyles = (colors: AppColorSet) =>
   StyleSheet.create({
     container: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: 16,
+      justifyContent: 'center',
       paddingVertical: 12,
       backgroundColor: colors.backgroundDark,
       borderBottomWidth: 1,
       borderBottomColor: colors.border,
       minHeight: 60,
     },
-    containerStacked: {
+    row: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+    },
+    rowPadded: {
+      paddingHorizontal: CONTENT_PADDING,
+    },
+    rowStacked: {
       flexDirection: 'column',
       alignItems: 'stretch',
       gap: 12,

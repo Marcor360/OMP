@@ -16,7 +16,7 @@ export function BillingSuccessScreen() {
   const styles = createStyles(colors);
 
   return (
-    <ScreenContainer>
+    <ScreenContainer width="form">
       <PageHeader title={t('billing.success.title')} showBack fallbackRoute="/(protected)/billing" />
       <View style={styles.content}>
         <View style={styles.iconWrap}>

@@ -258,10 +258,10 @@ export const ERROR_CATALOG = defineErrors({
     why: 'La cuenta no puede administrar eventos, o no es un administrador activo de la congregación.',
   },
   'PER-012': {
-    match: ['No tienes permisos para gestionar salidas a discursar.'],
-    es: { cause: 'No tienes permiso para administrar salidas a discursar.', fix: 'Pide a un administrador que revise tus permisos.' },
-    en: { cause: 'You do not have permission to manage outgoing talks.', fix: 'Ask an administrator to check your permissions.' },
-    why: 'El perfil no tiene permiso para registrar o editar salidas.',
+    match: ['No tienes permisos para gestionar salidas a discursar.', 'No tienes permisos para editar los temas de discursos.'],
+    es: { cause: 'No tienes permiso para administrar discursos.', fix: 'Pide a un administrador que revise tus permisos.' },
+    en: { cause: 'You do not have permission to manage talks.', fix: 'Ask an administrator to check your permissions.' },
+    why: 'El perfil no tiene permiso para editar salidas a discursar ni temas de discursos.',
   },
   'PER-013': {
     match: ['No tienes permisos para ver la planificacion.', 'Solo un administrador activo puede refrescar el resumen.'],
@@ -844,6 +844,36 @@ export const ERROR_CATALOG = defineErrors({
     en: { cause: 'This brother already has an assignment in that weekend’s meeting.', fix: 'Remove that assignment first or choose someone else.' },
     why: 'No puede estar en otra congregación y cumplir una asignación local el mismo fin de semana.',
   },
+  'DIS-007': {
+    match: ['El numero o el titulo ya esta en la lista: {topic}'],
+    es: { cause: 'Ese número o título ya está en la lista: {topic}', fix: 'Edita el tema que ya existe o cambia el número. No se guardó ningún cambio.' },
+    en: { cause: 'That number or title is already on the list: {topic}', fix: 'Edit the existing topic or change the number. No changes were saved.' },
+    why: 'Cada tema de discurso tiene un número y un título únicos en la congregación.',
+  },
+  'DIS-008': {
+    match: ['El titulo del tema debe tener entre 1 y {limit} caracteres.'],
+    es: { cause: 'El título del tema debe tener entre 1 y {limit} caracteres.', fix: 'Corrige el título y guarda de nuevo.' },
+    en: { cause: 'The topic title must have between 1 and {limit} characters.', fix: 'Correct the title and save again.' },
+    why: 'El título está vacío o es demasiado largo.',
+  },
+  'DIS-009': {
+    match: ['El numero del tema no es valido.'],
+    es: { cause: 'El número del tema no es válido.', fix: 'Usa un número entero del 1 al 999 o déjalo vacío.' },
+    en: { cause: 'The topic number is not valid.', fix: 'Use a whole number from 1 to 999 or leave it empty.' },
+    why: 'El número tiene letras, decimales o está fuera del rango permitido.',
+  },
+  'DIS-010': {
+    match: ['Tema de discurso no encontrado.'],
+    es: { cause: 'Ese tema ya no está en la lista.', fix: 'Vuelve a abrir la pantalla para ver la lista actual.' },
+    en: { cause: 'That topic is no longer on the list.', fix: 'Reopen the screen to see the current list.' },
+    why: 'Otra persona eliminó el tema desde otro dispositivo.',
+  },
+  'DIS-011': {
+    match: ['La lista no puede tener mas de {limit} temas.'],
+    es: { cause: 'La lista no puede tener más de {limit} temas.', fix: 'Elimina los que ya no se usan y guarda de nuevo.' },
+    en: { cause: 'The list cannot have more than {limit} topics.', fix: 'Delete the ones no longer in use and save again.' },
+    why: 'La lista de temas de la congregación llegó a su máximo.',
+  },
 
   // ─── Limpieza ───────────────────────────────────────────────────────────────
   'LIM-001': {
@@ -918,16 +948,16 @@ export const ERROR_CATALOG = defineErrors({
     why: 'Dos personas editaron el mismo evento. Se detiene el guardado para no perder cambios.',
   },
   'EVE-003': {
-    match: ['La fecha inicial no puede estar en el pasado.', 'La fecha final no puede ser menor que la fecha inicial.', 'La fecha inicial es requerida en formato YYYY-MM-DD.', 'La fecha final es requerida en formato YYYY-MM-DD.', '{field} debe usar formato YYYY-MM-DD.', 'Fecha invalida.'],
+    match: ['La fecha inicial no puede estar en el pasado.', 'La fecha final no puede estar en el pasado.', 'La fecha final no puede ser menor que la fecha inicial.', 'La fecha inicial es requerida en formato YYYY-MM-DD.', 'La fecha final es requerida en formato YYYY-MM-DD.', '{field} debe usar formato YYYY-MM-DD.', 'Fecha invalida.'],
     es: { cause: 'Las fechas no son válidas.', fix: 'Elige una fecha inicial de hoy en adelante y una final igual o posterior.' },
     en: { cause: 'The dates are not valid.', fix: 'Choose a start date from today onward and an end date on or after it.' },
     why: 'Falta una fecha, la inicial ya pasó o la final es anterior a la inicial.',
   },
   'EVE-004': {
-    match: ['El titulo del evento es requerido.', 'El nombre del superintendente es requerido.', 'Tipo de evento invalido.', 'Datos de evento invalidos.', 'Uno de los campos tiene formato invalido.', 'El texto del evento no puede superar 200 caracteres por campo.'],
-    es: { cause: 'Los datos del evento están incompletos o no son válidos.', fix: 'Revisa tipo, título o superintendente, y usa hasta 200 caracteres por campo.' },
-    en: { cause: 'The event details are incomplete or not valid.', fix: 'Check the type, title or overseer, and use up to 200 characters per field.' },
-    why: 'Falta el título, o el nombre del superintendente en una visita, o un texto es demasiado largo.',
+    match: ['El titulo del evento es requerido.', 'El nombre del superintendente es requerido.', 'Tipo de evento invalido.', 'Datos de evento invalidos.', 'Uno de los campos tiene formato invalido.', 'El texto del evento no puede superar 200 caracteres por campo.', 'El texto del anuncio es requerido.', 'El texto del anuncio no puede superar 1000 caracteres.'],
+    es: { cause: 'Los datos del evento están incompletos o no son válidos.', fix: 'Revisa tipo, título o superintendente, y usa hasta 200 caracteres por campo (1000 en el texto de un anuncio).' },
+    en: { cause: 'The event details are incomplete or not valid.', fix: 'Check the type, title or overseer, and use up to 200 characters per field (1000 in an announcement’s text).' },
+    why: 'Falta el título, el nombre del superintendente en una visita o el texto de un anuncio, o un texto es demasiado largo.',
   },
   'EVE-005': {
     match: ['Selecciona categorías válidas.', 'Selecciona un alcance válido para el evento.', 'Selecciona un grupo.', 'Selecciona un grupo activo de la categoría indicada.'],
@@ -1082,6 +1112,19 @@ export const ERROR_CATALOG = defineErrors({
     es: { cause: 'El tiempo escrito no es válido.', fix: 'Usa hasta 24 horas y minutos entre 0 y 59, sin negativos.' },
     en: { cause: 'The time entered is not valid.', fix: 'Use up to 24 hours and minutes from 0 to 59, with no negatives.' },
     why: 'Se escribió texto, un número negativo, 60 minutos o más, o más de 24 horas.',
+  },
+
+  'INF-008': {
+    match: ['No tienes permisos para recordar los informes.'],
+    es: { cause: 'No puedes enviar recordatorios de informes.', fix: 'Pide al encargado de predicación que lo haga.' },
+    en: { cause: 'You cannot send report reminders.', fix: 'Ask the person in charge of field service to do it.' },
+    why: 'Solo el anciano encargado de predicación o territorios puede ver quién falta y recordárselo.',
+  },
+  'INF-009': {
+    match: ['Solo se recuerda el informe del mes actual o del anterior.'],
+    es: { cause: 'Ese mes ya no se puede recordar.', fix: 'Elige el mes actual o el anterior.' },
+    en: { cause: 'Reminders are no longer available for that month.', fix: 'Choose the current or the previous month.' },
+    why: 'La app solo permite enviar el informe del mes en curso y del anterior.',
   },
 
   // ─── Organigrama ────────────────────────────────────────────────────────────

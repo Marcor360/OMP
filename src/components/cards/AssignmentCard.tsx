@@ -115,6 +115,7 @@ export function AssignmentCard({ assignment, onPress }: AssignmentCardProps) {
 const createStyles = (colors: AppColorSet) =>
   StyleSheet.create({
     card: {
+      flexGrow: 1,
       backgroundColor: colors.surface,
       borderRadius: 12,
       overflow: 'hidden',

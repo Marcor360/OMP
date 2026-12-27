@@ -85,12 +85,13 @@ export const firestoreMeetingRepository: MeetingRepository = {
     congregationId: string,
     startDate: Date,
     endDate: Date,
-    options?: { forceServer?: boolean; maxItems?: number }
+    options?: { forceServer?: boolean; maxItems?: number; publishedOnly?: boolean }
   ): Promise<Meeting[]> => {
     const maxItems = options?.maxItems ?? 60;
     const rangeKey = toRangeKey(startDate, endDate);
     const q = query(
       congregationMeetingsCollectionRef(congregationId),
+      ...(options?.publishedOnly ? [where('publicationStatus', '==', 'published')] : []),
       where('meetingDate', '>=', Timestamp.fromDate(startDate)),
       where('meetingDate', '<=', Timestamp.fromDate(endDate)),
       orderBy('meetingDate', 'asc'),
@@ -98,7 +99,7 @@ export const firestoreMeetingRepository: MeetingRepository = {
     );
 
     return getQueryCacheFirst<Meeting[]>({
-      cacheKey: `meetings/${congregationId}/range/${rangeKey}/limit/${maxItems}`,
+      cacheKey: `meetings/${congregationId}/range/${rangeKey}/limit/${maxItems}${options?.publishedOnly ? '/published' : ''}`,
       query: q,
       maxAgeMs: MEETINGS_RANGE_CACHE_TTL_MS,
       forceServer: options?.forceServer,

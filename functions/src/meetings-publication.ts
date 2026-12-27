@@ -282,7 +282,7 @@ const getRequesterProfile = async (uid: string): Promise<RequesterProfile> => {
   if (!role || !congregationId) {
     throw new HttpsError(
       'permission-denied',
-      'Perfil de usuario invalido.'
+      'Perfil de usuario inválido.'
     );
   }
 
@@ -327,18 +327,18 @@ const validateMeetingForPublish = async (params: {
 
   const meetingDate = resolveMeetingDate(params.meetingData);
   if (!meetingDate) {
-    errors.push('La reunion debe tener una fecha valida.');
+    errors.push('La reunión debe tener una fecha valida.');
   }
 
   const meetingType = resolveMeetingType(params.meetingData);
   if (meetingType !== 'midweek' && meetingType !== 'weekend') {
-    errors.push('La reunion debe tener un tipo valido.');
+    errors.push('La reunión debe tener un tipo valido.');
   }
 
   const sections = normalizeMeetingSectionsFromDoc(params.meetingData);
 
   if (sections.length === 0) {
-    errors.push('La reunion debe incluir al menos una seccion.');
+    errors.push('La reunión debe incluir al menos una sección.');
   }
 
   const activeUsersById = await getActiveCongregationUsersMap(params.congregationId);
@@ -349,7 +349,7 @@ const validateMeetingForPublish = async (params: {
       section.assignments.forEach((assignment) => {
         if (!normalizeText(assignment.title)) {
           errors.push(
-            `La asignacion en la seccion "${section.title}" tiene titulo vacio.`
+            `La asignación en la sección "${section.title}" tiene título vacío.`
           );
         }
 
@@ -368,7 +368,7 @@ const validateMeetingForPublish = async (params: {
               }
 
               errors.push(
-                `La asignacion "${assignment.title}" usa un nombre manual en una asignacion interna.`
+                `La asignación "${assignment.title}" usa un nombre manual en una asignación interna.`
               );
               return;
             }
@@ -376,7 +376,7 @@ const validateMeetingForPublish = async (params: {
             const profile = activeUsersById.get(userId);
             if (!profile || !profile.isActive || profile.congregationId !== params.congregationId) {
               errors.push(
-                `El usuario asignado en "${assignment.title}" no existe, esta inactivo o pertenece a otra congregacion.`
+                `El usuario asignado en "${assignment.title}" no existe, está inactivo o pertenece a otra congregación.`
               );
             }
 
@@ -386,7 +386,7 @@ const validateMeetingForPublish = async (params: {
           if (assignee.assigneeType === 'specialExternalRole') {
             if (assignee.specialRoleKey !== SPECIAL_CIRCUIT_OVERSEER_KEY) {
               errors.push(
-                `La asignacion "${assignment.title}" tiene un rol especial invalido.`
+                `La asignación "${assignment.title}" tiene un rol especial inválido.`
               );
             }
             return;
@@ -395,7 +395,7 @@ const validateMeetingForPublish = async (params: {
           const name = normalizeText(assignee.assigneeNameSnapshot);
           if (name) {
             errors.push(
-              `La asignacion interna "${assignment.title}" no permite nombres manuales.`
+              `La asignación interna "${assignment.title}" no permite nombres manuales.`
             );
           }
         });
@@ -424,7 +424,7 @@ const validateMeetingForPublish = async (params: {
       });
 
     if (buckets.size === 0) {
-      errors.push('La reunion de fin de semana no tiene sesiones validas.');
+      errors.push('La reunión de fin de semana no tiene sesiones validas.');
     }
 
     Array.from(buckets.keys())
@@ -436,11 +436,11 @@ const validateMeetingForPublish = async (params: {
         const watchtower = bucket.watchtower;
 
         if (!publicTalk) {
-          errors.push(`${label}: Falta seccion de Discurso Publico.`);
+          errors.push(`${label}: Falta sección de Discurso Publico.`);
         }
 
         if (!watchtower) {
-          errors.push(`${label}: Falta seccion de Estudio de La Atalaya.`);
+          errors.push(`${label}: Falta sección de Estudio de La Atalaya.`);
         }
 
         if (publicTalk) {
@@ -467,7 +467,7 @@ const validateMeetingForPublish = async (params: {
               )
             ) {
               errors.push(
-                `${label}: El discursante debe ser un usuario activo de la congregacion.`
+                `${label}: El discursante debe ser un usuario activo de la congregación.`
               );
             }
           } else if (speakerAssignee.assigneeType === 'informational') {
@@ -504,7 +504,7 @@ const validateMeetingForPublish = async (params: {
               params.congregationId
             )
           ) {
-            errors.push(`${label}: El conductor debe ser usuario activo de la congregacion.`);
+            errors.push(`${label}: El conductor debe ser usuario activo de la congregación.`);
           }
 
           const readerAssignee = readerAssignment?.assignees[0];
@@ -519,7 +519,7 @@ const validateMeetingForPublish = async (params: {
               params.congregationId
             )
           ) {
-            errors.push(`${label}: El lector debe ser usuario activo de la congregacion.`);
+            errors.push(`${label}: El lector debe ser usuario activo de la congregación.`);
           }
         }
       });
@@ -544,7 +544,7 @@ export const setMeetingPublicationStatus = onCall(
     const requester = await getRequesterProfile(request.auth.uid);
 
     if (!requester.isActive) {
-      throw new HttpsError('permission-denied', 'Tu usuario esta inactivo.');
+      throw new HttpsError('permission-denied', 'Tu usuario está inactivo.');
     }
 
     if (!isMeetingsManager(requester)) {
@@ -557,7 +557,7 @@ export const setMeetingPublicationStatus = onCall(
     if (requester.congregationId !== parsed.congregationId) {
       throw new HttpsError(
         'permission-denied',
-        'No puedes modificar reuniones de otra congregacion.'
+        'No puedes modificar reuniones de otra congregación.'
       );
     }
 
@@ -596,7 +596,7 @@ export const setMeetingPublicationStatus = onCall(
       if (parsed.publicationStatus === 'awaiting_assignments' && sections.length === 0) {
         throw new HttpsError(
           'failed-precondition',
-          'La reunion debe tener al menos una seccion antes de pasar a asignaciones.'
+          'La reunión debe tener al menos una sección antes de pasar a asignaciones.'
         );
       }
 

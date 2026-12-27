@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  FlatList,
   ScrollView,
   StyleSheet,
   TextInput,
@@ -11,9 +10,10 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 
 import { accessibilityStateProps } from '@/src/lib/accessibility-state';
 import { EmptyState } from '@/src/components/common/EmptyState';
-import { ErrorState } from '@/src/components/common/ErrorState';
+import { ErrorScreen } from '@/src/components/common/ErrorScreen';
 import { DatePickerModal } from '@/src/components/forms/DatePickerModal';
 import { LoadingState } from '@/src/components/common/LoadingState';
+import { CardGridList } from '@/src/components/layout/CardGridList';
 import { PageHeader } from '@/src/components/layout/PageHeader';
 import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
 import { ThemedText } from '@/src/components/themed-text';
@@ -373,15 +373,15 @@ export function CleaningScheduleScreen() {
   }
 
   if (!congregationId) {
-    return <ErrorState message={profileError ?? t('dashboard.noCongregation')} />;
+    return <ErrorScreen title={t('cleaning.scheduleTitle')} message={profileError ?? t('dashboard.noCongregation')} />;
   }
 
   if (!canManage) {
-    return <ErrorState message={t('cleaning.scheduleNoPermission')} />;
+    return <ErrorScreen denied title={t('cleaning.scheduleTitle')} message={t('cleaning.scheduleNoPermission')} />;
   }
 
   if (error) {
-    return <ErrorState message={error} onRetry={() => void loadInitial()} />;
+    return <ErrorScreen title={t('cleaning.scheduleTitle')} message={error} onRetry={() => void loadInitial()} />;
   }
 
   return (
@@ -402,7 +402,8 @@ export function CleaningScheduleScreen() {
         }
       />
 
-      <FlatList
+      <CardGridList
+        minCardWidth={400}
         data={rows}
         keyExtractor={(item) => item.meetingId}
         contentContainerStyle={styles.content}
@@ -781,6 +782,7 @@ const createStyles = (colors: AppColorSet) =>
       height: 12,
     },
     meetingCard: {
+      flexGrow: 1,
       borderWidth: 1,
       borderColor: colors.border,
       backgroundColor: colors.surface,

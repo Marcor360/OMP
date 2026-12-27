@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  FlatList,
   StyleSheet,
   TouchableOpacity,
   View,
@@ -12,8 +11,9 @@ import { accessibilityStateProps } from '@/src/lib/accessibility-state';
 import { MidweekMeetingCard } from '@/src/components/cards/MidweekMeetingCard';
 import { useI18n } from '@/src/i18n/index';
 import { EmptyState } from '@/src/components/common/EmptyState';
-import { ErrorState } from '@/src/components/common/ErrorState';
+import { ErrorScreen } from '@/src/components/common/ErrorScreen';
 import { LoadingState } from '@/src/components/common/LoadingState';
+import { CardGridList } from '@/src/components/layout/CardGridList';
 import { PageHeader } from '@/src/components/layout/PageHeader';
 import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
 import { ThemedText } from '@/src/components/themed-text';
@@ -37,7 +37,7 @@ const STATE_FILTERS: StateFilter[] = ['all', 'in_progress', 'scheduled'];
 
 export function MidweekMeetingsListScreen() {
   const router = useRouter();
-  const { congregationId, loading: permLoading, canManage } = useMeetingsManagementPermission(false);
+  const { canReadDrafts, congregationId, loading: permLoading, canManage } = useMeetingsManagementPermission(false);
   const colors = useAppColors();
   const styles = createStyles(colors);
   const { t } = useI18n();
@@ -69,6 +69,7 @@ export function MidweekMeetingsListScreen() {
       const docs = await getMidweekMeetingsByWeek(congregationId, weekStart, weekEnd, {
         forceServer,
         maxItems: 60,
+        publishedOnly: !canReadDrafts,
       });
       setMeetings(docs);
       setError(null);
@@ -79,7 +80,7 @@ export function MidweekMeetingsListScreen() {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [congregationId, permLoading, weekEnd, weekStart]);
+  }, [canReadDrafts, congregationId, permLoading, weekEnd, weekStart]);
 
   useEffect(() => {
     void loadMeetings(false);
@@ -117,7 +118,7 @@ export function MidweekMeetingsListScreen() {
   }
 
   if (error) {
-    return <ErrorState message={error} onRetry={onRefresh} />;
+    return <ErrorScreen title={t('meetings.midweekList.title')} message={error} onRetry={onRefresh} />;
   }
 
   const listHeader = (
@@ -181,13 +182,13 @@ export function MidweekMeetingsListScreen() {
 
   return (
     <ScreenContainer scrollable={false} padded={false}>
-      <FlatList
+      <CardGridList
+        minCardWidth={400}
+        rowStyle={styles.cardRow}
         data={filteredMeetings}
         keyExtractor={(meeting) => meeting.id}
         renderItem={({ item }) => (
-          <View style={styles.cardRow}>
-            <MidweekMeetingCard meeting={item} />
-          </View>
+          <MidweekMeetingCard meeting={item} />
         )}
         ItemSeparatorComponent={() => <View style={styles.separator} />}
         ListHeaderComponent={listHeader}
@@ -217,6 +218,7 @@ const createStyles = (colors: AppColorSet) =>
   StyleSheet.create({
     toolbar: {
       flexDirection: 'row',
+      flexWrap: 'wrap',
       justifyContent: 'space-between',
       alignItems: 'center',
       paddingHorizontal: 16,

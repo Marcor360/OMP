@@ -1,6 +1,7 @@
 import { StyleSheet, TouchableOpacity, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
+import { useContentColumn } from '@/src/components/layout/content-width';
 import { useTourTarget } from '@/src/features/guided-tour/hooks/use-tour-target';
 import { ThemedText } from '@/src/components/themed-text';
 import { type AppColors as AppColorSet, useAppColors } from '@/src/styles';
@@ -23,10 +24,12 @@ type Props = {
 
 export function HospitalityScheduleFooter(props: Props) {
   const colors = useAppColors();
+  const column = useContentColumn('list');
   const publishTarget = useTourTarget('planner.publish');
   const styles = createStyles(colors);
   return (
     <View style={styles.footer}>
+    <View style={[styles.content, column]}>
       <View style={styles.summaryWrap}>
         <ThemedText style={styles.summary}>{props.labels.summary}</ThemedText>
         {!props.canPublish && !props.published && props.missing > 0 ? (
@@ -50,11 +53,13 @@ export function HospitalityScheduleFooter(props: Props) {
         </TouchableOpacity>
       </View>
     </View>
+    </View>
   );
 }
 
 const createStyles = (colors: AppColorSet) => StyleSheet.create({
-  footer: { borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: colors.surface, paddingHorizontal: 14, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', gap: 12, flexWrap: 'wrap' },
+  footer: { borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: colors.surface },
+  content: { paddingHorizontal: 16, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', gap: 12, flexWrap: 'wrap' },
   summaryWrap: { flex: 1, minWidth: 190, gap: 2 },
   summary: { color: colors.textPrimary, fontSize: 12, fontWeight: '800' },
   reason: { color: colors.warning, fontSize: 10, fontWeight: '700' },

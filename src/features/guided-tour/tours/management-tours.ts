@@ -1,4 +1,5 @@
-import type { Tour, TourAccess } from '@/src/features/guided-tour/model/tour.types';
+import type { Tour } from '@/src/features/guided-tour/model/tour.types';
+import { canEditUserForm } from '@/src/screens/users/user-form/user-form.permissions';
 import { isPreachingManager } from '@/src/types/user';
 import {
   canAssignMonthlyTerritories,
@@ -13,17 +14,15 @@ import {
   canManagePreachingGroups,
   canManageTerritoryCatalog,
   canViewUsers,
-  hasPermission,
   isAdmin,
 } from '@/src/utils/permissions/permissions';
 import { getWorkspaceAreas } from '@/src/utils/permissions/workspace-areas';
 import { canViewBilling } from '@/src/utils/users/billing-permissions';
 
-// Cada condición es la misma que protege la pantalla o el botón del paso.
-const canCreateUsers = ({ user }: TourAccess): boolean =>
-  hasPermission(user, 'usuarios', 'create') || hasPermission(user, 'usuarios', 'manage');
-
-/** Herramientas de administración: dependen de los permisos efectivos. */
+/**
+ * Herramientas de administración: dependen de los permisos efectivos. Cada
+ * condición es la misma que protege la pantalla o el botón del paso.
+ */
 export const MANAGEMENT_TOURS: readonly Tour[] = [
   {
     id: 'admin-panel',
@@ -52,7 +51,20 @@ export const MANAGEMENT_TOURS: readonly Tour[] = [
     isAvailable: ({ user }) => canViewUsers(user),
     steps: [
       { id: 'list', text: 'usersList', route: '/users', target: 'users.count' },
-      { id: 'create', text: 'createUser', route: '/users', target: 'users.create', isAvailable: canCreateUsers },
+      {
+        id: 'edit',
+        text: 'editUser',
+        route: '/users',
+        target: 'users.open',
+        isAvailable: ({ user }) => canEditUserForm(user, 'edit'),
+      },
+      {
+        id: 'create',
+        text: 'createUser',
+        route: '/users',
+        target: 'users.create',
+        isAvailable: ({ user }) => canEditUserForm(user, 'create'),
+      },
       {
         id: 'role',
         text: 'userRole',
@@ -67,6 +79,26 @@ export const MANAGEMENT_TOURS: readonly Tour[] = [
         target: 'userForm.permissions',
         isAvailable: ({ user }) => isAdmin(user),
       },
+      {
+        id: 'participation',
+        text: 'userParticipation',
+        route: '/users/create',
+        target: 'userForm.participation',
+        isAvailable: ({ user }) => isAdmin(user),
+      },
+    ],
+  },
+  {
+    id: 'users-import',
+    version: 1,
+    text: 'usersImport',
+    icon: 'cloud-upload-outline',
+    audience: 'management',
+    platforms: ['web'],
+    isAvailable: ({ user }) => isAdmin(user),
+    steps: [
+      { id: 'open', text: 'openUsersImport', route: '/users', target: 'users.import' },
+      { id: 'start', text: 'startUsersImport', route: '/users/import', target: 'userImport.start' },
     ],
   },
   {
@@ -103,6 +135,7 @@ export const MANAGEMENT_TOURS: readonly Tour[] = [
     isAvailable: ({ user }) => canEditHospitalityAssignments(user),
     steps: [
       { id: 'setup', text: 'plannerSetup', route: '/assignments/hospitality-microphones', target: 'planner.setup' },
+      { id: 'load', text: 'plannerLoad', route: '/assignments/hospitality-microphones', target: 'planner.load' },
       {
         id: 'publish',
         text: 'plannerPublish',

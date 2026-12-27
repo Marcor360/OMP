@@ -5,7 +5,6 @@ import { getDocumentCacheFirst } from '@/src/services/repositories/firestore-cac
 import {
   DashboardMetrics,
   DashboardSummary,
-  DashboardSummaryAssignmentPreview,
   DashboardSummaryMeetingPreview,
 } from '@/src/types/dashboard';
 
@@ -83,28 +82,6 @@ const normalizeMeetingPreview = (
   };
 };
 
-const normalizeAssignmentPreview = (
-  value: unknown,
-  index: number
-): DashboardSummaryAssignmentPreview => {
-  const raw = typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {};
-
-  return {
-    id: typeof raw.id === 'string' && raw.id.trim().length > 0 ? raw.id : `assignment-${index + 1}`,
-    title: typeof raw.title === 'string' && raw.title.trim().length > 0 ? raw.title : 'Asignacion',
-    status: typeof raw.status === 'string' ? (raw.status as DashboardSummaryAssignmentPreview['status']) : undefined,
-    priority:
-      typeof raw.priority === 'string'
-        ? (raw.priority as DashboardSummaryAssignmentPreview['priority'])
-        : undefined,
-    dueDate: normalizeTimestamp(raw.dueDate) ?? Timestamp.now(),
-    assignedToName: typeof raw.assignedToName === 'string' ? raw.assignedToName : undefined,
-    assignedToUid: typeof raw.assignedToUid === 'string' ? raw.assignedToUid : undefined,
-    assignedToGroupId: typeof raw.assignedToGroupId === 'string' ? raw.assignedToGroupId : undefined,
-    meetingId: typeof raw.meetingId === 'string' ? raw.meetingId : undefined,
-  };
-};
-
 const normalizeSummary = (
   congregationId: string,
   data: Record<string, unknown>
@@ -112,15 +89,11 @@ const normalizeSummary = (
   const upcomingMeetings = Array.isArray(data.upcomingMeetings)
     ? data.upcomingMeetings.map((item, index) => normalizeMeetingPreview(item, index))
     : [];
-  const pendingAssignments = Array.isArray(data.pendingAssignments)
-    ? data.pendingAssignments.map((item, index) => normalizeAssignmentPreview(item, index))
-    : [];
 
   return {
     congregationId,
     metrics: normalizeMetrics(data.metrics),
     upcomingMeetings,
-    pendingAssignments,
     generatedAt: normalizeTimestamp(data.generatedAt),
     updatedAt: normalizeTimestamp(data.updatedAt),
   };

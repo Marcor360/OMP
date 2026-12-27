@@ -6,8 +6,9 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { StyleSheet, TouchableOpacity, useWindowDimensions, View } from 'react-native';
 
 import { EmptyState } from '@/src/components/common/EmptyState';
-import { ErrorState } from '@/src/components/common/ErrorState';
+import { ErrorScreen } from '@/src/components/common/ErrorScreen';
 import { LoadingState } from '@/src/components/common/LoadingState';
+import { useContentColumn } from '@/src/components/layout/content-width';
 import { PageHeader } from '@/src/components/layout/PageHeader';
 import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
 import { ThemedText } from '@/src/components/themed-text';
@@ -20,7 +21,9 @@ import { UserPickerModal } from '@/src/modules/assignments/components/UserPicker
 import { VacancySummary } from '@/src/modules/assignments/components/VacancySummary';
 import { useHospitalityScheduleBuilder, WEEKDAYS } from '@/src/modules/assignments/hooks/useHospitalityScheduleBuilder';
 import { filterEligibleUsers } from '@/src/modules/assignments/utils/hospitality-eligibility';
+import { PrintListButton } from '@/src/modules/printing/components/PrintListButton';
 import { type AppColors as AppColorSet, useAppColors } from '@/src/styles';
+import { canViewUsers } from '@/src/utils/permissions/permissions';
 
 export function HospitalityMicrophonesScheduleScreen() {
   const { uid, congregationId } = useUser();
@@ -29,11 +32,13 @@ export function HospitalityMicrophonesScheduleScreen() {
 
 function PlannerScreen() {
   const colors = useAppColors();
+  const column = useContentColumn('list');
   const styles = createStyles(colors);
   const router = useRouter();
   const { width } = useWindowDimensions();
   const isDesktop = width >= 900;
   const [expandedMeetingId, setExpandedMeetingId] = useState<string | null>(null);
+  const { appUser } = useUser();
   const builder = useHospitalityScheduleBuilder();
   const { auth, state, setup, progress, picker, actions, helpers, t } = builder;
   const busy = state.saving || state.publishing || state.generatingMeetings || state.substituting || state.archiving;
@@ -46,22 +51,28 @@ function PlannerScreen() {
     return <LoadingState message={t('hospitality.scheduleLoading')} />;
   }
   if (!auth.congregationId) {
-    return <ErrorState message={auth.profileError ?? t('dashboard.noCongregation')} />;
+    return <ErrorScreen title={t('hospitality.scheduleTitle')} message={auth.profileError ?? t('dashboard.noCongregation')} />;
   }
   if (!auth.canEdit) {
-    return <ErrorState message={t('hospitality.scheduleNoPermission')} />;
+    return <ErrorScreen denied title={t('hospitality.scheduleTitle')} message={t('hospitality.scheduleNoPermission')} />;
   }
   if (state.error) {
-    return <ErrorState message={state.error} onRetry={() => void actions.reload()} />;
+    return <ErrorScreen title={t('hospitality.scheduleTitle')} message={state.error} onRetry={() => void actions.reload()} />;
   }
 
+  const openProfiles = canViewUsers(appUser) ? () => router.push('/(protected)/(tabs)/users') : undefined;
   const roleLabel = (roleKey: Parameters<typeof helpers.cellConflict>[1]) =>
     t(`hospitality.roles.${roleKey}`);
 
   return (
     <ScreenContainer scrollable={false} padded={false}>
-      <PageHeader title={t('hospitality.scheduleTitle')} subtitle={t('hospitality.scheduleSubtitle')} showBack />
-      <TourScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
+      <PageHeader
+        title={t('hospitality.scheduleTitle')}
+        subtitle={t('hospitality.scheduleSubtitle')}
+        showBack
+        actions={<PrintListButton list="attendants" />}
+      />
+      <TourScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[styles.scrollContent, column]}>
         <View style={styles.content}>
           <HospitalityScheduleSetup
             title={setup.title}
@@ -137,7 +148,7 @@ function PlannerScreen() {
               <VacancySummary
                 vacancies={progress.vacancies}
                 formatDate={helpers.compactDate}
-                onOpenProfiles={() => router.push('/(protected)/(tabs)/users')}
+                onOpenProfiles={openProfiles}
               />
             </View>
           )}
@@ -148,13 +159,11 @@ function PlannerScreen() {
                 <ThemedText style={styles.eligibilityTitle}>{t('hospitality.eligibilityBannerTitle')}</ThemedText>
                 <ThemedText style={styles.eligibilityText}>{t('hospitality.eligibilityBannerMessage')}</ThemedText>
               </View>
-              <TouchableOpacity
-                style={styles.eligibilityButton}
-                onPress={() => router.push('/(protected)/(tabs)/users')}
-                accessibilityRole="button"
-              >
-                <ThemedText style={styles.eligibilityButtonText}>{t('hospitality.eligibilityBannerAction')}</ThemedText>
-              </TouchableOpacity>
+              {openProfiles ? (
+                <TouchableOpacity style={styles.eligibilityButton} onPress={openProfiles} accessibilityRole="button">
+                  <ThemedText style={styles.eligibilityButtonText}>{t('hospitality.eligibilityBannerAction')}</ThemedText>
+                </TouchableOpacity>
+              ) : null}
             </View>
           ) : null}
 
@@ -265,7 +274,7 @@ function PageHeaderText({ value, color }: { value: string; color: string }) {
 
 const createStyles = (colors: AppColorSet) => StyleSheet.create({
   scrollContent: { padding: 16, paddingBottom: 24 },
-  content: { width: '100%', maxWidth: 1200, alignSelf: 'center', gap: 14 },
+  content: { gap: 14 },
   cards: { gap: 14 },
   weekBlock: { gap: 8 },
   weekSeparator: { paddingHorizontal: 4, paddingTop: 4, borderBottomWidth: 1, borderBottomColor: `${colors.primary}44`, paddingBottom: 6 },

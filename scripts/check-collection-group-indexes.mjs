@@ -20,9 +20,13 @@ const REQUIRED_FIELDS = {
   items: ['congregationId', 'meetingId', 'status'],
 };
 // Scoped compound queries that cannot be covered by single-field indexes alone.
-// Fields are ascending unless declared as 'field:DESCENDING'.
-const REQUIRED_COLLECTION_COMPOSITES = [
+// Fields are ascending unless declared as 'field:DESCENDING'. The scope is COLLECTION unless declared.
+const REQUIRED_COMPOSITES = [
   ['meetings', ['endDate', 'startDate']],
+  // Members may only list published meetings and their own assignments (Firestore Rules).
+  ['meetings', ['publicationStatus', 'meetingDate']],
+  ['assignments', ['congregationId', 'assignedToUid', 'dueDate:DESCENDING'], 'COLLECTION_GROUP'],
+  ['assignments', ['congregationId', 'cleaningGroupId', 'dueDate:DESCENDING'], 'COLLECTION_GROUP'],
   ['assignments', ['assignedToUid', 'dueDate']],
   ['assignments', ['status', 'dueDate']],
   ['assignments', ['assignedToUid', 'status', 'dueDate']],
@@ -80,9 +84,9 @@ const audit = ({files, indexes}) => {
       }
     }
   }
-  for (const [collection, fields] of REQUIRED_COLLECTION_COMPOSITES) {
+  for (const [collection, fields, scope = 'COLLECTION'] of REQUIRED_COMPOSITES) {
     const present = indexes.indexes.some((index) =>
-      index.queryScope === 'COLLECTION' &&
+      index.queryScope === scope &&
       index.collectionGroup === collection &&
       index.fields.length === fields.length &&
       index.fields.every((field, i) => {
@@ -90,7 +94,7 @@ const audit = ({files, indexes}) => {
         return field.fieldPath === fieldPath && field.order === order;
       })
     );
-    if (!present) failures.push(`Missing COLLECTION index: ${collection} [${fields.join(', ')}]`);
+    if (!present) failures.push(`Missing ${scope} index: ${collection} [${fields.join(', ')}]`);
   }
   const covered = coverage(indexes);
   for (const group of used) {
@@ -114,6 +118,6 @@ const main = () => {
     console.error(failures.map((failure) => `- ${failure}`).join('\n'));
     process.exit(1);
   }
-  console.log(`OK: ${Object.values(REQUIRED_FIELDS).flat().length} audited collectionGroup field shapes and ${REQUIRED_COLLECTION_COMPOSITES.length} collection composites are covered.`);
+  console.log(`OK: ${Object.values(REQUIRED_FIELDS).flat().length} audited collectionGroup field shapes and ${REQUIRED_COMPOSITES.length} composites are covered.`);
 };
 main();

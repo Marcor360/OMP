@@ -1,5 +1,7 @@
 import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 
+import type { NotificationPreferences } from '../../shared/notification-preferences.js';
+
 export type NotificationCategory = 'platform' | 'cleaning' | 'hospitality';
 export type MeetingType = 'midweek' | 'weekend' | null;
 
@@ -28,14 +30,10 @@ export interface NotificationDocument {
   metadata?: NotificationMetadata;
 }
 
-export interface UserNotificationSettings {
+export interface UserNotificationSettings extends NotificationPreferences {
   uid: string;
   congregationId: string | null;
   isActive: boolean;
-  notificationsEnabled: boolean;
-  platformNotifications: boolean;
-  cleaningNotifications: boolean;
-  hospitalityNotifications: boolean;
 }
 
 export interface ResolvedAssignmentUsers {

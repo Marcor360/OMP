@@ -1,5 +1,5 @@
 import type { AppTranslationKey, I18nContextType } from '@/src/i18n/index';
-import type { UserPrivileges, UserServiceAssignment } from '@/src/types/user';
+import type { AppUser, UserPrivileges, UserServiceAssignment } from '@/src/types/user';
 
 type Translate = I18nContextType['t'];
 
@@ -28,3 +28,12 @@ export const getServiceAssignmentLabel = (
       })
     : positionLabel;
 };
+
+/** Funciones de una persona, traducidas; `department` solo se usa en perfiles antiguos sin la lista. */
+export const getUserFunctionsLabel = (
+  user: Pick<AppUser, 'serviceAssignments' | 'department'> | null | undefined,
+  t: Translate
+): string =>
+  user?.serviceAssignments?.map((assignment) => getServiceAssignmentLabel(assignment, t)).join(', ')
+    || user?.department
+    || '--';

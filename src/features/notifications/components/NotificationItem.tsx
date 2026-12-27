@@ -8,6 +8,7 @@ import {
   resolveNotificationBadgeKey,
 } from '@/src/features/notifications/types/notification.types';
 import { useI18n } from '@/src/i18n/index';
+import { getNotificationText } from '@/src/features/notifications/utils/notification-text';
 import { type AppColors as AppColorSet, useAppColors } from '@/src/styles';
 
 interface NotificationItemProps {
@@ -39,7 +40,8 @@ const notificationIcon = (
 function NotificationItemBase({ notification, onPress }: NotificationItemProps) {
   const colors = useAppColors();
   const styles = createStyles(colors);
-  const { formatDateTime, t } = useI18n();
+  const { formatDate, formatDateTime, t } = useI18n();
+  const { title, body } = getNotificationText(notification, { t, formatDate });
 
   const accent = useMemo(
     () => categoryAccent(colors, notification),
@@ -71,11 +73,11 @@ function NotificationItemBase({ notification, onPress }: NotificationItemProps) 
 
       <View style={styles.content}>
         <View style={styles.headlineRow}>
-          <ThemedText style={styles.title}>{notification.title}</ThemedText>
+          <ThemedText style={styles.title}>{title}</ThemedText>
           {!notification.read ? <View style={[styles.unreadDot, { backgroundColor: accent }]} /> : null}
         </View>
 
-        <ThemedText style={styles.body}>{notification.body}</ThemedText>
+        <ThemedText style={styles.body}>{body}</ThemedText>
 
         <View style={styles.footerRow}>
           <View style={[styles.categoryChip, { borderColor: accent + '55' }]}>

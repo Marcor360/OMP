@@ -1,6 +1,7 @@
 import { logger } from 'firebase-functions/v2';
 import { onDocumentWritten } from 'firebase-functions/v2/firestore';
 
+import { wantsNotification } from '../../shared/notification-preferences.js';
 import {
   buildNotificationMessage,
   diffNewUserIds,
@@ -40,30 +41,6 @@ const triggerOptions = {
 const normalizeNotificationId = (eventId: string, uid: string): string => {
   const safeEventId = eventId.replace(/[^a-zA-Z0-9_-]/g, '_');
   return `assign_${safeEventId}_${uid}`;
-};
-
-const isCategoryEnabledForUser = (
-  category: NotificationCategory,
-  settings: {
-    notificationsEnabled: boolean;
-    platformNotifications: boolean;
-    cleaningNotifications: boolean;
-    hospitalityNotifications: boolean;
-  }
-): boolean => {
-  if (!settings.notificationsEnabled) {
-    return false;
-  }
-
-  if (category === 'platform') {
-    return settings.platformNotifications;
-  }
-
-  if (category === 'cleaning') {
-    return settings.cleaningNotifications;
-  }
-
-  return settings.hospitalityNotifications;
 };
 
 const resolveAssignedUsers = async (
@@ -134,7 +111,7 @@ const notifySingleUser = async (params: {
     return;
   }
 
-  if (!isCategoryEnabledForUser(params.context.category, userSettings)) {
+  if (!wantsNotification(userSettings, params.context.category)) {
     return;
   }
 

@@ -13,6 +13,7 @@ jest.mock('@/src/services/preaching-report.service', () => ({
   getCurrentMonthId: () => '2026-12',
   shiftMonthId: (monthId: string) => monthId,
 }));
+jest.mock('@/src/services/preaching-report-reminder.service', () => ({ remindMissingPreachingReports: jest.fn() }));
 jest.mock('@/src/services/preaching-report-download', () => ({ downloadPreachingReport: jest.fn() }));
 
 const renderPanel = async (missingCount: number) => {

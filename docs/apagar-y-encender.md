@@ -12,7 +12,13 @@ bash scripts/interruptor.sh estado
 | `estado` | Muestra qué está encendido. No cambia nada. |
 | `apagar` | Cierra Firestore con reglas que niegan todo, pausa las tareas programadas y deja en cero el panel y las funciones. Sigue en Blaze, casi sin gasto. |
 | `plan-gratis` | Hace `apagar`, descarga un respaldo y desvincula la facturación (plan Spark). |
-| `encender` | Revierte lo anterior. |
+| `encender` | Enciende solo lo que apagó el interruptor. |
+
+Antes de cambiar nada, `apagar` guarda en `~/.omp-interruptor` de Cloud Shell qué servicios, tareas y reglas estaban activos. `encender` usa esa lista:
+
+- Lo que ya estaba pausado o apagado a mano se queda así.
+- Vuelven las mismas reglas que estaban publicadas, no las de la carpeta. Si publicaste otras mientras OMP estaba apagado, se conservan.
+- Si la lista no existe, muestra las tareas en pausa y pide confirmación antes de encender todo y publicar las reglas de la carpeta. Google borra la carpeta personal de Cloud Shell tras [120 días sin uso](https://docs.cloud.google.com/shell/docs/quotas-limits).
 
 ## Antes de apagar: Stripe
 
@@ -65,7 +71,8 @@ Después de `plan-gratis`:
    ```
 
 3. Comprueba que `estado` muestra `omp-admin-portal`. Si no aparece, hay que volver a crear el panel.
-4. `bash scripts/interruptor.sh encender` enciende todo.
+4. `bash scripts/interruptor.sh encender` enciende lo que estaba activo.
+5. Si las funciones publicadas son de una versión más nueva que las reglas, publica también las reglas: `OMP_DEPLOY_PROJECT=ormeprassig-public OMP_ALLOW_PRODUCTION_DEPLOY=1 npm run deploy:rules`.
 
 Al final, vuelve a activar «Admin web» en GitHub («Enable workflow»), reanuda el cobro en Stripe y comprueba en [Webhooks](https://dashboard.stripe.com/webhooks) que el de OMP está activo.
 
@@ -73,4 +80,3 @@ Al final, vuelve a activar «Admin web» en GitHub («Enable workflow»), reanud
 
 - La web de Hostinger se sigue abriendo, pero no carga datos. Para quitarla, desactiva el sitio en Hostinger.
 - `deleteUserProfileOnAuthDelete` (Gen1) no se pausa con `apagar`: solo actúa al eliminar una cuenta.
-- `encender` reanuda todas las tareas pausadas, también las que se hubieran pausado a mano.

@@ -58,7 +58,7 @@ export function PrivilegesSection({
         />
       </View>
       {state.isAdmin && (
-        <Field label={t('hospitality.participation')}>
+        <Field label={t('hospitality.participation')} tourTarget="userForm.participation">
           <View style={styles.departmentRow}>
             {chairmanMeetingTypes.map((meetingType) => (
               <ToggleChip

@@ -1,18 +1,32 @@
 import { invalidateMatchingPushToken } from './push-token-version.js';
 import type { ExpoPushReceipt } from 'expo-server-sdk';
-import { FieldValue, Timestamp } from 'firebase-admin/firestore';
+import { FieldValue, Timestamp, type DocumentReference } from 'firebase-admin/firestore';
 import { logger } from 'firebase-functions/v2';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 
 import { adminDb } from '../../config/firebaseAdmin.js';
 import { logOperationalMetric } from '../../shared/observability.js';
 import { expoPushSecrets, getExpoClient } from './expo-push-client.js';
-import { durableBackoffMs, expoErrorCode, isPermanentExpoResult } from './push-dispatch.helpers.js';
+import { MAX_DURABLE_PUSH_ATTEMPTS, durableBackoffMs, expoErrorCode, isPermanentExpoResult } from './push-dispatch.helpers.js';
 
 const PAGE_SIZE = 200;
 
 const isDeviceNotRegistered = (receipt: ExpoPushReceipt): boolean =>
   receipt.status === 'error' && receipt.details?.error === 'DeviceNotRegistered';
+
+/** Un recibo con fallo temporal reenvía el aviso, con la misma espera y el mismo tope que un envío fallido. */
+const requeueDispatch = (dispatchRef: DocumentReference, errorClass: string): Promise<void> =>
+  adminDb.runTransaction(async (transaction) => {
+    const dispatch = await transaction.get(dispatchRef);
+    if (dispatch.get('status') !== 'sent') return;
+    const attempts = Number(dispatch.get('attempts')) || 1;
+    transaction.update(dispatchRef, {
+      status: attempts >= MAX_DURABLE_PUSH_ATTEMPTS ? 'exhausted' : 'pending',
+      nextAttemptAt: Timestamp.fromMillis(Date.now() + durableBackoffMs(attempts)),
+      lastErrorClass: errorClass,
+      updatedAt: FieldValue.serverTimestamp(),
+    });
+  });
 
 /** Revisa tickets que Expo aún no había convertido a receipt durante el trigger inicial. */
 export const processPendingExpoPushReceipts = onSchedule(
@@ -47,8 +61,7 @@ export const processPendingExpoPushReceipts = onSchedule(
       const dispatchId = typeof data.dispatchId === 'string' ? data.dispatchId : null;
       const notificationRef = doc.ref.parent.parent;
       if (receipt.status === 'error' && !isPermanentExpoResult(receipt) && dispatchId && notificationRef) {
-        const dispatchRef = notificationRef.collection('pushDispatches').doc(dispatchId);
-        await dispatchRef.set({ status: 'pending', nextAttemptAt: Timestamp.fromMillis(Date.now() + durableBackoffMs(1)), lastErrorClass: code ?? 'receipt_transient', updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+        await requeueDispatch(notificationRef.collection('pushDispatches').doc(dispatchId), code ?? 'receipt_transient');
       }
       await doc.ref.set({ status: receipt.status === 'ok' ? 'accepted' : 'error', receiptError: code, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
     }));

@@ -1,15 +1,14 @@
 import { firestoreTerritoryRepository } from '@/src/services/repositories/firestore/firestore-territory-repository';
+import { replaceMonthlyTarget } from '@/src/services/territories/monthly-targets';
 import type {
   TerritoryRepository,
   Unsubscribe,
 } from '@/src/services/repositories/ports/territory-repository.port';
 import type {
   MonthlyTerritoryAssignment,
-  MonthlyTerritoryAssignmentInput,
   PreachingGroup,
   PreachingGroupInput,
   Territory,
-  TerritoryAssignmentTarget,
   TerritoryInput,
   VisibleMonthlyTerritories,
 } from '@/src/types/territory';
@@ -89,62 +88,6 @@ const assertGroupInput = async (
   if (duplicatedMember) {
     throw new Error('Un usuario no puede pertenecer a mas de un grupo activo.');
   }
-};
-
-const assertMonthlyInput = (
-  activeTerritories: Territory[],
-  activeGroups: PreachingGroup[],
-  input: MonthlyTerritoryAssignmentInput
-): void => {
-  const activeTerritoryIds = new Set(activeTerritories.map((territory) => territory.id));
-  const activeGroupIds = new Set(
-    activeGroups.filter((group) => group.isActive).map((group) => group.id)
-  );
-  const usedTerritoryIds = new Set<string>();
-
-  input.assignments.forEach((target) => {
-    if (target.scope === 'group' && (!target.groupId || !activeGroupIds.has(target.groupId))) {
-      throw new Error('Selecciona un grupo activo para la asignacion.');
-    }
-
-    const uniqueIds = new Set(target.territoryIds);
-    if (uniqueIds.size !== target.territoryIds.length) {
-      throw new Error('No repitas territorios dentro de una asignacion.');
-    }
-
-    target.territoryIds.forEach((territoryId) => {
-      if (!activeTerritoryIds.has(territoryId)) {
-        throw new Error('Solo puedes asignar territorios activos.');
-      }
-
-      if (usedTerritoryIds.has(territoryId)) {
-        throw new Error('Un territorio no puede repetirse dentro del mismo mes.');
-      }
-
-      usedTerritoryIds.add(territoryId);
-    });
-  });
-};
-
-const normalizeMonthlyInput = (
-  activeTerritories: Territory[],
-  input: MonthlyTerritoryAssignmentInput
-): MonthlyTerritoryAssignmentInput => {
-  const territoryNumbersById = new Map(
-    activeTerritories.map((territory) => [territory.id, territory.number])
-  );
-
-  const assignments: TerritoryAssignmentTarget[] = input.assignments.map((target) => ({
-    ...target,
-    territoryIds: Array.from(new Set(target.territoryIds)),
-    territoryNumbers: Array.from(new Set(target.territoryIds))
-      .map((territoryId) => territoryNumbersById.get(territoryId))
-      .filter((number): number is number => typeof number === 'number')
-      .sort((left, right) => left - right),
-    notes: target.notes?.trim() ?? null,
-  }));
-
-  return { assignments };
 };
 
 export const getTerritories = async (congregationId: string): Promise<Territory[]> => {
@@ -297,11 +240,13 @@ export const subscribeVisibleMonthlyTerritories = (
   );
 };
 
-export const upsertMonthlyTerritoryAssignment = async (
+/** `targetKey` es CONGREGATION_TARGET_KEY o el id de un grupo; los demás destinos no cambian. */
+export const saveMonthlyTerritoryTarget = async (
   congregationId: string,
   monthId: string,
   actorUid: string,
-  input: MonthlyTerritoryAssignmentInput
+  targetKey: string,
+  territoryIds: string[]
 ): Promise<void> => {
   assertCongregationId(congregationId);
   if (!isValidMonthId(monthId)) {
@@ -312,16 +257,15 @@ export const upsertMonthlyTerritoryAssignment = async (
     territoryRepository.getTerritories(congregationId),
     territoryRepository.getPreachingGroups(congregationId),
   ]);
-  const activeTerritories = territories.filter((territory) => territory.status === 'active');
-  assertMonthlyInput(activeTerritories, groups, input);
 
-  await territoryRepository.upsertMonthlyAssignment({
+  await territoryRepository.updateMonthlyAssignment({
     congregationId,
     monthId,
     actorUid,
-    input: normalizeMonthlyInput(activeTerritories, input),
+    update: (current) => replaceMonthlyTarget(current, targetKey, territoryIds, { territories, groups }),
   });
 };
+
 export const getActiveCongregationUsersForGroups = async (
   congregationId: string
 ): Promise<AppUser[]> => {

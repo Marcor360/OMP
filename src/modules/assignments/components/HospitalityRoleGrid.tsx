@@ -58,8 +58,8 @@ export function HospitalityRoleGrid({
 
   return (
     <View style={styles.frame}>
-      <ScrollView horizontal showsHorizontalScrollIndicator contentContainerStyle={{ minWidth: gridWidth }}>
-        <View style={{ minWidth: gridWidth }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator contentContainerStyle={{ flexGrow: 1, minWidth: gridWidth }}>
+        <View style={{ flexGrow: 1, minWidth: gridWidth }}>
           <View style={styles.header}>
             <View style={[styles.headerCell, styles.dateCell]}>
               <ThemedText style={styles.headerText}>{dateColumnLabel}</ThemedText>
@@ -130,13 +130,13 @@ const createStyles = (colors: AppColorSet) => StyleSheet.create({
     top: 0,
     zIndex: 4,
   } as never,
-  headerCell: { width: 132, minHeight: 58, padding: 8, justifyContent: 'center', borderRightWidth: 1, borderRightColor: colors.border },
+  headerCell: { flexGrow: 1, flexBasis: 132, minHeight: 58, padding: 8, justifyContent: 'center', borderRightWidth: 1, borderRightColor: colors.border },
   headerText: { color: colors.textSecondary, fontSize: 11, fontWeight: '800', textAlign: 'center' },
-  dateCell: { width: 168, alignItems: 'flex-start' },
+  dateCell: { flexBasis: 168, alignItems: 'flex-start' },
   weekSeparator: { minHeight: 34, justifyContent: 'center', paddingHorizontal: 12, backgroundColor: `${colors.primary}12`, borderBottomWidth: 1, borderBottomColor: colors.border },
   weekText: { color: colors.primary, fontSize: 12, fontWeight: '900' },
   row: { flexDirection: 'row', minHeight: 72, borderBottomWidth: 1, borderBottomColor: colors.border },
-  cell: { width: 132, minHeight: 72, padding: 8, justifyContent: 'center', borderRightWidth: 1, borderRightColor: colors.border },
+  cell: { flexGrow: 1, flexBasis: 132, minHeight: 72, padding: 8, justifyContent: 'center', borderRightWidth: 1, borderRightColor: colors.border },
   clickableCell: { alignItems: 'center' },
   conflictCell: { backgroundColor: `${colors.error}0D` },
   dateText: { color: colors.textPrimary, fontSize: 12, fontWeight: '800' },

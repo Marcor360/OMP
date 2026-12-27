@@ -2,6 +2,7 @@ import type { CleaningScheduleRepository } from '@/src/services/repositories/por
 import {
   __resetCleaningScheduleRepositoryForTests,
   __setCleaningScheduleRepositoryForTests,
+  getPublishedCleaningItemsInRange,
   publishCleaningSchedule,
   saveCleaningScheduleItems,
 } from '@/src/services/cleaning/cleaning-schedule-service';
@@ -107,6 +108,22 @@ describe('cleaning-schedule-service repository port', () => {
 
   afterEach(() => {
     __resetCleaningScheduleRepositoryForTests();
+  });
+
+  it('reads only the overlapping lists and leaves out cancelled turns when printing a range', async () => {
+    const item = (id: string, overrides: Partial<CleaningScheduleItem> = {}) =>
+      ({ id, meetingDate: '2026-03-10', status: 'scheduled', ...overrides }) as CleaningScheduleItem;
+    repo.publishedSchedules = [makeSchedule(), makeSchedule({ id: 'later', startDate: '2026-07-01', endDate: '2026-12-31' })];
+    const listItems = jest.spyOn(repo, 'listScheduleItems').mockResolvedValue([
+      item('valid'), item('cancelled', { status: 'cancelled' }), item('other-month', { meetingDate: '2026-04-10' }),
+    ]);
+
+    const items = await getPublishedCleaningItemsInRange({
+      congregationId: 'cong-1', startDate: '2026-03-01', endDate: '2026-03-31',
+    });
+
+    expect(items.map(({ id }) => id)).toEqual(['valid']);
+    expect(listItems.mock.calls).toEqual([['cong-1', 'sch-1']]);
   });
 
   describe('publishCleaningSchedule', () => {

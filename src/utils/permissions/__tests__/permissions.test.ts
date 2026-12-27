@@ -1,6 +1,7 @@
 import {
   SUPERVISOR_PERMISSION_TEMPLATE,
   canEditHospitalityAssignments,
+  canReadMeetingDrafts,
   canManageDepartments,
   canManageCleaning,
   canManageMeetings,
@@ -37,6 +38,21 @@ describe('permissions utilities', () => {
     expect(canManageOutgoingTalks(inCharge('hospitalidad'))).toBe(false);
     expect(canManageOutgoingTalks(inCharge('acomodadores_microfonos'))).toBe(false);
     expect(canManageOutgoingTalks({ ...member, permissions: { asignaciones: { manage: true } } })).toBe(false);
+  });
+
+  // Espejo de canReadMeetingDrafts() en rules_src/03; las reglas se prueban en firestore-rules/drafts.rules.test.ts.
+  it('shows meeting drafts only to the people who plan them', () => {
+    const member = { role: 'user' as const, isActive: true };
+    const inCharge = (department: 'reuniones' | 'limpieza' | 'acomodadores_microfonos') =>
+      ({ ...member, serviceAssignments: [{ position: 'encargado' as const, department, label: '' }] });
+
+    expect(canReadMeetingDrafts(null)).toBe(false);
+    expect(canReadMeetingDrafts(member)).toBe(false);
+    expect(canReadMeetingDrafts({ ...member, role: 'supervisor' })).toBe(false);
+    expect(canReadMeetingDrafts({ ...member, role: 'admin' })).toBe(true);
+    expect(canReadMeetingDrafts(inCharge('reuniones'))).toBe(true);
+    expect(canReadMeetingDrafts(inCharge('limpieza'))).toBe(true);
+    expect(canReadMeetingDrafts(inCharge('acomodadores_microfonos'))).toBe(true);
   });
 
   it('grants default admin permissions except payments', () => {

@@ -1,6 +1,5 @@
 import { Timestamp } from 'firebase/firestore';
 
-import { AssignmentPriority, AssignmentStatus } from '@/src/types/assignment';
 import { MeetingCategory, MeetingType } from '@/src/types/meeting';
 import { MeetingPublicationStatus } from '@/src/types/meeting/publication-flow';
 
@@ -26,23 +25,10 @@ export interface DashboardSummaryMeetingPreview {
   location?: string;
 }
 
-export interface DashboardSummaryAssignmentPreview {
-  id: string;
-  title: string;
-  status?: AssignmentStatus;
-  priority?: AssignmentPriority;
-  dueDate: Timestamp;
-  assignedToName?: string;
-  assignedToUid?: string;
-  assignedToGroupId?: string;
-  meetingId?: string;
-}
-
 export interface DashboardSummary {
   congregationId: string;
   metrics: DashboardMetrics;
   upcomingMeetings: DashboardSummaryMeetingPreview[];
-  pendingAssignments: DashboardSummaryAssignmentPreview[];
   generatedAt?: Timestamp;
   updatedAt?: Timestamp;
 }

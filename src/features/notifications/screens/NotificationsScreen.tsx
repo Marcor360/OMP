@@ -5,8 +5,9 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 
 import { useTourTarget } from '@/src/features/guided-tour/hooks/use-tour-target';
 import { EmptyState } from '@/src/components/common/EmptyState';
-import { ErrorState } from '@/src/components/common/ErrorState';
+import { ErrorScreen } from '@/src/components/common/ErrorScreen';
 import { LoadingState } from '@/src/components/common/LoadingState';
+import { useContentColumn } from '@/src/components/layout/content-width';
 import { PageHeader } from '@/src/components/layout/PageHeader';
 import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
 import { ThemedText } from '@/src/components/themed-text';
@@ -76,6 +77,7 @@ const groupNotifications = (notifications: AppNotification[]): NotificationSecti
 export function NotificationsScreen() {
   const router = useRouter();
   const colors = useAppColors();
+  const column = useContentColumn('detail');
   const filtersTarget = useTourTarget('notifications.filters');
   const styles = createStyles(colors);
   const { t } = useI18n();
@@ -131,11 +133,11 @@ export function NotificationsScreen() {
   }
 
   if (error) {
-    return <ErrorState message={error} onRetry={() => void refresh()} />;
+    return <ErrorScreen title={t('notifications.title')} message={error} onRetry={() => void refresh()} />;
   }
 
   return (
-    <ScreenContainer scrollable={false} padded={false}>
+    <ScreenContainer scrollable={false} padded={false} width="detail">
       <PageHeader
         title={t('notifications.title')}
         subtitle={t('notifications.subtitle')}
@@ -164,7 +166,7 @@ export function NotificationsScreen() {
             <ThemedText style={styles.sectionTitle} heading={2}>{t(section.titleKey)}</ThemedText>
           </View>
         )}
-        contentContainerStyle={styles.listContent}
+        contentContainerStyle={[styles.listContent, column]}
         ListHeaderComponent={
           <View>
             <View {...filtersTarget} style={styles.filterRow} accessibilityRole="tablist">

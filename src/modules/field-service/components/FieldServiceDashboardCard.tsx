@@ -11,7 +11,9 @@
  */
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, AppState, AppStateStatus } from 'react-native';
+import {
+  View, Text, TouchableOpacity, StyleSheet, AppState, AppStateStatus, type StyleProp, type ViewStyle,
+} from 'react-native';
 import { useRouter } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { capitalizeFirst } from '@/src/utils/capitalize-first';
@@ -32,14 +34,14 @@ import type { MonthSummary } from '@/src/modules/field-service/types/field-servi
  * Tarjeta wrapper: solo se muestra a precursores (regulares o auxiliares).
  * Se divide en dos componentes para respetar las reglas de hooks (no condicionales).
  */
-export function FieldServiceDashboardCard() {
+export function FieldServiceDashboardCard({ style }: { style?: StyleProp<ViewStyle> }) {
   const { appUser } = useUser();
   if (!isPioneer(appUser)) return null;
-  return <FieldServiceDashboardCardContent />;
+  return <FieldServiceDashboardCardContent style={style} />;
 }
 
 /** Implementación de la tarjeta — solo se monta para precursores */
-function FieldServiceDashboardCardContent() {
+function FieldServiceDashboardCardContent({ style }: { style?: StyleProp<ViewStyle> }) {
   const { appUser } = useUser();
   const colors = useAppColors();
   const styles = useMemo(() => createStyles(colors), [colors]);
@@ -94,7 +96,7 @@ function FieldServiceDashboardCardContent() {
 
   return (
     <TouchableOpacity
-      style={styles.card}
+      style={[styles.card, style]}
       onPress={handlePress}
       activeOpacity={0.8}
       accessibilityRole="button"

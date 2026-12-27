@@ -25,6 +25,8 @@ export interface UserRepository {
     congregationId: string,
     options?: { cursor?: string | null; pageSize?: number; activeOnly?: boolean; includeTotal?: boolean }
   ): Promise<UsersPage>;
+  /** Cambia el teléfono de contacto de la propia persona; `null` lo quita. */
+  updateOwnPhone(uid: string, phone: string | null): Promise<void>;
   subscribeToUser(
     uid: string,
     callback: (user: AppUser | null) => void,

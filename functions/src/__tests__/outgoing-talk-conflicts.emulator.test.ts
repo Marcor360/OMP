@@ -60,6 +60,22 @@ describeEmulator('outgoing talks against weekend meeting chairman', () => {
     db.collection('users').doc(speakerUid).delete(),
   ]));
 
+  it.each([[true, 1], [false, 0]])('with the outgoing talks notice set to %s, creates %i notices', async (enabled, expected) => {
+    const speaker = db.collection('users').doc(speakerUid);
+    await speaker.update({ outgoingTalksNotifications: enabled });
+    await createOutgoingTalkByManager.run({
+      auth,
+      data: {
+        congregationId, speakerUserId: speakerUid, destinationCongregationName: 'Norte',
+        talkDate: toDateKey(saturday), talkTime: '18:00',
+      },
+    } as never);
+
+    const notices = await congregation.collection('notifications').where('userId', '==', speakerUid).get();
+    expect(notices.size).toBe(expected);
+    await db.recursiveDelete(congregation.collection('notifications'));
+  });
+
   it('rejects an outgoing talk when the speaker presides that weekend meeting', async () => {
     await congregation.collection('meetings').doc('weekend').set({
       type: 'weekend',

@@ -40,6 +40,7 @@ export const eventToFormValues = (
 ): CongregationEventFormValues => ({
   type: event?.type ?? 'conmemoracion',
   title: event?.title ?? '',
+  message: event?.message ?? '',
   superintendentName: event?.superintendentName ?? '',
   superintendentWifeName: event?.superintendentWifeName ?? '',
   startDate: event ? eventDay(event.startDate.toDate()) : '',
@@ -75,6 +76,10 @@ export const validateEventForm = (
     }
   } else if (!values.title.trim()) {
     errors.push('El titulo del evento es requerido.');
+  }
+
+  if (values.type === 'anuncio' && !values.message?.trim()) {
+    errors.push('El texto del anuncio es requerido.');
   }
 
   if (errors.length === 0 && endDateInput < startDateInput) {

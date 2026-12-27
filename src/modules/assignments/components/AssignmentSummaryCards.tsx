@@ -1,6 +1,6 @@
 import React from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { StyleSheet, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, TouchableOpacity, useWindowDimensions, View } from 'react-native';
 
 import { useTourTarget } from '@/src/features/guided-tour/hooks/use-tour-target';
 import { ThemedText } from '@/src/components/themed-text';
@@ -57,7 +57,8 @@ export function AssignmentSummaryCards({
 }: AssignmentSummaryCardsProps) {
   const colors = useAppColors();
   const categoriesTarget = useTourTarget('assignments.categories');
-  const styles = createStyles(colors);
+  const isWide = useWindowDimensions().width >= 1024;
+  const styles = createStyles(colors, isWide);
   const { t } = useI18n();
 
   return (
@@ -95,7 +96,7 @@ export function AssignmentSummaryCards({
   );
 }
 
-const createStyles = (colors: AppColorSet) =>
+const createStyles = (colors: AppColorSet, isWide: boolean) =>
   StyleSheet.create({
     container: {
       flexDirection: 'row',
@@ -106,7 +107,7 @@ const createStyles = (colors: AppColorSet) =>
       paddingBottom: 8,
     },
     card: {
-      minWidth: '47%',
+      minWidth: isWide ? '22%' : '47%',
       flexGrow: 1,
       borderWidth: 1,
       borderRadius: 12,

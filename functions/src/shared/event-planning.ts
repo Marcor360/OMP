@@ -6,7 +6,7 @@ export type EventCategory = typeof EVENT_CATEGORIES[number];
 export const EVENT_AUDIENCES = ['congregation', 'service', 'cleaning', 'family'] as const;
 export type EventAudienceKind = typeof EVENT_AUDIENCES[number];
 export type EventAudience = { kind: EventAudienceKind; groupId?: string };
-export const EVENT_LIMITS = { schedules: 6, shifts: 48, teamSize: 6, people: 96 };
+export const EVENT_LIMITS = { schedules: 6, shifts: 48, teamSize: 6, people: 96, message: 1000 };
 export const DEFAULT_EVENT_TEAM_SIZE = 2;
 export const EVENT_TIME_ZONE = 'America/Mexico_City';
 

@@ -1,18 +1,21 @@
 import React, { useCallback } from 'react';
-import { FlatList, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, TouchableOpacity, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
 import { useCongregationName } from '@/src/hooks/use-congregation-name';
 import { useTourTarget } from '@/src/features/guided-tour/hooks/use-tour-target';
 import { EmptyState } from '@/src/components/common/EmptyState';
+import { ErrorScreen } from '@/src/components/common/ErrorScreen';
 import { ErrorState } from '@/src/components/common/ErrorState';
 import { LoadingState } from '@/src/components/common/LoadingState';
+import { CardGridList } from '@/src/components/layout/CardGridList';
 import { PageHeader } from '@/src/components/layout/PageHeader';
 import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
 import { ThemedText } from '@/src/components/themed-text';
 import { useI18n } from '@/src/i18n/index';
 import { AssignmentCard } from '@/src/modules/assignments/components/AssignmentCard';
+import { AssignmentMonthPicker } from '@/src/modules/assignments/components/AssignmentMonthPicker';
 import { AssignmentSummaryCards } from '@/src/modules/assignments/components/AssignmentSummaryCards';
 import { AssignmentTabs } from '@/src/modules/assignments/components/AssignmentTabs';
 import { PendingAssignmentPanel } from '@/src/modules/assignments/components/PendingAssignmentPanel';
@@ -21,6 +24,7 @@ import { useAssignments } from '@/src/modules/assignments/hooks/useAssignments';
 import {
   Assignment,
 } from '@/src/modules/assignments/types/assignment.types';
+import { PrintListButton } from '@/src/modules/printing/components/PrintListButton';
 import { type AppColors as AppColorSet, useAppColors } from '@/src/styles';
 import { useUser } from '@/src/context/user-context';
 import {
@@ -53,6 +57,8 @@ export function AssignmentsScreen() {
   const {
     activeTab,
     filters,
+    month,
+    setMonth,
     setCategory,
   } = useAssignmentFilters(congregationId ?? '');
 
@@ -90,9 +96,7 @@ export function AssignmentsScreen() {
 
   const renderItem = useCallback(
     ({ item }: { item: Assignment }) => (
-      <View style={layout.cardRow}>
-        <AssignmentCard assignment={item} congregationName={congregationName} onPress={() => openDetail(item)} />
-      </View>
+      <AssignmentCard assignment={item} congregationName={congregationName} onPress={() => openDetail(item)} />
     ),
     [congregationName, openDetail]
   );
@@ -104,11 +108,7 @@ export function AssignmentsScreen() {
   }
 
   if (!congregationId) {
-    return <ErrorState message={profileError ?? t('assignments.noActiveCongregationConsult')} />;
-  }
-
-  if (loading) {
-    return <LoadingState message={t('assignments.loadingAssignments')} />;
+    return <ErrorScreen title={t('dashboard.assignments')} message={profileError ?? t('assignments.noActiveCongregationConsult')} />;
   }
 
   return (
@@ -151,6 +151,7 @@ export function AssignmentsScreen() {
                 <ThemedText style={styles.createButtonText}>{t('assignments.btnPlan')}</ThemedText>
               </TouchableOpacity>
             ) : null}
+            <PrintListButton list="attendants" />
             <TouchableOpacity
               {...readersTarget}
               style={styles.createButton}
@@ -188,7 +189,9 @@ export function AssignmentsScreen() {
         }
       />
 
-      <FlatList
+      <CardGridList
+        minCardWidth={400}
+        rowStyle={layout.cardRow}
         data={assignments}
         keyExtractor={keyExtractor}
         renderItem={renderItem}
@@ -210,6 +213,7 @@ export function AssignmentsScreen() {
                 </TouchableOpacity>
               </View>
             ) : null}
+            <AssignmentMonthPicker month={month} onChange={setMonth} />
             <AssignmentSummaryCards
               summary={summary}
               activeTab={activeTab}
@@ -218,22 +222,22 @@ export function AssignmentsScreen() {
 
             <AssignmentTabs activeTab={activeTab} onChange={setCategory} />
 
-            <View style={styles.counterRow}>
+            {loading ? null : <View style={styles.counterRow}>
               <View style={styles.counterPill}>
                 <View style={styles.counterDot} />
                 <ThemedText style={styles.counterText}>
                   {t(assignments.length === 1 ? 'assignments.resultCount' : 'assignments.resultCount_plural', { count: assignments.length, category: t(`assignments.categories.${activeTab}`).toLowerCase() })}
                 </ThemedText>
               </View>
-            </View>
+            </View>}
           </>
         }
-        ListEmptyComponent={error ? <ErrorState message={error} onRetry={() => void reload(true)} /> : partialError ? undefined :
+        ListEmptyComponent={loading ? <LoadingState message={t('assignments.loadingAssignments')} /> : error ? <ErrorState message={error} onRetry={() => void reload(true)} /> : partialError ? undefined :
           <View style={styles.emptyWrap}>
             <EmptyState
               icon="list-outline"
-              title={t('assignments.emptyFilterTitle')}
-              description={t('assignments.emptyFilterDesc')}
+              title={t(activeTab === 'all' ? 'assignments.emptyTitle' : 'assignments.emptyFilterTitle')}
+              description={t(activeTab === 'all' ? 'assignments.emptyDesc' : 'assignments.emptyFilterDesc')}
             />
           </View>
         }

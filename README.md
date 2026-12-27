@@ -447,7 +447,8 @@ eas.json                     Perfiles de EAS
 
 - Node.js 24.12 o superior dentro de la rama 24 para la app, Functions y las pruebas de reglas;
 - npm;
-- Java 21 para pruebas del emulador y builds Android;
+- Java 25 para los emuladores de Firebase y las pruebas que los usan;
+- Java 21 para ejecutar Gradle al compilar Android, con Java 17 también instalado: React Native 0.86 compila con él;
 - Android Studio/SDK para compilación Android local;
 - Firebase CLI para emuladores y despliegues;
 - cuenta Expo/EAS para builds remotos;
@@ -745,6 +746,8 @@ Los cambios fusionados en `main` no llegan solos a producción. El script de des
 - mantener sincronizados código, documentación y notas de release.
 
 ## Documentación
+
+La carpeta [Documentación](Documentación/README.md) es el punto de partida: el [documento técnico completo](Documentación/Técnica/README.md) y los [tutoriales por tema](Documentación/Tutoriales/README.md). Las guías siguientes profundizan en un solo tema.
 
 | Documento | Tema |
 | --- | --- |

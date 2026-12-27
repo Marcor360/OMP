@@ -1,4 +1,3 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { ActivityIndicator, Pressable, StyleSheet } from 'react-native';
 
 import { accessibilityStateProps } from '@/src/lib/accessibility-state';
@@ -9,12 +8,11 @@ interface AuthButtonProps {
   label: string;
   onPress: () => void;
   variant?: 'primary' | 'secondary';
-  icon?: keyof typeof Ionicons.glyphMap;
   busy?: boolean;
   disabled?: boolean;
 }
 
-export function AuthButton({ label, onPress, variant = 'primary', icon, busy = false, disabled = false }: AuthButtonProps) {
+export function AuthButton({ label, onPress, variant = 'primary', busy = false, disabled = false }: AuthButtonProps) {
   const colors = useAppColors();
   const styles = createStyles(colors);
   const isPrimary = variant === 'primary';
@@ -36,10 +34,7 @@ export function AuthButton({ label, onPress, variant = 'primary', icon, busy = f
       {busy ? (
         <ActivityIndicator color={foreground} />
       ) : (
-        <>
-          {icon ? <Ionicons name={icon} size={22} color={foreground} /> : null}
-          <ThemedText style={[styles.label, { color: foreground }]}>{label}</ThemedText>
-        </>
+        <ThemedText style={[styles.label, { color: foreground }]}>{label}</ThemedText>
       )}
     </Pressable>
   );
@@ -52,7 +47,6 @@ const createStyles = (colors: AppColors) =>
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
-      gap: 10,
       paddingHorizontal: 16,
       borderRadius: 12,
     },

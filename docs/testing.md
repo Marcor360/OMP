@@ -40,10 +40,22 @@ Prioridad para ampliar pruebas:
 - Navegacion.
 - Visibilidad de modulos.
 
+## Navegadores
+
+`e2e/cross-browser.spec.ts` reúne lo que depende del navegador: rutas directas, recarga, teclado, foco de los diálogos, ancho de teléfono y pérdida de conexión. Se ejecuta en Chromium con `npm run test:e2e` y en Firefox y WebKit con `npm run test:e2e:browsers` (antes, `npx playwright install firefox webkit`). Las reglas de negocio se prueban solo en Chromium. Al cambiar de página, WebKit informa como error la escucha de Firestore interrumpida; la prueba descarta solo ese mensaje.
+
+WebKit de Playwright no es Safari: la instalación en iPhone, los avisos push y la entrada con huella se comprueban en un dispositivo.
+
+## APK de Android
+
+El workflow `android-release-smoke.yml` compila el APK de release con R8 y lo recorre en un emulador con `scripts/android-smoke.cjs`: primer arranque, idioma, login, teclado, botón Atrás, segundo arranque, permisos y cierres inesperados. Corre cuando cambian las dependencias, `app.json` o los plugins, y a mano desde Actions. Deja las capturas en el resultado.
+
+No inicia sesión: la huella, los avisos push, App Check y el recorrido con datos necesitan un teléfono y la compilación firmada.
+
 ## Validación con Node 24
 
-Usa Node 24.12 o posterior de la línea 24 para OMP y Cloud Functions. Java 21
-es necesario para Firestore. Instala los lockfiles con `npm ci`,
+Usa Node 24.12 o posterior de la línea 24 para OMP y Cloud Functions. Java 25
+es necesario para los emuladores desde firebase-tools 16. Instala los lockfiles con `npm ci`,
 `npm ci --prefix functions` y `npm ci --prefix functions-auth-gen1`. Desde la raíz ejecuta:
 
 ```bash
@@ -56,13 +68,40 @@ y compila Functions con `npm --prefix functions run build` y
 
 ```bash
 ./node_modules/.bin/firebase emulators:exec --only auth,firestore,functions --project demo-omp \
-  './node_modules/.bin/playwright test -c e2e/playwright.config.ts --workers=2'
+  './node_modules/.bin/playwright test -c e2e/playwright.config.ts --project=chromium --workers=2'
 ```
 
 Si usas un Chromium instalado, configura su ruta en tu configuración local de
 Playwright. El emulador puede solicitar el valor de App Check durante el
 descubrimiento de funciones. Usa exclusivamente configuración de prueba con
 `demo-omp`.
+
+### Pruebas e2e por rol
+
+`e2e/fixtures.ts` es la única infraestructura de Playwright. Cada prueba crea su
+propia congregación en los emuladores, así que no comparten datos ni orden.
+
+```ts
+test('...', async ({ environment, openSession }) => {
+  const { congregationId, members } = await seedMembers(environment, ['admin', 'preachingManager', 'user']);
+  const manager = await openSession(members.preachingManager, { path: '/preaching/manager' });
+  const user = await openSession(members.user, { mobile: true });
+});
+```
+
+- `PROFILES` (`e2e/support/profiles.ts`): un perfil por rol y responsabilidad. Los
+  permisos del cargo los calcula la función real; no se siembran.
+- `openSession`: inicia sesión por la interfaz en un navegador aislado por persona.
+- `callAs` y `asMember`: Functions y Firestore con la identidad real del miembro.
+- `asServer`, `readDocument` y `readCollection` omiten las reglas. Úsalos solo para
+  preparar o verificar datos, nunca para la operación que se está probando.
+
+Para una sola suite: agrega su nombre al comando, por ejemplo `... --workers=2 roles`.
+
+Las pruebas no pueden llegar a producción: se detienen si el proyecto no es
+`demo-omp`, si un emulador no es local, si la terminal tiene las variables de
+despliegue o si los emuladores no responden, y el navegador solo resuelve
+direcciones locales (`e2e/support/emulator-guard.ts`).
 
 ## Firestore Rules
 

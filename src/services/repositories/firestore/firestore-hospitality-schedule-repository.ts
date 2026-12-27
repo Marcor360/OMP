@@ -1,5 +1,7 @@
 import {
   collection,
+  doc,
+  getDoc,
   getDocs,
   query,
   where,
@@ -150,6 +152,22 @@ export const firestoreHospitalityScheduleRepository: HospitalityScheduleReposito
       )
     );
     return snap.docs.map((docSnap) => normalizeItem(docSnap.id, docSnap.data()));
+  },
+
+  listScheduledItemsForUser: async ({ congregationId, scheduleId, userId }): Promise<HospitalityScheduleItem[]> => {
+    const snap = await getDocs(
+      query(
+        scheduleItemsRef(congregationId, scheduleId),
+        where('userId', '==', userId),
+        where('status', '==', 'scheduled')
+      )
+    );
+    return snap.docs.map((docSnap) => normalizeItem(docSnap.id, docSnap.data()));
+  },
+
+  getScheduleItem: async ({ congregationId, scheduleId, itemId }): Promise<HospitalityScheduleItem | null> => {
+    const snap = await getDoc(doc(scheduleItemsRef(congregationId, scheduleId), itemId));
+    return snap.exists() ? normalizeItem(snap.id, snap.data()) : null;
   },
 
   saveDraft: async (

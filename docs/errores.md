@@ -63,7 +63,7 @@ Busca aquí el código que reporte el usuario. El texto sale en español o en in
 | `PER-009` | No tienes permiso para esta acción de limpieza. | Falta la acción correspondiente en el área Limpieza, o alguien que no es administrador intentó eliminar un grupo. | Pide a un administrador el permiso del área Limpieza. Solo un administrador puede eliminar grupos. |
 | `PER-010` | No tienes permiso para editar o publicar acomodadores y micrófonos. | Falta el permiso de editar o de publicar en el área de acomodadores y micrófonos. Son permisos separados. | Pide a un administrador que revise tus permisos. |
 | `PER-011` | No tienes permiso para modificar eventos o grupos de servicio. | La cuenta no puede administrar eventos, o no es un administrador activo de la congregación. | Pide el cambio a un administrador. |
-| `PER-012` | No tienes permiso para administrar salidas a discursar. | El perfil no tiene permiso para registrar o editar salidas. | Pide a un administrador que revise tus permisos. |
+| `PER-012` | No tienes permiso para administrar discursos. | El perfil no tiene permiso para editar salidas a discursar ni temas de discursos. | Pide a un administrador que revise tus permisos. |
 | `PER-013` | No tienes permiso para ver la planificación o actualizar el resumen. | Los indicadores de planificación y el resumen general están reservados a responsables autorizados. | Pide a un administrador que revise tus permisos. |
 | `PER-014` | Solo el coordinador o el secretario pueden modificar el organigrama. | El usuario no tiene el cargo de Coordinador ni de Secretario. | Pide el cambio a uno de ellos. |
 | `PER-015` | No tienes permiso para esta acción de pagos. | Los pagos requieren el permiso o el cargo autorizado (coordinador o tesorería). Las exenciones son solo del administrador raíz. | Pide a un administrador que revise tu permiso de Pagos. |
@@ -159,7 +159,7 @@ Busca aquí el código que reporte el usuario. El texto sale en español o en in
 | `PLA-021` | Ese puesto pertenece a una lista publicada. | El editor de la reunión no puede quitar a quien está confirmado en la lista publicada. | Abre la lista en el planificador y usa Sustituir. |
 | `PLA-022` | La persona ya alcanzó su máximo del mes ({month}). | El perfil fija un máximo mensual para las salidas a discursar y otro para las partes de la reunión. | Elige a otra persona o sube su máximo mensual en su perfil. |
 
-## Salidas a discursar (DIS)
+## Salidas a discursar y temas de discursos (DIS)
 
 | Código | Qué pasó | Por qué se puede deber | Solución |
 | --- | --- | --- | --- |
@@ -169,6 +169,11 @@ Busca aquí el código que reporte el usuario. El texto sale en español o en in
 | `DIS-004` | La persona elegida no puede salir a discursar. | La persona está inactiva, no tiene el privilegio necesario o su perfil no autoriza salidas. | Elige a un anciano o siervo ministerial activo cuyo perfil autorice salidas. |
 | `DIS-005` | Este hermano ya tiene una salida esa semana. | Solo se permite una salida activa por persona y semana. | Cancela la otra salida o elige otra semana. |
 | `DIS-006` | Este hermano ya tiene una asignación en la reunión de ese fin de semana. | No puede estar en otra congregación y cumplir una asignación local el mismo fin de semana. | Quita primero esa asignación o elige a otra persona. |
+| `DIS-007` | Ese número o título ya está en la lista: {topic} | Cada tema de discurso tiene un número y un título únicos en la congregación. | Edita el tema que ya existe o cambia el número. No se guardó ningún cambio. |
+| `DIS-008` | El título del tema debe tener entre 1 y {limit} caracteres. | El título está vacío o es demasiado largo. | Corrige el título y guarda de nuevo. |
+| `DIS-009` | El número del tema no es válido. | El número tiene letras, decimales o está fuera del rango permitido. | Usa un número entero del 1 al 999 o déjalo vacío. |
+| `DIS-010` | Ese tema ya no está en la lista. | Otra persona eliminó el tema desde otro dispositivo. | Vuelve a abrir la pantalla para ver la lista actual. |
+| `DIS-011` | La lista no puede tener más de {limit} temas. | La lista de temas de la congregación llegó a su máximo. | Elimina los que ya no se usan y guarda de nuevo. |
 
 ## Grupos de limpieza (LIM)
 
@@ -191,7 +196,7 @@ Busca aquí el código que reporte el usuario. El texto sale en español o en in
 | `EVE-001` | No se encontró el evento. | El evento se eliminó o el enlace es antiguo. | Actualiza la lista de eventos. |
 | `EVE-002` | Otra persona actualizó el evento mientras lo editabas. | Dos personas editaron el mismo evento. Se detiene el guardado para no perder cambios. | Vuelve a abrirlo antes de guardar. |
 | `EVE-003` | Las fechas no son válidas. | Falta una fecha, la inicial ya pasó o la final es anterior a la inicial. | Elige una fecha inicial de hoy en adelante y una final igual o posterior. |
-| `EVE-004` | Los datos del evento están incompletos o no son válidos. | Falta el título, o el nombre del superintendente en una visita, o un texto es demasiado largo. | Revisa tipo, título o superintendente, y usa hasta 200 caracteres por campo. |
+| `EVE-004` | Los datos del evento están incompletos o no son válidos. | Falta el título, el nombre del superintendente en una visita o el texto de un anuncio, o un texto es demasiado largo. | Revisa tipo, título o superintendente, y usa hasta 200 caracteres por campo (1000 en el texto de un anuncio). |
 | `EVE-005` | La categoría o el grupo del evento no es válido. | No se eligió categoría o grupo, o el grupo se desactivó. | Selecciona una categoría y, si aplica, un grupo activo de esa categoría. |
 | `EVE-006` | Hay cambios de horario sin aplicar. | Se cambió la hora de los turnos sin pulsar Aplicar. | Aplícalos antes de publicar. |
 | `EVE-007` | Una lista de turnos del evento no es válida. | Hay un campo vacío, un horario invertido o una fecha fuera del evento. | Revisa nombre, horario, duración y cantidad de personas, y que su fecha esté dentro del evento. |
@@ -226,6 +231,8 @@ Busca aquí el código que reporte el usuario. El texto sale en español o en in
 | `INF-005` | No escribiste tiempo. | Las horas y los minutos quedaron en cero. | Ingresa al menos 1 minuto. |
 | `INF-006` | La suma supera 24 horas en el día. | Se agregó tiempo a un día que ya tenía horas registradas. | Reduce el tiempo o reemplaza el que ya estaba registrado. |
 | `INF-007` | El tiempo escrito no es válido. | Se escribió texto, un número negativo, 60 minutos o más, o más de 24 horas. | Usa hasta 24 horas y minutos entre 0 y 59, sin negativos. |
+| `INF-008` | No puedes enviar recordatorios de informes. | Solo el anciano encargado de predicación o territorios puede ver quién falta y recordárselo. | Pide al encargado de predicación que lo haga. |
+| `INF-009` | Ese mes ya no se puede recordar. | La app solo permite enviar el informe del mes en curso y del anterior. | Elige el mes actual o el anterior. |
 
 ## Organigrama (ORG)
 

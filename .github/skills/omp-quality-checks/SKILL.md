@@ -13,6 +13,6 @@ Use Node 24.12+ on the Node 24 line for the app and Functions. Run from the repo
 npm run quality:check
 ```
 
-The workflow runs lint, TypeScript, Jest, Functions build and integration tests, Firestore rules and index checks, the web export and Expo checks. Java 21 and Firebase emulators are required. Check the working directory, versions, and exit status. Exercise browser workflows using [omp-playwright-qa](../omp-playwright-qa/SKILL.md). Use the other OMP skills for React and Firebase reviews.
+The workflow runs lint, TypeScript, Jest, Functions build and integration tests, Firestore rules and index checks, the web export and Expo checks. Java 25 and Firebase emulators are required. Check the working directory, versions, and exit status. Exercise browser workflows using [omp-playwright-qa](../omp-playwright-qa/SKILL.md). Use the other OMP skills for React and Firebase reviews.
 
 Use independent and deterministic Arrange–Act–Assert tests. Choose unit tests for logic, integration tests for boundaries and browser tests for critical journeys. Cover success, errors and relevant boundaries. Record checks that were skipped, blocked or outside the environment. Compare manifest versions and the Android version code when reviewing a release.

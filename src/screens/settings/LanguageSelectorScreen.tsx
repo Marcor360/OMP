@@ -3,6 +3,7 @@ import { ScrollView, View, StyleSheet, TouchableOpacity } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
 import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
+import { useContentColumn } from '@/src/components/layout/content-width';
 import { PageHeader } from '@/src/components/layout/PageHeader';
 import { ThemedText } from '@/src/components/themed-text';
 import { useI18n } from '@/src/i18n/index';
@@ -12,6 +13,7 @@ import { useAppColors } from '@/src/styles';
 export function LanguageSelectorScreen() {
   const { language, setLanguage, t } = useI18n();
   const colors = useAppColors();
+  const column = useContentColumn('form');
   const styles = createStyles(colors);
 
   const handleSelectLanguage = async (lang: (typeof LANGUAGE_OPTIONS)[number]['code']) => {
@@ -19,9 +21,9 @@ export function LanguageSelectorScreen() {
   };
 
   return (
-    <ScreenContainer scrollable={false} padded={false}>
+    <ScreenContainer scrollable={false} padded={false} width="form">
       <PageHeader title={t('settings.screen.language')} showBack />
-      <ScrollView contentContainerStyle={styles.container} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={[styles.container, column]} showsVerticalScrollIndicator={false}>
         <ThemedText style={styles.description} type="subtitle">
           {t('language.description')}
         </ThemedText>

@@ -78,7 +78,7 @@ export const getMidweekMeetingsByWeek = async (
   congregationId: string,
   startDate: Date,
   endDate: Date,
-  options?: { forceServer?: boolean; maxItems?: number }
+  options?: { forceServer?: boolean; maxItems?: number; publishedOnly?: boolean }
 ): Promise<MidweekMeeting[]> => {
   if (!congregationId || typeof congregationId !== 'string') {
     return [];

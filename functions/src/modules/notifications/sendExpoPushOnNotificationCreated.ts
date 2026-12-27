@@ -1,4 +1,4 @@
-import { PUSH_DELIVERY_OPTIONS, invalidateMatchingPushToken, pushPreview } from './push-token-version.js';
+import { buildPushMessage, invalidateMatchingPushToken } from './push-token-version.js';
 import { Expo, ExpoPushMessage, ExpoPushReceipt, ExpoPushTicket } from 'expo-server-sdk';
 import { FieldValue, Timestamp, type DocumentReference } from 'firebase-admin/firestore';
 import { logger } from 'firebase-functions/v2';
@@ -91,12 +91,6 @@ export const sendExpoPushOnNotificationCreated = onDocumentCreated(
     );
     const title = asNonEmptyString(data.title);
     const body = asNonEmptyString(data.body);
-    const type = asNonEmptyString(data.type) ?? 'notification';
-    const payloadData =
-      data.data && typeof data.data === 'object'
-        ? (data.data as Record<string, unknown>)
-        : {};
-    const url = asNonEmptyString(payloadData.url) ?? '/(protected)/notifications';
 
     if (userIds.length === 0 || !title || !body) {
       logger.info('Skipping Expo push: notification payload is incomplete', {
@@ -181,19 +175,9 @@ export const sendExpoPushOnNotificationCreated = onDocumentCreated(
       }, { merge: false })
     ));
 
-    const messages: ExpoPushMessage[] = claimedTokens.map(
-      (token) => ({
-        to: token,
-        ...pushPreview(tokenDocsByToken.get(token)?.locale),
-        ...PUSH_DELIVERY_OPTIONS,
-        data: {
-          url,
-          type,
-          congregationId,
-          notificationId,
-        },
-      })
-    );
+    const messages = claimedTokens.map((token) => buildPushMessage({
+      token, locale: tokenDocsByToken.get(token)?.locale, notification: data, congregationId, notificationId,
+    }));
 
     if (messages.length === 0) {
       logger.info('Skipping Expo push: no active Expo tokens found', {

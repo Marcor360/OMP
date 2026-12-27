@@ -3,7 +3,7 @@ import React, { useCallback, useState } from 'react';
 import { StyleSheet, TouchableOpacity, View } from 'react-native';
 
 import { useTourTarget } from '@/src/features/guided-tour/hooks/use-tour-target';
-import { ErrorState } from '@/src/components/common/ErrorState';
+import { ErrorScreen } from '@/src/components/common/ErrorScreen';
 import { useI18n } from '@/src/i18n/index';
 import { LoadingState } from '@/src/components/common/LoadingState';
 import { PageHeader } from '@/src/components/layout/PageHeader';
@@ -12,10 +12,8 @@ import { ThemedText } from '@/src/components/themed-text';
 import { useToast } from '@/src/context/toast-context';
 import { useUser } from '@/src/context/user-context';
 import { DepartmentEditorModal } from '@/src/modules/organization/components/DepartmentEditorModal';
-import { OrganizationTreeDesktop } from '@/src/modules/organization/components/OrganizationTreeDesktop';
-import { OrganizationTreeMobile } from '@/src/modules/organization/components/OrganizationTreeMobile';
+import { OrganizationOverviewView } from '@/src/modules/organization/components/OrganizationOverviewView';
 import { useOrganizationChart } from '@/src/modules/organization/hooks/useOrganizationChart';
-import { useResponsiveOrganizationLayout } from '@/src/modules/organization/hooks/useResponsiveOrganizationLayout';
 import {
   createDepartment,
   regenerateOrgChart,
@@ -27,12 +25,12 @@ import {
   canManageOrganizationChart,
   canViewOrganizationChart,
 } from '@/src/modules/organization/utils/organizationPermissions';
+import { PrintListButton } from '@/src/modules/printing/components/PrintListButton';
+import { canPrintOrgChart } from '@/src/modules/printing/utils/print-lists';
 import { type AppColors as AppColorSet, useAppColors } from '@/src/styles';
 import { formatFirestoreError, isPermissionDeniedError } from '@/src/utils/errors/errors';
 import { showAlert } from '@/src/utils/ui/alerts';
 import { getErrorText } from '@/src/utils/errors/error-text';
-
-const noop = (): void => undefined;
 
 export function OrganizationChart() {
   const colors = useAppColors();
@@ -42,9 +40,9 @@ export function OrganizationChart() {
   const { t } = useI18n();
   const { showToast } = useToast();
   const { appUser, congregationId, loadingProfile } = useUser();
-  const layout = useResponsiveOrganizationLayout();
   const canView = canViewOrganizationChart(appUser);
   const canManage = canManageOrganizationChart(appUser);
+  const canPrint = canPrintOrgChart(appUser);
   const orgChart = useOrganizationChart(canView ? congregationId : null);
   const [saving, setSaving] = useState(false);
   const [departmentModalOpen, setDepartmentModalOpen] = useState(false);
@@ -132,55 +130,61 @@ export function OrganizationChart() {
   }
 
   if (!canView) {
-    return <ErrorState message={getErrorText('PER-016')} />;
+    return <ErrorScreen denied title={t('organizationChart.title')} message={getErrorText('PER-016')} />;
   }
 
   if (orgChart.error) {
-    return <ErrorState message={orgChart.error} onRetry={orgChart.refresh} />;
+    return <ErrorScreen title={t('organizationChart.title')} message={orgChart.error} onRetry={orgChart.refresh} />;
   }
 
   const hasDepartments = orgChart.departments.some((department) => department.isActive);
   const hasAssignments = orgChart.assignments.some((assignment) => assignment.isActive);
 
   return (
-    <ScreenContainer scrollable={layout.isMobile} padded={false}>
+    <ScreenContainer padded={false}>
       <PageHeader
         title={t('organizationChart.title')}
         showBack
+        stackActionsBelow={600}
         actions={
-          canManage ? (
-            <View {...actionsTarget} style={styles.headerActions}>
-              <TouchableOpacity
-                style={styles.headerButton}
-                onPress={() => {
-                  setEditingDepartment(null);
-                  setDepartmentModalOpen(true);
-                }}
-                activeOpacity={0.8}
-                accessibilityRole="button"
-                accessibilityLabel={t('departmentEditor.newTitle')}
-              >
-                <Ionicons name="business-outline" size={18} color={colors.primary} />
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.primaryHeaderButton, saving && styles.disabledButton]}
-                onPress={handleRegenerate}
-                disabled={saving}
-                activeOpacity={0.8}
-                accessibilityRole="button"
-              >
-                <Ionicons name="sync-outline" size={18} color={colors.onPrimary} />
-                <ThemedText style={styles.primaryHeaderButtonText}>
-                  {t(saving ? 'organizationChart.generating' : 'organizationChart.generate')}
-                </ThemedText>
-              </TouchableOpacity>
+          canPrint ? (
+            <View style={styles.headerActions}>
+              <PrintListButton list="orgChart" />
+              {canManage ? (
+                <View {...actionsTarget} style={styles.headerActions}>
+                  <TouchableOpacity
+                    style={styles.headerButton}
+                    onPress={() => {
+                      setEditingDepartment(null);
+                      setDepartmentModalOpen(true);
+                    }}
+                    activeOpacity={0.8}
+                    accessibilityRole="button"
+                    accessibilityLabel={t('departmentEditor.newTitle')}
+                  >
+                    <Ionicons name="business-outline" size={18} color={colors.primary} />
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={[styles.primaryHeaderButton, saving && styles.disabledButton]}
+                    onPress={handleRegenerate}
+                    disabled={saving}
+                    activeOpacity={0.8}
+                    accessibilityRole="button"
+                  >
+                    <Ionicons name="sync-outline" size={18} color={colors.onPrimary} />
+                    <ThemedText style={styles.primaryHeaderButtonText}>
+                      {t(saving ? 'organizationChart.generating' : 'organizationChart.generate')}
+                    </ThemedText>
+                  </TouchableOpacity>
+                </View>
+              ) : null}
             </View>
           ) : null
         }
       />
 
       <View {...chartTarget} style={styles.content}>
-        {orgChart.tree.warnings.map((warning) => (
+        {orgChart.overview.warnings.map((warning) => (
           <View key={warning} style={styles.warningBanner}>
             <Ionicons name="warning-outline" size={16} color={colors.warning} />
             <ThemedText style={styles.warningText}>{t(`organizationChart.warning.${warning}`)}</ThemedText>
@@ -231,15 +235,8 @@ export function OrganizationChart() {
               </TouchableOpacity>
             ) : null}
           </View>
-        ) : layout.isMobile ? (
-          <OrganizationTreeMobile roots={orgChart.tree.roots} canEdit={false} onEdit={noop} />
         ) : (
-          <OrganizationTreeDesktop
-            roots={orgChart.tree.roots}
-            canEdit={false}
-            compact={layout.mode === 'tablet'}
-            onEdit={noop}
-          />
+          <OrganizationOverviewView overview={orgChart.overview} currentUserId={appUser?.uid} />
         )}
       </View>
 
@@ -258,10 +255,10 @@ export function OrganizationChart() {
 const createStyles = (colors: AppColorSet) =>
   StyleSheet.create({
     content: { flex: 1, padding: 16, gap: 12 },
-    headerActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+    headerActions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
     headerButton: {
-      width: 40,
-      height: 40,
+      width: 44,
+      height: 44,
       borderRadius: 12,
       borderWidth: 1,
       borderColor: colors.border,
@@ -270,7 +267,7 @@ const createStyles = (colors: AppColorSet) =>
       justifyContent: 'center',
     },
     primaryHeaderButton: {
-      minHeight: 40,
+      minHeight: 44,
       borderRadius: 12,
       backgroundColor: colors.primary,
       flexDirection: 'row',

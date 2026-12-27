@@ -3,16 +3,18 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 
+import { useContentColumn } from '@/src/components/layout/content-width';
 import { useDocumentTitle } from '@/src/hooks/use-document-title';
 import { TourScrollView } from '@/src/features/guided-tour/components/TourScrollView';
 import { useTourTarget } from '@/src/features/guided-tour/hooks/use-tour-target';
 import type { TourTargetId } from '@/src/features/guided-tour/model/tour-target-ids';
 import { LearningCenterCard } from '@/src/features/guided-tour/components/LearningCenterCard';
 import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
-import { getServiceAssignmentLabel } from '@/src/utils/users/user-labels';
+import { getUserFunctionsLabel } from '@/src/utils/users/user-labels';
 import { StatusBadge, useStatusColors } from '@/src/components/common/StatusBadge';
 import { ThemedText } from '@/src/components/themed-text';
 import { useUser } from '@/src/context/user-context';
+import { PhoneRow } from '@/src/screens/profile/PhoneRow';
 import { useAuth } from '@/src/context/auth-context';
 import { type AppTranslationKey, useI18n } from '@/src/i18n/index';
 import { getCongregationDisplayName } from '@/src/services/congregations/congregations-service';
@@ -44,6 +46,7 @@ export function ProfileScreen() {
   const { logout } = useAuth();
   const router = useRouter();
   const colors = useAppColors();
+  const column = useContentColumn('detail');
   const availabilityTarget = useTourTarget('profile.availability');
   const logoutTarget = useTourTarget('profile.logout');
   const { roleColor, userStatusColor } = useStatusColors();
@@ -110,9 +113,7 @@ export function ProfileScreen() {
         .toUpperCase()
     : '?';
 
-  const serviceAssignmentsLabel = appUser?.serviceAssignments?.length
-    ? appUser.serviceAssignments.map((assignment) => getServiceAssignmentLabel(assignment, t)).join(', ')
-    : appUser?.department ?? '--';
+  const serviceAssignmentsLabel = getUserFunctionsLabel(appUser, t);
   const privilegesLabel = appUser
     ? joinLabels([
         appUser.isElder || appUser.privileges?.isElder ? t('privilege.elder') : null,
@@ -133,8 +134,8 @@ export function ProfileScreen() {
   const yesNo = (value?: boolean): string => (value ? t('profile.yes') : t('profile.no'));
 
   return (
-    <ScreenContainer scrollable={false}>
-      <TourScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+    <ScreenContainer scrollable={false} padded={false} width="detail">
+      <TourScrollView contentContainerStyle={[styles.content, column]} showsVerticalScrollIndicator={false}>
         <View style={styles.avatarSection}>
           <View style={[styles.avatar, { backgroundColor: roleColor[appUser?.role ?? 'user'] + '22' }]}>
             <ThemedText style={[styles.initials, { color: roleColor[appUser?.role ?? 'user'] }]}>
@@ -156,7 +157,7 @@ export function ProfileScreen() {
         <ProfileSection title={t('profile.section.personal')} tourTarget="profile.personal">
           <InfoRow icon="person-outline" label={t('profile.field.name')} value={appUser?.displayName ?? '--'} />
           <InfoRow icon="mail-outline" label={t('profile.field.email')} value={appUser?.email ?? '--'} />
-          <InfoRow icon="call-outline" label={t('profile.field.phone')} value={appUser?.phone ?? '--'} />
+          {appUser ? <PhoneRow uid={appUser.uid} phone={appUser.phone} /> : null}
           <InfoRow icon="shield-checkmark-outline" label={t('profile.field.ompAccess')} value={appUser ? t(roleKey[appUser.role]) : '--'} />
           <InfoRow icon="pulse-outline" label={t('profile.field.status')} value={appUser ? t(statusKey[appUser.status]) : '--'} />
         </ProfileSection>
@@ -267,7 +268,7 @@ const createStyles = (colors: AppColorSet) =>
     },
     initials: { fontSize: 32, fontWeight: '800' },
     name: { fontSize: 22, fontWeight: '700', color: colors.textPrimary, textAlign: 'center' },
-    email: { fontSize: 14, color: colors.textMuted },
+    email: { fontSize: 14, textAlign: 'center', color: colors.textMuted },
     badges: { flexDirection: 'row', gap: 8, marginTop: 4 },
     card: {
       backgroundColor: colors.surface,
@@ -294,8 +295,8 @@ const createStyles = (colors: AppColorSet) =>
       borderBottomWidth: 1,
       borderBottomColor: colors.border,
     },
-    infoLabel: { fontSize: 13, color: colors.textMuted, width: 150 },
-    infoValue: { flex: 1, fontSize: 14, color: colors.textPrimary, fontWeight: '500' },
+    infoLabel: { fontSize: 13, color: colors.textMuted, width: '40%', maxWidth: 150 },
+    infoValue: { flex: 1, minWidth: 0, fontSize: 14, color: colors.textPrimary, fontWeight: '500' },
     infoValueMultiline: { lineHeight: 20 },
     linkRow: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14 },
     linkText: { flex: 1, gap: 2 },

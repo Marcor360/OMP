@@ -1,3 +1,4 @@
+import { longDateLabel } from './shared/date-label.js';
 import { enforceMonthlyTalkLimit } from './planning-schedules/monthly-limits.js';
 import { hasPublishedWeekendAssignment } from './planning-schedules/talk-conflicts.js';
 import { assertAvailable } from './planning-schedules/unavailability.js';
@@ -7,6 +8,7 @@ import { FieldValue, Timestamp, type DocumentReference, type Transaction } from 
 import { HttpsError, onCall, type CallableRequest } from 'firebase-functions/v2/https';
 
 import { adminDb } from './config/firebaseAdmin.js';
+import { readNotificationPreferences, wantsNotification } from './shared/notification-preferences.js';
 import { createInternalNotification } from './modules/notifications/notification.firestore.js';
 import { assertAdministrativeBillingAccess } from './users/authorization.js';
 
@@ -99,7 +101,7 @@ const isStatus = (value: unknown): value is OutgoingTalkStatus =>
 
 const parsePayload = (raw: unknown, requireId: boolean): OutgoingTalkPayload => {
   if (!raw || typeof raw !== 'object') {
-    throw new HttpsError('invalid-argument', 'Payload invalido.');
+    throw new HttpsError('invalid-argument', 'Payload inválido.');
   }
 
   const data = raw as Record<string, unknown>;
@@ -155,7 +157,7 @@ const getRequesterProfile = async (uid: string): Promise<RequesterProfile> => {
   const congregationId = normalizeText(data.congregationId);
 
   if (!congregationId || !resolveIsActive(data)) {
-    throw new HttpsError('permission-denied', 'Perfil de usuario invalido o inactivo.');
+    throw new HttpsError('permission-denied', 'Perfil de usuario inválido o inactivo.');
   }
 
   return {
@@ -183,7 +185,7 @@ const assertOutgoingTalkManager = (requester: RequesterProfile, congregationId: 
   ) === true;
 
   if (requester.congregationId !== congregationId) {
-    throw new HttpsError('permission-denied', 'No puedes gestionar salidas de otra congregacion.');
+    throw new HttpsError('permission-denied', 'No puedes gestionar salidas de otra congregación.');
   }
 
   if (requester.role !== 'admin' && !isTalkManager && !isTalkManagerFromAssignments) {
@@ -207,7 +209,7 @@ const resolveSpeaker = async (speakerUserId: string, congregationId: string) => 
       : privileges?.isMinisterialServant === true;
 
   if (normalizeText(data.congregationId) !== congregationId) {
-    throw new HttpsError('permission-denied', 'El discursante debe pertenecer a la congregacion actual.');
+    throw new HttpsError('permission-denied', 'El discursante debe pertenecer a la congregación actual.');
   }
 
   if (!resolveIsActive(data)) {
@@ -228,6 +230,7 @@ const resolveSpeaker = async (speakerUserId: string, congregationId: string) => 
   return {
     uid: snap.id,
     displayName: normalizeText(data.displayName) ?? normalizeText(data.email) ?? snap.id,
+    preferences: readNotificationPreferences(data),
   };
 };
 
@@ -260,7 +263,7 @@ const assertNoWeekendMeetingAssignmentConflict = async (transaction: Transaction
   const endDate = parseDateKey(params.weekEndDate);
 
   if (!startDate || !endDate) {
-    throw new HttpsError('invalid-argument', 'Rango de semana invalido.');
+    throw new HttpsError('invalid-argument', 'Rango de semana inválido.');
   }
 
   endDate.setHours(23, 59, 59, 999);
@@ -278,7 +281,7 @@ const assertNoWeekendMeetingAssignmentConflict = async (transaction: Transaction
   if (isAssigned) {
     throw new HttpsError(
       'failed-precondition',
-      'No se puede asignar. Este hermano ya tiene una asignacion en la reunion de fin de semana de esa semana.'
+      'No se puede asignar. Este hermano ya tiene una asignación en la reunión de fin de semana de esa semana.'
     );
   }
 };
@@ -360,14 +363,14 @@ const writeOutgoingTalk = async (params: {
     transaction.set(ref, payload, { merge: true });
   });
 
-  if (params.isCreate) {
+  if (params.isCreate && wantsNotification(speaker.preferences, 'outgoingTalks')) {
     await createInternalNotification({
       notificationId: `outgoingTalk-${ref.id}-${speaker.uid}`,
       userId: speaker.uid,
       congregationId: params.payload.congregationId,
       category: 'platform',
       title: 'Salida a discursar registrada',
-      body: `Discursaras en ${params.payload.destinationCongregationName} el ${params.payload.talkDate} a las ${params.payload.talkTime}.`,
+      body: `Discursarás en ${params.payload.destinationCongregationName} el ${longDateLabel(params.payload.talkDate)} a las ${params.payload.talkTime}.`,
       assignmentId: ref.id,
       sentBy: params.requesterUid,
       metadata: {

@@ -500,7 +500,9 @@ export const canViewUsers = (
   hasPermission(user, 'usuarios', 'view') ||
   hasPermission(user, 'usuarios', 'manage');
 
-export const canAccessSettings = (
+// Configuracion es de todos (tema, idioma, avisos, huella); esto solo decide
+// quien ve ahi el plan y la administracion de la congregacion.
+export const canViewCongregationSettings = (
   user:
     | Pick<
         AppUser,
@@ -617,6 +619,15 @@ export const canEditHospitalityAssignments = (
 export const canManageUnavailability = (user: Parameters<typeof canEditHospitalityAssignments>[0]): boolean =>
   canEditHospitalityAssignments(user) || canManageMeetings(user) || canManageAssignments(user);
 
+/**
+ * Quien planifica ve las reuniones sin publicar; los demás, solo las publicadas.
+ * Espejo de canReadMeetingDrafts() en rules_src/03-roles-and-managers.rules.
+ */
+export const canReadMeetingDrafts = (
+  user: (Parameters<typeof canManageUnavailability>[0] & Parameters<typeof hasGlobalScreenAccess>[0]) | null | undefined
+): boolean =>
+  canManageUnavailability(user) || canManageCleaning(user) || hasGlobalScreenAccess(user);
+
 const hasPreachingAssignment = (
   user:
     | Pick<AppUser, 'servicePosition' | 'serviceDepartment' | 'serviceAssignments'>
@@ -715,11 +726,10 @@ export const getVisibleTabs = (
     | undefined,
   _isElder?: boolean
 ): ('index' | 'users' | 'meetings' | 'assignments' | 'profile' | 'settings' | 'cleaning' | 'preaching' | 'org-chart')[] => {
-  const base = ['index', 'meetings', 'assignments', 'preaching', 'org-chart', 'profile'] as const;
-  const visible = new Set<typeof base[number] | 'users' | 'settings' | 'cleaning'>(base);
+  const base = ['index', 'meetings', 'assignments', 'preaching', 'org-chart', 'profile', 'settings'] as const;
+  const visible = new Set<typeof base[number] | 'users' | 'cleaning'>(base);
 
   if (canViewUsers(user)) visible.add('users');
-  if (canAccessSettings(user)) visible.add('settings');
   if (canViewOwnCleaning(user)) {
     visible.add('cleaning');
   }

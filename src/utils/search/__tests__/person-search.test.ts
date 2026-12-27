@@ -17,6 +17,13 @@ describe('person search', () => {
     expect(filterPersonCandidates(people, '   ').map(person => person.uid)).toEqual(['jose', 'ana']);
   });
 
+  it('matches every word in any order, even with other names in between', () => {
+    const person = { displayName: 'Juan Carlos Pérez', email: null };
+    expect(matchesPersonSearch(person, 'juan perez')).toBe(true);
+    expect(matchesPersonSearch(person, 'perez  juan')).toBe(true);
+    expect(matchesPersonSearch(person, 'juan lopez')).toBe(false);
+  });
+
   it('returns a new list without mutating the input', () => {
     const result = filterPersonCandidates(people, '');
     expect(result).not.toBe(people);

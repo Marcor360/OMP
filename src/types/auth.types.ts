@@ -5,8 +5,6 @@ export interface AuthContextType {
   loading: boolean;
   authError: string | null;
   login: (email: string, password: string) => Promise<void>;
-  /** Solo web: entra con la huella o el rostro activados en el equipo. */
-  loginWithPasskey: () => Promise<void>;
   logout: () => Promise<void>;
   onUserActivity: () => void;
   showInactivityWarning: boolean;

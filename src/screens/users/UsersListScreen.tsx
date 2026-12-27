@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Platform, View, StyleSheet, FlatList, TouchableOpacity } from 'react-native';
+import { ActivityIndicator, Platform, View, StyleSheet, TouchableOpacity } from 'react-native';
 import { useRouter } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
@@ -7,8 +7,11 @@ import { useTourTarget } from '@/src/features/guided-tour/hooks/use-tour-target'
 import { ActionErrorBanner } from '@/src/components/common/ActionErrorBanner';
 import { UserCard } from '@/src/components/cards/UserCard';
 import { EmptyState } from '@/src/components/common/EmptyState';
-import { ErrorState } from '@/src/components/common/ErrorState';
+import { ErrorScreen } from '@/src/components/common/ErrorScreen';
 import { LoadingState } from '@/src/components/common/LoadingState';
+import { SearchField } from '@/src/components/forms/SearchField';
+import { CardGridList } from '@/src/components/layout/CardGridList';
+import { useContentColumn } from '@/src/components/layout/content-width';
 import { PageHeader } from '@/src/components/layout/PageHeader';
 import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
 import { ThemedText } from '@/src/components/themed-text';
@@ -16,6 +19,7 @@ import { useUser } from '@/src/context/user-context';
 import { BulkUsersMenu } from '@/src/features/user-import/components/BulkUsersMenu';
 import { useTemplateDownload } from '@/src/features/user-import/use-template-download';
 import { useRefreshOnFocus } from '@/src/hooks/use-refresh-on-focus';
+import { useUsersSearch } from '@/src/screens/users/use-users-search';
 import { getUserImportVersion } from '@/src/services/users/user-import-service';
 import { getUsersPage } from '@/src/services/users/users-service';
 import { type AppColors as AppColorSet, useAppColors } from '@/src/styles';
@@ -48,7 +52,9 @@ export function UsersListScreen() {
   const colors = useAppColors();
   const countTarget = useTourTarget('users.count');
   const createTarget = useTourTarget('users.create');
+  const openTarget = useTourTarget('users.open');
   const styles = createStyles(colors);
+  const column = useContentColumn('list');
   const { t } = useI18n();
   const template = useTemplateDownload();
 
@@ -59,6 +65,8 @@ export function UsersListScreen() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [hasMore, setHasMore] = useState(false);
   const [total, setTotal] = useState<number | null>(null);
+  const usersSearch = useUsersSearch({ congregationId, loadedUsers: users, hasMore });
+  const { isSearching, reload: reloadSearch } = usersSearch;
   const requestInFlightRef = useRef(false);
   const cursorRef = useRef<string | null>(null);
   const totalRef = useRef<number | null>(null);
@@ -70,7 +78,7 @@ export function UsersListScreen() {
 
     if (!canViewUsers(appUser)) {
       setUsers([]);
-      setError(t('users.permission.adminOnlyList'));
+      setError(t('users.permission.listDenied'));
       setLoading(false);
       setRefreshing(false);
       return;
@@ -131,7 +139,7 @@ export function UsersListScreen() {
 
     if (!canViewUsers(appUser)) {
       setUsers([]);
-      setError(t('users.permission.adminOnlyList'));
+      setError(t('users.permission.listDenied'));
       setLoading(false);
       return;
     }
@@ -160,36 +168,45 @@ export function UsersListScreen() {
     const version = getUserImportVersion();
     if (version === importVersionRef.current) return;
     importVersionRef.current = version;
-    void loadUsers(true, false);
-  }, [loadUsers]);
+    void Promise.all([loadUsers(true, false), reloadSearch()]);
+  }, [loadUsers, reloadSearch]);
   useRefreshOnFocus(reloadAfterImport, true, { refreshOnAppActive: false });
 
   const onRefresh = async () => {
     if (!congregationId || requestInFlightRef.current) return;
 
     setRefreshing(true);
-    await loadUsers(true, false);
+    await Promise.all([loadUsers(true, false), reloadSearch()]);
   };
 
   const onEndReached = () => {
-    if (hasMore && !loadingMore && !refreshing && !requestInFlightRef.current) {
+    if (!isSearching && hasMore && !loadingMore && !refreshing && !requestInFlightRef.current) {
       void loadUsers(false);
     }
   };
 
   if (loading || loadingProfile) return <LoadingState message={t('users.loading')} />;
   if (error && users.length === 0) {
-    return <ErrorState message={error} onRetry={() => void loadUsers(true, true)} />;
+    return canViewUsers(appUser)
+      ? <ErrorScreen title={t('tabs.users')} message={error} onRetry={() => void loadUsers(true, true)} />
+      : <ErrorScreen denied title={t('tabs.users')} message={error} />;
   }
 
   const canCreateUsers = hasPermission(appUser, 'usuarios', 'create') || hasPermission(appUser, 'usuarios', 'manage');
   const canImportUsers = Platform.OS === 'web' && appUser?.role === 'admin';
 
+  const listError = isSearching ? usersSearch.error : error;
+  const retryList = () => void (isSearching ? reloadSearch() : loadUsers(false));
+  const userTotal = total ?? users.length;
+  const countLabel = isSearching
+    ? t('users.search.count', { count: usersSearch.results.length })
+    : `${userTotal} ${userTotal === 1 ? t('users.count.singular') : t('users.count.plural')}`;
+
   const header = (
     <>
       <View style={styles.toolbar}>
-        <ThemedText {...countTarget} style={styles.count}>
-          {total ?? users.length} {(total ?? users.length) === 1 ? t('users.count.singular') : t('users.count.plural')}
+        <ThemedText {...countTarget} style={styles.count} accessibilityLiveRegion="polite">
+          {countLabel}
         </ThemedText>
         <View style={styles.toolbarActions}>
           {canImportUsers ? (
@@ -223,7 +240,7 @@ export function UsersListScreen() {
       {!canCreateUsers ? (
         <View style={styles.permissionNotice}>
           <ThemedText style={styles.permissionText}>
-            {t('users.permission.adminOnlyList')}
+            {t('users.form.noPermission')}
           </ThemedText>
         </View>
       ) : null}
@@ -233,11 +250,22 @@ export function UsersListScreen() {
   return (
     <ScreenContainer scrollable={false} padded={false}>
       <PageHeader title={t('tabs.users')} showBack />
-      <FlatList
-        data={users}
+      <View style={[column, styles.searchRow]}>
+        <SearchField
+          value={usersSearch.search}
+          onChangeText={usersSearch.setSearch}
+          placeholder={t('users.search.placeholder')}
+          style={styles.search}
+        />
+      </View>
+      <CardGridList
+        minCardWidth={360}
+        rowStyle={styles.cardRow}
+        data={usersSearch.results}
+        keyboardShouldPersistTaps="handled"
         keyExtractor={(item) => item.uid}
-        renderItem={({ item }) => (
-          <View style={styles.cardRow}>
+        renderItem={({ item, index }) => (
+          <View {...(index === 0 ? openTarget : undefined)} style={styles.card}>
             <UserCard user={item} />
           </View>
         )}
@@ -246,29 +274,41 @@ export function UsersListScreen() {
         ListHeaderComponent={header}
         ListHeaderComponentStyle={styles.listHeader}
         ListEmptyComponent={
-          <View style={styles.emptyWrap}>
-            <EmptyState
-              icon="people-outline"
-              title={t('users.empty.title')}
-              description={t('users.empty.description')}
-              actionLabel={canCreateUsers ? t('users.action.create') : undefined}
-              onAction={canCreateUsers ? () => router.push('/(protected)/users/create') : undefined}
-            />
-          </View>
+          isSearching ? (
+            usersSearch.loading || usersSearch.error ? null : (
+              <View style={styles.emptyWrap}>
+                <EmptyState
+                  icon="search-outline"
+                  title={t('users.search.empty.title')}
+                  description={t('users.search.empty.description', { search: usersSearch.search.trim() })}
+                />
+              </View>
+            )
+          ) : (
+            <View style={styles.emptyWrap}>
+              <EmptyState
+                icon="people-outline"
+                title={t('users.empty.title')}
+                description={t('users.empty.description')}
+                actionLabel={canCreateUsers ? t('users.action.create') : undefined}
+                onAction={canCreateUsers ? () => router.push('/(protected)/users/create') : undefined}
+              />
+            </View>
+          )
         }
         refreshing={refreshing}
         onRefresh={onRefresh}
         onEndReached={onEndReached}
         onEndReachedThreshold={0.4}
         ListFooterComponent={
-          loadingMore ? (
+          loadingMore || usersSearch.loading ? (
             <View style={styles.loadingMore}>
               <ActivityIndicator color={colors.primary} />
-              <ThemedText style={styles.loadingMoreText}>{t('users.loadingMore')}</ThemedText>
+              <ThemedText style={styles.loadingMoreText}>{t(isSearching ? 'users.search.loading' : 'users.loadingMore')}</ThemedText>
             </View>
-          ) : error ? (
-            <TouchableOpacity style={styles.loadMoreError} onPress={() => void loadUsers(false)} accessibilityRole="button">
-              <ThemedText style={styles.loadMoreErrorText}>{error}</ThemedText>
+          ) : listError ? (
+            <TouchableOpacity style={styles.loadMoreError} onPress={retryList} accessibilityRole="button">
+              <ThemedText style={styles.loadMoreErrorText}>{listError}</ThemedText>
               <ThemedText style={styles.retryText}>{t('common.retry')}</ThemedText>
             </TouchableOpacity>
           ) : undefined
@@ -281,8 +321,18 @@ export function UsersListScreen() {
 
 const createStyles = (colors: AppColorSet) =>
   StyleSheet.create({
+    searchRow: {
+      paddingHorizontal: 16,
+      paddingTop: 12,
+    },
+    search: {
+      width: '100%',
+      maxWidth: 560,
+    },
     toolbar: {
       flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 10,
       justifyContent: 'space-between',
       alignItems: 'center',
       zIndex: 1,
@@ -306,6 +356,7 @@ const createStyles = (colors: AppColorSet) =>
       marginBottom: 12,
     },
     count: {
+      flexShrink: 1,
       fontSize: 13,
       color: colors.textMuted,
     },
@@ -325,6 +376,9 @@ const createStyles = (colors: AppColorSet) =>
     },
     listContent: {
       paddingBottom: 32,
+    },
+    card: {
+      flexGrow: 1,
     },
     cardRow: {
       paddingHorizontal: 16,

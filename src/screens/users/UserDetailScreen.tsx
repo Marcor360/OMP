@@ -3,10 +3,11 @@ import { View, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
-import { ErrorState } from '@/src/components/common/ErrorState';
-import { getPrivilegeLabels } from '@/src/utils/users/user-labels';
+import { ErrorScreen } from '@/src/components/common/ErrorScreen';
+import { getPrivilegeLabels, getUserFunctionsLabel } from '@/src/utils/users/user-labels';
 import { LoadingState } from '@/src/components/common/LoadingState';
 import { StatusBadge, useStatusColors } from '@/src/components/common/StatusBadge';
+import { useContentColumn } from '@/src/components/layout/content-width';
 import { PageHeader } from '@/src/components/layout/PageHeader';
 import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
 import { ThemedText } from '@/src/components/themed-text';
@@ -43,6 +44,7 @@ export function UserDetailScreen() {
   const router = useRouter();
   const { appUser, congregationId, isAdmin, loadingProfile, profileError, uid: currentUid } = useUser();
   const colors = useAppColors();
+  const column = useContentColumn('detail');
   const { roleColor, userStatusColor } = useStatusColors();
   const styles = createStyles(colors);
   const { t } = useI18n();
@@ -252,7 +254,10 @@ export function UserDetailScreen() {
   };
 
   if (loading || loadingProfile) return <LoadingState />;
-  if (error || !user) return <ErrorState message={error ?? t('users.error.notFound')} />;
+  if (!canViewUsers(appUser) && id !== currentUid) {
+    return <ErrorScreen denied title={t('users.detail.title')} message={t('users.error.noViewPermission')} />;
+  }
+  if (error || !user) return <ErrorScreen title={t('users.detail.title')} message={error ?? t('users.error.notFound')} />;
 
   const initials = user.displayName
     .split(' ')
@@ -271,7 +276,7 @@ export function UserDetailScreen() {
 
   const privilegesLabel = getPrivilegeLabels(user.privileges, t).join(', ');
   const createdByLabel = user.createdByName ?? user.createdByEmail ?? user.createdBy ?? '--';
-  const updatedByLabel = user.updatedByName ?? user.updatedByEmail ?? user.updatedBy ?? createdByLabel;
+  const updatedByLabel = user.updatedBy === user.uid ? user.displayName : user.updatedByName ?? user.updatedByEmail ?? user.updatedBy ?? createdByLabel;
   const genderLabels: Record<UserGender, string> = {
 
     masculino: t('users.gender.male'),
@@ -279,7 +284,7 @@ export function UserDetailScreen() {
   };
 
   return (
-    <ScreenContainer scrollable={false}>
+    <ScreenContainer scrollable={false} padded={false} width="detail">
       <PageHeader
         title={t('users.detail.title')}
         showBack
@@ -298,7 +303,7 @@ export function UserDetailScreen() {
         }
       />
 
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={[styles.content, column]} showsVerticalScrollIndicator={false}>
         <View style={styles.avatarSection}>
           <View style={[styles.avatar, { backgroundColor: roleColor[user.role] + '22' }]}>
             <ThemedText style={[styles.initials, { color: roleColor[user.role] }]}>{initials}</ThemedText>
@@ -314,7 +319,7 @@ export function UserDetailScreen() {
         <View style={styles.card}>
           <InfoRow icon="call-outline" label={t('users.field.phone')} value={user.phone ?? '--'} />
           <InfoRow icon="person-outline" label={t('users.field.gender')} value={user.gender ? genderLabels[user.gender] : '--'} />
-          <InfoRow icon="business-outline" label={t('users.field.department')} value={user.department ?? '--'} />
+          <InfoRow icon="business-outline" label={t('users.field.department')} value={getUserFunctionsLabel(user, t)} />
           <InfoRow icon="ribbon-outline" label={t('users.field.privileges')} value={privilegesLabel || '--'} />
           <InfoRow icon="home-outline" label={t('users.field.congregation')} value={congregationName} />
           <InfoRow icon="person-add-outline" label={t('users.field.createdBy')} value={createdByLabel} />
@@ -437,6 +442,7 @@ const createStyles = (colors: AppColorSet) =>
       textAlign: 'center',
     },
     email: {
+      textAlign: 'center',
       fontSize: 14,
       color: colors.textMuted,
     },
@@ -468,6 +474,7 @@ const createStyles = (colors: AppColorSet) =>
     },
     infoValue: {
       flex: 1,
+      minWidth: 0,
       fontSize: 14,
       color: colors.textPrimary,
       fontWeight: '500',

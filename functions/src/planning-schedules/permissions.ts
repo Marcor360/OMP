@@ -14,6 +14,7 @@ export type RequesterProfile = {
   servicePosition?: string;
   serviceDepartment?: string;
   serviceAssignments?: { position?: string; department?: string }[];
+  privileges?: { isElder?: boolean };
   permissions?: UserPermissions;
   derivedPermissions?: UserPermissions;
 };
@@ -55,6 +56,7 @@ export const getRequesterProfile = async (uid: string): Promise<RequesterProfile
     displayName: normalizeText(data.displayName), email: normalizeText(data.email),
     servicePosition: normalizeText(data.servicePosition), serviceDepartment: normalizeText(data.serviceDepartment),
     serviceAssignments: toServiceAssignments(data.serviceAssignments),
+    privileges: { isElder: asRecord(data.privileges)?.isElder === true },
     permissions: asRecord(data.permissions) as RequesterProfile['permissions'],
     derivedPermissions: asRecord(data.derivedPermissions) as RequesterProfile['derivedPermissions'],
   };
@@ -78,6 +80,14 @@ export const assertCleaningManager = (requester: RequesterProfile, congregationI
       !(hasPermission(requester, 'limpieza', 'create') && hasPermission(requester, 'limpieza', 'edit')) &&
       !hasServiceAssignment(requester, 'encargado', 'limpieza')) {
     throw new HttpsError('permission-denied', 'No tienes permisos para publicar limpieza.');
+  }
+};
+
+/** Espejo de canManageOutgoingTalks() en src/utils/permissions/permissions.ts. */
+export const assertTalkTopicsManager = (requester: RequesterProfile, congregationId: string): void => {
+  assertSameCongregation(requester, congregationId);
+  if (requester.role !== 'admin' && !hasServiceAssignment(requester, 'encargado', 'discursos')) {
+    throw new HttpsError('permission-denied', 'No tienes permisos para editar los temas de discursos.');
   }
 };
 

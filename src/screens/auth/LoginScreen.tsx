@@ -8,47 +8,29 @@ import { AuthShell } from '@/src/components/auth/AuthShell';
 import { AuthTextField } from '@/src/components/auth/AuthTextField';
 import { ThemedText } from '@/src/components/themed-text';
 import { useAuth } from '@/src/hooks/use-auth';
-import { type AppTranslationKey, useI18n } from '@/src/i18n/index';
-import { getDevicePasskeyId, isPasskeyCanceled, isPasskeySupported } from '@/src/services/auth/passkey-service';
+import { useI18n } from '@/src/i18n/index';
 import { getBiometricAvailability } from '@/src/services/security/biometric-service';
 import { type AppColors, useAppColors } from '@/src/styles';
 import { type LoginValidationErrors } from '@/src/types/auth.types';
 import { isValidLoginEmail } from '@/src/utils/auth-validation';
-import { describeError } from '@/src/utils/errors/error-text';
 import { mapAuthError } from '@/src/utils/firebase-auth-errors';
-
-/** `ready`: la huella ya se activó en este navegador. Los demás casos solo cambian la ayuda. */
-type FingerprintAccess = 'none' | 'ready' | 'available-web' | 'unlocks-app';
-
-const HINT_KEYS = {
-  'available-web': 'auth.passkey.hint',
-  'unlocks-app': 'auth.biometric.hint',
-} as const satisfies Partial<Record<FingerprintAccess, AppTranslationKey>>;
-
-const detectFingerprintAccess = async (): Promise<FingerprintAccess> => {
-  const { isEnrolled } = await getBiometricAvailability();
-  if (isEnrolled) return 'unlocks-app';
-  if (!(await isPasskeySupported())) return 'none';
-  return (await getDevicePasskeyId()) ? 'ready' : 'available-web';
-};
 
 export function LoginScreen() {
   const colors = useAppColors();
   const styles = createStyles(colors);
   const { t } = useI18n();
-  const { login, loginWithPasskey } = useAuth();
+  const { login } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [pending, setPending] = useState<'password' | 'passkey' | null>(null);
+  const [pending, setPending] = useState(false);
   const [errors, setErrors] = useState<LoginValidationErrors>({});
   const [authError, setAuthError] = useState<string | null>(null);
-  const [access, setAccess] = useState<FingerprintAccess>('none');
+  const [unlocksWithBiometrics, setUnlocksWithBiometrics] = useState(false);
   const passwordRef = useRef<ComponentRef<typeof TextInput>>(null);
 
-  const refreshAccess = async () => setAccess(await detectFingerprintAccess().catch(() => 'none' as const));
-
+  // Solo la app del teléfono: en la web no hay datos biométricos.
   useEffect(() => {
-    void refreshAccess();
+    void getBiometricAvailability().then(({ isEnrolled }) => setUnlocksWithBiometrics(isEnrolled));
   }, []);
 
   const validateForm = (): boolean => {
@@ -64,7 +46,7 @@ export function LoginScreen() {
     setAuthError(null);
     if (pending || !validateForm()) return;
 
-    setPending('password');
+    setPending(true);
     try {
       await login(email.trim(), password);
       // La navegación se maneja en el layout raíz.
@@ -73,21 +55,7 @@ export function LoginScreen() {
       if (mappedError.target === 'email') setErrors({ email: t(mappedError.messageKey) });
       else setAuthError(mappedError.message);
     } finally {
-      setPending(null);
-    }
-  };
-
-  const handlePasskeyLogin = async () => {
-    setAuthError(null);
-    setPending('passkey');
-    try {
-      await loginWithPasskey();
-    } catch (error) {
-      if (!isPasskeyCanceled(error)) setAuthError(describeError(error));
-      // Si la huella ya no es válida, el botón deja de mostrarse.
-      await refreshAccess();
-    } finally {
-      setPending(null);
+      setPending(false);
     }
   };
 
@@ -103,8 +71,6 @@ export function LoginScreen() {
     setErrors((current) => ({ ...current, password: undefined }));
   };
 
-  const hasPasskey = access === 'ready';
-
   return (
     <AuthShell>
       <View>
@@ -118,23 +84,6 @@ export function LoginScreen() {
           dismissLabel={t('auth.login.error.dismiss')}
           onDismiss={() => setAuthError(null)}
         />
-      ) : null}
-
-      {hasPasskey ? (
-        <>
-          <AuthButton
-            label={t('auth.passkey.submit')}
-            icon="finger-print"
-            onPress={() => void handlePasskeyLogin()}
-            busy={pending === 'passkey'}
-            disabled={pending === 'password'}
-          />
-          <View style={styles.divider}>
-            <View style={styles.dividerLine} />
-            <ThemedText style={styles.dividerText}>{t('auth.passkey.orPassword')}</ThemedText>
-            <View style={styles.dividerLine} />
-          </View>
-        </>
       ) : null}
 
       <AuthTextField
@@ -165,16 +114,14 @@ export function LoginScreen() {
       />
       <AuthButton
         label={t('auth.login.submit')}
-        variant={hasPasskey ? 'secondary' : 'primary'}
         onPress={() => void handleLogin()}
-        busy={pending === 'password'}
-        disabled={pending === 'passkey'}
+        busy={pending}
       />
 
-      {access === 'available-web' || access === 'unlocks-app' ? (
+      {unlocksWithBiometrics ? (
         <View style={styles.hint}>
           <Ionicons name="finger-print" size={22} color={colors.primary} />
-          <ThemedText style={styles.hintText}>{t(HINT_KEYS[access])}</ThemedText>
+          <ThemedText style={styles.hintText}>{t('auth.biometric.hint')}</ThemedText>
         </View>
       ) : null}
     </AuthShell>
@@ -193,21 +140,6 @@ const createStyles = (colors: AppColors) =>
       marginTop: 4,
       color: colors.textMuted,
       fontSize: 16,
-    },
-    divider: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 12,
-    },
-    dividerLine: {
-      flex: 1,
-      height: 1,
-      backgroundColor: colors.border,
-    },
-    dividerText: {
-      color: colors.textMuted,
-      fontSize: 14,
-      lineHeight: 20,
     },
     hint: {
       flexDirection: 'row',

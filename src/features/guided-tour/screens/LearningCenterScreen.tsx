@@ -45,7 +45,7 @@ export function LearningCenterScreen() {
   };
 
   return (
-    <ScreenContainer contentStyle={styles.content}>
+    <ScreenContainer width="detail" contentStyle={styles.content}>
       <PageHeader
         title={t('tour.center.title')}
         subtitle={t('tour.center.subtitle')}
@@ -92,7 +92,7 @@ export function LearningCenterScreen() {
 }
 
 const styles = StyleSheet.create({
-  content: { width: '100%', maxWidth: 820, alignSelf: 'center', gap: 16, paddingBottom: 32 },
+  content: { gap: 16, paddingBottom: 32 },
   header: { paddingHorizontal: 0 },
   summary: { gap: 10, padding: 14, borderRadius: 12, borderWidth: 1 },
   overall: { fontSize: 16, lineHeight: 22, fontWeight: '700' },

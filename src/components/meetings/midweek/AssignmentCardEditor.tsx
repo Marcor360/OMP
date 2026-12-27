@@ -3,6 +3,8 @@ import { StyleSheet, TextInput, TouchableOpacity, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
 import { ParticipantSelectorField } from '@/src/components/meetings/midweek/ParticipantSelectorField';
+import { accessibilityStateProps } from '@/src/lib/accessibility-state';
+import { confirmAlert } from '@/src/utils/ui/alerts';
 import { useI18n } from '@/src/i18n/index';
 import { ThemedText } from '@/src/components/themed-text';
 import { isElderOrServant } from '@/functions/src/shared/privileges';
@@ -67,6 +69,10 @@ export function AssignmentCardEditor({
   });
   const visibleParticipants = normalizeParticipants(assignment, assignment.participants);
 
+  const ministry = assignment.sectionId === 'applyYourselfToTheFieldMinistry';
+  const assistant = visibleParticipants[1];
+  const paired = ministry && assistant?.isAssistant === true;
+
   const updateField = <K extends keyof MidweekAssignment>(
     key: K,
     value: MidweekAssignment[K]
@@ -96,7 +102,26 @@ export function AssignmentCardEditor({
     updateParticipants([...visibleParticipants, createEmptyParticipant()]);
   };
 
+  const toggleAssistant = async () => {
+    const next = [...visibleParticipants];
+    if (!next.length) next.push(createEmptyParticipant());
+    if (paired) {
+      if ((assistant.userId || assistant.displayName.trim()) && !await confirmAlert({
+        title: t('meetings.part.assistant'),
+        message: t('meetings.part.removeAssistant', { name: assistant.displayName }),
+        confirmLabel: t('meetings.participantSelector.remove'),
+        cancelLabel: t('common.cancel'),
+        destructive: true,
+      })) return;
+      next.splice(1, 1);
+    } else {
+      next[1] = { ...(assistant ?? createEmptyParticipant()), isAssistant: true };
+    }
+    updateParticipants(next);
+  };
+
   const participantLabel = (index: number): string => {
+    if (paired && index < 2) return t(index === 0 ? 'meetings.part.lead' : 'meetings.part.assistant');
     if (!isLivingAsChristians) {
       return t('meetings.part.participantNumber', { number: index + 1 });
     }
@@ -201,7 +226,20 @@ export function AssignmentCardEditor({
       <View style={styles.participantsBlock}>
         <View style={styles.participantsHeader}>
           <ThemedText style={styles.participantTitle}>{t('meetings.part.participants')}</ThemedText>
-          {(!isLivingAsChristians || visibleParticipants.length < 2) ? (
+          {ministry ? (
+            <TouchableOpacity
+              accessibilityRole="checkbox"
+              accessibilityLabel={t('meetings.part.requiresAssistant')}
+              {...accessibilityStateProps({ checked: paired, disabled: !!isDisabled })}
+              disabled={isDisabled}
+              onPress={toggleAssistant}
+              style={styles.assistantToggle}
+            >
+              <Ionicons name={paired ? 'checkbox' : 'square-outline'} size={22} color={colors.primary} />
+              <ThemedText>{t('meetings.part.requiresAssistant')}</ThemedText>
+            </TouchableOpacity>
+          ) : null}
+          {!paired && (!isLivingAsChristians || visibleParticipants.length < 2) ? (
             <TouchableOpacity
               style={styles.addParticipantBtn}
               onPress={addParticipant}
@@ -239,9 +277,9 @@ export function AssignmentCardEditor({
                     users={isReserved && participantIndex === 0 ? users.filter(isElderOrServant) : users}
                     disabled={isDisabled}
                     error={participantError}
-                    allowManual
+                    allowManual={!participant.isAssistant || participant.mode === 'manual'}
                     title={participantLabel(participantIndex)}
-                    canRemove={visibleParticipants.length > 1}
+                    canRemove={visibleParticipants.length > 1 && (!paired || participantIndex > 1)}
                     blockedUserIds={blockedUserIds}
                     onChange={(nextParticipant) => {
                       const nextParticipants = visibleParticipants.map((current, currentIndex) =>
@@ -354,6 +392,7 @@ const createStyles = (colors: AppColorSet) =>
       fontSize: 12,
       fontWeight: '600',
     },
+    assistantToggle: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 },
     participantsHeader: {
       flexDirection: 'row',
       flexWrap: 'wrap',

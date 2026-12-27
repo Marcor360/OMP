@@ -4,9 +4,10 @@ export const normalizePersonSearch = (value: string): string =>
 
 type SearchablePerson = { displayName: string; email?: string | null };
 
+/** Cada palabra puede ir en cualquier orden: "perez juan" encuentra "Juan Carlos Pérez". */
 export const matchesPersonSearch = (person: SearchablePerson, search: string): boolean => {
-  const query = normalizePersonSearch(search);
-  return !query || normalizePersonSearch(`${person.displayName} ${person.email ?? ''}`).includes(query);
+  const target = normalizePersonSearch(`${person.displayName} ${person.email ?? ''}`);
+  return normalizePersonSearch(search).split(/\s+/).every((word) => target.includes(word));
 };
 
 export const filterPersonCandidates = <T extends SearchablePerson>(people: readonly T[], search: string): T[] =>

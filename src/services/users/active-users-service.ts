@@ -5,6 +5,7 @@ import { getActiveUsers } from '@/src/services/users/users-service';
 
 export interface ActiveCongregationUser {
   participation?: ReturnType<typeof readParticipation>;
+  gender?: 'masculino' | 'femenino';
   meetingParts?: MeetingPart[];
   monthlyLimits?: MonthlyLimits;
   uid: string;
@@ -51,6 +52,7 @@ const isActiveUserRecord = (data: Record<string, unknown>): boolean => {
 const toActiveUser = (uid: string, data: Record<string, unknown>): ActiveCongregationUser => ({
   uid,
   participation: readParticipation(data.participation),
+  gender: data.gender === 'masculino' || data.gender === 'femenino' ? data.gender : undefined,
   meetingParts: readMeetingParts(data.meetingParts),
   monthlyLimits: readMonthlyLimits(data.monthlyLimits),
   displayName: computeDisplayName(uid, data),

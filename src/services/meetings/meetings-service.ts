@@ -176,6 +176,8 @@ export const getMeetingsByWeek = async (
   const meetings = await meetingRepository.getByRange(congregationId, startDate, endDate, {
     forceServer: options?.forceServer,
     maxItems: options?.maxItems,
+    // Las reglas solo dejan listar borradores a quien planifica: el filtro va en la consulta.
+    publishedOnly: options?.publicationStatus === 'published',
   });
 
   const byStatus = filterByPublicationStatus(meetings, options?.publicationStatus);
@@ -297,6 +299,7 @@ export const createMeeting = async (
     notes: data.notes,
     openingSong: data.openingSong,
     openingPrayer: data.openingPrayer,
+    middleSong: data.middleSong,
     closingSong: data.closingSong,
     closingPrayer: data.closingPrayer,
     chairman: data.chairman,
@@ -384,6 +387,7 @@ export const updateMeeting = async (
     notes: data.notes,
     openingSong: data.openingSong,
     openingPrayer: data.openingPrayer,
+    middleSong: data.middleSong,
     closingSong: data.closingSong,
     closingPrayer: data.closingPrayer,
     chairman: data.chairman,

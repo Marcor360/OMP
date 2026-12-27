@@ -18,14 +18,14 @@ const HOSPITALITY_SECTION_KEY = 'hospitalityMicrophones';
 
 const HOSPITALITY_ROLE_LABELS: Record<HospitalityRoleKey, string> = {
   chairman: 'Presidente',
-  microphoneOne: 'Microfono 1',
-  microphoneTwo: 'Microfono 2',
-  microphoneThree: 'Microfono 3',
+  microphoneOne: 'Micrófono 1',
+  microphoneTwo: 'Micrófono 2',
+  microphoneThree: 'Micrófono 3',
   attendantDoor: 'Acomodador de puerta',
   attendantAuditorium: 'Acomodador de auditorio',
   attendantExtra: 'Acomodador extra',
   watchtowerReader: 'Lector del Estudio de la Atalaya',
-  midweekBibleStudyReader: 'Lector del Estudio Biblico',
+  midweekBibleStudyReader: 'Lector del Estudio Bíblico',
   audioVideo: 'Audio y video',
 };
 
@@ -99,7 +99,7 @@ const upsertHospitalitySection = (
   );
   const nextSection: MeetingProgramSection = {
     sectionKey: HOSPITALITY_SECTION_KEY,
-    title: 'Acomodadores y Microfonos',
+    title: 'Acomodadores y Micrófonos',
     order: existingSection?.order ?? sections.length,
     sectionType: 'dynamic',
     isRequired: false,

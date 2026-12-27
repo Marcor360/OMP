@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { useRouter } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { reachesMonthlyLimit } from '@/functions/src/shared/monthly-limits';
 import { accessibilityStateProps } from '@/src/lib/accessibility-state';
@@ -14,9 +15,11 @@ import { useTourTarget } from '@/src/features/guided-tour/hooks/use-tour-target'
 import { type I18nContextType, useI18n } from '@/src/i18n/index';
 
 import { unavailableUserIdsOn } from '@/functions/src/shared/unavailability';
-import { ErrorState } from '@/src/components/common/ErrorState';
+import { ErrorScreen } from '@/src/components/common/ErrorScreen';
+import { DatePickerModal } from '@/src/components/forms/DatePickerModal';
 import { UserSelectField } from '@/src/components/forms/UserSelectField';
 import { LoadingState } from '@/src/components/common/LoadingState';
+import { useContentColumn } from '@/src/components/layout/content-width';
 import { PageHeader } from '@/src/components/layout/PageHeader';
 import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
 import { ThemedText } from '@/src/components/themed-text';
@@ -40,6 +43,7 @@ import {
 } from '@/src/modules/assignments/utils/outgoing-talks';
 import { getAllUsers } from '@/src/services/users/users-service';
 import { getPlanningAvailability } from '@/src/services/hospitality-microphones/planning-availability';
+import { parseDateKey } from '@/src/utils/dates/date-key';
 import { formatFirestoreError } from '@/src/utils/errors/errors';
 import { assertUserIsFreeForOutgoingTalk, getWeekendAssignedUserIdsForWeek } from '@/src/services/meetings/weekend-assignment-conflict-service';
 import { type AppColors as AppColorSet, useAppColors } from '@/src/styles';
@@ -54,11 +58,19 @@ type FormErrors = {
   duplicate?: string;
 };
 
+const TALK_LINKS = [
+  { route: 'meeting-talks', icon: 'calendar-outline', textKey: 'meetingTalks' },
+  { route: 'talk-topics', icon: 'list-outline', textKey: 'talkTopics' },
+] as const;
+
 const getStatusLabel = (status: OutgoingTalkStatus, t: I18nContextType['t']): string => {
   if (status === 'scheduled') return t('assignments.statusScheduled');
   if (status === 'cancelled') return t('assignments.statusCancelled');
   return t('assignments.statusCompleted');
 };
+
+// También se registran salidas que ya pasaron.
+const EARLIEST_TALK_DATE = '2000-01-01';
 
 const initialDate = (): string => {
   const next = new Date();
@@ -69,14 +81,18 @@ const initialDate = (): string => {
 };
 
 export function OutgoingTalksScreen() {
+  const router = useRouter();
   const colors = useAppColors();
+  const column = useContentColumn('detail');
   const formTarget = useTourTarget('outgoingTalks.form');
   const styles = createStyles(colors);
   const { appUser, congregationId, loadingProfile, profileError } = useUser();
-  const { t } = useI18n();
+  const { t, formatDate } = useI18n();
 
   const [talks, setTalks] = useState<OutgoingTalk[]>([]);
   const [users, setUsers] = useState<AppUser[]>([]);
+  const [talksError, setTalksError] = useState<string | null>(null);
+  const [datePickerVisible, setDatePickerVisible] = useState(false);
   const [usersError, setUsersError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -159,11 +175,13 @@ export function OutgoingTalksScreen() {
       (items) => {
         if (!cancelled) {
           setTalks(items);
+          setTalksError(null);
           setLoading(false);
         }
       },
-      () => {
+      (error) => {
         if (!cancelled) {
+          setTalksError(formatFirestoreError(error));
           setLoading(false);
         }
       }
@@ -209,6 +227,19 @@ export function OutgoingTalksScreen() {
     setNotes(talk.notes ?? '');
     setStatus(talk.status);
     setErrors({});
+  };
+
+  const formatDay = (dateKey: string): string => {
+    const date = parseDateKey(dateKey);
+    return date ? formatDate(date, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) : dateKey;
+  };
+
+  const selectTalkDate = (date: string) => {
+    setTalkDate(date);
+    setErrors((current) => ({
+      ...current,
+      talkDate: isWeekendDateKey(date) ? undefined : t('assignments.errorDateWeekend'),
+    }));
   };
 
   const validate = (): boolean => {
@@ -314,12 +345,12 @@ export function OutgoingTalksScreen() {
   }
 
   if (!congregationId) {
-    return <ErrorState message={profileError ?? t('assignments.noActiveCongregation')} />;
+    return <ErrorScreen title={t('assignments.outgoingTalksTitle')} message={profileError ?? t('assignments.noActiveCongregation')} />;
   }
 
   if (!canManage) {
     return (
-      <ScreenContainer scrollable={false} padded={false}>
+      <ScreenContainer scrollable={false} padded={false} width="detail">
         <PageHeader title={t('assignments.outgoingTalksTitle')} showBack />
         <View style={styles.form}>
           <View style={styles.notice}>
@@ -371,16 +402,31 @@ export function OutgoingTalksScreen() {
   );
 
   return (
-    <ScreenContainer scrollable={false} padded={false}>
+    <ScreenContainer scrollable={false} padded={false} width="detail">
       <PageHeader title={t('assignments.outgoingTalksTitle')} subtitle={t('assignments.assignmentsSubtitle')} showBack />
       <FlatList
         data={talks}
         keyExtractor={(talk) => talk.id}
         renderItem={renderTalk}
-        contentContainerStyle={styles.listContent}
+        contentContainerStyle={[styles.listContent, column]}
         keyboardShouldPersistTaps="handled"
         ListHeaderComponent={
           <View style={styles.listHeader}>
+            {TALK_LINKS.map(({ route, icon, textKey }) => (
+              <TouchableOpacity
+                key={route}
+                style={styles.topicsLink}
+                onPress={() => router.push(`/(protected)/assignments/${route}` as never)}
+                accessibilityRole="link"
+              >
+                <Ionicons name={icon} size={18} color={colors.primary} />
+                <View style={styles.cardText}>
+                  <ThemedText style={styles.cardTitle}>{t(`${textKey}.title`)}</ThemedText>
+                  <ThemedText style={styles.hintText}>{t(`${textKey}.subtitle`)}</ThemedText>
+                </View>
+                <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+              </TouchableOpacity>
+            ))}
             <View {...formTarget} style={styles.section}>
               <View style={styles.sectionHeader}>
                 <ThemedText style={styles.sectionTitle} heading={2}>
@@ -409,10 +455,10 @@ export function OutgoingTalksScreen() {
                   }}
                 />
 
-                {!speakerUserId && isWeekendDateKey(talkDate) && (
+                {!speakerUserId && eligibleSpeakers.length > 0 && isWeekendDateKey(talkDate) && (
                   <TouchableOpacity accessibilityRole="button" style={styles.chip} disabled={suggesting || saving}
                     onPress={() => void suggestSpeaker()}>
-                    <ThemedText>{t('hospitality.fillVacancies')}</ThemedText>
+                    <ThemedText>{t('assignments.suggestSpeaker')}</ThemedText>
                   </TouchableOpacity>
                 )}
                 {usersError ? <ThemedText style={styles.errorText}>{usersError}</ThemedText> : null}
@@ -440,14 +486,15 @@ export function OutgoingTalksScreen() {
               <View style={styles.row}>
                 <View style={styles.col}>
                   <Field label={t('assignments.dateLabel')} error={errors.talkDate}>
-                    <TextInput
+                    <TouchableOpacity
                       style={[styles.input, errors.talkDate && styles.inputError]}
-                      value={talkDate}
-                      onChangeText={setTalkDate}
-                      placeholder="2026-05-09"
-                      placeholderTextColor={colors.textDisabled}
-                      accessibilityLabel={t('assignments.dateLabel')}
-                    />
+                      onPress={() => setDatePickerVisible(true)}
+                      accessibilityRole="button"
+                      accessibilityLabel={`${t('assignments.dateLabel')} ${formatDay(talkDate)}`}
+                      accessibilityHint={t('common.datePickerDefaultTitle')}
+                    >
+                      <ThemedText style={styles.dateText}>{formatDay(talkDate)}</ThemedText>
+                    </TouchableOpacity>
                   </Field>
                 </View>
                 <View style={styles.col}>
@@ -519,7 +566,16 @@ export function OutgoingTalksScreen() {
             <ThemedText style={styles.sectionTitle} heading={2}>{t('assignments.scheduledTalks')}</ThemedText>
           </View>
         }
-        ListEmptyComponent={<ThemedText style={styles.hintText}>{t('assignments.noTalks')}</ThemedText>}
+        ListEmptyComponent={talksError
+          ? <ThemedText style={styles.errorText} accessibilityRole="alert">{talksError}</ThemedText>
+          : <ThemedText style={styles.hintText}>{t('assignments.noTalks')}</ThemedText>}
+      />
+      <DatePickerModal
+        visible={datePickerVisible}
+        selectedDate={talkDate}
+        minDate={EARLIEST_TALK_DATE}
+        onSelectDate={selectTalkDate}
+        onClose={() => setDatePickerVisible(false)}
       />
     </ScreenContainer>
   );
@@ -613,6 +669,7 @@ const createStyles = (colors: AppColorSet) =>
       justifyContent: 'center',
     },
     disabled: { opacity: 0.6 },
+    dateText: { color: colors.textPrimary, fontSize: 14, lineHeight: 20 },
     hintText: { color: colors.textMuted, fontSize: 12 },
     errorText: { color: colors.error, fontSize: 12 },
     notice: {
@@ -625,6 +682,17 @@ const createStyles = (colors: AppColorSet) =>
     noticeText: { color: colors.warning, fontSize: 13, fontWeight: '700' },
     listContent: { padding: 16, paddingBottom: 32 },
     listHeader: { gap: 14, marginBottom: 10 },
+    topicsLink: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 10,
+      minHeight: 44,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: 12,
+      backgroundColor: colors.surface,
+      padding: 12,
+    },
     talkCard: {
       marginBottom: 10,
       borderWidth: 1,

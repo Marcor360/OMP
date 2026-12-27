@@ -2,10 +2,11 @@ import { useEffect, useRef } from 'react';
 import { useRouter } from 'expo-router';
 
 import { useUser } from '@/src/context/user-context';
-import { canManageMeetings, canViewCongregationModule } from '@/src/utils/permissions/permissions';
+import { canManageMeetings, canReadMeetingDrafts, canViewCongregationModule } from '@/src/utils/permissions/permissions';
 
 interface MeetingsManagementPermission {
   canManage: boolean;
+  canReadDrafts: boolean;
   congregationId: string;
   uid: string;
   loading: boolean;
@@ -30,6 +31,7 @@ export function useMeetingsManagementPermission(requireManage = true): MeetingsM
 
   return {
     canManage,
+    canReadDrafts: canReadMeetingDrafts(appUser),
     congregationId: congregationId ?? '',
     uid: uid ?? '',
     loading: loadingProfile,

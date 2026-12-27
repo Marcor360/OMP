@@ -6,6 +6,8 @@ import {
   AssignmentTab,
 } from '@/src/modules/assignments/types/assignment.types';
 
+import { getMonthKeys, shiftMonth } from '@/src/utils/dates/month-range';
+
 const DATE_KEY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 const isDateFilterKey = (
@@ -46,10 +48,9 @@ const resolveCategoryFromDate = (value: string): AssignmentCategory | null => {
   return weekDay === 0 || weekDay === 6 ? 'weekend' : 'midweek';
 };
 
-const createDefaultFilters = (congregationId: string): AssignmentFilters => ({
+const createDefaultFilters = (congregationId: string, month: Date): AssignmentFilters => ({
   exactDate: '',
-  rangeStart: '',
-  rangeEnd: '',
+  ...getMonthKeys(month),
   category: 'all',
   subType: 'all',
   assignedPerson: '',
@@ -59,9 +60,15 @@ const createDefaultFilters = (congregationId: string): AssignmentFilters => ({
 
 export const useAssignmentFilters = (congregationId: string) => {
   const [activeTab, setActiveTab] = useState<AssignmentTab>('all');
-  const [filters, setFilters] = useState<AssignmentFilters>(
-    createDefaultFilters(congregationId)
+  const [month, setMonthState] = useState(() => shiftMonth(new Date(), 0));
+  const [filters, setFilters] = useState<AssignmentFilters>(() =>
+    createDefaultFilters(congregationId, month)
   );
+
+  const setMonth = useCallback((next: Date) => {
+    setMonthState(next);
+    setFilters((current) => ({ ...current, exactDate: '', ...getMonthKeys(next) }));
+  }, []);
 
   const updateFilter = useCallback(
     <K extends keyof AssignmentFilters>(key: K, value: AssignmentFilters[K]) => {
@@ -105,7 +112,9 @@ export const useAssignmentFilters = (congregationId: string) => {
 
   const resetFilters = useCallback(() => {
     setActiveTab('all');
-    setFilters(createDefaultFilters(congregationId));
+    const today = shiftMonth(new Date(), 0);
+    setMonthState(today);
+    setFilters(createDefaultFilters(congregationId, today));
   }, [congregationId]);
 
   const effectiveFilters = useMemo(
@@ -124,6 +133,8 @@ export const useAssignmentFilters = (congregationId: string) => {
   return {
     activeTab,
     filters: effectiveFilters,
+    month,
+    setMonth,
     updateFilter,
     setCategory,
     resetFilters,

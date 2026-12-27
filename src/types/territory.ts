@@ -72,10 +72,6 @@ export type PreachingGroupInput = {
   isActive?: boolean;
 };
 
-export type MonthlyTerritoryAssignmentInput = {
-  assignments: TerritoryAssignmentTarget[];
-};
-
 export type VisibleMonthlyTerritories = {
   monthId: string;
   congregationTargets: TerritoryAssignmentTarget[];
@@ -90,5 +86,8 @@ export const buildTerritoryId = (number: number): string => `territory_${number}
 
 export const getCurrentMonthId = (date = new Date()): string =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
-export const isValidMonthId = (value: string): boolean => /^\d{4}-\d{2}$/.test(value);
 
+export const getNextMonthId = (date = new Date()): string =>
+  getCurrentMonthId(new Date(date.getFullYear(), date.getMonth() + 1, 1));
+
+export const isValidMonthId = (value: string): boolean => /^\d{4}-\d{2}$/.test(value);

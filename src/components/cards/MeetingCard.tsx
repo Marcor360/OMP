@@ -64,7 +64,7 @@ export function MeetingCard({ meeting, onPress, muted = false }: MeetingCardProp
           />
         </View>
         <View style={styles.info}>
-          <ThemedText style={[styles.title, muted && styles.titleMuted]} numberOfLines={2}>
+          <ThemedText style={[styles.title, muted && styles.titleMuted]} numberOfLines={3}>
             {meeting.title}
           </ThemedText>
           <ThemedText style={[styles.type, muted && styles.textMuted]}>
@@ -101,6 +101,7 @@ export function MeetingCard({ meeting, onPress, muted = false }: MeetingCardProp
 const createStyles = (colors: AppColorSet) =>
   StyleSheet.create({
     card: {
+      flexGrow: 1,
       backgroundColor: colors.surface,
       borderRadius: 12,
       padding: 14,

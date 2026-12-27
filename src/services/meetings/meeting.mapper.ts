@@ -119,6 +119,7 @@ export const normalizeMeeting = (id: string, data: Record<string, unknown>): Mee
     openingSong: typeof data.openingSong === 'string' ? data.openingSong : undefined,
     openingPrayer:
       typeof data.openingPrayer === 'string' ? data.openingPrayer : undefined,
+    middleSong: typeof data.middleSong === 'string' ? data.middleSong : undefined,
     closingSong: typeof data.closingSong === 'string' ? data.closingSong : undefined,
     closingPrayer:
       typeof data.closingPrayer === 'string' ? data.closingPrayer : undefined,

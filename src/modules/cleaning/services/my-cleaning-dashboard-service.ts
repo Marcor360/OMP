@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import { getAssignments } from '@/src/modules/assignments/services/assignments.service';
+import { getCleaningGroupAssignments } from '@/src/modules/assignments/services/assignments.service';
 import { Assignment } from '@/src/modules/assignments/types/assignment.types';
 
 const CACHE_PREFIX = '@omp/my-cleaning-dashboard';
@@ -165,8 +165,9 @@ export const getMyCleaningDashboardSummary = async (
 
   const start = startOfToday();
   const end = addDays(start, UPCOMING_DAYS);
-  const assignments = await getAssignments({
+  const assignments = await getCleaningGroupAssignments({
     congregationId: params.congregationId,
+    cleaningGroupId: params.cleaningGroupId,
     bounds: {
       startDate: start,
       endDate: end,

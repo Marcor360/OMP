@@ -23,10 +23,10 @@ export function CleaningGroupCard({ group, onPress }: CleaningGroupCardProps) {
 
   const styles = StyleSheet.create({
     card: {
+      flexGrow: 1,
       backgroundColor: colors.surface,
       borderRadius: 16,
       padding: 16,
-      marginBottom: 12,
       borderWidth: 1,
       borderColor: colors.surfaceBorder,
       shadowColor: '#000',

@@ -2,10 +2,10 @@ import type { Unsubscribe } from 'firebase/firestore';
 
 import type {
   MonthlyTerritoryAssignment,
-  MonthlyTerritoryAssignmentInput,
   PreachingGroup,
   PreachingGroupInput,
   Territory,
+  TerritoryAssignmentTarget,
   TerritoryInput,
   VisibleMonthlyTerritories,
 } from '@/src/types/territory';
@@ -71,11 +71,12 @@ export interface TerritoryRepository {
     onChange: (data: VisibleMonthlyTerritories) => void,
     onError: (error: Error) => void
   ): Unsubscribe;
-  upsertMonthlyAssignment(payload: {
+  /** `update` recibe lo guardado en ese momento y puede repetirse si alguien más escribe a la vez. */
+  updateMonthlyAssignment(payload: {
     congregationId: string;
     monthId: string;
     actorUid: string;
-    input: MonthlyTerritoryAssignmentInput;
+    update: (current: TerritoryAssignmentTarget[]) => TerritoryAssignmentTarget[];
   }): Promise<void>;
   deleteMonthlyAssignment(payload: {
     congregationId: string;

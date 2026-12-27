@@ -9,6 +9,7 @@ import {
   MeetingCleaningAssignmentMode,
 } from '@/src/types/meeting';
 import {
+  createEmptyMeetingAssignee,
   MeetingProgramAssignment,
   MeetingProgramSection,
   MeetingProgramType,
@@ -38,6 +39,22 @@ interface MarkerState {
 }
 
 export const TYPE_OPTIONS: MeetingProgramType[] = ['midweek', 'weekend'];
+
+/** Lo que la hoja impresa necesita además de las partes; solo existe entre semana. */
+export const MIDWEEK_DETAIL_KEYS = [
+  'bibleReading', 'openingSong', 'openingPrayer', 'middleSong', 'closingSong', 'closingPrayer',
+] as const;
+export type MidweekDetails = Record<(typeof MIDWEEK_DETAIL_KEYS)[number], string>;
+
+/** Un campo vacío se envía como '' para que el servidor borre lo que tenía. */
+export const toMidweekDetails = (values: Partial<MidweekDetails> = {}): MidweekDetails => ({
+  bibleReading: values.bibleReading?.trim() ?? '',
+  openingSong: values.openingSong?.trim() ?? '',
+  openingPrayer: values.openingPrayer?.trim() ?? '',
+  middleSong: values.middleSong?.trim() ?? '',
+  closingSong: values.closingSong?.trim() ?? '',
+  closingPrayer: values.closingPrayer?.trim() ?? '',
+});
 
 export const FORM_STEPS = ['date', 'basic', 'cleaning'] as const satisfies FormStepKey[];
 
@@ -192,7 +209,10 @@ const programAssignmentToEditorAssignment = (assignment: MeetingProgramAssignmen
   sourceModule:
     assignment.sourceModule ??
     (isHospitalityMicrophonesControlledReader(assignment) ? 'hospitalityMicrophones' : undefined),
-  participants: assignment.assignees.map((assignee) => {
+  participants: (assignment.requiresAssistant && assignment.assignees.length === 1
+    ? [...assignment.assignees, { ...createEmptyMeetingAssignee(), id: assignment.assignmentKey + '-assistant' }]
+    : assignment.assignees).map((assignee, index) => {
+    const isAssistant = assignment.requiresAssistant === true && index === 1;
     if (assignee.assigneeType === 'registeredUser') {
       return {
         id: assignee.id,
@@ -202,7 +222,7 @@ const programAssignmentToEditorAssignment = (assignment: MeetingProgramAssignmen
         specialRoleKey: undefined,
         roleLabel: undefined,
         gender: undefined,
-        isAssistant: false,
+        isAssistant,
       } as ParticipantAssignment;
     }
 
@@ -214,7 +234,7 @@ const programAssignmentToEditorAssignment = (assignment: MeetingProgramAssignmen
       specialRoleKey: undefined,
       roleLabel: undefined,
       gender: undefined,
-      isAssistant: false,
+      isAssistant,
     } as ParticipantAssignment;
   }),
   isOptional: false,
@@ -294,11 +314,15 @@ export const editorSectionToProgramSection = (
         sectionKey: currentSection.sectionKey,
         title: assignment.title,
         roleLabel: normalizeText(assignment.theme ?? ''),
-        assignmentScope: assignment.assignmentScope ?? 'internal',
+        assignmentScope: editorSection.id === 'applyYourselfToTheFieldMinistry' && participants.length > 0
+          && participants.every((person) => person.mode === 'user' && person.userId)
+          ? 'internal' : assignment.assignmentScope ?? 'internal',
         controlledBy: currentAssignment?.controlledBy ?? assignment.controlledBy,
         lockedFromMeetingEditor:
           currentAssignment?.lockedFromMeetingEditor ?? assignment.lockedFromMeetingEditor,
         sourceModule: currentAssignment?.sourceModule ?? assignment.sourceModule,
+        ...(editorSection.id === 'applyYourselfToTheFieldMinistry' && participants[1]?.isAssistant
+          ? { requiresAssistant: true } : {}),
         assignees: participants.map((participant) =>
           editorParticipantToProgramAssignee(participant, assignment.id, markers)
         ),
@@ -347,6 +371,7 @@ export const buildMeetingPayload = (params: {
   location: string;
   meetingUrl: string;
   notes: string;
+  midweekDetails: MidweekDetails;
   effectiveSections: MeetingProgramSection[];
   cleaningSelectionMode: MeetingCleaningAssignmentMode;
   selectedCleaningGroups: { id: string; name: string }[];
@@ -377,6 +402,7 @@ export const buildMeetingPayload = (params: {
     location: normalizeText(params.location),
     meetingUrl: normalizeUrl(params.meetingUrl),
     notes: normalizeText(params.notes),
+    ...(params.meetingType === 'midweek' ? toMidweekDetails(params.midweekDetails) : {}),
     ...(params.mode === 'create' ? { sections } : {}),
     cleaningAssignmentMode: params.cleaningSelectionMode,
     cleaningGroupIds: params.selectedCleaningGroups.map((group) => group.id),

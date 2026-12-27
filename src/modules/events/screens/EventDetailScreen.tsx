@@ -4,9 +4,10 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
 import { buildEventShifts, EVENT_TIME_ZONE } from '@/functions/src/shared/event-planning';
-import { ErrorState } from '@/src/components/common/ErrorState';
+import { ErrorScreen } from '@/src/components/common/ErrorScreen';
 import { LoadingState } from '@/src/components/common/LoadingState';
 import { EventCard } from '@/src/components/cards/EventCard';
+import { useContentColumn } from '@/src/components/layout/content-width';
 import { PageHeader } from '@/src/components/layout/PageHeader';
 import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
 import { ThemedText } from '@/src/components/themed-text';
@@ -24,6 +25,7 @@ export function EventDetailScreen() {
   const { uid, appUser, congregationId, loadingProfile, profileError } = useUser();
   const { formatDate, t } = useI18n();
   const colors = useAppColors();
+  const column = useContentColumn('form');
   const styles = createStyles(colors);
   const canManage = appUser?.isActive && canManageEvents(appUser);
 
@@ -68,7 +70,7 @@ export function EventDetailScreen() {
     : hasCurrentEvent ? eventState.error : null;
 
   if (loading) return <LoadingState message={t('eventDetail.loading')} />;
-  if (error || !event) return <ErrorState message={error ?? t('eventDetail.notFound')} />;
+  if (error || !event) return <ErrorScreen title={t('eventDetail.title')} message={error ?? t('eventDetail.notFound')} />;
 
   const formatEventDate = (date: Date): string =>
     formatDate(date, {
@@ -83,7 +85,7 @@ export function EventDetailScreen() {
     : `${formatEventDate(event.startDate.toDate())} - ${formatEventDate(event.endDate.toDate())}`;
 
   return (
-    <ScreenContainer scrollable={false} padded={false}>
+    <ScreenContainer scrollable={false} padded={false} width="form">
       <PageHeader
         title={t('eventDetail.title')}
         showBack
@@ -99,17 +101,17 @@ export function EventDetailScreen() {
         }
       />
 
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={[styles.content, column]} showsVerticalScrollIndicator={false}>
         <EventCard event={event} />
 
         <View style={styles.detailCard}>
           <DetailRow icon="calendar-outline" label={t('eventDetail.date')} value={dateRangeLabel} colors={colors} />
-          <DetailRow
+          {event.type !== 'anuncio' && <DetailRow
             icon="location-outline"
             label={t('eventDetail.location')}
             value={event.location ?? t('eventDetail.noLocation')}
             colors={colors}
-          />
+          />}
           {event.audience && <DetailRow icon="people-outline" label={t('events.audience')}
             value={event.audience.name ?? t(`events.audience.${event.audience.kind}`)} colors={colors} />}
           {event.superintendentName ? (
