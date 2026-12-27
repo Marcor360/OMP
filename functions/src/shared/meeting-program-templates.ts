@@ -85,6 +85,9 @@ export const MIDWEEK_SECTION_TEMPLATES: SectionTemplate[] = [
   },
 ];
 
+/** Título de la plantilla mientras el discurso público no tiene tema. */
+export const UNSET_TALK_TITLE = 'Titulo del discurso';
+
 export const WEEKEND_SECTION_TEMPLATES: SectionTemplate[] = [
   {
     sectionKey: 'publicTalk',
@@ -94,7 +97,7 @@ export const WEEKEND_SECTION_TEMPLATES: SectionTemplate[] = [
     isEnabled: true,
     colorToken: 'blue',
     assignmentTemplates: [
-      { title: 'Titulo del discurso', assignmentScope: 'informational' },
+      { title: UNSET_TALK_TITLE, assignmentScope: 'informational' },
       {
         title: 'Discursante',
         roleLabel: 'Discursante',

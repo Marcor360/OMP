@@ -182,6 +182,7 @@ function ProtectedContent() {
             <Stack.Screen name="assignments/edit/[id]" options={{ headerShown: false }} />
             <Stack.Screen name="assignments/outgoing-talks" options={{ headerShown: false }} />
             <Stack.Screen name="assignments/talk-topics" options={{ headerShown: false }} />
+            <Stack.Screen name="assignments/meeting-talks" options={{ headerShown: false }} />
             <Stack.Screen name="assignments/hospitality-microphones" options={{ headerShown: false }} />
             <Stack.Screen name="assignments/unavailability" options={{ headerShown: false }} />
             <Stack.Screen name="assignments/readers" options={{ headerShown: false }} />

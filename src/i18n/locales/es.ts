@@ -1362,6 +1362,23 @@ export const es = {
       noPrivileges: 'Sin privilegios registrados',
     }
   },
+  meetingTalks: {
+    title: 'Discursos en las reuniones',
+    subtitle: 'Tema y discursante de cada fin de semana',
+    loading: 'Cargando reuniones...',
+    noPermission: 'Solo un administrador o el encargado de discursos puede cambiar el discurso de la reunión.',
+    noTopic: 'Sin tema',
+    noSpeaker: 'sin asignar',
+    speaker: 'Discursante: {{name}}',
+    edit: 'Editar discurso',
+    editFor: 'Editar discurso del {{date}}',
+    save: 'Guardar discurso',
+    publishedTitle: 'Esta reunión ya está publicada',
+    publishedMessage: 'Si guardas el cambio, los hermanos dejarán de verla hasta que el encargado de reuniones la publique otra vez.',
+    conflict: 'Otra persona cambió esta reunión y ya se cargó su versión. Revisa el discurso guardado y vuelve a guardar el tuyo si hace falta.',
+    emptyTitle: 'No hay reuniones por preparar',
+    emptyDescription: 'Aquí aparecen las reuniones de fin de semana de los próximos dos meses cuando el encargado de reuniones las envía a asignaciones.',
+  },
   talkTopics: {
     title: 'Temas de discursos',
     subtitle: 'Lista de discursos públicos de la congregación',

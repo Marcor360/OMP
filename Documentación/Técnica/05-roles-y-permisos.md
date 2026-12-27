@@ -63,7 +63,7 @@ El permiso efectivo es la suma de los marcados a mano (`permissions`) y los que 
 | Auxiliar de predicación | Predicación: ver y exportar. Los permisos de territorios se marcan a mano. |
 | Encargado de reuniones | Reuniones completas |
 | Auxiliar de reuniones | Reuniones: ver y editar |
-| Encargado de discursos o de asignaciones | Asignaciones completas. El de discursos administra también las salidas. |
+| Encargado de discursos o de asignaciones | Asignaciones completas. El de discursos administra también las salidas, los temas y el discurso de cada reunión. |
 | Auxiliar de discursos o de asignaciones | Asignaciones: ver y editar |
 | Encargado de acomodadores o de hospitalidad | Listas y asignaciones: ver, crear, editar, administrar. Reuniones: ver y editar. |
 | Auxiliar de acomodadores o de hospitalidad | Lo mismo, pero solo ver y editar. No publica. |

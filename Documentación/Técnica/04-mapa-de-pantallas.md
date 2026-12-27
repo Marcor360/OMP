@@ -82,6 +82,8 @@ flowchart LR
 | `/assignments/hospitality-microphones` | Planificador de acomodadores, micrófonos, presidente, lectores y audio | Encargado y auxiliar. El auxiliar solo guarda borradores. |
 | `/assignments/readers` | Lista publicada | Todos |
 | `/assignments/outgoing-talks` | Salidas a discursar | Encargado de discursos y administrador |
+| `/assignments/meeting-talks` | Tema y discursante de las reuniones de fin de semana | Encargado de discursos y administrador |
+| `/assignments/talk-topics` | Temas de discursos | Encargado de discursos y administrador |
 | `/assignments/unavailability` | Fechas no disponibles | Cada quien, las suyas. Quien planifica, las de todos. |
 | `/assignments/review` | Revisión de pendientes y conflictos | Quien administra asignaciones |
 

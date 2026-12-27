@@ -39,6 +39,7 @@ Cómo hacer cada tarea, paso a paso. Los nombres en **negritas** son los que apa
 
 - [Acomodadores, micrófonos y lectores](Asignaciones/acomodadores-y-microfonos.md)
 - [Salidas a discursar](Asignaciones/salidas-a-discursar.md)
+- [Discursos en las reuniones](Asignaciones/discursos-en-las-reuniones.md)
 - [Fechas no disponibles](Asignaciones/fechas-no-disponibles.md)
 - [Crear una asignación individual](Asignaciones/asignacion-individual.md)
 
