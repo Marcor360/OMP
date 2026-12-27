@@ -1114,6 +1114,19 @@ export const ERROR_CATALOG = defineErrors({
     why: 'Se escribió texto, un número negativo, 60 minutos o más, o más de 24 horas.',
   },
 
+  'INF-008': {
+    match: ['No tienes permisos para recordar los informes.'],
+    es: { cause: 'No puedes enviar recordatorios de informes.', fix: 'Pide al encargado de predicación que lo haga.' },
+    en: { cause: 'You cannot send report reminders.', fix: 'Ask the person in charge of field service to do it.' },
+    why: 'Solo el anciano encargado de predicación o territorios puede ver quién falta y recordárselo.',
+  },
+  'INF-009': {
+    match: ['Solo se recuerda el informe del mes actual o del anterior.'],
+    es: { cause: 'Ese mes ya no se puede recordar.', fix: 'Elige el mes actual o el anterior.' },
+    en: { cause: 'Reminders are no longer available for that month.', fix: 'Choose the current or the previous month.' },
+    why: 'La app solo permite enviar el informe del mes en curso y del anterior.',
+  },
+
   // ─── Organigrama ────────────────────────────────────────────────────────────
   'ORG-001': {
     match: ['No se pudo leer el organigrama. Verifica que tu usuario este activo y pertenezca a esta congregacion.', 'No se pudo cargar el organigrama.'],

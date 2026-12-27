@@ -2,6 +2,7 @@ import type { MeetingPart } from '@/functions/src/shared/meeting-parts';
 import type { MonthlyLimits } from '@/functions/src/shared/monthly-limits';
 import type { NotificationPreferences } from '@/functions/src/shared/notification-preferences';
 import type { Participation } from '@/functions/src/shared/participation';
+import { isPreachingManager } from '@/functions/src/shared/preaching-manager';
 import { Timestamp } from 'firebase/firestore';
 
 export type UserRole = 'admin' | 'supervisor' | 'user';
@@ -218,25 +219,7 @@ export const getPioneerType = (
   return null;
 };
 
-export const isPreachingManager = (
-  user:
-    | Pick<AppUser, 'privileges' | 'servicePosition' | 'serviceDepartment' | 'serviceAssignments'>
-    | null
-    | undefined
-): boolean =>
-  Boolean(
-    (
-      (user?.serviceDepartment === 'predicacion' || user?.serviceDepartment === 'territorios') &&
-        user.servicePosition === 'encargado' &&
-        user.privileges?.isElder === true
-    ) ||
-      user?.serviceAssignments?.some(
-        (assignment) =>
-          (assignment.department === 'predicacion' || assignment.department === 'territorios') &&
-          assignment.position === 'encargado' &&
-          user.privileges?.isElder === true
-      )
-  );
+export { isPreachingManager };
 
 // Editor de predicacion/territorios: opera lo cotidiano (territorios, grupos) sin
 // acceso a los informes de servicio de toda la congregacion, que quedan

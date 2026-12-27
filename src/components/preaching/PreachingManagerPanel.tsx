@@ -8,6 +8,7 @@ import { useTourTarget } from '@/src/features/guided-tour/hooks/use-tour-target'
 import { EmptyState } from '@/src/components/common/EmptyState';
 import { getPrivilegeLabels } from '@/src/utils/users/user-labels';
 import { ErrorState } from '@/src/components/common/ErrorState';
+import { PreachingReportReminderButton } from '@/src/components/preaching/PreachingReportReminderButton';
 import { StatCard } from '@/src/components/cards/StatCard';
 import { ThemedText } from '@/src/components/themed-text';
 import { usePreachingManagerReports } from '@/src/hooks/usePreachingManagerReports';
@@ -208,6 +209,9 @@ export function PreachingManagerPanel({ congregationId, enabled }: PreachingMana
                 </TouchableOpacity>
               ))}
             </View>
+          ) : null}
+          {ready ? (
+            <PreachingReportReminderButton monthId={monthId} monthName={monthlyName} missing={missingUsers.length} />
           ) : null}
           {exportError ? <ThemedText accessibilityRole="alert">{t('reportExport.error')}</ThemedText> : null}
           {loading ? (

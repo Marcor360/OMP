@@ -231,6 +231,8 @@ Busca aquí el código que reporte el usuario. El texto sale en español o en in
 | `INF-005` | No escribiste tiempo. | Las horas y los minutos quedaron en cero. | Ingresa al menos 1 minuto. |
 | `INF-006` | La suma supera 24 horas en el día. | Se agregó tiempo a un día que ya tenía horas registradas. | Reduce el tiempo o reemplaza el que ya estaba registrado. |
 | `INF-007` | El tiempo escrito no es válido. | Se escribió texto, un número negativo, 60 minutos o más, o más de 24 horas. | Usa hasta 24 horas y minutos entre 0 y 59, sin negativos. |
+| `INF-008` | No puedes enviar recordatorios de informes. | Solo el anciano encargado de predicación o territorios puede ver quién falta y recordárselo. | Pide al encargado de predicación que lo haga. |
+| `INF-009` | Ese mes ya no se puede recordar. | La app solo permite enviar el informe del mes en curso y del anterior. | Elige el mes actual o el anterior. |
 
 ## Organigrama (ORG)
 

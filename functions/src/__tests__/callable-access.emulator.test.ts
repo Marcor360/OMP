@@ -75,6 +75,7 @@ const RESTRICTED: Record<string, object> = {
   updateMeetingAssignmentByManager: { ...meeting, assignmentId: 'a1', assignmentData },
   deleteMeetingAssignmentByManager: { ...meeting, assignmentId: 'a1' },
   getPlanningHealthByManager: inHome,
+  remindMissingPreachingReports: { monthId: '2099-01' },
   createOutgoingTalkByManager: talk,
   updateOutgoingTalkByManager: talk,
   cancelOutgoingTalkByManager: talk,

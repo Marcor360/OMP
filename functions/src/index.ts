@@ -109,6 +109,11 @@ export {
 } from "./territories-notifications.js";
 
 export {
+  remindMissingPreachingReports,
+  sendPreachingReportReminders,
+} from './preaching-report-reminders.js';
+
+export {
   addCleaningGroupMembersByManager,
   createCleaningGroupByManager,
   deactivateCleaningGroupByManager,

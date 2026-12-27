@@ -1071,6 +1071,7 @@ service cloud.firestore {
         'outgoingTalksNotifications',
         'territoriesNotifications',
         'billingNotifications',
+        'preachingReportsNotifications',
         // Campos de modulo de limpieza
         'cleaningEligible',
         'cleaningGroupId',
@@ -1362,7 +1363,8 @@ service cloud.firestore {
           'eventsNotifications',
           'outgoingTalksNotifications',
           'territoriesNotifications',
-          'billingNotifications'
+          'billingNotifications',
+          'preachingReportsNotifications'
         ])
         && (!('notificationsEnabled' in request.resource.data)
             || request.resource.data.notificationsEnabled is bool)
@@ -1379,7 +1381,9 @@ service cloud.firestore {
         && (!('territoriesNotifications' in request.resource.data)
             || request.resource.data.territoriesNotifications is bool)
         && (!('billingNotifications' in request.resource.data)
-            || request.resource.data.billingNotifications is bool);
+            || request.resource.data.billingNotifications is bool)
+        && (!('preachingReportsNotifications' in request.resource.data)
+            || request.resource.data.preachingReportsNotifications is bool);
     }
 
     function validExpoPushTokenDoc(userId) {

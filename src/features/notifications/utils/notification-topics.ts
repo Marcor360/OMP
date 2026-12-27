@@ -57,6 +57,12 @@ const TOPIC_OPTIONS: readonly NotificationTopicOption[] = [
     canReceive: receivesTerritoryReminders,
   },
   {
+    topic: 'preachingReports',
+    labelKey: 'settings.notifications.preachingReports',
+    descriptionKey: 'settings.notifications.preachingReports.desc',
+    canReceive: () => true,
+  },
+  {
     topic: 'billing',
     labelKey: 'settings.notifications.billing',
     descriptionKey: 'settings.notifications.billing.desc',

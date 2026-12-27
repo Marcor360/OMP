@@ -14,6 +14,7 @@ export type RequesterProfile = {
   servicePosition?: string;
   serviceDepartment?: string;
   serviceAssignments?: { position?: string; department?: string }[];
+  privileges?: { isElder?: boolean };
   permissions?: UserPermissions;
   derivedPermissions?: UserPermissions;
 };
@@ -55,6 +56,7 @@ export const getRequesterProfile = async (uid: string): Promise<RequesterProfile
     displayName: normalizeText(data.displayName), email: normalizeText(data.email),
     servicePosition: normalizeText(data.servicePosition), serviceDepartment: normalizeText(data.serviceDepartment),
     serviceAssignments: toServiceAssignments(data.serviceAssignments),
+    privileges: { isElder: asRecord(data.privileges)?.isElder === true },
     permissions: asRecord(data.permissions) as RequesterProfile['permissions'],
     derivedPermissions: asRecord(data.derivedPermissions) as RequesterProfile['derivedPermissions'],
   };
