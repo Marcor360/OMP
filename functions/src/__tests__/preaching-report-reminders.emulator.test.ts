@@ -82,9 +82,11 @@ describeEmulator('preaching report reminders', () => {
   });
 
   describe('automatic', () => {
-    it('reminds the previous month without a sender', async () => {
+    it('reminds the month that is closing, without a sender', async () => {
+      await Promise.all(['manager', 'notElder', 'assistant'].map((name) => submit(name, current)));
       await expect(remindCongregationAutomatically(congregationId, now)).resolves.toBe(2);
-      expect(await notices()).toEqual([expect.objectContaining({ sentBy: null }), expect.objectContaining({ sentBy: null })]);
+      const notice = expect.objectContaining({ sentBy: null, data: { url: `/(protected)/preaching?reportMonth=${current}` } });
+      expect(await notices()).toEqual([notice, notice]);
     });
 
     it('stays quiet in a congregation that does not use the reports', async () => {
@@ -109,8 +111,6 @@ describeEmulator('preaching report reminders', () => {
     });
 
     it('reminds everybody when only the month before was used', async () => {
-      await adminDb.recursiveDelete(congregation.collection('preachingReports'));
-      await submit('late', shiftReportMonth(previous, -1));
       await expect(remindCongregationAutomatically(congregationId, now)).resolves.toBe(5);
     });
   });

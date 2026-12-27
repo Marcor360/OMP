@@ -189,7 +189,7 @@ export const en = {
   'settings.notifications.territories': 'Territories',
   'settings.notifications.territories.desc': 'Reminder to assign next month’s territories.',
   'settings.notifications.preachingReports': 'Field service report',
-  'settings.notifications.preachingReports.desc': 'Reminder when last month’s report has not been sent.',
+  'settings.notifications.preachingReports.desc': 'Reminder on the last day of the month if it has not been sent.',
   'settings.notifications.billing': 'OMP Suite payments',
   'settings.notifications.billing.desc': 'Due dates and payments that could not be processed.',
   'settings.notifications.events': 'Congregation events',

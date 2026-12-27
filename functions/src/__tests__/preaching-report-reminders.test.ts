@@ -1,4 +1,4 @@
-import { remindableReportMonths, shiftReportMonth } from '../preaching-report-months.js';
+import { isLastDayOfReportMonth, remindableReportMonths, shiftReportMonth } from '../preaching-report-months.js';
 import { isPreachingManager } from '../shared/preaching-manager.js';
 
 const elder = { isElder: true };
@@ -21,6 +21,16 @@ describe('report months', () => {
   it('crosses the year in both directions', () => {
     expect(shiftReportMonth('2027-01', -1)).toBe('2026-12');
     expect(shiftReportMonth('2026-12', 1)).toBe('2027-01');
+  });
+
+  it.each([
+    ['2027-01-01T02:00:00Z', true], // 31 de diciembre, 20:00 en Ciudad de México
+    ['2026-12-31T02:00:00Z', false],
+    ['2027-03-01T02:00:00Z', true],
+    ['2028-02-29T02:00:00Z', false],
+    ['2028-03-01T02:00:00Z', true],
+  ])('%s is the last day of the month: %s', (now, expected) => {
+    expect(isLastDayOfReportMonth(new Date(now))).toBe(expected);
   });
 
   it('uses the Mexico City month, not the UTC one', () => {

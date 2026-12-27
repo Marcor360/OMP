@@ -189,7 +189,7 @@ export const es = {
   'settings.notifications.territories': 'Territorios',
   'settings.notifications.territories.desc': 'Recordatorio para asignar los del próximo mes.',
   'settings.notifications.preachingReports': 'Informe de predicación',
-  'settings.notifications.preachingReports.desc': 'Recordatorio si falta enviar el del mes anterior.',
+  'settings.notifications.preachingReports.desc': 'Recordatorio el último día del mes si falta enviarlo.',
   'settings.notifications.billing': 'Pagos de OMP Suite',
   'settings.notifications.billing.desc': 'Vencimientos y pagos que no se pudieron procesar.',
   'settings.notifications.events': 'Eventos de la congregación',

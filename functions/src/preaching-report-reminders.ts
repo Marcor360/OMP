@@ -5,7 +5,7 @@ import { onSchedule } from 'firebase-functions/v2/scheduler';
 
 import { adminDb } from './config/firebaseAdmin.js';
 import { getRequesterProfile } from './planning-schedules/permissions.js';
-import { remindableReportMonths, shiftReportMonth } from './preaching-report-months.js';
+import { isLastDayOfReportMonth, remindableReportMonths, shiftReportMonth } from './preaching-report-months.js';
 import { EVENT_TIME_ZONE, eventDay } from './shared/event-planning.js';
 import { wantsNotification } from './shared/notification-preferences.js';
 import { logOperationalMetric } from './shared/observability.js';
@@ -73,7 +73,7 @@ const remindMissingReports = async (params: {
   return { missing: missing.length, reminded: created.filter(Boolean).length };
 };
 
-/** Sin informes en los dos últimos meses, la congregación no usa esta función y no se le avisa. */
+/** Sin informes en este mes ni en el anterior, la congregación no usa esta función y no se le avisa. */
 const usesPreachingReports = async (congregationId: string, monthId: string): Promise<boolean> => {
   const months = await Promise.all([monthId, shiftReportMonth(monthId, -1)]
     .map((month) => submissionsRef(congregationId, month).limit(1).select().get()));
@@ -82,9 +82,9 @@ const usesPreachingReports = async (congregationId: string, monthId: string): Pr
 
 export const remindCongregationAutomatically = async (congregationId: string, now: Date): Promise<number> => {
   if (await isCongregationBlocked(congregationId)) return 0;
-  const { previous } = remindableReportMonths(now);
-  if (!await usesPreachingReports(congregationId, previous)) return 0;
-  return (await remindMissingReports({ congregationId, monthId: previous, now, sentBy: null })).reminded;
+  const { current } = remindableReportMonths(now);
+  if (!await usesPreachingReports(congregationId, current)) return 0;
+  return (await remindMissingReports({ congregationId, monthId: current, now, sentBy: null })).reminded;
 };
 
 export const remindMissingPreachingReports = onCall(
@@ -111,7 +111,8 @@ export const remindMissingPreachingReports = onCall(
 
 export const sendPreachingReportReminders = onSchedule(
   {
-    schedule: '0 9 1,5 * *',
+    // Cron no conoce el último día del mes: corre en los posibles y el handler decide.
+    schedule: '0 20 28-31 * *',
     timeZone: EVENT_TIME_ZONE,
     region: REGION,
     timeoutSeconds: 300,
@@ -119,6 +120,7 @@ export const sendPreachingReportReminders = onSchedule(
   },
   async () => {
     const now = new Date();
+    if (!isLastDayOfReportMonth(now)) return;
     const congregations = await adminDb.collection('congregations').select().get();
     let processed = 0;
     let failed = 0;

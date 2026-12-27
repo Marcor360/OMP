@@ -33,7 +33,7 @@ tema está activo, y `notificationsEnabled: false` los apaga todos.
 | Salidas a discursar | `outgoingTalksNotifications` | Salida registrada | Ancianos y siervos ministeriales autorizados a discursar |
 | Limpieza | `cleaningNotifications` | Limpieza asignada a su grupo | Quien participa en limpieza |
 | Territorios | `territoriesNotifications` | Faltan los del próximo mes | Encargados y auxiliares de predicación o territorios |
-| Informe de predicación | `preachingReportsNotifications` | Falta enviar el informe: días 1 y 5 a las 9:00 (mes anterior) o cuando lo pide el encargado; máximo uno al día | Todos |
+| Informe de predicación | `preachingReportsNotifications` | Falta enviar el informe: último día del mes a las 20:00 (ese mes) o cuando lo pide el encargado; máximo uno al día | Todos |
 | Pagos | `billingNotifications` | Vencimiento, gracia, restricción y pago fallido | Quien puede ver los pagos |
 | Eventos | `eventsNotifications` | Evento nuevo o modificado | Todos |
 
