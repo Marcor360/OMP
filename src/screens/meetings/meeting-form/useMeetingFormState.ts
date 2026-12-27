@@ -24,6 +24,7 @@ import {
   MidweekMeetingDay,
   Mode,
   SaveIntent,
+  toMidweekDetails,
   WeekendMeetingDay,
 } from './meeting-form.mapper';
 import { MeetingFormErrors, PublishPanelItem } from './meeting-form.validators';
@@ -52,6 +53,7 @@ export const useMeetingFormState = ({
   const [location, setLocation] = useState('');
   const [meetingUrl, setMeetingUrl] = useState('');
   const [notes, setNotes] = useState('');
+  const [midweekDetails, setMidweekDetails] = useState(toMidweekDetails);
   const [sections, setSections] = useState<MeetingProgramSection[]>(() =>
     createDefaultSectionsForMeetingType(initialType)
   );
@@ -98,6 +100,8 @@ export const useMeetingFormState = ({
     setMeetingUrl,
     notes,
     setNotes,
+    midweekDetails,
+    setMidweekDetails,
     sections,
     setSections,
     weekendSessions,

@@ -10,6 +10,7 @@ import { showAlert } from '@/src/utils/ui/alerts';
 import {
   CleaningSelectionMode,
   FormStepKey,
+  MidweekDetails,
   Mode,
   SaveIntent,
   buildMeetingPayload,
@@ -35,6 +36,7 @@ type MeetingPublishFlowProps = {
   location: string;
   meetingUrl: string;
   notes: string;
+  midweekDetails: MidweekDetails;
   effectiveSections: MeetingProgramSection[];
   cleaningSelectionMode: CleaningSelectionMode;
   selectedCleaningGroups: { id: string; name: string }[];
@@ -72,6 +74,7 @@ export const useMeetingPublishFlow = ({
   location,
   meetingUrl,
   notes,
+  midweekDetails,
   effectiveSections,
   cleaningSelectionMode,
   selectedCleaningGroups,
@@ -120,6 +123,7 @@ export const useMeetingPublishFlow = ({
       location,
       meetingUrl,
       notes,
+      midweekDetails,
       effectiveSections,
       cleaningSelectionMode,
       selectedCleaningGroups,

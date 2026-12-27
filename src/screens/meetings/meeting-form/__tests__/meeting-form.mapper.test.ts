@@ -29,6 +29,7 @@ import {
   WEEKEND_MEETING_DAY_OPTIONS,
   buildMeetingDayChoices,
   buildMeetingPayload,
+  toMidweekDetails,
   formatDateInput,
   inferMidweekMeetingDay,
   resolveOpenMeetingDay,
@@ -77,6 +78,7 @@ describe('meeting-form.mapper', () => {
       location: 'Salon',
       meetingUrl: 'https://example.com',
       notes: '',
+      midweekDetails: toMidweekDetails({ openingSong: '12' }),
       effectiveSections: [],
       cleaningSelectionMode: 'selected',
       selectedCleaningGroups: [{ id: 'group-1', name: 'Grupo 1' }],
@@ -99,6 +101,7 @@ describe('meeting-form.mapper', () => {
       createdBy: 'user-1',
       updatedBy: 'user-1',
     });
+    expect(payload).not.toHaveProperty('openingSong');
     expect(payload.startDate).toBeInstanceOf(Timestamp);
     expect(payload.endDate).toBeInstanceOf(Timestamp);
     expect(payload.meetingDate).toBeInstanceOf(Timestamp);
@@ -124,5 +127,17 @@ describe('días que ya pasaron', () => {
   it('en domingo bloquea el sábado', () => {
     const choices = buildMeetingDayChoices(WEEKEND_MEETING_DAY_OPTIONS, new Date(2026, 11, 26), new Date(2026, 11, 27));
     expect(resolveOpenMeetingDay(choices, 'saturday')).toBe('sunday');
+  });
+
+  it('sends the midweek details, with blanks so the server can clear them', () => {
+    const date = new Date(2026, 5, 24);
+    const payload = buildMeetingPayload({
+      mode: 'edit', intent: 'draft', startDate: date, endDate: date, actorUid: 'user-1', resolvedMeetingDate: date,
+      title: 'Entre semana', description: '', meetingType: 'midweek', selectedWeekLabel: 'Semana', location: '',
+      meetingUrl: '', notes: '', midweekDetails: { ...toMidweekDetails(), bibleReading: ' Isaías 1, 2 ', middleSong: '41' },
+      effectiveSections: [], cleaningSelectionMode: 'none', selectedCleaningGroups: [],
+    });
+
+    expect(payload).toMatchObject({ bibleReading: 'Isaías 1, 2', middleSong: '41', openingPrayer: '', closingSong: '' });
   });
 });

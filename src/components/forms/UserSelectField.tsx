@@ -23,6 +23,9 @@ type UserSelectFieldProps = {
   hasError?: boolean;
   describeUser?: (user: ActiveCongregationUser) => string;
   onSelect: (user: ActiveCongregationUser) => void;
+  /** Permite dejar el campo sin nadie; `clearLabel` nombra esa opción. */
+  onClear?: () => void;
+  clearLabel?: string;
 };
 
 /** Botón que abre el buscador de personas; la lista se dibuja por partes aunque haya cientos. */
@@ -39,6 +42,8 @@ export function UserSelectField({
   hasError,
   describeUser,
   onSelect,
+  onClear,
+  clearLabel,
 }: UserSelectFieldProps) {
   const colors = useAppColors();
   const styles = createStyles(colors);
@@ -75,7 +80,8 @@ export function UserSelectField({
           users={users}
           selectedUserId={selectedUserId}
           disabledReasons={disabledReasons}
-          allowClear={false}
+          allowClear={Boolean(onClear)}
+          clearLabel={clearLabel}
           searchPlaceholder={t('meetings.participantSelector.searchUser')}
           closeLabel={t('common.close')}
           availableLabel={t('hospitality.userAvailable')}
@@ -87,6 +93,7 @@ export function UserSelectField({
           onSelect={(user) => {
             setOpen(false);
             if (user) onSelect(user);
+            else onClear?.();
           }}
         />
       ) : null}

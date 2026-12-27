@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test';
-import { doc, setDoc, Timestamp } from 'firebase/firestore';
+import { doc, setDoc, Timestamp, updateDoc } from 'firebase/firestore';
 
 import { asServer, seedMembers, test } from './fixtures';
 
@@ -98,4 +98,36 @@ test('a member cannot open the print screen and a supervisor sees only their lis
   const cleaningPage = await openSession(members.cleaningUser, { path: '/print?list=attendants' });
   await expect(cleaningPage.getByRole('button', { name: /Programa de limpieza/ })).toBeVisible(SLOW);
   await expect(cleaningPage.getByRole('button', { name: /acomodadores/ })).toHaveCount(0);
+});
+
+test('the reading, songs and prayers written in the meeting reach the printed sheet', async ({ environment, openSession }) => {
+  test.setTimeout(120_000);
+  const { congregationId, members } = await seedMembers(environment, ['meetingsManager', 'user']);
+  // El próximo miércoles: día válido entre semana y todavía editable.
+  const date = new Date(NOW.getFullYear(), NOW.getMonth(), NOW.getDate() + (((10 - NOW.getDay()) % 7) || 7));
+  const path = `congregations/${congregationId}/meetings/week`;
+  await asServer(environment, (database) => setDoc(doc(database, path), {
+    congregationId, type: 'midweek', meetingCategory: 'midweek', status: 'scheduled', publicationStatus: 'awaiting_assignments',
+    title: 'Entre semana', startDate: date, endDate: date, meetingDate: date, createdAt: date, updatedAt: date, sections: [],
+  }));
+
+  const page = await openSession(members.meetingsManager, { path: '/meetings/edit/week' });
+  const next = page.getByRole('button', { name: /^Siguiente/ });
+  await expect(next).toBeVisible(SLOW);
+  await next.click();
+  await page.getByLabel('Lectura semanal').fill('Isaías 1, 2');
+  await page.getByLabel('Canción intermedia').fill('41');
+  await page.getByRole('button', { name: 'Oración inicial: Elegir persona' }).click();
+  await page.getByText(members.user.displayName).last().click();
+  await expect(page.getByRole('button', { name: `Oración inicial: ${members.user.displayName}` })).toBeVisible();
+  await page.getByRole('button', { name: 'Guardar borrador' }).click();
+  await expect(page).toHaveURL(/meetings\/manage/, SLOW);
+
+  await asServer(environment, (database) => updateDoc(doc(database, path), { publicationStatus: 'published' }));
+  await page.goto('/print?list=midweek');
+  if (date.getMonth() !== NOW.getMonth()) await page.getByRole('button', { name: '2 meses' }).click();
+  const sheet = await printedSheet(page);
+  expect(sheet).toContain('Isaías 1, 2');
+  expect(sheet).toContain('Canción 41');
+  expect(sheet).toContain(members.user.displayName);
 });
