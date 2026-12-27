@@ -58,6 +58,11 @@ type FormErrors = {
   duplicate?: string;
 };
 
+const TALK_LINKS = [
+  { route: 'meeting-talks', icon: 'calendar-outline', textKey: 'meetingTalks' },
+  { route: 'talk-topics', icon: 'list-outline', textKey: 'talkTopics' },
+] as const;
+
 const getStatusLabel = (status: OutgoingTalkStatus, t: I18nContextType['t']): string => {
   if (status === 'scheduled') return t('assignments.statusScheduled');
   if (status === 'cancelled') return t('assignments.statusCancelled');
@@ -407,18 +412,21 @@ export function OutgoingTalksScreen() {
         keyboardShouldPersistTaps="handled"
         ListHeaderComponent={
           <View style={styles.listHeader}>
-            <TouchableOpacity
-              style={styles.topicsLink}
-              onPress={() => router.push('/(protected)/assignments/talk-topics' as never)}
-              accessibilityRole="link"
-            >
-              <Ionicons name="list-outline" size={18} color={colors.primary} />
-              <View style={styles.cardText}>
-                <ThemedText style={styles.cardTitle}>{t('talkTopics.title')}</ThemedText>
-                <ThemedText style={styles.hintText}>{t('talkTopics.subtitle')}</ThemedText>
-              </View>
-              <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
-            </TouchableOpacity>
+            {TALK_LINKS.map(({ route, icon, textKey }) => (
+              <TouchableOpacity
+                key={route}
+                style={styles.topicsLink}
+                onPress={() => router.push(`/(protected)/assignments/${route}` as never)}
+                accessibilityRole="link"
+              >
+                <Ionicons name={icon} size={18} color={colors.primary} />
+                <View style={styles.cardText}>
+                  <ThemedText style={styles.cardTitle}>{t(`${textKey}.title`)}</ThemedText>
+                  <ThemedText style={styles.hintText}>{t(`${textKey}.subtitle`)}</ThemedText>
+                </View>
+                <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+              </TouchableOpacity>
+            ))}
             <View {...formTarget} style={styles.section}>
               <View style={styles.sectionHeader}>
                 <ThemedText style={styles.sectionTitle} heading={2}>

@@ -1351,6 +1351,23 @@ export const en = {
       noPrivileges: 'No registered privileges',
     }
   },
+  meetingTalks: {
+    title: 'Talks in meetings',
+    subtitle: 'Topic and speaker for each weekend',
+    loading: 'Loading meetings...',
+    noPermission: 'Only an administrator or the talks manager can change the meeting talk.',
+    noTopic: 'No topic',
+    noSpeaker: 'unassigned',
+    speaker: 'Speaker: {{name}}',
+    edit: 'Edit talk',
+    editFor: 'Edit talk for {{date}}',
+    save: 'Save talk',
+    publishedTitle: 'This meeting is already published',
+    publishedMessage: 'If you save this change, members will stop seeing it until the meetings manager publishes it again.',
+    conflict: 'Someone else changed this meeting and their version is now loaded. Check the saved talk and save yours again if needed.',
+    emptyTitle: 'No meetings to prepare',
+    emptyDescription: 'Weekend meetings for the next two months appear here once the meetings manager sends them to assignments.',
+  },
   talkTopics: {
     title: 'Talk topics',
     subtitle: 'The congregation’s list of public talks',
