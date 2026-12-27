@@ -849,7 +849,6 @@ export const es = {
     catalogNoPermission: 'No tienes permisos para administrar el catálogo.',
     groupsNoPermission: 'No tienes permisos para administrar grupos.',
     assignNoPermission: 'No tienes permisos para asignar territorios.',
-    editTerritory: 'Editar territorio',
     newTerritory: 'Nuevo territorio',
     saveTerritory: 'Guardar territorio',
     editGroup: 'Editar grupo',
@@ -858,7 +857,11 @@ export const es = {
     saveGroup: 'Guardar grupo',
     groupSummary: 'Capitán: {{captain}} · {{count}} integrante',
     groupSummary_plural: 'Capitán: {{captain}} · {{count}} integrantes',
-    saveMonthly: 'Guardar asignación mensual',
+    archiveTitle: 'Archivar territorio {{number}}',
+    archiveMessage: 'Dejará de aparecer en la lista y en las asignaciones del mes. Su número no se podrá volver a usar.',
+    archiveConfirm: 'Archivar',
+    numberLocked: 'El número identifica al territorio y no se puede cambiar.',
+    takenHint: 'Los números atenuados ya están asignados este mes a otro grupo o a la congregación.',
   },
   // Cleaning
   cleaning: {

@@ -175,6 +175,8 @@ test('a substitution in a planned meeting tells the new person at once, because 
   const { congregationId, members } = await seedMembers(environment, ['hospitalityManager', 'elder', 'servant']);
   const { payload } = await seedHospitalityDraft(environment, members.hospitalityManager, members.elder, 'awaiting_assignments');
   succeeded(await callAs(members.hospitalityManager, PUBLISH_LIST, payload));
+  // El aviso de la lista sale después de publicar y lee a los asignados de ese momento: esperar antes de sustituir.
+  await expect.poll(() => titlesFor(environment, members.elder), SLOW).toEqual(['Lista de asignaciones publicada']);
   await asServer(environment, (database) => updateDoc(doc(database, `congregations/${congregationId}/meetings/weekend`), {
     origin: 'hospitalityPlanning', publicationStatus: 'published',
   }));
@@ -285,10 +287,13 @@ test('territories of the month reach the group and the congregation they were as
   await saved('Grupo guardado correctamente.', 1);
 
   await manager.getByRole('button', { name: 'Asignación mensual' }).click();
-  await manager.getByRole('button', { name: '#1' }).first().click();
-  await manager.getByRole('button', { name: '#2' }).last().click();
-  await manager.getByRole('button', { name: 'Guardar asignación mensual' }).click();
-  await saved('Asignación mensual guardada.', 1);
+  const targets = [['Para toda la congregación', '#1'], ['Grupo 1', '#2']];
+  for (const [index, [target, territory]] of targets.entries()) {
+    await manager.getByRole('button', { name: `Editar ${target}` }).click();
+    await manager.getByRole('button', { name: territory }).click();
+    await manager.getByRole('button', { name: 'Guardar cambios' }).click();
+    await saved('Asignación mensual guardada.', index + 1);
+  }
 
   const [inGroup, outside] = await Promise.all([
     openSession(members.user, { path: '/preaching/territories', mobile: true }),
@@ -298,6 +303,19 @@ test('territories of the month reach the group and the congregation they were as
   await expect(inGroup.getByText('Zona 2')).toBeVisible(SLOW);
   await expect(outside.getByText('Zona 2')).toHaveCount(0);
   expect(await readCollection(environment, `congregations/${congregationId}/monthlyTerritoryAssignments`)).toHaveLength(1);
+
+  // Corregir el territorio y quitarlo solo del grupo; la congregación conserva el suyo.
+  await manager.getByRole('button', { name: 'Territorios', exact: true }).click();
+  await manager.getByRole('button', { name: 'Editar Territorio 1' }).click();
+  await manager.getByLabel('Descripción', { exact: false }).last().fill('Zona corregida');
+  await manager.getByRole('button', { name: 'Guardar cambios' }).click();
+  await saved('Territorio guardado correctamente.', 3);
+  await manager.goto('/preaching/territories/manage?tab=monthly&target=group_1');
+  await manager.getByRole('button', { name: '#2' }).click(SLOW);
+  await manager.getByRole('button', { name: 'Guardar cambios' }).click();
+  await saved('Asignación mensual guardada.', 3);
+  await expect(inGroup.getByText('Zona corregida')).toBeVisible(SLOW);
+  await expect(inGroup.getByText('Zona 2')).toHaveCount(0, SLOW);
 });
 
 test('changing a part of a published meeting tells who leaves it, and the new person once it is published again', async ({ environment, openSession }) => {

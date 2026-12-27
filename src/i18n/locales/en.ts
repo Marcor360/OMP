@@ -849,7 +849,6 @@ export const en = {
     catalogNoPermission: 'You do not have permission to manage the catalog.',
     groupsNoPermission: 'You do not have permission to manage groups.',
     assignNoPermission: 'You do not have permission to assign territories.',
-    editTerritory: 'Edit territory',
     newTerritory: 'New territory',
     saveTerritory: 'Save territory',
     editGroup: 'Edit group',
@@ -858,7 +857,11 @@ export const en = {
     saveGroup: 'Save group',
     groupSummary: 'Captain: {{captain}} · {{count}} member',
     groupSummary_plural: 'Captain: {{captain}} · {{count}} members',
-    saveMonthly: 'Save monthly assignment',
+    archiveTitle: 'Archive territory {{number}}',
+    archiveMessage: 'It will no longer appear in the list or in monthly assignments. Its number cannot be used again.',
+    archiveConfirm: 'Archive',
+    numberLocked: 'The number identifies the territory and cannot be changed.',
+    takenHint: 'Dimmed numbers are already assigned this month to another group or to the congregation.',
   },
   // Cleaning
   cleaning: {

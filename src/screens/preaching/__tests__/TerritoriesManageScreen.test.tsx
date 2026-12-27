@@ -8,6 +8,7 @@ import type { UserPermissions } from '@/src/types/user';
 jest.mock('@react-native-async-storage/async-storage', () =>
   jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock')
 );
+jest.mock('expo-router', () => ({ useLocalSearchParams: () => ({}) }));
 jest.mock('@/src/context/user-context', () => ({ useUser: jest.fn() }));
 jest.mock('@/src/i18n/index', () => ({ useI18n: () => ({ t: (key: string) => key, language: 'es' }) }));
 jest.mock('@/src/components/layout/PageHeader', () => ({ PageHeader: () => null }));

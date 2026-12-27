@@ -37,6 +37,8 @@ it('ninguna pantalla se reemplaza por un error sin salida', () => {
     // Secciones dentro de una pantalla que ya tiene encabezado.
     'components/preaching/PreachingManagerPanel.tsx',
     'screens/preaching/TerritoriesManageScreen.tsx',
+    'screens/preaching/territories-manage/MonthlyAssignmentSection.tsx',
+    'screens/preaching/territories-manage/TerritoryCatalogSection.tsx',
   ];
   const offenders = listComponents(SOURCE)
     .filter((path) => /return \(?\s*<ErrorState\b/.test(readFileSync(path, 'utf8')))
