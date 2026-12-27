@@ -13,6 +13,7 @@ const PROTECTED_ROUTE_ROOTS = new Set([
   'notifications',
   'organization-chart',
   'preaching',
+  'print',
   'settings',
   'territories',
   'unauthorized',

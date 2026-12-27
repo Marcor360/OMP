@@ -8,6 +8,7 @@ import {
   getPublishedHospitalityScheduleById,
   getHospitalitySchedules,
   getPublishedHospitalityItemsForUser,
+  getPublishedHospitalityItemsInRange,
   publishHospitalitySchedule,
   saveHospitalityScheduleDraft,
   substituteHospitalityAssignment,
@@ -416,5 +417,23 @@ it('returns only the posts of the person inside the range', async () => {
       congregationId: 'cong-1', userId: 'u1', startDate: '2026-03-01', endDate: '2026-03-31',
     });
     expect(items.map(({ id }) => id)).toEqual(['mine']);
+  } finally { __resetHospitalityScheduleRepositoryForTests(); }
+});
+
+it('reads only the overlapping lists and leaves out cancelled posts when printing a range', async () => {
+  const item = (id: string, overrides: Partial<HospitalityScheduleItem> = {}) =>
+    ({ id, meetingDate: '2026-03-10', status: 'scheduled', ...overrides }) as HospitalityScheduleItem;
+  const fake = new FakeHospitalityScheduleRepository();
+  fake.publishedSchedules = [makeSchedule(), makeSchedule({ id: 'later', startDate: '2026-07-01', endDate: '2026-12-31' })];
+  const listItems = jest.spyOn(fake, 'listScheduleItems').mockResolvedValue([
+    item('valid'), item('cancelled', { status: 'cancelled' }), item('other-month', { meetingDate: '2026-04-10' }),
+  ]);
+  __setHospitalityScheduleRepositoryForTests(fake);
+  try {
+    const items = await getPublishedHospitalityItemsInRange({
+      congregationId: 'cong-1', startDate: '2026-03-01', endDate: '2026-03-31',
+    });
+    expect(items.map(({ id }) => id)).toEqual(['valid']);
+    expect(listItems.mock.calls).toEqual([['cong-1', 'sch-1']]);
   } finally { __resetHospitalityScheduleRepositoryForTests(); }
 });
