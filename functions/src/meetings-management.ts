@@ -885,6 +885,7 @@ const buildMeetingWritePayload = (params: {
     notes: normalizeText(params.meetingData.notes),
     openingSong: normalizeText(params.meetingData.openingSong),
     openingPrayer: normalizeText(params.meetingData.openingPrayer),
+    middleSong: normalizeText(params.meetingData.middleSong),
     closingSong: normalizeText(params.meetingData.closingSong),
     closingPrayer: normalizeText(params.meetingData.closingPrayer),
     chairman: normalizeText(params.meetingData.chairman),
@@ -928,6 +929,19 @@ const buildMeetingWritePayload = (params: {
     updatedBy: params.requesterUid,
   };
 };
+
+const MIDWEEK_DETAIL_KEYS = [
+  'bibleReading', 'openingSong', 'openingPrayer', 'middleSong', 'closingSong', 'closingPrayer',
+] as const;
+
+/** Un campo que llega vacío se borra; sin esto la reunión conservaría el valor anterior. */
+const clearedMidweekDetails = (
+  current: Record<string, unknown>, requested: Record<string, unknown>
+): Record<string, FieldValue> => Object.fromEntries(
+  MIDWEEK_DETAIL_KEYS
+    .filter((key) => key in current && key in requested && !normalizeText(requested[key]))
+    .map((key) => [key, FieldValue.delete()])
+);
 
 const preserveAssignmentNotificationMarkers = (
   currentSections: ReturnType<typeof normalizeMeetingSectionsFromDoc>,
@@ -1163,6 +1177,7 @@ export const updateMeetingByManager = onCall(
     );
     await updateMeetingFromSnapshot(meetingSnap, {
       ...updatePayload,
+      ...clearedMidweekDetails(currentMeetingData, meetingData),
       cleaningSyncPending: currentMeetingData.cleaningSyncPending === true ||
         cleaningChanged || (hasCleaningPlan && cleaningDetailsChanged),
     }, verifyPartLimits(resolveMeetingDate(mergedMeetingData), savedSections, savedSections));

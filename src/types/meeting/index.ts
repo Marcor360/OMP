@@ -46,6 +46,7 @@ export interface Meeting {
   notes?: string;
   openingSong?: string;
   openingPrayer?: string;
+  middleSong?: string;
   closingSong?: string;
   closingPrayer?: string;
   chairman?: string;
@@ -85,6 +86,7 @@ export interface CreateMeetingDTO {
   notes?: string;
   openingSong?: string;
   openingPrayer?: string;
+  middleSong?: string;
   closingSong?: string;
   closingPrayer?: string;
   chairman?: string;
@@ -121,6 +123,7 @@ export interface UpdateMeetingDTO {
   notes?: string;
   openingSong?: string;
   openingPrayer?: string;
+  middleSong?: string;
   closingSong?: string;
   closingPrayer?: string;
   chairman?: string;

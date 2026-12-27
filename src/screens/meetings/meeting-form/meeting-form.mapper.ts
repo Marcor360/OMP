@@ -40,6 +40,22 @@ interface MarkerState {
 
 export const TYPE_OPTIONS: MeetingProgramType[] = ['midweek', 'weekend'];
 
+/** Lo que la hoja impresa necesita además de las partes; solo existe entre semana. */
+export const MIDWEEK_DETAIL_KEYS = [
+  'bibleReading', 'openingSong', 'openingPrayer', 'middleSong', 'closingSong', 'closingPrayer',
+] as const;
+export type MidweekDetails = Record<(typeof MIDWEEK_DETAIL_KEYS)[number], string>;
+
+/** Un campo vacío se envía como '' para que el servidor borre lo que tenía. */
+export const toMidweekDetails = (values: Partial<MidweekDetails> = {}): MidweekDetails => ({
+  bibleReading: values.bibleReading?.trim() ?? '',
+  openingSong: values.openingSong?.trim() ?? '',
+  openingPrayer: values.openingPrayer?.trim() ?? '',
+  middleSong: values.middleSong?.trim() ?? '',
+  closingSong: values.closingSong?.trim() ?? '',
+  closingPrayer: values.closingPrayer?.trim() ?? '',
+});
+
 export const FORM_STEPS = ['date', 'basic', 'cleaning'] as const satisfies FormStepKey[];
 
 /** Se guarda en Firestore como título de la reunión, por eso no depende del idioma de quien la crea. */
@@ -355,6 +371,7 @@ export const buildMeetingPayload = (params: {
   location: string;
   meetingUrl: string;
   notes: string;
+  midweekDetails: MidweekDetails;
   effectiveSections: MeetingProgramSection[];
   cleaningSelectionMode: MeetingCleaningAssignmentMode;
   selectedCleaningGroups: { id: string; name: string }[];
@@ -385,6 +402,7 @@ export const buildMeetingPayload = (params: {
     location: normalizeText(params.location),
     meetingUrl: normalizeUrl(params.meetingUrl),
     notes: normalizeText(params.notes),
+    ...(params.meetingType === 'midweek' ? toMidweekDetails(params.midweekDetails) : {}),
     ...(params.mode === 'create' ? { sections } : {}),
     cleaningAssignmentMode: params.cleaningSelectionMode,
     cleaningGroupIds: params.selectedCleaningGroups.map((group) => group.id),

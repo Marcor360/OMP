@@ -84,6 +84,25 @@ describeEmulator('meeting writes under retries and concurrent edits', () => {
     }
   });
 
+  it('saves the songs and prayers of the program and clears the ones left blank', async () => {
+    const date = Timestamp.fromDate(new Date('2027-01-13T18:00:00Z'));
+    await meeting.update({ meetingDate: date, startDate: date, endDate: date });
+    const save = (meetingData: Record<string, unknown>) => updateMeetingByManager.run({
+      auth: authenticate(), data: { congregationId, meetingId: meeting.id, meetingData },
+    } as Parameters<typeof updateMeetingByManager.run>[0]);
+
+    await save({ bibleReading: 'Isaías 1, 2', middleSong: '41', openingPrayer: 'Bruno Barranco', closingSong: '' });
+    expect((await meeting.get()).data()).toMatchObject({
+      bibleReading: 'Isaías 1, 2', middleSong: '41', openingPrayer: 'Bruno Barranco',
+    });
+
+    await save({ openingPrayer: '', middleSong: '42' });
+    const saved = (await meeting.get()).data();
+    expect(saved).toMatchObject({ bibleReading: 'Isaías 1, 2', middleSong: '42' });
+    expect(saved).not.toHaveProperty('openingPrayer');
+    expect(saved).not.toHaveProperty('closingSong');
+  });
+
   it('rejects adding an absent person to a part but keeps other parts editable', async () => {
     const date = Timestamp.fromDate(new Date('2027-01-13T18:00:00Z'));
     const section = (...people: string[]) => [{

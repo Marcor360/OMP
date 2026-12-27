@@ -93,6 +93,7 @@ import {
   normalizeText,
   programSectionToEditorSection,
   toDateFromDateLike,
+  toMidweekDetails,
 } from '@/src/screens/meetings/meeting-form/meeting-form.mapper';
 import {
   MeetingFormErrors,
@@ -104,6 +105,7 @@ import { useMeetingFormState } from '@/src/screens/meetings/meeting-form/useMeet
 import { useMeetingPublishFlow } from '@/src/screens/meetings/meeting-form/useMeetingPublishFlow';
 import { useMeetingValidation } from '@/src/screens/meetings/meeting-form/useMeetingValidation';
 import { MeetingWorkReviewPanel } from '@/src/components/meetings/MeetingWorkReviewPanel';
+import { MidweekDetailsFields } from '@/src/screens/meetings/meeting-form/MidweekDetailsFields';
 import { MeetingPartsProposalPanel } from '@/src/screens/meetings/meeting-form/MeetingPartsProposalPanel';
 import { useMeetingPartsProposal } from '@/src/screens/meetings/meeting-form/useMeetingPartsProposal';
 import { MeetingConflictComparison } from '@/src/screens/meetings/meeting-form/MeetingConflictComparison';
@@ -177,6 +179,8 @@ export function MeetingFormScreen() {
     setMeetingUrl,
     notes,
     setNotes,
+    midweekDetails,
+    setMidweekDetails,
     sections,
     setSections,
     weekendSessions,
@@ -266,6 +270,7 @@ export function MeetingFormScreen() {
           setLocation(meeting.location ?? '');
           setMeetingUrl(meeting.meetingUrl ?? '');
           setNotes(meeting.notes ?? '');
+          setMidweekDetails(toMidweekDetails(meeting));
           setCleaningSelectionMode(meeting.cleaningAssignmentMode ?? 'none');
           setSelectedCleaningGroupIds(meeting.cleaningGroupIds ?? []);
           const normalizedSections = buildMeetingProgramFromMeeting(meeting);
@@ -308,6 +313,7 @@ export function MeetingFormScreen() {
     setMeetingUrl,
     setMidweekMeetingDay,
     setNotes,
+    setMidweekDetails,
     setSections,
     setSelectedCleaningGroupIds,
     setSelectedWeekStart,
@@ -655,6 +661,7 @@ export function MeetingFormScreen() {
     location,
     meetingUrl,
     notes,
+    midweekDetails,
     effectiveSections,
     cleaningSelectionMode,
     selectedCleaningGroups,
@@ -809,6 +816,15 @@ export function MeetingFormScreen() {
             onLocationChange={setLocation}
             onMeetingUrlChange={setMeetingUrl}
             onNotesChange={setNotes}
+          />
+        ) : null}
+
+        {currentStep === 'basic' && meetingType === 'midweek' ? (
+          <MidweekDetailsFields
+            congregationId={congregationId}
+            details={midweekDetails}
+            disabled={!canManage}
+            onChange={setMidweekDetails}
           />
         ) : null}
 

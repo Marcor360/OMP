@@ -57,8 +57,10 @@ export const updateMeetingFromSnapshot = async (
     }];
   });
   const publicationChanged = before.publicationStatus !== after.publicationStatus;
-  const detailsChanged = ['title', 'description', 'location', 'meetingDate', 'startDate', 'endDate', 'notes']
-    .some((key) => JSON.stringify(before[key]) !== JSON.stringify(after[key]));
+  const detailsChanged = [
+    'title', 'description', 'location', 'meetingDate', 'startDate', 'endDate', 'notes',
+    'bibleReading', 'openingSong', 'openingPrayer', 'middleSong', 'closingSong', 'closingPrayer',
+  ].some((key) => JSON.stringify(before[key]) !== JSON.stringify(after[key]));
   const { firestore } = snapshot.ref;
   const write = (writer: Transaction | WriteBatch) => {
     (writer as WriteBatch).update(snapshot.ref, changes, { lastUpdateTime: snapshot.updateTime });
