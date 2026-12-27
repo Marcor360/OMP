@@ -28,17 +28,31 @@ tema está activo, y `notificationsEnabled: false` los apaga todos.
 
 | Tema | Campo en `/users/{uid}` | Avisos | Quién lo ve |
 | --- | --- | --- | --- |
-| Reuniones | `platformNotifications` | Asignación, cambio, retiro y recordatorio tres días antes | Todos |
+| Reuniones | `platformNotifications` | Asignación, cambio, retiro y recordatorios | Todos |
 | Acomodadores, micrófonos y lectores | `hospitalityNotifications` | Lista publicada y cambios | Ancianos y siervos ministeriales con esos puestos |
 | Salidas a discursar | `outgoingTalksNotifications` | Salida registrada | Ancianos y siervos ministeriales autorizados a discursar |
 | Limpieza | `cleaningNotifications` | Limpieza asignada a su grupo | Quien participa en limpieza |
 | Territorios | `territoriesNotifications` | Faltan los del próximo mes | Encargados y auxiliares de predicación o territorios |
 | Informe de predicación | `preachingReportsNotifications` | Falta enviar el informe: último día del mes a las 20:00 (ese mes) o cuando lo pide el encargado; máximo uno al día | Todos |
 | Pagos | `billingNotifications` | Vencimiento, gracia, restricción y pago fallido | Quien puede ver los pagos |
-| Eventos | `eventsNotifications` | Evento o anuncio nuevo o modificado | Todos |
+| Eventos | `eventsNotifications` | Evento o anuncio nuevo o modificado, y recordatorio del evento | Todos |
 
 Un aviso nuevo debe usar uno de estos temas o agregar el suyo ahí, en `notification-topics.ts` (app) y en
 `rules_src/08-users-validation.rules`.
+
+## Horario de los recordatorios
+
+Hora de Ciudad de México.
+
+| Qué se recuerda | Antes | El mismo día |
+| --- | --- | --- |
+| Reunión de entre semana | Tres días, 20:00 | 13:00 |
+| Reunión de fin de semana | Tres días, 20:00 | No |
+| Asambleas y demás eventos | Dos días antes de empezar, 20:00 | No |
+
+- El de reuniones llega a quien tiene una parte en una reunión publicada; el de eventos, a quienes reciben el aviso
+  del evento. Los anuncios no se recuerdan.
+- Una reunión de entre semana que cae en sábado o domingo tampoco se recuerda el mismo día.
 
 ## Pruebas
 

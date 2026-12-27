@@ -179,7 +179,7 @@ export const en = {
   'settings.notifications.title': 'Notification preferences',
   'settings.notifications.master': 'Receive notifications',
   'settings.notifications.platform': 'Meetings',
-  'settings.notifications.platform.desc': 'Parts assigned to you, changes and a reminder three days before.',
+  'settings.notifications.platform.desc': 'Parts assigned to you, changes and reminders before the meeting.',
   'settings.notifications.cleaning': 'Cleaning',
   'settings.notifications.cleaning.desc': 'When cleaning is assigned to your group.',
   'settings.notifications.hospitality': 'Attendants, microphones and readers',
@@ -193,7 +193,7 @@ export const en = {
   'settings.notifications.billing': 'OMP Suite payments',
   'settings.notifications.billing.desc': 'Due dates and payments that could not be processed.',
   'settings.notifications.events': 'Congregation events',
-  'settings.notifications.events.desc': 'New events and their changes.',
+  'settings.notifications.events.desc': 'New events, their changes and a reminder two days before.',
   'settings.notifications.saveError': 'The preference could not be saved. Please try again.',
 
   // Settings - Organization

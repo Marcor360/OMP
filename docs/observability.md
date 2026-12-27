@@ -27,6 +27,7 @@ También registran `operational_metric` con `processed`, `failed` y `durationMs`
 | `billing.stripe_webhook` | Un evento de Stripe por registro |
 | `billing.payment_reminders` | Congregaciones avisadas |
 | `notifications.meeting_reminders` | Reuniones revisadas |
+| `notifications.event_reminders` | Avisos escritos |
 | `notifications.territory_reminders` | Avisos escritos |
 | `notifications.preaching_report_reminders` | Avisos escritos |
 | `dashboard.summary_refresh` | Resúmenes actualizados |
