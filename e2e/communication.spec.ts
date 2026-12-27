@@ -153,6 +153,8 @@ test('a substitution in a planned meeting tells the new person at once, because 
   const { congregationId, members } = await seedMembers(environment, ['hospitalityManager', 'elder', 'servant']);
   const { payload } = await seedHospitalityDraft(environment, members.hospitalityManager, members.elder, 'awaiting_assignments');
   succeeded(await callAs(members.hospitalityManager, PUBLISH_LIST, payload));
+  // El aviso de la lista sale después de publicar y lee a los asignados de ese momento: esperar antes de sustituir.
+  await expect.poll(() => titlesFor(environment, members.elder), SLOW).toEqual(['Lista de asignaciones publicada']);
   await asServer(environment, (database) => updateDoc(doc(database, `congregations/${congregationId}/meetings/weekend`), {
     origin: 'hospitalityPlanning', publicationStatus: 'published',
   }));
