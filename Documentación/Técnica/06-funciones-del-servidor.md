@@ -40,7 +40,8 @@ Las que modifican datos comprueban, en este orden: sesión, perfil activo, congr
 | `syncMeetingCleaningAssignmentsByManager`, `retryMeetingCleaningSync` | Llamada | Reparten la limpieza de una reunión |
 | `cleanupMeetingSubcollectionsOnDelete` | Disparador `meetings` | Borra lo que contenía la reunión |
 | `notifyMeetingPublicationAndChanges` | Disparador `meetings` | Avisa al publicar o cambiar |
-| `sendMeetingReminderThreeDaysBefore` | Diaria, 08:00 | Recuerda las reuniones de dentro de tres días |
+| `sendMeetingReminderThreeDaysBefore` | Diaria, 20:00 | Recuerda las reuniones de dentro de tres días |
+| `sendMeetingReminderSameDay` | Diaria, 13:00 | Recuerda la reunión de entre semana de hoy |
 | `saveUnavailablePeriod`, `deleteUnavailablePeriod` | Llamada | Fechas no disponibles |
 | `createOutgoingTalkByManager`, `updateOutgoingTalkByManager`, `cancelOutgoingTalkByManager`, `completeOutgoingTalkByManager` | Llamada | Salidas a discursar |
 
@@ -67,6 +68,7 @@ Las que modifican datos comprueban, en este orden: sesión, perfil activo, congr
 | `createEventByManager`, `updateEventByManager`, `deleteEventByManager` | Llamada | Eventos y turnos, sin traslapes |
 | `listEventPlanningPeople`, `saveServiceGroupByAdmin` | Llamada | Personas y grupos de servicio |
 | `notifyEventChanges` | Disparador `events` | Avisa de cambios |
+| `sendEventReminderTwoDaysBefore` | Diaria, 20:00 | Recuerda los eventos que empiezan en dos días |
 | `scheduledEventsCleanup` | Diaria, 00:00 | Borra eventos terminados |
 | `remindNextMonthTerritoryAssignments` | Diaria, 08:30 | En los últimos cinco días del mes, avisa si faltan los territorios del siguiente |
 | `scheduledMonthlyTerritoryAssignmentsCleanup` | Diaria, 02:00 | Borra repartos de meses anteriores |

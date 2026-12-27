@@ -21,7 +21,7 @@ import { canManageEvents } from './shared/events-access.js';
 import type { EventsAvisosAction } from './shared/events-access.js';
 import { assertAdministrativeBillingAccess } from './users/authorization.js';
 
-type EventType =
+export type EventType =
   | 'anuncio'
   | 'conmemoracion'
   | 'asamblea_circuito'
@@ -36,13 +36,13 @@ type EventType =
 
 const REGION = 'us-central1';
 const TIME_ZONE = 'America/Mexico_City';
-const EVENTS_COLLECTION = 'events';
+export const EVENTS_COLLECTION = 'events';
 const NOTIFICATIONS_COLLECTION = 'notifications';
 const PAGE_SIZE = 400;
 const NOTICE_BODY_LENGTH = 200;
 const MEXICO_CITY_OFFSET = '-06:00';
 
-const EVENT_TYPE_LABELS: Record<EventType, string> = {
+export const EVENT_TYPE_LABELS: Record<EventType, string> = {
   anuncio: 'Anuncio',
   conmemoracion: 'Conmemoración',
   asamblea_circuito: 'Asamblea de Circuito',
@@ -104,7 +104,7 @@ type EventWritePayload = {
   };
 };
 
-const isEventType = (value: unknown): value is EventType =>
+export const isEventType = (value: unknown): value is EventType =>
   typeof value === 'string' && Object.prototype.hasOwnProperty.call(EVENT_TYPE_LABELS, value);
 
 const asNonEmptyString = (value: unknown): string | null => {
@@ -544,7 +544,7 @@ export const deleteEventByManager = onCall(
   }
 );
 
-const formatDate = (timestamp: unknown): string => {
+export const formatDate = (timestamp: unknown): string => {
   if (!(timestamp instanceof Timestamp)) return '';
 
   return new Intl.DateTimeFormat('es-MX', {
@@ -651,7 +651,7 @@ const chunk = <T>(items: readonly T[], size: number): T[][] =>
     return groups;
   }, []);
 
-const getEventNotificationTargets = async (
+export const getEventNotificationTargets = async (
   congregationId: string, data: Record<string, unknown>
 ): Promise<string[]> => {
   const audience = data.audience as { kind?: string; memberIds?: unknown[] } | undefined;
@@ -676,7 +676,9 @@ const getEventNotificationTargets = async (
     .map((docSnap) => docSnap.id);
 };
 
-const createNotificationDocs = async (params: {
+export const createNotificationDocs = async (params: {
+  /** Prefijo del ID; por defecto, el del aviso del propio evento. */
+  notificationKey?: string;
   eventId: string;
   congregationId: string;
   userIds: string[];
@@ -693,7 +695,7 @@ const createNotificationDocs = async (params: {
 
   // El ID determinista hace que una edicion material actualice el aviso previo.
   // Al no crear otro documento, onDocumentCreated no vuelve a enviar push.
-  const eventNotificationId = `event_${params.eventId}`;
+  const eventNotificationId = params.notificationKey ?? `event_${params.eventId}`;
 
   for (const userIdGroup of chunk(params.userIds, PAGE_SIZE)) {
     const eventRef = adminDb.collection(EVENTS_COLLECTION).doc(params.eventId);

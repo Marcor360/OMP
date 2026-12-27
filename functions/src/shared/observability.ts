@@ -10,6 +10,7 @@ export type OperationalMetric =
   | 'notifications.push_dispatch_worker'
   | 'notifications.push_receipts_worker'
   | 'notifications.meeting_reminders'
+  | 'notifications.event_reminders'
   | 'notifications.territory_reminders'
   | 'billing.stripe_webhook'
   | 'billing.payment_reminders'

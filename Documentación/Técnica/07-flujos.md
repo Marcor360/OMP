@@ -42,7 +42,7 @@ stateDiagram-v2
 | `awaiting_assignments` | En asignaciones | Quien planifica. Cada persona ve la suya. |
 | `published` | Publicada | Toda la congregación |
 
-Al publicar, `notifyMeetingPublicationAndChanges` avisa a las personas asignadas. Tres días antes reciben un recordatorio.
+Al publicar, `notifyMeetingPublicationAndChanges` avisa a las personas asignadas. Tres días antes reciben un recordatorio y, si la reunión es de entre semana, otro el mismo día ([horario](../../docs/notifications.md#horario-de-los-recordatorios)).
 
 Dos personas pueden editar a la vez: al guardar, el servidor compara la versión y rechaza el cambio atrasado en vez de sobrescribirlo.
 

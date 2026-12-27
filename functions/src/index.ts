@@ -70,6 +70,7 @@ export {
 
 export {
   notifyMeetingPublicationAndChanges,
+  sendMeetingReminderSameDay,
   sendMeetingReminderThreeDaysBefore,
 } from './meetings-notifications.js';
 
@@ -81,6 +82,7 @@ export {
   notifyEventChanges,
   scheduledEventsCleanup,
 } from './events.js';
+export { sendEventReminderTwoDaysBefore } from './event-reminders.js';
 
 export {
   scheduledDataCleanup,

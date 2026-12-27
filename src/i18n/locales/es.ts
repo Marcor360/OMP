@@ -170,7 +170,7 @@ export const es = {
   'settings.notifications.title': 'Preferencias de notificaciones',
   'settings.notifications.master': 'Recibir notificaciones',
   'settings.notifications.platform': 'Reuniones',
-  'settings.notifications.platform.desc': 'Partes que te asignan, cambios y recordatorio tres días antes.',
+  'settings.notifications.platform.desc': 'Partes que te asignan, cambios y recordatorios antes de la reunión.',
   'settings.notifications.cleaning': 'Limpieza',
   'settings.notifications.cleaning.desc': 'Cuando le asignan limpieza a tu grupo.',
   'settings.notifications.hospitality': 'Acomodadores, micrófonos y lectores',
@@ -182,7 +182,7 @@ export const es = {
   'settings.notifications.billing': 'Pagos de OMP Suite',
   'settings.notifications.billing.desc': 'Vencimientos y pagos que no se pudieron procesar.',
   'settings.notifications.events': 'Eventos de la congregación',
-  'settings.notifications.events.desc': 'Eventos nuevos y sus cambios.',
+  'settings.notifications.events.desc': 'Eventos nuevos, sus cambios y un recordatorio dos días antes.',
   'settings.notifications.saveError': 'No se pudo guardar la preferencia. Inténtalo de nuevo.',
 
   // Settings - Organizacion
