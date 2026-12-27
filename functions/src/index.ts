@@ -58,6 +58,7 @@ export {
   deleteMeetingAssignmentByManager,
 } from './meetings-management.js';
 export { cleanupMeetingSubcollectionsOnDelete } from './meetings-cleanup.js';
+export { deleteTalkTopicByManager, saveTalkTopicsByManager } from './talk-topics.js';
 export { deleteUnavailablePeriod, saveUnavailablePeriod } from './unavailability.js';
 export { getPlanningHealthByManager } from './planning-health.js';
 

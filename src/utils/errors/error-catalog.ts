@@ -258,10 +258,10 @@ export const ERROR_CATALOG = defineErrors({
     why: 'La cuenta no puede administrar eventos, o no es un administrador activo de la congregación.',
   },
   'PER-012': {
-    match: ['No tienes permisos para gestionar salidas a discursar.'],
-    es: { cause: 'No tienes permiso para administrar salidas a discursar.', fix: 'Pide a un administrador que revise tus permisos.' },
-    en: { cause: 'You do not have permission to manage outgoing talks.', fix: 'Ask an administrator to check your permissions.' },
-    why: 'El perfil no tiene permiso para registrar o editar salidas.',
+    match: ['No tienes permisos para gestionar salidas a discursar.', 'No tienes permisos para editar los temas de discursos.'],
+    es: { cause: 'No tienes permiso para administrar discursos.', fix: 'Pide a un administrador que revise tus permisos.' },
+    en: { cause: 'You do not have permission to manage talks.', fix: 'Ask an administrator to check your permissions.' },
+    why: 'El perfil no tiene permiso para editar salidas a discursar ni temas de discursos.',
   },
   'PER-013': {
     match: ['No tienes permisos para ver la planificacion.', 'Solo un administrador activo puede refrescar el resumen.'],
@@ -843,6 +843,36 @@ export const ERROR_CATALOG = defineErrors({
     es: { cause: 'Este hermano ya tiene una asignación en la reunión de ese fin de semana.', fix: 'Quita primero esa asignación o elige a otra persona.' },
     en: { cause: 'This brother already has an assignment in that weekend’s meeting.', fix: 'Remove that assignment first or choose someone else.' },
     why: 'No puede estar en otra congregación y cumplir una asignación local el mismo fin de semana.',
+  },
+  'DIS-007': {
+    match: ['El numero o el titulo ya esta en la lista: {topic}'],
+    es: { cause: 'Ese número o título ya está en la lista: {topic}', fix: 'Edita el tema que ya existe o cambia el número. No se guardó ningún cambio.' },
+    en: { cause: 'That number or title is already on the list: {topic}', fix: 'Edit the existing topic or change the number. No changes were saved.' },
+    why: 'Cada tema de discurso tiene un número y un título únicos en la congregación.',
+  },
+  'DIS-008': {
+    match: ['El titulo del tema debe tener entre 1 y {limit} caracteres.'],
+    es: { cause: 'El título del tema debe tener entre 1 y {limit} caracteres.', fix: 'Corrige el título y guarda de nuevo.' },
+    en: { cause: 'The topic title must have between 1 and {limit} characters.', fix: 'Correct the title and save again.' },
+    why: 'El título está vacío o es demasiado largo.',
+  },
+  'DIS-009': {
+    match: ['El numero del tema no es valido.'],
+    es: { cause: 'El número del tema no es válido.', fix: 'Usa un número entero del 1 al 999 o déjalo vacío.' },
+    en: { cause: 'The topic number is not valid.', fix: 'Use a whole number from 1 to 999 or leave it empty.' },
+    why: 'El número tiene letras, decimales o está fuera del rango permitido.',
+  },
+  'DIS-010': {
+    match: ['Tema de discurso no encontrado.'],
+    es: { cause: 'Ese tema ya no está en la lista.', fix: 'Vuelve a abrir la pantalla para ver la lista actual.' },
+    en: { cause: 'That topic is no longer on the list.', fix: 'Reopen the screen to see the current list.' },
+    why: 'Otra persona eliminó el tema desde otro dispositivo.',
+  },
+  'DIS-011': {
+    match: ['La lista no puede tener mas de {limit} temas.'],
+    es: { cause: 'La lista no puede tener más de {limit} temas.', fix: 'Elimina los que ya no se usan y guarda de nuevo.' },
+    en: { cause: 'The list cannot have more than {limit} topics.', fix: 'Delete the ones no longer in use and save again.' },
+    why: 'La lista de temas de la congregación llegó a su máximo.',
   },
 
   // ─── Limpieza ───────────────────────────────────────────────────────────────

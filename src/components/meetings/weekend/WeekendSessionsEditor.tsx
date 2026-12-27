@@ -4,6 +4,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 
 import { isElderOrServant } from '@/functions/src/shared/privileges';
 import { accessibilityStateProps } from '@/src/lib/accessibility-state';
+import { TalkTopicPicker } from '@/src/components/meetings/weekend/TalkTopicPicker';
 import { UserSelectField } from '@/src/components/forms/UserSelectField';
 import { ThemedText } from '@/src/components/themed-text';
 import { useI18n } from '@/src/i18n/index';
@@ -129,6 +130,15 @@ export function WeekendSessionsEditor({
                 editable={!disabled}
                 placeholder={t('meetings.weekend.talkTitlePlaceholder')}
                 placeholderTextColor={colors.textDisabled}
+              />
+              <TalkTopicPicker
+                disabled={disabled}
+                onSelect={(discourseTitle) =>
+                  updateSession(session.id, (current) => ({
+                    ...current,
+                    publicTalk: { ...current.publicTalk, discourseTitle },
+                  }))
+                }
               />
             </View>
 
