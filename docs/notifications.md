@@ -34,7 +34,7 @@ tema está activo, y `notificationsEnabled: false` los apaga todos.
 | Limpieza | `cleaningNotifications` | Limpieza asignada a su grupo | Quien participa en limpieza |
 | Territorios | `territoriesNotifications` | Faltan los del próximo mes | Encargados y auxiliares de predicación o territorios |
 | Pagos | `billingNotifications` | Vencimiento, gracia, restricción y pago fallido | Quien puede ver los pagos |
-| Eventos | `eventsNotifications` | Evento nuevo o modificado | Todos |
+| Eventos | `eventsNotifications` | Evento o anuncio nuevo o modificado | Todos |
 
 Un aviso nuevo debe usar uno de estos temas o agregar el suyo ahí, en `notification-topics.ts` (app) y en
 `rules_src/08-users-validation.rules`.

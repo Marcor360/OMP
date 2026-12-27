@@ -191,7 +191,7 @@ Busca aquí el código que reporte el usuario. El texto sale en español o en in
 | `EVE-001` | No se encontró el evento. | El evento se eliminó o el enlace es antiguo. | Actualiza la lista de eventos. |
 | `EVE-002` | Otra persona actualizó el evento mientras lo editabas. | Dos personas editaron el mismo evento. Se detiene el guardado para no perder cambios. | Vuelve a abrirlo antes de guardar. |
 | `EVE-003` | Las fechas no son válidas. | Falta una fecha, la inicial ya pasó o la final es anterior a la inicial. | Elige una fecha inicial de hoy en adelante y una final igual o posterior. |
-| `EVE-004` | Los datos del evento están incompletos o no son válidos. | Falta el título, o el nombre del superintendente en una visita, o un texto es demasiado largo. | Revisa tipo, título o superintendente, y usa hasta 200 caracteres por campo. |
+| `EVE-004` | Los datos del evento están incompletos o no son válidos. | Falta el título, el nombre del superintendente en una visita o el texto de un anuncio, o un texto es demasiado largo. | Revisa tipo, título o superintendente, y usa hasta 200 caracteres por campo (1000 en el texto de un anuncio). |
 | `EVE-005` | La categoría o el grupo del evento no es válido. | No se eligió categoría o grupo, o el grupo se desactivó. | Selecciona una categoría y, si aplica, un grupo activo de esa categoría. |
 | `EVE-006` | Hay cambios de horario sin aplicar. | Se cambió la hora de los turnos sin pulsar Aplicar. | Aplícalos antes de publicar. |
 | `EVE-007` | Una lista de turnos del evento no es válida. | Hay un campo vacío, un horario invertido o una fecha fuera del evento. | Revisa nombre, horario, duración y cantidad de personas, y que su fecha esté dentro del evento. |

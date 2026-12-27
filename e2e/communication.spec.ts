@@ -188,6 +188,31 @@ test('a published event reaches its audience and disappears when it is deleted',
   await expect(user.getByText('Reunión de prueba')).toHaveCount(0, SLOW);
 });
 
+test('an announcement is written, read and corrected from the events section', async ({ environment, openSession }) => {
+  const { members } = await seedMembers(environment, ['eventsSupervisor', 'user']);
+  const manager = await openSession(members.eventsSupervisor, { path: '/events/create' });
+  await manager.getByRole('button', { name: 'Anuncio', exact: true }).click(SLOW);
+  await expect(manager.getByLabel('Lugar', { exact: true })).toHaveCount(0);
+  await manager.getByLabel('Título del evento').fill('Cambio de horario');
+  await manager.getByLabel('Texto del anuncio').fill('La reunión empieza a las 18:00.');
+  await manager.getByRole('button', { name: 'Publicar evento' }).click();
+
+  await expect.poll(() => noticesFor(environment, members.user), SLOW).toHaveLength(1);
+  const user = await openSession(members.user, { path: '/notifications', mobile: true });
+  await user.getByText('La reunión empieza a las 18:00.').click(SLOW);
+  await expect(user.getByText('Anuncio', { exact: true })).toBeVisible(SLOW);
+
+  await manager.goto('/');
+  await manager.getByRole('button', { name: 'Editar evento' }).click(SLOW);
+  await manager.getByLabel('Texto del anuncio').fill('La reunión empieza a las 19:00.');
+  await manager.getByRole('button', { name: 'Guardar cambios' }).click();
+  await user.goto('/');
+  await expect(async () => {
+    await user.reload();
+    await expect(user.getByText('La reunión empieza a las 19:00.')).toBeVisible();
+  }).toPass(SLOW);
+});
+
 test('a cleaning program notifies the members of the group and nobody else', async ({ environment, openSession }) => {
   const { congregationId, members } = await seedMembers(environment, ['cleaningManager', 'user', 'elder']);
   const day = await seedMeeting(environment, congregationId, 'published');
