@@ -27,7 +27,7 @@ import { Meeting } from '@/src/types/meeting';
 import { MeetingPublicationStatus } from '@/src/types/meeting/program';
 import { isExpired } from '@/src/utils/dates/operational-window';
 import { formatFirestoreError } from '@/src/utils/errors/errors';
-import { canManageAssignments } from '@/src/utils/permissions/permissions';
+import { canAssignMeetingParts } from '@/src/utils/permissions/permissions';
 import { confirmAlert, showAlert } from '@/src/utils/ui/alerts';
 
 const PUBLICATION_FILTERS: (MeetingPublicationStatus | 'all')[] = [
@@ -59,7 +59,7 @@ export function MeetingsManagementScreen() {
   const { t } = useI18n();
   const { canManage, congregationId, loading: loadingPermission } = useMeetingsManagementPermission();
   const { appUser } = useUser();
-  const canAssign = canManageAssignments(appUser);
+  const canAssign = canAssignMeetingParts(appUser);
   const colors = useAppColors();
   const column = useContentColumn('detail');
   const createTarget = useTourTarget('meetingsManage.create');

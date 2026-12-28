@@ -3,7 +3,7 @@ import { FieldValue, getFirestore, Timestamp } from 'firebase-admin/firestore';
 
 import { notifyMeetingPublicationAndChanges } from '../meetings-notifications.js';
 import { deleteExpiredPlanningLists } from '../maintenance/expired-planning-lists.js';
-import { updateMeetingByManager } from '../meetings-management.js';
+import { createMeetingAssignmentByManager, updateMeetingByManager } from '../meetings-management.js';
 import { setMeetingPublicationStatus } from '../meetings-publication.js';
 import { createOutgoingTalkByManager } from '../outgoing-talks.js';
 import {
@@ -500,5 +500,27 @@ describeEmulator('assignment engine integrity', () => {
     }
     await save('Tema del discurso', 'Tema del estudio');
     await expect(publish()).resolves.toMatchObject({ ok: true });
+  });
+
+  it.each([
+    ['permite', 'encargado', 'fulfilled'],
+    ['rechaza', 'auxiliar', 'rejected'],
+  ])('%s asignar partes al %s de reuniones, sin darle otras asignaciones', async (_case, position, expected) => {
+    const leader = uid('reuniones');
+    await db.collection('users').doc(leader).set({
+      congregationId, isActive: true, role: 'user', servicePosition: position, serviceDepartment: 'reuniones',
+    });
+    await seedMeeting('m', sunday(1));
+    const run = (callable: unknown, data: Record<string, unknown>) => (callable as CallableLike)
+      .run({ data: { congregationId, meetingId: 'm', ...data }, auth: { uid: leader, token: { uid: leader } } });
+    try {
+      const [parts, individual] = await Promise.allSettled([
+        run(updateMeetingByManager, { scope: 'assignments', meetingData: { sections: [] } }),
+        run(createMeetingAssignmentByManager, { assignmentData: { title: 'Hospitalidad' } }),
+      ]);
+      expect([parts.status, individual.status]).toEqual([expected, 'rejected']);
+    } finally {
+      await db.collection('users').doc(leader).delete();
+    }
   });
 });

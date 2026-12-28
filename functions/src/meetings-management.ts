@@ -251,6 +251,10 @@ export const isAssignmentsManager = (requester: RequesterProfile): boolean =>
   hasServiceAssignment(requester, 'encargado', 'discursos') ||
   hasServiceAssignment(requester, 'encargado', 'acomodadores_microfonos');
 
+// Espejo de canAssignMeetingParts en src/utils/permissions/permissions.ts.
+const canAssignMeetingParts = (requester: RequesterProfile): boolean =>
+  isAssignmentsManager(requester) || hasServiceAssignment(requester, 'encargado', 'reuniones');
+
 const toCleaningMode = (value: unknown): 'none' | 'selected' | 'all' => {
   if (value === 'selected' || value === 'all') return value;
   return 'none';
@@ -516,11 +520,12 @@ const assertMeetingManager = (params: {
 const assertAssignmentsManager = (params: {
   requester: RequesterProfile;
   congregationId: string;
+  canManage?: (requester: RequesterProfile) => boolean;
 }) => {
   if (!params.requester.isActive) {
     throw new HttpsError('permission-denied', 'Tu usuario esta inactivo.');
   }
-  if (!isAssignmentsManager(params.requester)) {
+  if (!(params.canManage ?? isAssignmentsManager)(params.requester)) {
     throw new HttpsError(
       'permission-denied',
       'No tienes permisos para gestionar asignaciones.'
@@ -1048,7 +1053,7 @@ export const updateMeetingByManager = onCall(
     const scope = payload.scope === 'assignments' ? 'assignments' : 'meeting';
 
     if (scope === 'assignments') {
-      assertAssignmentsManager({ requester, congregationId });
+      assertAssignmentsManager({ requester, congregationId, canManage: canAssignMeetingParts });
     } else {
       assertMeetingManager({ requester, congregationId });
     }
