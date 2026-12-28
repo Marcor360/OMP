@@ -35,11 +35,12 @@ jest.mock('@/src/services/meetings/manager-meetings-service', () => ({ retryMeet
 jest.mock('@/src/components/cards/MeetingCard', () => ({ MeetingCard: () => null }));
 jest.mock('@/src/modules/printing/components/PrintListButton', () => ({ PrintListButton: () => null }));
 
-const meetingsManager = {
+const meetingsPermission = {
   uid: 'u1', role: 'user', isActive: true, permissions: { reuniones: { view: true, create: true, edit: true } },
 };
+const meetingsLeader = { uid: 'u1', role: 'user', isActive: true, servicePosition: 'encargado', serviceDepartment: 'reuniones' };
 
-beforeEach(() => { mockUser = meetingsManager; });
+beforeEach(() => { mockUser = meetingsPermission; });
 
 it('explica que falta el permiso en vez de mostrar un formulario vacío', async () => {
   const view = await render(<MeetingFormScreen />, { wrapper: I18nProvider });
@@ -49,9 +50,10 @@ it('explica que falta el permiso en vez de mostrar un formulario vacío', async 
 });
 
 it.each([
-  ['oculta', meetingsManager, 0],
-  ['muestra', { ...meetingsManager, role: 'admin' }, 1],
-])('%s el botón Asignaciones según el permiso', async (_case, user, expected) => {
+  ['oculta', 'quien solo tiene permiso de reuniones', meetingsPermission, 0],
+  ['muestra', 'el encargado de reuniones', meetingsLeader, 1],
+  ['muestra', 'un administrador', { ...meetingsPermission, role: 'admin' }, 1],
+])('%s el botón Asignaciones: %s', async (_case, _who, user, expected) => {
   mockUser = user;
   const view = await render(<MeetingsManagementScreen />, { wrapper: I18nProvider });
 

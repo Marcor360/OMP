@@ -452,6 +452,12 @@ export const canManageAssignments = (
     hasPermission(user, 'asignaciones', 'edit')
   );
 
+/** Partes del programa de una reunión: las asigna también el encargado de reuniones. */
+export const canAssignMeetingParts = (
+  user: Pick<AppUser, 'role' | 'permissions' | 'servicePosition' | 'serviceDepartment' | 'serviceAssignments'> | null | undefined
+): boolean =>
+  canManageAssignments(user) || hasServiceAssignment(user, 'encargado', 'reuniones');
+
 export const canManageEvents = (
   user: Pick<AppUser, 'role' | 'permissions' | 'servicePosition' | 'serviceDepartment' | 'serviceAssignments'> | null | undefined
 ): boolean =>

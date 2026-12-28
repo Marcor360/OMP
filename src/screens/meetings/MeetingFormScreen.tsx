@@ -66,7 +66,7 @@ import { formatDateKey, parseDateKey } from '@/src/utils/dates/date-key';
 import { getOperationalDateBounds } from '@/src/utils/dates/operational-window';
 import { formatFirestoreError } from '@/src/utils/errors/errors';
 import { showAlert } from '@/src/utils/ui/alerts';
-import { canManageAssignments } from '@/src/utils/permissions/permissions';
+import { canAssignMeetingParts, canManageAssignments } from '@/src/utils/permissions/permissions';
 import {
   CleaningSelectionMode,
   DEFAULT_TITLE_BY_TYPE,
@@ -143,7 +143,7 @@ export function MeetingFormScreen() {
   const mode: Mode = id ? 'edit' : 'create';
   const isAssignmentEditor = source === 'assignments' && mode === 'edit';
   const canManage = isAssignmentEditor
-    ? canManageAssignments(appUser)
+    ? canAssignMeetingParts(appUser)
     : canManageMeetings;
   const initialType: MeetingProgramType = typeParam === 'midweek' ? 'midweek' : 'weekend';
   const initialWeekStart = getFirstOpenWeekStart(initialType);
