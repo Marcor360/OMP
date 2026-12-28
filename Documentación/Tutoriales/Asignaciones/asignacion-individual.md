@@ -11,11 +11,11 @@
 1. Entra a **Asignaciones** → **Nuevo**.
 2. Elige **Persona** o **Grupo o familia de limpieza**.
 3. Escribe el **Título** o toca uno sugerido.
-4. Elige la **Fecha** y la **Reunión**.
+4. Elige la **Reunión**. La **Fecha** toma el día de esa reunión; cámbiala si hace falta.
 5. En **Asignar a**, busca a la persona o al grupo.
 6. Toca **Crear asignación**.
 
-**Resultado:** queda ligada a esa reunión.
+**Resultado:** queda ligada a esa reunión y la persona recibe un aviso, salvo que la hayas escrito en **Manual**.
 
 ## Revisar repetidas
 

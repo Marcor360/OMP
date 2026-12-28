@@ -1,5 +1,6 @@
 import { Timestamp } from 'firebase-admin/firestore';
 
+import { fallbackAssignmentTitle } from '../../shared/meeting-program-templates.js';
 import type {
   MeetingAssignmentScope,
   MeetingColorToken,
@@ -278,7 +279,7 @@ const normalizeAssignment = (
   return {
     assignmentKey,
     sectionKey,
-    title: normalizeText(raw.title) ?? `Asignacion ${index + 1}`,
+    title: normalizeText(raw.title) ?? fallbackAssignmentTitle(index),
     ...Object.fromEntries(ASSIGNMENT_TEXT_FIELDS.flatMap((field) => {
       const text = normalizeText(raw[field]);
       return text ? [[field, text]] : [];

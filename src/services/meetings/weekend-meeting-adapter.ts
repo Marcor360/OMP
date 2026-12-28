@@ -1,5 +1,6 @@
 import { Timestamp } from 'firebase/firestore';
 
+import { isUnsetTopic } from '@/functions/src/shared/meeting-program-templates';
 import { ActiveCongregationUser } from '@/src/services/users/active-users-service';
 import {
   MeetingAssignmentAssignee,
@@ -232,6 +233,9 @@ const findWatchtowerThemeAssignment = (
   );
 };
 
+const readTopic = (title: string | undefined): string =>
+  title && !isUnsetTopic(title) ? title.trim() : '';
+
 const buildSessionFromSections = (params: {
   sessionIndex: number;
   publicTalkSection?: MeetingProgramSection;
@@ -261,7 +265,7 @@ const buildSessionFromSections = (params: {
   return {
     id: localId(`weekend-session-${params.sessionIndex + 1}`),
     publicTalk: {
-      discourseTitle: normalizeText(discourseAssignment?.title) ?? '',
+      discourseTitle: readTopic(discourseAssignment?.title),
       discourseAssignmentKey:
         normalizeText(discourseAssignment?.assignmentKey) ?? fallback.publicTalk.discourseAssignmentKey,
       discourseAssigneeId:
@@ -272,7 +276,7 @@ const buildSessionFromSections = (params: {
       speaker: speakerAssignment ? toSpeakerDraft(speakerAssignment) : fallback.publicTalk.speaker,
     },
     watchtowerStudy: {
-      theme: normalizeText(themeAssignment?.title) ?? '',
+      theme: readTopic(themeAssignment?.title),
       themeAssignmentKey: normalizeText(themeAssignment?.assignmentKey) ?? fallback.watchtowerStudy.themeAssignmentKey,
       themeAssigneeId:
         normalizeText(getFirstAssignee(themeAssignment?.assignees ?? [])?.id) ??

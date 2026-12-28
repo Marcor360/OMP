@@ -1,6 +1,6 @@
 # Asignar las partes de una reunión
 
-**Quién puede hacerlo:** un administrador, o quien tenga el cargo o permiso para administrar reuniones o asignaciones.
+**Quién puede hacerlo:** un administrador, o quien administre a la vez las reuniones y las asignaciones. Al encargado de reuniones sin permiso de asignaciones no le aparece el botón **Asignaciones**.
 
 **Antes de empezar:** la [reunión](crear-una-reunion.md) debe estar creada.
 

@@ -474,6 +474,8 @@ const syncCleaningScheduleToMeetings = async (params: {
     const meetingRef = meetingDoc.ref;
     const meetingData = meetingDoc.data() as Record<string, unknown>;
     const meetingTitle = normalizeText(meetingData.title) ?? 'Reunión';
+    // La medianoche del servidor (UTC) se mostraba un día antes en México.
+    const cleaningDate = meetingData.meetingDate;
     const assignmentsRef = meetingRef.collection('assignments');
     const assignmentId = `cleaning-${cleaningGroupId}`;
     const batch = adminDb.batch();
@@ -498,8 +500,8 @@ const syncCleaningScheduleToMeetings = async (params: {
         assignedByName: params.requesterName,
         createdBy: params.requesterUid,
         updatedBy: params.requesterUid,
-        dueDate: range.start,
-        date: range.start,
+        dueDate: cleaningDate,
+        date: cleaningDate,
         status: 'pending',
         assignedUsers: [],
         createdAt: FieldValue.serverTimestamp(),
@@ -949,7 +951,7 @@ const findMeetingForDateAndType = async (params: {
 };
 
 // Escritura de las secciones de una reunion a partir de sus items. El planificador no publica
-// reuniones: a las que creo (tambien las de versiones anteriores) las devuelve a revision.
+// reuniones: a las que creo las devuelve a revision, salvo que una persona ya las haya publicado.
 const buildHospitalityMeetingUpdate = (
   meeting: DocumentSnapshot,
   items: HospitalityScheduleItem[],
@@ -960,12 +962,13 @@ const buildHospitalityMeetingUpdate = (
   const sections = applyHospitalityItemsToMeetingSections(data, items, meetingType);
   const isPlanningSkeleton =
     normalizeText(data.origin) === 'hospitalityPlanning' || meeting.id.startsWith('planning-');
+  const wasPublishedByManager = data.publicationStatus === 'published' && Boolean(data.publishedAt);
   return {
     sections,
     assignedUserIds: collectAssignedUserIdsFromSections(sections),
     updatedAt: FieldValue.serverTimestamp(),
     updatedBy: requesterUid,
-    ...(isPlanningSkeleton ? { publicationStatus: 'awaiting_assignments' } : {}),
+    ...(isPlanningSkeleton && !wasPublishedByManager ? { publicationStatus: 'awaiting_assignments' } : {}),
   };
 };
 

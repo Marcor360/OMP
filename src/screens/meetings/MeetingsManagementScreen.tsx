@@ -14,6 +14,7 @@ import { useContentColumn } from '@/src/components/layout/content-width';
 import { PageHeader } from '@/src/components/layout/PageHeader';
 import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
 import { ThemedText } from '@/src/components/themed-text';
+import { useUser } from '@/src/context/user-context';
 import { useMeetingsManagementPermission } from '@/src/hooks/use-meetings-management-permission';
 import { useI18n } from '@/src/i18n/index';
 import { isFirebaseErrorCode } from '@/src/lib/firebase/errors';
@@ -26,6 +27,7 @@ import { Meeting } from '@/src/types/meeting';
 import { MeetingPublicationStatus } from '@/src/types/meeting/program';
 import { isExpired } from '@/src/utils/dates/operational-window';
 import { formatFirestoreError } from '@/src/utils/errors/errors';
+import { canManageAssignments } from '@/src/utils/permissions/permissions';
 import { confirmAlert, showAlert } from '@/src/utils/ui/alerts';
 
 const PUBLICATION_FILTERS: (MeetingPublicationStatus | 'all')[] = [
@@ -56,6 +58,8 @@ export function MeetingsManagementScreen() {
   const router = useRouter();
   const { t } = useI18n();
   const { canManage, congregationId, loading: loadingPermission } = useMeetingsManagementPermission();
+  const { appUser } = useUser();
+  const canAssign = canManageAssignments(appUser);
   const colors = useAppColors();
   const column = useContentColumn('detail');
   const createTarget = useTourTarget('meetingsManage.create');
@@ -338,7 +342,7 @@ export function MeetingsManagementScreen() {
                   {t('meetings.management.row.edit')}
                 </ThemedText>
               </TouchableOpacity>
-              {meeting.publicationStatus !== 'draft' ? (
+              {canAssign && meeting.publicationStatus !== 'draft' ? (
                 <TouchableOpacity
                   style={styles.smallAction}
                   onPress={() => router.push(`/(protected)/meetings/edit/${meeting.id}?source=assignments` as never)}

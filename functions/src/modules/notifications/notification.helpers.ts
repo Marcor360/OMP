@@ -245,6 +245,12 @@ export const resolveAssignmentContext = (params: {
   };
 };
 
+/** Persona elegida en una asignación individual. Un nombre escrito a mano no tiene usuario. */
+const directAssignee = (data: Record<string, unknown>): string[] => {
+  const uid = isString(data.assignedToUid) ? data.assignedToUid.trim() : '';
+  return uid && !uid.startsWith('manual:') ? [uid] : [];
+};
+
 export const resolveDirectAssignedUsers = (
   data: Record<string, unknown>,
   category: NotificationCategory
@@ -253,7 +259,7 @@ export const resolveDirectAssignedUsers = (
 
   if (category === 'hospitality') {
     return {
-      userIds: dedupeSet(asStringArray(data.hospitalityUserIds)),
+      userIds: dedupeSet([...directAssignee(data), ...asStringArray(data.hospitalityUserIds)]),
       roleByUserId,
     };
   }
@@ -261,12 +267,11 @@ export const resolveDirectAssignedUsers = (
   if (category === 'platform') {
     const fromAssignments = parseAssignmentsArray(data.assignments);
     const fromAssignedUsers = parseAssignedUsers(data.assignedUsers);
-    const fromAssignedTo = isString(data.assignedToUid) ? [data.assignedToUid.trim()] : [];
 
     const merged = dedupeSet([
       ...fromAssignments.userIds,
       ...fromAssignedUsers,
-      ...fromAssignedTo,
+      ...directAssignee(data),
     ]);
 
     return {
@@ -276,7 +281,7 @@ export const resolveDirectAssignedUsers = (
   }
 
   return {
-    userIds: new Set<string>(),
+    userIds: new Set(directAssignee(data)),
     roleByUserId,
   };
 };

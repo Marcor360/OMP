@@ -4,16 +4,19 @@ import { FieldValue, getFirestore, Timestamp } from 'firebase-admin/firestore';
 import { notifyMeetingPublicationAndChanges } from '../meetings-notifications.js';
 import { deleteExpiredPlanningLists } from '../maintenance/expired-planning-lists.js';
 import { updateMeetingByManager } from '../meetings-management.js';
+import { setMeetingPublicationStatus } from '../meetings-publication.js';
 import { createOutgoingTalkByManager } from '../outgoing-talks.js';
 import {
   archiveHospitalityScheduleByManager,
   assignHospitalityAssignmentByManager,
   ensurePlanningMeetingsByManager,
   getHospitalityPlanningAvailability,
+  publishCleaningScheduleByManager,
   publishHospitalityScheduleByManager,
   saveHospitalityScheduleDraftByManager,
   substituteHospitalityAssignmentByManager,
 } from '../planning-schedules.js';
+import { UNSET_TALK_TITLE } from '../shared/meeting-program-templates.js';
 import { addDaysToDateKey, planningWeekStart } from '../shared/planning-meetings.js';
 
 jest.setTimeout(60_000);
@@ -78,7 +81,7 @@ describeEmulator('assignment engine integrity', () => {
     await Promise.all(people.map((id) => db.collection('users').doc(id)
       .set({ congregationId, isActive: true, role: 'user', displayName: id, isElder: true })));
   });
-  afterEach(() => Promise.all(['hospitalitySchedules', 'meetings', 'outgoingTalks', 'hospitalityPlanningLocks', 'notifications']
+  afterEach(() => Promise.all(['hospitalitySchedules', 'cleaningSchedules', 'meetings', 'outgoingTalks', 'hospitalityPlanningLocks', 'notifications']
     .map((name) => db.recursiveDelete(congregation.collection(name)))));
   afterAll(() => Promise.all([
     db.recursiveDelete(congregation), ...[admin, ...people].map((id) => db.collection('users').doc(id).delete()),
@@ -431,5 +434,71 @@ describeEmulator('assignment engine integrity', () => {
     } as unknown as Parameters<typeof notifyMeetingPublicationAndChanges.run>[0]);
     const [section] = (await meetings.doc('m').get()).get('sections');
     expect(section.assignments[0].assignees[0].publishNotificationSentAt).toBeInstanceOf(Timestamp);
+  });
+
+  it.each([
+    ['sigue publicada si la publicó una persona', { publishedAt: Timestamp.now() }, 'published'],
+    ['vuelve a revisión si nadie la publicó', {}, 'awaiting_assignments'],
+  ])('al sustituir, una reunión del planificador %s', async (_case, extra, expected) => {
+    const date = sunday(1);
+    const id = `planning-${date}-weekend`;
+    await seedMeeting(id, date, { publicationStatus: 'published', ...extra });
+    await seedSchedule('s', 'published', [date, date], [{ meetingId: id, date, role: 'microphoneOne', user: first }]);
+
+    await call(substituteHospitalityAssignmentByManager, {
+      scheduleId: 's', itemId: `${id}-microphoneOne`, newUserId: second,
+    });
+
+    expect((await meetings.doc(id).get()).get('publicationStatus')).toBe(expected);
+    expect(await assigneeOf(id, 'microphoneOne')).toBe(second);
+  });
+
+  it('la limpieza publicada lleva la fecha de su reunión y no la medianoche UTC', async () => {
+    const date = sunday(1);
+    await seedMeeting('m', date);
+    const schedule = congregation.collection('cleaningSchedules').doc('c');
+    await schedule.set({
+      congregationId, title: 'c', startDate: date, endDate: date, monthIds: [date.slice(0, 7)],
+      totalMeetings: 1, status: 'draft', createdBy: admin, updatedBy: admin,
+      createdAt: Timestamp.now(), updatedAt: Timestamp.now(),
+    });
+    await schedule.collection('items').doc('i').set({
+      congregationId, scheduleId: 'c', meetingId: 'm', meetingDate: date, meetingType: 'weekend',
+      cleaningGroupId: 'g', cleaningGroupName: 'Grupo', status: 'scheduled',
+    });
+
+    await expect(call(publishCleaningScheduleByManager, { scheduleId: 'c', syncMeetings: true }))
+      .resolves.toMatchObject({ syncedMeetings: 1 });
+
+    const cleaning = await meetings.doc('m').collection('assignments').doc('cleaning-g').get();
+    expect([cleaning.get('date'), cleaning.get('dueDate')]).toEqual([at(date), at(date)]);
+  });
+
+  it('no publica el fin de semana mientras falten el tema del discurso y el de La Atalaya', async () => {
+    const date = sunday(1);
+    const part = (assignmentKey: string, title: string, user?: string) => ({
+      assignmentKey, title, assignmentScope: user ? 'internal' : 'informational',
+      assignees: user ? [{ id: user, assigneeType: 'registeredUser', assigneeUserId: user, assigneeNameSnapshot: user }] : [],
+    });
+    const save = (topic: string, theme: string) => call(updateMeetingByManager, {
+      meetingId: 'm', scope: 'assignments', meetingData: { sections: [
+        { sectionKey: 'publicTalk', title: 'DISCURSO PUBLICO', order: 0, isEnabled: true,
+          assignments: [part('topic', topic), part('speaker', 'Discursante', first)] },
+        { sectionKey: 'weekendAssignments', title: 'ESTUDIO DE LA ATALAYA', order: 1, isEnabled: true,
+          assignments: [part('theme', theme), part('conductor', 'Conductor', second), part('reader', 'Lector', third)] },
+      ] },
+    });
+    const publish = () => call(setMeetingPublicationStatus, { meetingId: 'm', publicationStatus: 'published' });
+    await seedMeeting('m', date);
+
+    for (const topic of ['', UNSET_TALK_TITLE]) {
+      await save(topic, '');
+      await expect(publish()).resolves.toMatchObject({ ok: false, errors: [
+        'Sesion 1: El nombre del discurso publico es obligatorio.',
+        'Sesion 1: El tema del Estudio de La Atalaya es obligatorio.',
+      ] });
+    }
+    await save('Tema del discurso', 'Tema del estudio');
+    await expect(publish()).resolves.toMatchObject({ ok: true });
   });
 });

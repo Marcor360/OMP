@@ -79,6 +79,9 @@ const startOfDay = (value: Date): Date => {
   return next;
 };
 
+const meetingDay = (meeting: Meeting): Date =>
+  startOfDay((meeting.meetingDate ?? meeting.startDate).toDate());
+
 const normalizeManualId = (value: string): string =>
   `manual:${value.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`;
 
@@ -175,6 +178,7 @@ export function AssignmentFormScreen() {
         if (mode === 'create') {
           if (assignableMeetings[0]) {
             setMeetingId(assignableMeetings[0].id);
+            setSelectedDueDate(meetingDay(assignableMeetings[0]));
           }
           if (cleaningGroupDocs[0]) {
             setCleaningGroupId(cleaningGroupDocs[0].id);
@@ -409,6 +413,11 @@ export function AssignmentFormScreen() {
     [meetings]
   );
 
+  const selectMeeting = (meeting: Meeting) => {
+    setMeetingId(meeting.id);
+    setSelectedDueDate(meetingDay(meeting));
+  };
+
   const selectAssignee = (selectedUser: Pick<AppUser, 'uid' | 'displayName'>) => {
     setAssignedToUid(selectedUser.uid);
     setAssignedToName(selectedUser.displayName);
@@ -586,14 +595,14 @@ export function AssignmentFormScreen() {
                 <TouchableOpacity
                   key={meeting.id}
                   style={[styles.chip, meetingId === meeting.id && styles.chipActive]}
-                  onPress={() => setMeetingId(meeting.id)}
+                  onPress={() => selectMeeting(meeting)}
                 accessibilityRole="button"
                 {...accessibilityStateProps({ selected: meetingId === meeting.id })}
                   activeOpacity={0.8}
                   disabled={!canEditForm || mode === 'edit'}
                 >
                   <ThemedText style={[styles.chipText, meetingId === meeting.id && styles.chipTextActive]}>
-                    {meeting.title} · {t(meeting.publicationStatus === 'published' ? 'meetings.management.filter.published'
+                    {formatDateLabel(meetingDay(meeting))} · {meeting.title} · {t(meeting.publicationStatus === 'published' ? 'meetings.management.filter.published'
                       : meeting.publicationStatus === 'awaiting_assignments' ? 'meetings.management.filter.awaitingAssignments'
                         : 'meetings.management.filter.draft')}
                   </ThemedText>
