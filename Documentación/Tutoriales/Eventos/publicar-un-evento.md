@@ -12,9 +12,13 @@
 6. En **Asignado a**, elige toda la congregación, un grupo de servicio, un grupo de limpieza o una familia.
 7. Toca **Publicar evento**.
 
-<img src="../imagenes/evento.png" width="260" alt="Formulario Nuevo evento">
+| Pasos 2 a 4 | Pasos 5 y 6 |
+| --- | --- |
+| <img src="../imagenes/evento.png" width="260" alt="Formulario Nuevo evento con tipo, título y fecha"> | <img src="../imagenes/evento-2.png" width="260" alt="Categorías y a quién se asigna el evento"> |
 
-**Resultado:** toda la congregación puede ver el evento. Los avisos llegan solo al grupo elegido y a quienes tienen turno.
+**Resultado:** toda la congregación puede ver el evento. Los avisos llegan solo al grupo elegido y a quienes tienen turno, con un recordatorio dos días antes a las 8 de la noche, hora de la Ciudad de México.
+
+Para dar solo un mensaje, [publica un anuncio](publicar-un-anuncio.md).
 
 ## Agregar turnos
 

@@ -1,5 +1,7 @@
 # 2. Arquitectura
 
+> **En pocas palabras:** Una pantalla nunca habla directamente con la base de datos: pide las cosas a un servicio, y el servicio decide si las toma de la memoria, de Firestore o de una función del servidor.
+
 ## Carpetas
 
 | Carpeta | Responsabilidad |
@@ -100,6 +102,18 @@ Detalle: [cache-strategy.md](../../docs/cache-strategy.md).
 | Cierre de sesión tras 15 minutos sin uso | Sí | No |
 | Carga masiva de usuarios | Sí | No |
 | Instalable como aplicación | Sí (PWA) | Tienda |
+
+## Decisiones y sus razones
+
+| Decisión | Por qué | Qué cuesta |
+| --- | --- | --- |
+| El programa va dentro del documento de la reunión | Abrir una reunión es una sola lectura | Dos personas no pueden editar partes distintas a la vez; por eso se compara la versión |
+| Los nombres se copian junto al identificador | La lista se muestra sin leer a cada usuario | Un cambio de nombre no corrige lo ya guardado |
+| `derivedPermissions` lo calcula el servidor | Las reglas no pueden recorrer los cargos en cada petición | Hay un momento breve entre cambiar el cargo y tener el permiso |
+| El planificador corre en la app | Respuesta inmediata y sin costo de servidor | El servidor debe volver a validar todo al publicar |
+| Las horas de precursor quedan en el dispositivo | Son datos personales que nadie más necesita | No pasan de un teléfono a otro |
+| Las listas se borran a los tres meses | Decisión del producto: no acumular historial | Lo borrado no se recupera |
+| No hay escuchas en tiempo real por defecto | Cada escucha cobra lecturas | Hay que refrescar al volver a la pantalla |
 
 ## Convenciones
 

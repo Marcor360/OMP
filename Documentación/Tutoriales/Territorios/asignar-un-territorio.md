@@ -19,11 +19,12 @@ Si ya tiene grupo, pasa al paso 2.
 ## 2. Asigna el territorio al grupo
 
 1. En la misma pantalla, toca **Asignación mensual**.
-2. Busca el nombre del grupo.
-3. Toca el número del territorio, por ejemplo **#2**. Queda marcado en azul.
-4. Toca **Guardar asignación mensual**.
+2. Elige el mes: el actual o el siguiente.
+3. Toca el lápiz del grupo.
+4. Toca el número del territorio, por ejemplo **#2**. Queda marcado en azul y su nombre aparece debajo.
+5. Toca **Guardar cambios**.
 
-Para darlo a todos, toca el número en **Para toda la congregación**.
+Para darlo a todos, usa el lápiz de **Para toda la congregación**. Cada grupo se guarda por separado.
 
 | Quien asigna | Lo que ve la persona |
 | --- | --- |
@@ -33,14 +34,15 @@ Para darlo a todos, toca el número en **Para toda la congregación**.
 
 ## Quitar o cambiar un territorio
 
-1. En **Asignación mensual**, toca otra vez el número para desmarcarlo.
-2. Márcalo en otro grupo, si hace falta.
-3. Toca **Guardar asignación mensual**.
+1. Toca el lápiz del grupo que lo tiene, toca el número para desmarcarlo y guarda.
+2. Si es para otro grupo, toca el lápiz de ese grupo, márcalo y guarda.
+
+También puedes empezar desde **Predicación** → **Territorios**: el lápiz de cada sección abre esa misma edición.
 
 ## Problemas comunes
 
 | Qué pasa | Qué hacer |
 | --- | --- |
 | El número está gris | Ya está asignado a otro grupo o a la congregación este mes. Desmárcalo allí primero. |
-| Quieres preparar el mes siguiente | Por ahora solo se asigna el mes actual. Hazlo cuando comience. |
+| No puedes cambiar de mes ni editar otro grupo | Guarda o cancela primero los cambios que tienes abiertos. |
 | La persona no ve el territorio | Revisa que esté en el grupo y que hayas guardado la asignación. |

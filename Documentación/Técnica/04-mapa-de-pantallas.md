@@ -1,5 +1,7 @@
 # 4. Mapa de pantallas
 
+> **En pocas palabras:** Sirve para ir de lo que ves en la app al archivo que lo dibuja, y para saber quién puede abrirlo.
+
 Cada archivo de `app/` es una ruta. En pantallas de menos de 768 píxeles el menú es lateral. En las más anchas es una barra inferior.
 
 ## Mapa general
@@ -24,6 +26,8 @@ flowchart LR
   ASI --> A2[Acomodadores y micrófonos]
   ASI --> A3[Lista publicada]
   ASI --> A4[Salidas a discursar]
+  A4 --> A7[Discursos en las reuniones]
+  A4 --> A8[Temas de discursos]
   ASI --> A5[Fechas no disponibles]
   ASI --> A6[Revisión]
   PRE --> P1[Panel del encargado]
@@ -36,6 +40,7 @@ flowchart LR
   LIM --> L2[Programa]
   EVE --> E1[Detalle, crear, editar]
   EVE --> E2[Grupos de servicio]
+  INI --> IMP["Imprimir listas<br/>(desde cada área)"]
   CON --> C1[Tema, idioma, acerca de]
   CON --> C2[Pagos]
   CON --> C3[Aprender a usar OMP]
@@ -116,6 +121,12 @@ flowchart LR
 | `/events/{id}` | Detalle del evento | Todos |
 | `/events/create`, `/events/edit/{id}` | Alta y edición | Quien administra eventos |
 | `/events/service-groups` | Grupos de servicio | Administrador |
+
+## Impresión
+
+| Ruta | Pantalla | Quién puede usarla |
+| --- | --- | --- |
+| `/print` | Imprimir listas. `?list=` abre una directamente. | Quien administra alguna de las cinco listas |
 
 ## Configuración
 

@@ -1,5 +1,7 @@
 # 5. Roles y permisos
 
+> **En pocas palabras:** El acceso es la suma de tres cosas: el rol, los cargos y los permisos marcados a mano. Los nombramientos, como anciano, no suman permisos.
+
 Cuatro conceptos distintos deciden lo que una persona ve y hace. No se deben mezclar.
 
 | Concepto | Ejemplo | Para qué sirve |
@@ -73,6 +75,10 @@ El permiso efectivo es la suma de los marcados a mano (`permissions`) y los que 
 Los eventos no dependen de un cargo: los administra el administrador o quien tenga `avisos` con crear y editar, o administrar.
 
 El panel de informes exige dos cosas: ser encargado de predicación y estar marcado como anciano.
+
+Imprimir usa los mismos permisos: cada quien imprime las listas del área que administra. El organigrama también lo imprime cualquier administrador. La lista de quién imprime qué está en `src/modules/printing/utils/print-lists.ts`.
+
+El permiso de asignar territorios abre la asignación mensual. Un capitán no la recibe por ser capitán.
 
 ## Cuándo se recalculan
 

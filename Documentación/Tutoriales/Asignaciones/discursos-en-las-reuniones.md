@@ -6,9 +6,11 @@
 
 1. Entra a **Asignaciones** → **Salidas** → **Discursos en las reuniones**.
 2. En la reunión, toca **Editar discurso**.
-3. Escribe el tema o toca **Elegir de la lista**.
+3. Escribe el tema o toca **Elegir de la lista** para usar uno de tus [temas guardados](temas-de-discursos.md).
 4. Escribe el nombre del discursante, o elige a un anciano o siervo ministerial de la congregación.
 5. Toca **Guardar discurso**.
+
+<img src="../imagenes/discurso-editar.png" width="260" alt="Edición del discurso de una reunión de fin de semana">
 
 **Resultado:** la reunión guarda el discurso y conserva sus demás partes.
 

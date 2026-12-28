@@ -21,9 +21,7 @@
 
 ## Para qué sirve la participación autorizada
 
-Los planificadores solo proponen a una persona para lo que marques aquí. También puedes fijar cuántas veces al mes puede participar en listas, salidas y partes de la reunión.
-
-**Solo la próxima asignación** la autoriza una sola vez.
+OMP solo propone a una persona para lo que marques aquí. Cada opción está explicada en [Marcar en qué participa cada persona](participacion-autorizada.md).
 
 ## Problemas comunes
 

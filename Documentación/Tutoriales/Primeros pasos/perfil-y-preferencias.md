@@ -11,10 +11,7 @@ Los demás datos los cambia un administrador.
 
 ## Elegir qué avisos recibes
 
-1. Entra a **Configuración** → **Preferencias de notificaciones**.
-2. Activa o apaga **Recibir notificaciones**, o solo los temas que quieras: reuniones, limpieza, eventos y otros.
-
-Los avisos push llegan en Android e iOS. En la web los ves en la campana.
+Está en [Avisos y recordatorios](notificaciones.md).
 
 ## Cambiar el tema o el idioma
 
@@ -30,4 +27,5 @@ Entra a **Perfil** y toca **Cerrar sesión** al final.
 
 | Qué pasa | Qué hacer |
 | --- | --- |
-| No llegan avisos al teléfono | En **Configuración** revisa **Permisos del dispositivo**. Si aparece **Reintentar registro de Push**, tócalo. |
+| Tu nombre o tu correo están mal | Pide a un administrador que los corrija. |
+| Quieres cambiar tu contraseña | Un administrador la cambia en persona. |
