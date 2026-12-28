@@ -1,5 +1,7 @@
 # 9. Instalación, pruebas y despliegue
 
+> **En pocas palabras:** Para trabajar basta con Node, Java y los emuladores: no hace falta tocar datos reales. Publicar es aparte y tiene un orden que importa.
+
 ## Requisitos
 
 - Node.js 24.12 o superior dentro de la rama 24.

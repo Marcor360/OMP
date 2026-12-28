@@ -1,5 +1,7 @@
 # 1. Visión general
 
+> **En pocas palabras:** Hay una app, una base de datos y un servidor. La app muestra y pide; el servidor y las reglas deciden qué se permite. Todo lo que guarda una congregación queda separado de las demás.
+
 OMP Suite centraliza la organización interna de una congregación: personas, reuniones, asignaciones, limpieza, predicación, territorios, informes, eventos, avisos y pagos. Funciona en web, Android e iOS con una sola base de código.
 
 > OMP Suite es una herramienta independiente. No es una aplicación oficial de los Testigos de Jehová ni está afiliada, respaldada o relacionada con JW.ORG.

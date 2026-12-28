@@ -1,5 +1,7 @@
 # 10. Panel administrativo
 
+> **En pocas palabras:** Es otra aplicación, solo para el propietario de OMP. Usa la misma base de datos, así que un cambio de esquema en la app puede romperla.
+
 Vive en otro repositorio, `repo-admin-omp`, dentro de `admin-web/`. Lo usa solo el propietario de OMP para administrar todas las congregaciones.
 
 ```mermaid
@@ -78,3 +80,5 @@ Borrar una congregación elimina sus cuentas y todos sus datos. Antes ofrece un 
 ## Publicación
 
 Cada fusión en `main` que cambie `admin-web/` valida y publica el panel en Cloud Run. Las instrucciones y variables están en el `README.md` de `admin-web/`.
+
+Siguiente: [11. Cómo hacer cambios](11-como-hacer-cambios.md)

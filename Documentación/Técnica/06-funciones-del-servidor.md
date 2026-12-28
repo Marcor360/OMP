@@ -1,5 +1,7 @@
 # 6. Funciones del servidor
 
+> **En pocas palabras:** Son el único camino para los cambios delicados. Unas las llama la app, otras reaccionan cuando cambia un documento y otras corren a una hora fija.
+
 Se ejecutan en `us-central1` y se exportan desde `functions/src/index.ts`. Hay cuatro formas de activarlas:
 
 | Tipo | Se activa cuando |

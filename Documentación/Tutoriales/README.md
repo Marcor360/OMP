@@ -2,18 +2,38 @@
 
 Cómo hacer cada tarea, paso a paso. Los nombres en **negritas** son los que aparecen en la pantalla.
 
-## ¿Qué quieres hacer?
+## Por dónde empezar
+
+| Tú… | Lee |
+| --- | --- |
+| Nunca has usado OMP | [Cómo funciona OMP](<Primeros pasos/como-funciona.md>) y [Entrar y moverte por la app](<Primeros pasos/entrar-y-moverte.md>) |
+| Solo quieres ver lo tuyo | [Ver lo que te toca](<Primeros pasos/ver-lo-que-te-toca.md>) |
+| Atiendes un área | [Qué hacer según tu función](<Primeros pasos/segun-tu-funcion.md>) |
+| Preparas el mes | [Preparar un mes completo](<Primeros pasos/preparar-un-mes.md>) |
+| Empiezas con una congregación nueva | [Poner en marcha una congregación](<Primeros pasos/poner-en-marcha.md>) |
+| Tienes un problema | [Solución de problemas](Ayuda/problemas-frecuentes.md) |
+
+Los números rojos de las capturas son los números de los pasos.
+
+## Todas las guías
 
 ### Primeros pasos
 
+- [Cómo funciona OMP](<Primeros pasos/como-funciona.md>)
 - [Entrar y moverte por la app](<Primeros pasos/entrar-y-moverte.md>)
+- [Ver lo que te toca](<Primeros pasos/ver-lo-que-te-toca.md>)
+- [Avisos y recordatorios](<Primeros pasos/notificaciones.md>)
 - [Tu perfil y tus preferencias](<Primeros pasos/perfil-y-preferencias.md>)
+- [Qué hacer según tu función](<Primeros pasos/segun-tu-funcion.md>)
+- [Preparar un mes completo](<Primeros pasos/preparar-un-mes.md>)
+- [Poner en marcha una congregación](<Primeros pasos/poner-en-marcha.md>)
 
 ### Usuarios
 
 - [Crear un usuario](Usuarios/crear-un-usuario.md)
 - [Modificar un usuario o su contraseña](Usuarios/modificar-un-usuario.md)
 - [Dar un rol, un cargo o permisos](Usuarios/roles-cargos-y-permisos.md)
+- [Marcar en qué participa cada persona](Usuarios/participacion-autorizada.md)
 - [Desactivar, reactivar o eliminar un usuario](Usuarios/desactivar-o-eliminar.md)
 - [Crear o cambiar muchos usuarios con Excel](Usuarios/carga-masiva.md)
 
@@ -64,15 +84,10 @@ Cómo hacer cada tarea, paso a paso. Los nombres en **negritas** son los que apa
 - [Completar el organigrama](<Organigrama y pagos/organigrama.md>)
 - [Pagar o cambiar el plan](<Organigrama y pagos/pagos.md>)
 
-## Si estás empezando con una congregación nueva
+### Ayuda
 
-Sigue este orden, porque cada paso usa lo que creaste en el anterior:
-
-1. [Usuarios](Usuarios/crear-un-usuario.md), con sus [cargos](Usuarios/roles-cargos-y-permisos.md).
-2. [Grupos de predicación](Territorios/crear-un-grupo.md) y [territorios](Territorios/crear-un-territorio.md).
-3. [Grupos de limpieza](Limpieza/crear-un-grupo.md).
-4. [Reuniones](Reuniones/crear-una-reunion.md).
-5. [Lista de acomodadores](Asignaciones/acomodadores-y-microfonos.md) y [programa de limpieza](Limpieza/preparar-el-programa.md).
+- [Solución de problemas](Ayuda/problemas-frecuentes.md)
+- [Palabras que usa OMP](Ayuda/glosario.md)
 
 ## Si no ves un botón
 

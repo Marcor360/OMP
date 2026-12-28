@@ -1,5 +1,7 @@
 # 5. Roles y permisos
 
+> **En pocas palabras:** El acceso es la suma de tres cosas: el rol, los cargos y los permisos marcados a mano. Los nombramientos, como anciano, no suman permisos.
+
 Cuatro conceptos distintos deciden lo que una persona ve y hace. No se deben mezclar.
 
 | Concepto | Ejemplo | Para qué sirve |

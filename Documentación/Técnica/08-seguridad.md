@@ -1,5 +1,7 @@
 # 8. Seguridad
 
+> **En pocas palabras:** Ocultar un botón no protege nada. Lo que protege son las reglas de Firestore y las comprobaciones del servidor, y por eso cada permiso se prueba también en el caso denegado.
+
 ## Principios
 
 1. **Cada congregación está aislada.** Todo dato lleva `congregationId` o vive dentro de su congregación. Ser administrador de una no da acceso a otra.

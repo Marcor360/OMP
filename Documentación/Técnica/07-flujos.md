@@ -1,5 +1,7 @@
 # 7. Flujos principales
 
+> **En pocas palabras:** Cada dibujo sigue un proceso de principio a fin: quién empieza, por dónde pasa y qué queda guardado.
+
 ## Crear un usuario
 
 ```mermaid
@@ -66,7 +68,13 @@ flowchart TB
   K --> L[Sustituir o archivar]
 ```
 
-El planificador descarta a quien no tiene autorizado el puesto, está ausente, ya participa a esa hora o llegó a su máximo del mes. Entre los demás, reparte para que nadie cargue de más. Detalle: [smart-assignment-planner.md](../../docs/smart-assignment-planner.md).
+El planificador descarta a quien no tiene autorizado el puesto, está ausente, ya participa a esa hora o llegó a su máximo del mes. Entre los demás, reparte para que nadie cargue de más:
+
+1. Ordena los puestos y propone a quien tiene menos asignaciones ese mes. Si empatan, a quien lleva más tiempo sin participar.
+2. Si quedaron huecos, busca intercambios entre lo que propuso para cubrir la mayor cantidad posible.
+3. Nunca mueve lo que eligió una persona ni inventa a alguien que no cumple. Prefiere dejar el puesto vacío y decir por qué.
+
+El mismo criterio se comprueba otra vez en el servidor al publicar, porque la lista pudo cambiar mientras tanto. Detalle: [smart-assignment-planner.md](../../docs/smart-assignment-planner.md).
 
 ## Territorios del mes
 

@@ -1,5 +1,7 @@
 # 4. Mapa de pantallas
 
+> **En pocas palabras:** Sirve para ir de lo que ves en la app al archivo que lo dibuja, y para saber quién puede abrirlo.
+
 Cada archivo de `app/` es una ruta. En pantallas de menos de 768 píxeles el menú es lateral. En las más anchas es una barra inferior.
 
 ## Mapa general

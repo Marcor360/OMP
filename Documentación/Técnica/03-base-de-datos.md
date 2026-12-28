@@ -1,5 +1,7 @@
 # 3. Base de datos
 
+> **En pocas palabras:** Casi todo vive dentro de `congregations/{id}`. Fuera quedan las cuentas (`users`), los eventos y los datos del propietario. Si buscas un dato, empieza por el [mapa](#mapa-de-colecciones); si quieres ver uno lleno, ve a los [ejemplos](13-ejemplos-y-vocabulario.md).
+
 OMP usa Cloud Firestore, una base de datos de documentos. Un documento es una ficha con campos. Una colección agrupa documentos. Un documento puede contener subcolecciones.
 
 Contenido:
