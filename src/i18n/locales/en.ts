@@ -500,6 +500,7 @@ export const en = {
   'meetings.management.empty.title': 'No meetings',
   'meetings.management.empty.description': 'There are no meetings for the current filters.',
   'meetings.form.assignmentEditorTitle': 'Meeting assignments',
+  'meetings.form.assignmentsNoPermission': 'You need permission to manage assignments.',
   'meetings.form.programTitle': 'Program',
   'meetings.form.assignmentsSubtitle': 'Assignments',
   'meetings.form.saveAssignments': 'Save assignments',

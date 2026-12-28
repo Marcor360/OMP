@@ -16,6 +16,7 @@ import { assertMeetingVersion, updateMeetingFromSnapshot } from './modules/meeti
 import { assertAdministrativeBillingAccess } from './users/authorization.js';
 import { parsePermissions } from './users/parsers.js';
 import { hasPermission } from './shared/permissions.js';
+import { isUnsetTopic } from './shared/meeting-program-templates.js';
 import type { UserPermissions } from './users/types.js';
 
 type UserRole = 'admin' | 'supervisor' | 'user';
@@ -450,7 +451,7 @@ const validateMeetingForPublish = async (params: {
               (assignment) => assignment.assignmentKey !== speakerAssignment?.assignmentKey
             ) ?? publicTalk.assignments[0];
 
-          if (!discourseAssignment || !normalizeText(discourseAssignment.title)) {
+          if (isUnsetTopic(discourseAssignment?.title)) {
             errors.push(`${label}: El nombre del discurso publico es obligatorio.`);
           }
 
@@ -488,7 +489,7 @@ const validateMeetingForPublish = async (params: {
             readerAssignment?.assignmentKey
           );
 
-          if (!themeAssignment || !normalizeText(themeAssignment.title)) {
+          if (isUnsetTopic(themeAssignment?.title)) {
             errors.push(`${label}: El tema del Estudio de La Atalaya es obligatorio.`);
           }
 

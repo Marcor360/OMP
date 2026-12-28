@@ -15,6 +15,7 @@ import { accessibilityStateProps } from '@/src/lib/accessibility-state';
 import { AssignmentCardEditorErrors } from '@/src/components/meetings/midweek/AssignmentCardEditor';
 import { MidweekSectionEditor } from '@/src/components/meetings/midweek/MidweekSectionEditor';
 import { WeekendSessionsEditor } from '@/src/components/meetings/weekend/WeekendSessionsEditor';
+import { ErrorScreen } from '@/src/components/common/ErrorScreen';
 import { LoadingState } from '@/src/components/common/LoadingState';
 import { DatePickerModal } from '@/src/components/forms/DatePickerModal';
 import { useContentColumn } from '@/src/components/layout/content-width';
@@ -713,6 +714,15 @@ export function MeetingFormScreen() {
 
   if (loading || loadingPermissions) {
     return <LoadingState message={t('meetings.editor.loading')} />;
+  }
+  if (isAssignmentEditor && !canManage) {
+    return (
+      <ErrorScreen
+        denied
+        title={t('meetings.form.assignmentEditorTitle')}
+        message={t('meetings.form.assignmentsNoPermission')}
+      />
+    );
   }
 
   const goToStep = (step: FormStepKey) => {

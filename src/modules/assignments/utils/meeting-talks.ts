@@ -13,10 +13,7 @@ export type PublicTalk = WeekendMeetingSessionDraft['publicTalk'];
 
 /** Discursos públicos guardados en la reunión, uno por sesión. Sin tema, el título queda vacío. */
 export const getMeetingTalks = (meeting: Meeting): PublicTalk[] =>
-  extractWeekendSessionsFromSections(buildMeetingProgramFromMeeting(meeting)).map(({ publicTalk }) => ({
-    ...publicTalk,
-    discourseTitle: publicTalk.discourseTitle === UNSET_TALK_TITLE ? '' : publicTalk.discourseTitle,
-  }));
+  extractWeekendSessionsFromSections(buildMeetingProgramFromMeeting(meeting)).map(({ publicTalk }) => publicTalk);
 
 /** Aplica un discurso ya armado a su sección guardada: solo cambian el tema y el discursante. */
 const mergeTalkSection = (stored: MeetingProgramSection, talk: MeetingProgramSection): MeetingProgramSection => {

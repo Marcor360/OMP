@@ -46,7 +46,7 @@ stateDiagram-v2
 
 Al publicar, `notifyMeetingPublicationAndChanges` avisa a las personas asignadas. Tres días antes reciben un recordatorio y, si la reunión es de entre semana, otro el mismo día ([horario](../../docs/notifications.md#horario-de-los-recordatorios)).
 
-Guardar cualquier cambio en una reunión publicada la regresa a `awaiting_assignments`: hay que publicarla otra vez. Una de fin de semana no se publica sin discurso y Estudio de La Atalaya completos.
+Guardar cualquier cambio en una reunión publicada la regresa a `awaiting_assignments`: hay que publicarla otra vez. Publicar la lista de acomodadores o sustituir a alguien no la oculta. Una de fin de semana no se publica sin discurso y Estudio de La Atalaya completos.
 
 Dos personas pueden editar a la vez: al guardar, el servidor compara la versión y rechaza el cambio atrasado en vez de sobrescribirlo.
 

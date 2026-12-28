@@ -88,6 +88,15 @@ export const MIDWEEK_SECTION_TEMPLATES: SectionTemplate[] = [
 /** Título de la plantilla mientras el discurso público no tiene tema. */
 export const UNSET_TALK_TITLE = 'Titulo del discurso';
 
+/** Título que pone el servidor cuando una asignación llega sin él. */
+export const fallbackAssignmentTitle = (index: number): string => `Asignacion ${index + 1}`;
+
+/** Un tema vacío o con un título provisional todavía no está escrito. */
+export const isUnsetTopic = (title: string | undefined): boolean => {
+  const topic = title?.trim();
+  return !topic || topic === UNSET_TALK_TITLE || /^Asignacion \d+$/.test(topic);
+};
+
 export const WEEKEND_SECTION_TEMPLATES: SectionTemplate[] = [
   {
     sectionKey: 'publicTalk',

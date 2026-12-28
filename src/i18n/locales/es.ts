@@ -500,6 +500,7 @@ export const es = {
   'meetings.management.empty.title': 'Sin reuniones',
   'meetings.management.empty.description': 'No hay reuniones para los filtros actuales.',
   'meetings.form.assignmentEditorTitle': 'Asignaciones de la reunión',
+  'meetings.form.assignmentsNoPermission': 'Necesitas permiso para administrar asignaciones.',
   'meetings.form.programTitle': 'Programa',
   'meetings.form.assignmentsSubtitle': 'Asignaciones',
   'meetings.form.saveAssignments': 'Guardar asignaciones',
