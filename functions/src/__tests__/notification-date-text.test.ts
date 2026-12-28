@@ -1,4 +1,4 @@
-import { buildNotificationMessage } from '../modules/notifications/notification.helpers';
+import { buildNotificationMessage, resolveDirectAssignedUsers } from '../modules/notifications/notification.helpers';
 import { longDateLabel } from '../shared/date-label';
 
 describe('fechas en los avisos', () => {
@@ -15,5 +15,20 @@ describe('fechas en los avisos', () => {
   it('omite la fecha cuando no existe', () => {
     expect(buildNotificationMessage({ category: 'hospitality', date: null, meetingType: 'weekend' }).body)
       .toBe('Se te asignó hospitalidad.');
+  });
+});
+
+describe('destinatarios de una asignación individual', () => {
+  const recipients = (data: Record<string, unknown>, category: 'cleaning' | 'hospitality' | 'platform') =>
+    [...resolveDirectAssignedUsers(data, category).userIds];
+
+  it.each(['cleaning', 'hospitality', 'platform'] as const)('avisa a la persona elegida en %s', (category) => {
+    expect(recipients({ assignedToUid: 'flora' }, category)).toEqual(['flora']);
+    expect(recipients({ assignedToUid: 'manual:flora-meza' }, category)).toEqual([]);
+  });
+
+  it('no repite a quien ya está en la lista de hospitalidad', () => {
+    expect(recipients({ assignedToUid: 'flora', hospitalityUserIds: ['flora', 'gina'] }, 'hospitality'))
+      .toEqual(['flora', 'gina']);
   });
 });

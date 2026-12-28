@@ -47,8 +47,8 @@ const resolveAssignedUsers = async (
   data: Record<string, unknown>,
   category: NotificationCategory
 ): Promise<ResolvedAssignmentUsers> => {
-  if (category === 'cleaning') {
-    const groupId = typeof data.cleaningGroupId === 'string' ? data.cleaningGroupId : null;
+  const groupId = typeof data.cleaningGroupId === 'string' ? data.cleaningGroupId : null;
+  if (category === 'cleaning' && groupId) {
     const congregationId =
       typeof data.congregationId === 'string' ? data.congregationId : null;
     const members = await getCleaningGroupMemberIds(groupId, congregationId);
