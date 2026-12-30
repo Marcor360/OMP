@@ -7,7 +7,7 @@ import { useGuidedTour, type ActiveTour } from '@/src/features/guided-tour/Guide
 import { useReduceMotion } from '@/src/features/guided-tour/hooks/use-reduce-motion';
 import { useTourControls } from '@/src/features/guided-tour/hooks/use-tour-controls';
 import { useTourStepTarget } from '@/src/features/guided-tour/hooks/use-tour-step-target';
-import { measureInWindow } from '@/src/features/guided-tour/hooks/use-tour-target';
+import { measureInWindow, type ViewNode } from '@/src/features/guided-tour/hooks/use-tour-target';
 import {
   getSpotlight, isVisibleIn, placeTourCard, TOUR_CARD_MAX_WIDTH, TOUR_CARD_MARGIN, type Rect, type Size,
 } from '@/src/features/guided-tour/model/tour-layout';
@@ -22,7 +22,7 @@ export function TourOverlay({ active }: { active: ActiveTour }) {
   const { next, previous, exit, skip } = useGuidedTour();
   const { target, reopen } = useTourStepTarget(active.step, reduceMotion);
 
-  const rootRef = useRef<View>(null);
+  const rootRef = useRef<ViewNode>(null);
   const [frame, setFrame] = useState<Rect>({ x: 0, y: 0, width: window.width, height: window.height });
   const [cardSize, setCardSize] = useState<Size | null>(null);
 

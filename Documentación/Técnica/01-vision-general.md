@@ -84,7 +84,7 @@ Los dos comparten la misma base de datos. Un cambio de esquema en `omp` puede af
 
 | Capa | Tecnología |
 | --- | --- |
-| App | Expo SDK 57, React Native 0.86, React 19, TypeScript, Expo Router, NativeWind 4 |
+| App | Expo SDK 58, React Native 0.88, React 19, TypeScript, Expo Router, NativeWind 4 |
 | Datos e identidad | Cloud Firestore, Firebase Authentication |
 | Servidor | Cloud Functions, Node.js 24 (y una función Gen1 en Node.js 22) |
 | Avisos | Expo Notifications |

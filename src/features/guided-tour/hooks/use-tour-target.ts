@@ -1,4 +1,4 @@
-import { createContext, use, useCallback, useMemo, useRef } from 'react';
+import { createContext, use, useCallback, useMemo, useRef, type ComponentRef } from 'react';
 import { Platform, type View } from 'react-native';
 
 import type { Rect } from '@/src/features/guided-tour/model/tour-layout';
@@ -6,11 +6,13 @@ import type { TourTargetId } from '@/src/features/guided-tour/model/tour-target-
 
 const MEASURE_TIMEOUT_MS = 300;
 
+export type ViewNode = ComponentRef<typeof View>;
+
 /** Desplaza el contenedor hasta dejar visible el elemento (solo Android e iOS). */
-export type TourScrollArea = { reveal: (node: View, animated: boolean) => void };
+export type TourScrollArea = { reveal: (node: ViewNode, animated: boolean) => void };
 export const TourScrollContext = createContext<TourScrollArea | null>(null);
 
-type TargetEntry = { node: View; scrollArea: TourScrollArea | null };
+type TargetEntry = { node: ViewNode; scrollArea: TourScrollArea | null };
 export type LocatedTarget = { rect: Rect; reveal: (animated: boolean) => void };
 
 // Las pantallas del Stack siguen montadas: puede haber varios elementos con el
@@ -25,7 +27,7 @@ export function useTourTarget(id: TourTargetId | undefined) {
   const scrollArea = use(TourScrollContext);
   const registered = useRef<TargetEntry | null>(null);
 
-  const ref = useCallback((node: View | null) => {
+  const ref = useCallback((node: ViewNode | null) => {
     if (!id) return;
     const others = (targets.get(id) ?? []).filter((entry) => entry !== registered.current);
     registered.current = node ? { node, scrollArea } : null;
@@ -38,7 +40,7 @@ export function useTourTarget(id: TourTargetId | undefined) {
   );
 }
 
-const measure = (node: View): Promise<Rect | null> =>
+const measure = (node: ViewNode): Promise<Rect | null> =>
   new Promise((resolve) => {
     // Un nodo desmontado puede no responder nunca.
     const timer = setTimeout(() => resolve(null), MEASURE_TIMEOUT_MS);
@@ -48,7 +50,7 @@ const measure = (node: View): Promise<Rect | null> =>
     });
   });
 
-const revealOnWeb = (node: View, animated: boolean): void => {
+const revealOnWeb = (node: ViewNode, animated: boolean): void => {
   const element = node as unknown as HTMLElement;
   const isTall = element.offsetHeight > window.innerHeight / 2;
   element.scrollIntoView({

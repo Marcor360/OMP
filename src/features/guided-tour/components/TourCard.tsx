@@ -10,6 +10,7 @@ import { TourButton } from '@/src/features/guided-tour/components/TourButton';
 import { TourProgressBar } from '@/src/features/guided-tour/components/TourProgressBar';
 import type { ActiveTour } from '@/src/features/guided-tour/GuidedTourProvider';
 import type { StepTarget } from '@/src/features/guided-tour/hooks/use-tour-step-target';
+import type { ViewNode } from '@/src/features/guided-tour/hooks/use-tour-target';
 import type { Size } from '@/src/features/guided-tour/model/tour-layout';
 import { useI18n, type AppTranslationKey } from '@/src/i18n';
 import { useAppColors } from '@/src/styles';
@@ -39,7 +40,7 @@ export function TourCard(props: Props) {
   const { active: { tour, steps, step, index }, status } = props;
   const colors = useAppColors();
   const { t } = useI18n();
-  const cardRef = useRef<View>(null);
+  const cardRef = useRef<ViewNode>(null);
   const opacity = useStepFade(step.id, props.reduceMotion);
   useStepFocus(cardRef, step.id);
 
@@ -132,7 +133,7 @@ function useStepFade(stepId: string, reduceMotion: boolean): Animated.Value {
  * Lleva el foco a la tarjeta al abrirla y en cada paso. En web se respeta el
  * botón que la persona está usando: la región activa ya anuncia el cambio.
  */
-function useStepFocus(cardRef: React.RefObject<View | null>, stepId: string): void {
+function useStepFocus(cardRef: React.RefObject<ViewNode | null>, stepId: string): void {
   useEffect(() => {
     const card = cardRef.current;
     if (!card) return;

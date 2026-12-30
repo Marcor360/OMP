@@ -274,17 +274,16 @@ Las versiones siguientes se obtienen de los manifiestos actuales del repositorio
 
 | Tecnología | Versión |
 | --- | --- |
-| Expo | SDK `57` (`~57.0.34`) |
-| React | `19.2.3` |
-| React Native | `0.86.3` |
-| React Native Web | `~0.21.0` |
-| Expo Router | `~57.0.31` |
+| Expo | SDK `58` (`~58.1.5`) |
+| React | `19.3.0` |
+| React Native | `0.88.2` |
+| React Native Web | `~0.21.4` |
+| Expo Router | `~58.1.2` |
 | TypeScript | `~6.0.3` |
 | Firebase Web SDK | `^13.5.0` |
 | NativeWind | `^4.2.6` |
 | Tailwind CSS | `^3.4.17` |
-| React Navigation | `^7.3.18` |
-| Reanimated | `4.5.1` |
+| Reanimated | `4.7.1` |
 | AsyncStorage | `2.2.0` |
 
 La aplicación tiene activados `typedRoutes` y React Compiler.
@@ -448,7 +447,7 @@ eas.json                     Perfiles de EAS
 - Node.js 24.12 o superior dentro de la rama 24 para la app, Functions y las pruebas de reglas;
 - npm;
 - Java 25 para los emuladores de Firebase y las pruebas que los usan;
-- Java 21 para ejecutar Gradle al compilar Android, con Java 17 también instalado: React Native 0.86 compila con él;
+- Java 21 para ejecutar Gradle al compilar Android, con Java 17 también instalado: React Native 0.88 compila con él;
 - Android Studio/SDK para compilación Android local;
 - Firebase CLI para emuladores y despliegues;
 - cuenta Expo/EAS para builds remotos;

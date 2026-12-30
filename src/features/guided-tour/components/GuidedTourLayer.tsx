@@ -5,6 +5,7 @@ import { TourFinishedDialog } from '@/src/features/guided-tour/components/TourFi
 import { TourInvitation } from '@/src/features/guided-tour/components/TourInvitation';
 import { TourOverlay } from '@/src/features/guided-tour/components/TourOverlay';
 import { useGuidedTour } from '@/src/features/guided-tour/GuidedTourProvider';
+import type { ViewNode } from '@/src/features/guided-tour/hooks/use-tour-target';
 
 /**
  * Coloca el recorrido sobre la aplicación. Mientras está activo, lo que queda
@@ -13,7 +14,7 @@ import { useGuidedTour } from '@/src/features/guided-tour/GuidedTourProvider';
  */
 export function GuidedTourLayer({ children }: { children: ReactNode }) {
   const { active } = useGuidedTour();
-  const contentRef = useRef<View>(null);
+  const contentRef = useRef<ViewNode>(null);
   const isActive = active !== null;
 
   useEffect(() => {

@@ -1,6 +1,7 @@
 import { Tabs } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
+import type { ComponentProps } from 'react';
+import { type ColorValue, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaFrame, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { MobileSideMenu } from '@/src/components/navigation/MobileSideMenu';
@@ -10,6 +11,14 @@ import { useUser } from '@/src/context/user-context';
 import { useI18n } from '@/src/i18n/index';
 import { useAppColors } from '@/src/styles';
 import { getVisibleTabs } from '@/src/utils/permissions/permissions';
+
+type IconProps = ComponentProps<typeof Ionicons>;
+
+const tabIcon = (name: IconProps['name'], size: number) =>
+  function TabIcon({ color }: { color: ColorValue }) {
+    // Los colores de la barra salen del tema y siempre son texto.
+    return <Ionicons name={name} size={size} color={color as IconProps['color']} />;
+  };
 
 export default function TabsLayout() {
   const { appUser, isElder } = useUser();
@@ -75,9 +84,7 @@ export default function TabsLayout() {
             name="index"
             options={{
               title: t('tabs.home'),
-              tabBarIcon: ({ color }) => (
-                <Ionicons name="home-outline" size={tabIconSize} color={color} />
-              ),
+              tabBarIcon: tabIcon('home-outline', tabIconSize),
             }}
           />
           <Tabs.Screen
@@ -85,9 +92,7 @@ export default function TabsLayout() {
             options={{
               title: t('tabs.meetings'),
               href: hide('meetings') ? null : undefined,
-              tabBarIcon: ({ color }) => (
-                <Ionicons name="calendar-outline" size={tabIconSize} color={color} />
-              ),
+              tabBarIcon: tabIcon('calendar-outline', tabIconSize),
             }}
           />
           <Tabs.Screen
@@ -95,9 +100,7 @@ export default function TabsLayout() {
             options={{
               title: t('tabs.assignments'),
               href: hide('assignments') ? null : undefined,
-              tabBarIcon: ({ color }) => (
-                <Ionicons name="checkmark-done-outline" size={tabIconSize} color={color} />
-              ),
+              tabBarIcon: tabIcon('checkmark-done-outline', tabIconSize),
             }}
           />
         <Tabs.Screen
@@ -105,9 +108,7 @@ export default function TabsLayout() {
             options={{
               title: t('tabs.preaching'),
               href: hide('preaching') ? null : undefined,
-              tabBarIcon: ({ color }) => (
-                <Ionicons name="document-text-outline" size={tabIconSize} color={color} />
-              ),
+              tabBarIcon: tabIcon('document-text-outline', tabIconSize),
             }}
         />
         <Tabs.Screen
@@ -115,9 +116,7 @@ export default function TabsLayout() {
           options={{
             title: t('tabs.orgChart'),
             href: hide('org-chart') ? null : undefined,
-            tabBarIcon: ({ color }) => (
-              <Ionicons name="git-network-outline" size={tabIconSize} color={color} />
-            ),
+            tabBarIcon: tabIcon('git-network-outline', tabIconSize),
           }}
         />
         <Tabs.Screen
@@ -125,9 +124,7 @@ export default function TabsLayout() {
             options={{
               title: t('tabs.users'),
               href: hide('users') ? null : undefined,
-              tabBarIcon: ({ color }) => (
-                <Ionicons name="people-outline" size={tabIconSize} color={color} />
-              ),
+              tabBarIcon: tabIcon('people-outline', tabIconSize),
             }}
           />
           <Tabs.Screen
@@ -135,9 +132,7 @@ export default function TabsLayout() {
             options={{
               title: t('tabs.cleaning'),
               href: hide('cleaning') ? null : undefined,
-              tabBarIcon: ({ color }) => (
-                <Ionicons name="sparkles-outline" size={tabIconSize} color={color} />
-              ),
+              tabBarIcon: tabIcon('sparkles-outline', tabIconSize),
             }}
           />
           <Tabs.Screen
@@ -145,9 +140,7 @@ export default function TabsLayout() {
             options={{
               title: t('tabs.profile'),
               href: hide('profile') ? null : undefined,
-              tabBarIcon: ({ color }) => (
-                <Ionicons name="person-outline" size={tabIconSize} color={color} />
-              ),
+              tabBarIcon: tabIcon('person-outline', tabIconSize),
             }}
           />
           <Tabs.Screen
@@ -155,9 +148,7 @@ export default function TabsLayout() {
             options={{
               title: t('tabs.settings'),
               href: hide('settings') ? null : undefined,
-              tabBarIcon: ({ color }) => (
-                <Ionicons name="settings-outline" size={tabIconSize} color={color} />
-              ),
+              tabBarIcon: tabIcon('settings-outline', tabIconSize),
             }}
           />
         </Tabs>
