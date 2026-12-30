@@ -17,23 +17,17 @@ Sustituye a `dependency-audit-2026-12-21.md` como referencia vigente. Se midió 
 
 `functions/` y `functions-auth-gen1/` tienen ahora su propio `.npmrc` con la espera de 7 días. npm no hereda el de la raíz.
 
-## Avisos restantes en producción de la app
+## Avisos restantes de la app
 
-`npm audit` da 3 avisos altos, en producción y en total, y todos vienen de `decode-uri-component`. El 21 de diciembre eran 23 en producción. En `functions` y `functions-auth-gen1` hay 0.
+Con Expo SDK 58 desaparece el aviso de `decode-uri-component`, porque Expo Router ya no usa `query-string`. El 30 de diciembre `npm audit` da 3 avisos publicados esa semana. Todos se resuelven con `npm update` cuando sus correcciones cumplan la espera de 7 días:
 
-| Origen | Ruta | ¿Llega al usuario? | Qué lo corrige |
-|---|---|---|---|
-| decode-uri-component 0.2.2 | expo-router > query-string | No. Expo Router lee los parámetros con `URLSearchParams`; solo usa `query-string` para escribir rutas. | Expo SDK 58 |
+| Dependencia | Aviso | Dónde se usa | ¿Llega al usuario? | Corrección |
+|---|---|---|---|---|
+| node-forge 1.4.5 | Alto | `@expo/cli`, certificados de compilación | No | 1.5.0, desde el 3 de enero |
+| minimatch 11 | Moderado | `@expo/fingerprint`, ESLint, firebase-tools | No | 11.0.25 o posterior |
+| tar 8.1.12 | Bajo, solo Windows | firebase-tools | No | 8.2.1, desde el 1 de enero |
 
-No se fuerza `decode-uri-component` 0.5.1: solo publica ESM y `query-string` 7 espera una función al cargarlo con `require`, así que fallaría si algún código llegara a leer parámetros con ella.
-
-Comprobación de exposición: la función vulnerable, llamada directamente, tarda 5,4 s con 2 KB de texto manipulado. La web exportada, abierta en Chromium con ese mismo texto en la URL, carga en 338 ms, igual que una URL normal (359 ms). Repetir esta prueba si alguna pantalla empieza a usar `query-string` o a leer rutas con `getStateFromPath` de React Navigation.
-
-## Ficha de lo que no se pudo corregir
-
-| Dependencia | Instalada | Candidata | Avisos | Exposición real | Bloqueo | Mitigación actual | Requisito futuro |
-|---|---|---|---|---|---|---|---|
-| decode-uri-component | 0.2.2 | 0.5.1 | GHSA-qr28-fpjm-wq7f (alto), GHSA-vcc3-ghjq-m6fr | Ninguna conocida | query-string 7 no puede cargar un paquete solo ESM | La ruta vulnerable no se ejecuta | Expo SDK 58 |
+En `functions` y `functions-auth-gen1` no cambia nada con SDK 58.
 
 ## Overrides añadidos
 
@@ -55,9 +49,7 @@ Ninguno.
 
 | Paquete | Actual | Disponible | Motivo exacto | Condición para actualizar |
 |---|---|---|---|---|
-| Expo SDK y React Native | 57 / 0.86.3 | 58 / 0.88.2 | Ver la sección siguiente | 29 de diciembre y prueba en teléfono |
 | Expo SDK 59 | | 59.0.7 | Publicada como `next`, aún no es estable | Que pase a `latest` |
-| Android Gradle Plugin | 8.12.0 | 9.2.1 | La fija React Native | Llega con SDK 58, junto con Gradle 9.4.1 |
 | tailwindcss | 3.4.19 | 4.3.5 | NativeWind 4 exige Tailwind 3 | NativeWind con soporte para Tailwind 4 |
 | TypeScript | 6.0.3 | 7 | typescript-eslint exige < 6.1 y ts-jest exige < 7 | Que ambos admitan 7 |
 | jest, babel-jest, @types/jest | 29 | 30 | jest-expo 57 usa Jest 29 | jest-expo con Jest 30 |
@@ -68,14 +60,21 @@ Ninguno.
 
 Capacitor y Prettier no se usan en OMP.
 
-## Ensayo de Expo SDK 58
+## Migración a Expo SDK 58
 
-Se instaló en una copia aislada con Expo 58.1.3, React Native 0.88.2 y React 19.3.0.
+| Paquete | Antes | Ahora |
+|---|---|---|
+| Expo | 57.0.34 | 58.1.5 |
+| React Native / React | 0.86.3 / 19.2.3 | 0.88.2 / 19.3.0 |
+| Android Gradle Plugin / Gradle | 8.12.0 / 9.3.1 | 9.2.1 / 9.4.1 |
+| react-native-gesture-handler | 2.32 | 3.3 (OMP no lo importa directamente) |
 
-- Pasaron lint, 748 pruebas, exportación web, `expo prebuild` de Android y la comprobación de R8.
-- TypeScript dio 29 errores por los tipos estrictos de React Native. Veinte ya están corregidos aquí de forma compatible con SDK 57. Quedan nueve, todos en `app/(protected)/(tabs)/_layout.tsx`: el color del icono es ahora `ColorValue`.
-- Se elimina el aviso de `decode-uri-component`.
+Cambios en OMP:
 
-No se integra todavía por dos motivos. El catálogo actual de Expo pide versiones del 22 de diciembre, que cumplen la espera de 7 días el 29. Además, cambian el compilador de Android, los gestos (v3), la vista previa de notificaciones en primer plano y el ciclo de vida de iOS, y eso requiere un teléfono.
+- Las referencias a componentes usan `ComponentRef<typeof View>`: `View` y `ScrollView` ya no sirven como tipo de la instancia.
+- Se retiró `plugins/withAndroidR8Optimization.js`: la plantilla de Expo ya usa `proguard-android-optimize.txt`. `android:check-r8` lo sigue comprobando.
+- La prueba de la plantilla de Excel usa `jest.dom-parser-environment.js`: el preset de React Native no funciona con el entorno jsdom completo.
 
-Prueba mínima en dispositivo antes de publicar: entrada con contraseña y huella, botón atrás, notificación con la app abierta y cerrada, teclado en formularios y actualización sobre la versión instalada.
+Lo que no cambia: versión mínima de Android (API 24) y de iOS (16.4), `web.output` sigue en `single` y las notificaciones con la app abierta siguen el `setNotificationHandler` de OMP. La web se divide en más archivos; el JavaScript inicial pasa de 894 a 859 KB comprimidos.
+
+Prueba mínima en dispositivo antes de publicar: entrada con contraseña y huella, botón atrás, notificación con la app abierta y cerrada, teclado en formularios y actualización sobre la versión instalada. En iOS cambia el ciclo de vida (escenas): comprobar también abrir la app desde una notificación.

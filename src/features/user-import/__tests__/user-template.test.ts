@@ -1,4 +1,4 @@
-/** @jest-environment jsdom */
+/** @jest-environment ./jest.dom-parser-environment.js */
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 
 import type { UserImportRow, UserImportTemplate } from '@/functions/src/shared/user-import';

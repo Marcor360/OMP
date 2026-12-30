@@ -19,8 +19,8 @@ OMP is not an official JW.ORG application. Do not present it as official, approv
 
 Use the current stack unless the user explicitly requests a migration:
 
-- Expo SDK 57.
-- React 19 and React Native 0.86.
+- Expo SDK 58.
+- React 19 and React Native 0.88.
 - TypeScript.
 - Expo Router.
 - NativeWind / Tailwind CSS.
@@ -380,9 +380,9 @@ App (root), 19 moderate:
 
 Review monthly whether Google has published `@google-cloud/storage@8`; if so, re-run the audit and re-evaluate.
 
-Expo SDK 57:
+Expo SDK 58:
 
-- The formerly excluded Expo SDK 57 packages now have published compatible patches. Keep the Expo dependency validation enabled and update SDK packages against the SDK 57 compatibility catalog.
+- Keep the Expo dependency validation enabled and update SDK packages against the SDK 58 compatibility catalog.
 
 ## Never Do These Things
 

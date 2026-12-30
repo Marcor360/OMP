@@ -275,7 +275,7 @@ export function UsersListScreen() {
         ListHeaderComponentStyle={styles.listHeader}
         ListEmptyComponent={
           isSearching ? (
-            usersSearch.loading || usersSearch.error ? null : (
+            usersSearch.loading || usersSearch.error ? undefined : (
               <View style={styles.emptyWrap}>
                 <EmptyState
                   icon="search-outline"

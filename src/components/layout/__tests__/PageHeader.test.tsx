@@ -17,7 +17,7 @@ const headerDirection = async (width: number, stackActionsBelow?: number) => {
   const { getByTestId } = await render(
     <PageHeader title="Limpieza" actions={<Text>Nuevo</Text>} stackActionsBelow={stackActionsBelow} />
   );
-  return StyleSheet.flatten(getByTestId('page-header-row').props.style as ViewStyle).flexDirection;
+  return StyleSheet.flatten(getByTestId('page-header-row').props.style as ViewStyle)?.flexDirection;
 };
 
 it('moves the actions below the title only under the given width', async () => {

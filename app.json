@@ -90,7 +90,6 @@
           }
         }
       ],
-      "./plugins/withAndroidR8Optimization",
       "./plugins/withAndroidGradleMemory",
       "./plugins/withAndroidReleaseSigning"
     ],
