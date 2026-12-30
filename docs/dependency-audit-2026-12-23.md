@@ -37,6 +37,7 @@ En `functions` y `functions-auth-gen1` no cambia nada con SDK 58.
 | @expo/fingerprint > minimatch ^11.0.13 | GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4 | Misma huella de Android antes y después | Cuando Expo lo actualice |
 | archiver-utils y exegesis > glob ^14.0.6 | GHSA-3g3m-2fjr-6pw4 y los de minimatch | Se crea un zip, se expanden patrones y se cargan controladores con ambos paquetes | Cuando firebase-tools los actualice |
 | jsdom y @types/jsdom > parse5 ^8.1.1 | GHSA-wp8c-jm64-5g84 | 994 pruebas de la app | Cuando jest-expo use un jsdom más reciente |
+| test-exclude 7, jest-config, jest-runtime y @jest/reporters > glob ^14.0.6 | Los de glob y minimatch | Pruebas con cobertura | Cuando Jest los actualice |
 | react-native-svg > css-select ^7.0.0 y css-what ^8.1.0 | 9 avisos de domutils y css-what | `inlineStyles` da el mismo resultado con 12 selectores en css-select 5 y 7 | Cuando react-native-svg admita css-select 7 |
 
 Salvo `css-select`, son herramientas de compilación o pruebas y no entran en la app. `css-select` solo lo carga `react-native-svg/css`, que OMP no importa. Si se empieza a usar, Jest necesitará transformar ese paquete, porque solo publica ESM.
@@ -52,7 +53,6 @@ Ninguno.
 | Expo SDK 59 | | 59.0.7 | Publicada como `next`, aún no es estable | Que pase a `latest` |
 | tailwindcss | 3.4.19 | 4.3.5 | NativeWind 4 exige Tailwind 3 | NativeWind con soporte para Tailwind 4 |
 | TypeScript | 6.0.3 | 7 | typescript-eslint exige < 6.1 y ts-jest exige < 7 | Que ambos admitan 7 |
-| jest, babel-jest, @types/jest | 29 | 30 | jest-expo 57 usa Jest 29 | jest-expo con Jest 30 |
 | async-storage | 2.2.0 | 3.2.1 | Expo fija 2.2.0 también en SDK 58 | Que Expo cambie el catálogo |
 | eslint (app) | 9.39.5 | 10.17.0 | Sin beneficio de seguridad; sus plugins dependen de eslint-config-expo | Revisar junto con SDK 58 |
 | stripe | 23.1.0 | 23.4.0 | Sin correcciones de seguridad; cambia la versión de API fijada para cobros | Revisión propia del flujo de pagos |
@@ -66,6 +66,7 @@ Capacitor y Prettier no se usan en OMP.
 |---|---|---|
 | Expo | 57.0.34 | 58.1.5 |
 | React Native / React | 0.86.3 / 19.2.3 | 0.88.2 / 19.3.0 |
+| Jest | 29.7 | 30.5 |
 | Android Gradle Plugin / Gradle | 8.12.0 / 9.3.1 | 9.2.1 / 9.4.1 |
 | react-native-gesture-handler | 2.32 | 3.3 (OMP no lo importa directamente) |
 
